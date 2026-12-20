@@ -37,3 +37,41 @@ test("each daily ayah has an English commentary page", async () => {
     assert.ok(Number.isInteger(page) && page >= 1 && page <= 6610);
   }
 });
+
+import { readFileSync, existsSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { versePlace } from "./verse-place.js";
+test("all verses have Arabic, both translations and a matching digital commentary group", () => {
+  const read = (p) => JSON.parse(readFileSync(p));
+  const chapters = read("public/quran/verses.json"),
+    books = read("public/books/catalog.json"),
+    ibn = books.find((b) => b.id === "ibn");
+  assert.equal(chapters.length, 114);
+  assert.equal(chapters.flat().length, 6236);
+  for (const [i, chapter] of chapters.entries()) {
+    const groups = JSON.parse(
+      gunzipSync(readFileSync("public/tafsir/text/" + (i + 1) + ".bin")),
+    );
+    chapter.forEach((row, j) => {
+      assert.ok(row.length === 3 && row.every((t) => t.trim()));
+      assert.ok(versePlace(ibn, i + 1, j + 1).vi >= 0);
+      assert.equal(
+        groups.filter(
+          (g) => g.first <= j + 1 && g.last >= j + 1 && g.text.trim(),
+        ).length,
+        1,
+      );
+    });
+  }
+  for (const b of books.filter((x) => x.kind === "facsimile")) {
+    const v = b.vols[0];
+    assert.equal(v.chapters.length, 114);
+    for (let i = 1; i <= v.count; i++)
+      assert.ok(
+        existsSync(
+          "public/quran/" +
+            (b.id === "urdu" ? "ur/" + i + ".webp" : "en/" + i + ".png"),
+        ),
+      );
+  }
+});

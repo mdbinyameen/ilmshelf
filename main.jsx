@@ -30,7 +30,7 @@ import { daily, groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
 
 import links from "./tafsir-links.json";
-const Tafsir = React.lazy(() => import("./Tafsir.jsx"));
+const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
 const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain];
 const all = groups.flat();
@@ -55,6 +55,7 @@ function useLocal(key, initial) {
   return [v, set];
 }
 function App() {
+  const [shelfKey, resetShelf] = useState(0);
   const [verse, setVerse] = useState(null);
   const [now, setNow] = useState(new Date()),
     [date, setDate] = useState(null),
@@ -121,6 +122,7 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
+    if (i === 4) resetShelf((x) => x + 1);
     setVerse(null);
     setOpen(null);
     setPage(i);
@@ -159,9 +161,9 @@ function App() {
         <React.Suspense
           fallback={<main className="library">Opening tafsir…</main>}
         >
-          <Tafsir
+          <Books
             reference={verse}
-            start={links[verse]}
+            key={verse || "shelf" + shelfKey}
             back={() => setVerse(null)}
           />
         </React.Suspense>
@@ -246,7 +248,7 @@ function App() {
                     ) : (
                       <div className="brand">
                         <img src="/mark.svg" alt="" />
-                        Nur
+                        Learn Islam
                       </div>
                     )}
                     {!open && (
@@ -341,16 +343,28 @@ function App() {
                         {c.type === 1 && <small>Hadith summary</small>}
                       </>
                     )}
-                    {(!quiz || picked) && (
-                      <a
+                    {c.type === 0 ? (
+                      <button
                         className="source"
-                        href={c.url}
-                        target="_blank"
-                        rel="noreferrer"
+                        onClick={() =>
+                          setVerse("quran/" + c.source.split(" · ")[1])
+                        }
                       >
                         {c.source}
-                        <ArrowUpRight size={15} />
-                      </a>
+                        <ChevronRight size={15} />
+                      </button>
+                    ) : (
+                      (!quiz || picked) && (
+                        <a
+                          className="source"
+                          href={c.url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {c.source}
+                          <ArrowUpRight size={15} />
+                        </a>
+                      )
                     )}
                     {c.type === 0 && links[c.source.split(" · ")[1]] && (
                       <button
@@ -420,7 +434,7 @@ function App() {
             onClick={() => navigate(i)}
           >
             <Icon size={22} />
-            {["Today", "Explore", "Saved", "Hadith", "Tafsir"][i]}
+            {["Today", "Explore", "Saved", "Hadith", "Books"][i]}
           </button>
         ))}
       </nav>

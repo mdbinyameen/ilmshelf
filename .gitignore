@@ -9,3 +9,5 @@ library/
 public/hadith/
 __pycache__/
 public/tafsir/
+public/quran/
+public/books/

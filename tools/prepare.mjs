@@ -14,3 +14,15 @@ for (const name of ["hadith", "tafsir"]) {
     process.exit(1);
   }
 }
+for (const name of [
+  "books/catalog.json",
+  "books/urdu.bin",
+  "books/english.bin",
+  "quran/verses.json",
+  "quran/ur/1048.webp",
+  "quran/en/1028.png",
+  "tafsir/text/114.bin",
+]) {
+  if (!existsSync("public/" + name))
+    throw Error("Missing " + name + ". Run npm run library before building.");
+}

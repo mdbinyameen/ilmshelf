@@ -1,10 +1,10 @@
-# Nur
+# Learn Islam
 
-A daily Islamic learning deck for Android and iOS using React, Vite and Capacitor. The working name is Nur and the provisional application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
+A daily Islamic learning deck for Android and iOS using React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.3)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.4)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
@@ -32,6 +32,15 @@ The test APK is android/app/build/outputs/apk/debug/app-debug.apk. To install on
 ### iOS
 
 Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcode. For a physical device, choose your development team and configure signing. The supplied simulator ZIP is for Apple Silicon and can be expanded and installed by dragging App.app onto a running iOS simulator.
+
+## Books and Quran
+
+Use Books to browse the catalog, search across books, continue reading or manage bookmarks. Search runs offline in a worker, returns results as each title finishes, and displays up to 25 matches per title. Search terms are normalized, including Arabic diacritics and Urdu numerals. The Quran index accepts a reference such as `1:6`. Use the reader’s Go control for an ayah, page or hadith number.
+
+- Quran Arabic, chapter names and verse-aligned translations come from [Quran.com](https://quran.com/) using Uthmani text and translation IDs 20 (Saheeh International) and 54 (Muhammad Junagarhi). The reader omits footnote markup.
+- [Sher Ali English](https://files.alislam.cloud/pdf/Holy-Quran-English.pdf) and [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) are full offline page editions. Their numbering differs. The reader opens the corresponding surah, not a guessed verse offset. Search uses PDF text or OCR and opens the original page image.
+- The readable [digital Ibn Kathir edition](https://github.com/spa5k/tafsir_api/tree/main/tafsir/en-tafisr-ibn-kathir) groups commentary by ayah. Volume boundaries follow the ten printed titles. The separate PDF index preserves page numbering. The digital edition is not a verbatim conversion of the scans. Printed volume 10 page 526 has a manual transcription.
+- For existing installations that already imported both tafsir and hadith, run `npm run shelf` to generate the new catalog and page images. A clean `npm run library` includes this step. Use `node tools/print.mjs` with Playwright Chromium, then `python3 tools/merge.py` with pypdf to generate the optional searchable reading PDF. Generated editions remain outside Git.
 
 ## Offline hadith database
 

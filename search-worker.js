@@ -1,0 +1,96 @@
+import {
+  digital,
+  quran,
+  unpack,
+  volumeDb,
+  versePlace,
+} from "./library-data.js";
+import { fold } from "./database.js";
+// Match normalized text but display the original script and diacritics.
+function excerpt(text, pos) {
+  let lo = 0,
+    hi = text.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fold(text.slice(0, mid)).length < pos) lo = mid + 1;
+    else hi = mid;
+  }
+  return text.slice(Math.max(0, lo - 30), lo + 86).trim();
+}
+self.onmessage = async ({ data: { books, query } }) => {
+  const q = fold(query);
+  try {
+    for (const book of books) {
+      let hits = [],
+        total = 0;
+      function check(text, label, vi, at, ayah) {
+        const pos = fold(text).indexOf(q);
+        if (pos < 0) return;
+        total++;
+        if (hits.length < 25)
+          hits.push({
+            id: book.id,
+            vi,
+            at,
+            ayah,
+            label,
+            preview: excerpt(text, pos),
+          });
+      }
+      if (book.kind === "quran") {
+        const rows = await quran();
+        rows.forEach((chapter, j) =>
+          chapter.forEach((verse, k) =>
+            check(verse.join(" "), j + 1 + ":" + (k + 1), 0, j + 1, k + 1),
+          ),
+        );
+      } else if (book.kind === "digital") {
+        for (let n = 1; n <= 114; n++)
+          for (const g of await digital(n)) {
+            check(
+              g.text,
+              n + ":" + g.first,
+              versePlace(book, n, g.first).vi,
+              n,
+              g.first,
+            );
+          }
+      } else if (book.kind === "facsimile") {
+        const rows = await unpack("/books/" + book.id + ".bin");
+        rows.forEach((s, k) => check(s, "Page " + (k + 1), 0, k + 1));
+      } else
+        for (const [vi, v] of book.vols.entries()) {
+          const db = await volumeDb(book, v);
+          try {
+            const stmt = db.prepare(
+              book.kind === "tafsir"
+                ? "SELECT page,page,text,null FROM readings"
+                : "SELECT rowid,number,urdu,arabic FROM readings",
+            );
+            try {
+              while (stmt.step()) {
+                const [at, number, s, a] = stmt.get();
+                check(
+                  [s, a].join(" "),
+                  v.name +
+                    " · " +
+                    (book.kind === "numbered" ? "Hadith " : "Page ") +
+                    number,
+                  vi,
+                  at,
+                );
+              }
+            } finally {
+              stmt.free();
+            }
+          } finally {
+            db.close();
+          }
+        }
+      self.postMessage({ title: book.title, total, hits });
+    }
+    self.postMessage({ done: true });
+  } catch (e) {
+    self.postMessage({ error: String(e) });
+  }
+};

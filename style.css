@@ -119,8 +119,9 @@ header {
   gap: 8px;
 }
 .brand {
+  white-space: nowrap;
   font:
-    32px "Source Serif 4",
+    clamp(21px, 6.5vw, 28px) "Source Serif 4",
     serif;
   letter-spacing: -1px;
 }

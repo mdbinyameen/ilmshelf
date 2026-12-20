@@ -1,17 +1,18 @@
 {
   "name": "islamicapps",
   "version": "1.0.0",
-  "description": "Nur daily Islamic learning deck",
+  "description": "Learn Islam daily Islamic learning deck",
   "scripts": {
     "test": "node --test",
     "dev": "vite",
     "build": "vite build",
     "sync": "npm run build && cap sync",
     "smoke": "npm run build && node smoke.mjs",
-    "library": "python3 tools/download.py && python3 tools/library.py && python3 tools/verify.py && npm run commentary",
+    "library": "python3 tools/download.py && python3 tools/library.py && python3 tools/verify.py && npm run commentary && npm run shelf",
     "prebuild": "node tools/prepare.mjs",
     "predev": "node tools/prepare.mjs",
-    "commentary": "python3 tools/tafsir.py && python3 tools/tafheem.py && sh tools/recover.sh && python3 tools/commentary.py"
+    "commentary": "python3 tools/tafsir.py && python3 tools/tafheem.py && sh tools/recover.sh && python3 tools/commentary.py",
+    "shelf": "sh tools/shelf.sh"
   },
   "keywords": [],
   "author": "",

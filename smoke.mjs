@@ -14,6 +14,9 @@ try {
       reducedMotion: "reduce",
     });
     page.on("pageerror", console.error);
+    page.on("console", (msg) => {
+      if (msg.type() === "error") console.log(msg.text());
+    });
     page.setDefaultTimeout(3000);
     await page.goto("http://127.0.0.1:4196");
     const find = (s) => page.locator(s).first();
@@ -22,24 +25,41 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: ".tools/home.png" });
     await find(".read-tafsir").click();
-    await page.getByText("PDF page 6472", { exact: true }).waitFor();
-    await page.locator(".offlineScan img").evaluate((img) => img.decode());
-    await page.screenshot({ path: ".tools/commentary.png" });
-    await page.getByLabel("Next page").click();
-    await page.getByText("PDF page 6473", { exact: true }).waitFor();
-    await find("input").fill("hardship");
-    await page
-      .getByText(/matches/)
-      .first()
-      .waitFor();
-    await page.getByText("Tafheem · UR").click();
-    await page.getByLabel("Tafsir volume").selectOption("ur6");
-    await find("input").fill("۶۳۷");
-    await page.getByText("PDF page 637", { exact: true }).waitFor();
-    await page.getByLabel("Previous page").click();
-    await page.getByText("PDF page 636", { exact: true }).waitFor();
-    await page.screenshot({ path: ".tools/urdu.png" });
+    await page.getByText("Ease after Difficulty", { exact: true }).waitFor();
+    await page.locator(".prose [lang=ar]").first().waitFor();
+    await page.screenshot({ path: ".tools/reader.png" });
+    await page.getByText(/Printed page 526/).click();
+    await page.locator(".zoom img").evaluate((img) => img.decode());
+    assert.ok((await page.locator(".prose").innerText()).includes("فَإِنَّ"));
+    await page.getByText("Back", { exact: true }).click();
     await page.getByText("Back to ayah 94:5").click();
+    const nav = (label) =>
+      page.getByRole("navigation").getByText(label, { exact: true }).click();
+    await nav("Books");
+    await page.getByText("The Holy Quran", { exact: false }).first().click();
+    await page.getByText("1. Al-Fatihah", { exact: true }).click();
+    await page.getByLabel("Jump to").fill("6");
+    await page.getByText("Go", { exact: true }).click();
+    await page.getByText(/Guide us to the straight path/).waitFor();
+    await page.screenshot({ path: ".tools/qreading.png" });
+    await page.getByLabel("Bookmark reading").click();
+    await page.getByText("Maulawi Sher Ali").click();
+    await page.locator(".zoom img").evaluate((img) => img.decode());
+    await page.getByText("Back", { exact: true }).click();
+    await page.getByText("Irfan-ul-Quran").click();
+    await page.locator(".zoom img").evaluate((img) => img.decode());
+    await nav("Today");
+    await nav("Books");
+    await page.getByText("Continue reading").waitFor();
+    await page.screenshot({ path: ".tools/shelf.png" });
+    await page
+      .getByPlaceholder("Search titles or text across books")
+      .fill("Guide us to the straight path");
+    await page.getByText("Search complete", { exact: true }).waitFor({ timeout: 90000 });
+    await page.locator(".match").first().click({ timeout: 10000 });
+    await page.getByText(/Guide us to the straight path/).waitFor();
+    await nav("Today");
+    await find(".date input").fill("2026-12-20");
     await find('[aria-label="Save card"]').click();
     await page.getByText("Saved", { exact: true }).click();
     await find(".item").click();
@@ -64,6 +84,11 @@ try {
     ]) {
       await page.setViewportSize({ width, height });
       await page.locator(".t4").scrollIntoViewIfNeeded();
+      const brand = page.locator(".t4 .brand");
+      assert.equal(await brand.innerText(), "Learn Islam");
+      const box = await brand.boundingBox();
+      const date = await page.locator(".t4 .date").boundingBox();
+      assert.ok(box.x + box.width <= date.x && date.x + date.width <= width);
       await page.screenshot({ path: ".tools/quiz" + width + ".png" });
       assert.equal(
         await page.evaluate(() => document.querySelector(".deck").scrollWidth),
