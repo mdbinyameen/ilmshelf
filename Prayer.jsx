@@ -1,3 +1,4 @@
+import { prayerPlan } from "./watch-sync.js";
 import { prayers, Invocations } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { Geolocation } from "@capacitor/geolocation";
@@ -26,6 +27,52 @@ import {
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
 const native = Capacitor.isNativePlatform();
+export const hasWear = Capacitor.getPlatform() === "android";
+export const syncWatch = (kind, data) =>
+  Native.sendWatch({ kind, payload: JSON.stringify(data) });
+export function WatchSettings({ config }) {
+  const [delay, setDelay] = useState(0);
+  const [message, setMessage] = useState("");
+  async function send(clear) {
+    const plan = clear ? [] : prayerPlan(config, new Date(), delay);
+    if (!clear && !plan.length) {
+      setMessage("Set your location in Times first.");
+      return;
+    }
+    try {
+      await syncWatch("plan", plan);
+      setMessage(
+        clear
+          ? "Schedule removal queued. Check the watch."
+          : "Queued for Wear OS. Confirm the next time and enable Auto on the watch.",
+      );
+    } catch {
+      setMessage("Cannot sync. Check Google Play services and try again.");
+    }
+  }
+  return (
+    <div className="panel">
+      <b>Galaxy Watch · Wear OS</b>
+      <p>
+        Send 30 days of prayer times to paired Nibras watches. Coordinates stay
+        here. Send again after travelling or changing prayer settings.
+      </p>
+      <label>
+        Start delay{" "}
+        <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
+          {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => (
+            <option key={m} value={m}>
+              {m ? m + " minutes" : "At prayer time"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button onClick={() => send(false)}>Send times to watch</button>
+      <button onClick={() => send(true)}>Clear watch schedule</button>
+      <small role="status">{message}</small>
+    </div>
+  );
+}
 const hijri = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
   day: "numeric",
   month: "long",
@@ -485,6 +532,7 @@ export default function Prayer({ initial = "Count" }) {
             ))}
           </div>
         )}
+        {tab === "Count" && hasWear && <WatchSettings config={config} />}
         {tab === "Times" && (
           <>
             {times && (

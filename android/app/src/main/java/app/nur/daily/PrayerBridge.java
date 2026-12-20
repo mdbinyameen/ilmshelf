@@ -3,9 +3,26 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import android.view.WindowManager;
 import android.hardware.*;
+import com.google.android.gms.wearable.PutDataMapRequest;
+import com.google.android.gms.wearable.Wearable;
 
 @CapacitorPlugin(name="PrayerBridge")
 public class PrayerBridge extends Plugin implements SensorEventListener {
+    @PluginMethod public void sendWatch(PluginCall call) {
+        String kind = call.getString("kind", "");
+        String payload = call.getString("payload", "");
+        if (!(kind.equals("reading") || kind.equals("plan")) ||
+                payload.isEmpty() || payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 90000) {
+            call.reject("Invalid watch data");
+            return;
+        }
+        PutDataMapRequest data = PutDataMapRequest.create("/nibras/" + kind);
+        data.getDataMap().putString("payload", payload);
+        data.getDataMap().putLong("updated", System.currentTimeMillis());
+        Wearable.getDataClient(getContext()).putDataItem(data.asPutDataRequest().setUrgent())
+            .addOnSuccessListener(item -> call.resolve())
+            .addOnFailureListener(error -> call.reject("Wear OS sync unavailable", error));
+    }
     private SensorManager sensors;
     private void stopMotion() {
         if (sensors != null) sensors.unregisterListener(this);

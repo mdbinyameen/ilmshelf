@@ -4,7 +4,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.8)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.9)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.

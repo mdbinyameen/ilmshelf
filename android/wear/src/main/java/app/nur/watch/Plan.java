@@ -1,0 +1,61 @@
+package app.nur.watch;
+
+import android.app.*;
+import android.content.*;
+import android.os.Build;
+import org.json.*;
+
+public class Plan extends BroadcastReceiver {
+    static final String START = "app.nur.watch.START";
+    static SharedPreferences store(Context c) {
+        return c.getSharedPreferences("Counter",Context.MODE_PRIVATE);
+    }
+    static boolean allowed(Context c) {
+        return (Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
+            && c.getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+    static JSONObject next(Context c) {
+        try {
+            JSONArray list=new JSONArray(store(c).getString("plan","[]"));
+            long now=System.currentTimeMillis();
+            long test = store(c).getLong("trial",0);
+            JSONObject trial = test>now ? new JSONObject().put("name","Test").put("at",test) : null;
+            for(int i=0;i<list.length();i++) {
+                JSONObject row=list.getJSONObject(i);
+                if(row.getLong("at")>now) return trial!=null && test<row.getLong("at") ? trial : row;
+            }
+            return trial;
+        } catch(JSONException ignored) {}
+        return null;
+    }
+    static synchronized void schedule(Context c) {
+        AlarmManager alarms=c.getSystemService(AlarmManager.class);
+        Intent intent=new Intent(c,Plan.class).setAction(START);
+        int flags=PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent old=PendingIntent.getBroadcast(c,1,intent,flags|PendingIntent.FLAG_NO_CREATE);
+        if(old!=null) alarms.cancel(old);
+        JSONObject next=next(c);
+        if(next==null || !store(c).getBoolean("auto",false) || !allowed(c)) return;
+        long at=next.optLong("at");
+        intent.putExtra("at",at).putExtra("name",next.optString("name"));
+        PendingIntent pending=PendingIntent.getBroadcast(c,1,intent,flags|PendingIntent.FLAG_UPDATE_CURRENT);
+        try {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pending);
+        } catch(SecurityException denied) {
+            store(c).edit().putBoolean("auto",false).apply();
+        }
+    }
+    @Override public void onReceive(Context c,Intent intent) {
+        if (START.equals(intent.getAction()) && "Test".equals(intent.getStringExtra("name")))
+            store(c).edit().remove("trial").apply();
+        if(START.equals(intent.getAction()) && allowed(c) && store(c).getBoolean("auto",false)
+                && !Counter.manual && System.currentTimeMillis()-intent.getLongExtra("at",0)<1200000) {
+            try {
+                c.startForegroundService(new Intent(c,Session.class).putExtra("name",intent.getStringExtra("name")));
+            } catch(IllegalStateException | SecurityException denied) {
+                store(c).edit().putString("last","Auto-start blocked").apply();
+            }
+        }
+        schedule(c);
+    }
+}

@@ -7,6 +7,7 @@ import { scoped, profiles, active } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Watch,
   CircleUserRound,
   SlidersHorizontal,
   Scale,
@@ -46,7 +47,7 @@ import {
 } from "./content.js";
 import "./style.css";
 import "./wide.css";
-import { Calendar, Duas } from "./Prayer.jsx";
+import { Calendar, Duas, hasWear, syncWatch } from "./Prayer.jsx";
 import Research from "./Research.jsx";
 
 import links from "./tafsir-links.json";
@@ -431,7 +432,7 @@ function App() {
                       </button>
                     ) : (
                       <div className="brand">
-                        <img src="/mark.svg" alt="" />
+                        <img src="/lantern.png" alt="" />
                         Nibras
                       </div>
                     )}
@@ -638,6 +639,31 @@ function App() {
                     )}
                   </div>
                   <footer>
+                    {hasWear && [0, 1, 5].includes(c.type) && (
+                      <button
+                        aria-label="Send to watch"
+                        onClick={async () => {
+                          try {
+                            await syncWatch("reading", {
+                              source: c.source,
+                              body: [
+                                c.type === 1 ? "Hadith summary" : "",
+                                c.ar,
+                                c.text,
+                                c.ur || translations[c.id],
+                              ]
+                                .filter(Boolean)
+                                .join("\n\n"),
+                            });
+                            toast("Queued for Wear OS · See Reading");
+                          } catch {
+                            toast("Watch sync unavailable");
+                          }
+                        }}
+                      >
+                        <Watch />
+                      </button>
+                    )}
                     <button aria-label="Share card" onClick={() => share(c)}>
                       <Share2 />
                     </button>

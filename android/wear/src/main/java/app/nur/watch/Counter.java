@@ -1,100 +1,319 @@
 package app.nur.watch;
+
 import android.app.Activity;
-import android.os.*;
-import android.content.SharedPreferences;
+import android.content.*;
+import android.app.NotificationManager;
+import android.net.Uri;
+import android.provider.Settings;
+import com.google.android.gms.wearable.*;
+import org.json.*;
 import android.hardware.*;
+import android.os.*;
 import android.view.*;
 import android.widget.*;
 
 public class Counter extends Activity implements SensorEventListener {
-    SensorManager manager;
-    SharedPreferences prefs;
-    TextView dial,status;
-    Button action,train,reset,kind;
-    LinearLayout panel;
-    int count,n,type;
-    String[] kinds={"Fard","Sunnah","Nafl","Witr"};
-    boolean active;
-    float x,y,z;
-    double end;
-    Pair pair;
-    int dp(int v){return Math.round(getResources().getDisplayMetrics().density*v);}
-    Button button(LinearLayout row,String label,Runnable run){
-        Button b=new Button(this);
-        b.setText(label);b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);
-        b.setPadding(0,0,0,0);b.setTextSize(14);b.setOnClickListener(v->run.run());
-        row.addView(b,new LinearLayout.LayoutParams(row==panel?-1:0,dp(38),row==panel?0:1));
+    private static final String[] KINDS = {"Fard", "Sunnah", "Nafl", "Witr"};
+    static boolean manual;
+    private Button auto, reading, stopAuto, trial;
+    private LinearLayout manualRow;
+    private TextView nextTime, last, card;
+    private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
+        if ("reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
+    };
+    private SensorManager manager;
+    private SharedPreferences prefs;
+    private TextView dial, status, totals, signal, help;
+    private Button action, train, reset, kind;
+    private LinearLayout panel;
+    private ScrollView scroll;
+    private int count, type, bows, sujood, baseBows, baseSujood;
+    private long lastSample;
+    private boolean active;
+    private Pair pair;
+    private Calibration calibration;
+    private final Runnable watchdog = new Runnable() {
+        public void run() {
+            if (!active) return;
+            if (SystemClock.elapsedRealtime()-lastSample > 3000) stop("No sensor signal");
+            else panel.postDelayed(this, 1000);
+        }
+    };
+
+    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density*v); }
+
+    private Button button(LinearLayout row, String label, Runnable run) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(0,0,0,0);
+        b.setTextSize(14);
+        b.setOnClickListener(v -> run.run());
+        row.addView(b, new LinearLayout.LayoutParams(row == panel ? -1 : 0, dp(40), row == panel ? 0 : 1));
         return b;
     }
-    TextView text(LinearLayout row,int size){
-        TextView label=new TextView(this);label.setGravity(Gravity.CENTER);
-        label.setTextSize(size);label.setTextColor(0xffa5f1d6);row.addView(label);return label;
+
+    private TextView text(LinearLayout row, int size) {
+        TextView label = new TextView(this);
+        label.setGravity(Gravity.CENTER);
+        label.setTextSize(size);
+        label.setTextColor(0xffa5f1d6);
+        row.addView(label);
+        return label;
     }
-    public void onCreate(Bundle state){
+
+    @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        prefs=getPreferences(0);manager=getSystemService(SensorManager.class);
-        ScrollView scroll=new ScrollView(this);
-        panel=new LinearLayout(this);panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        prefs = Plan.store(this);
+        manager = getSystemService(SensorManager.class);
+        scroll = new ScrollView(this);
+        panel = new LinearLayout(this);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int gap=getResources().getConfiguration().screenWidthDp/7;
-        panel.setPadding(dp(gap),dp(20),dp(gap),dp(36));
-        scroll.addView(panel);setContentView(scroll);
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
+        int gap = getResources().getConfiguration().screenWidthDp/8;
+        panel.setPadding(dp(gap), dp(20), dp(gap), dp(40));
+        scroll.addView(panel);
+        setContentView(scroll);
+
+        type = prefs.getInt("type", 0);
+        bows = prefs.getInt("bows", 0);
+        sujood = prefs.getInt("sujood", 0);
+        signal = text(panel, 11);
+        LinearLayout row = new LinearLayout(this);
+        manualRow = row;
+        row.setGravity(Gravity.CENTER);
         panel.addView(row);
-        button(row,"−",()->setCount(count-1));
-        dial=text(row,33);setCount(prefs.getInt("count",0));
-        button(row,"+",()->setCount(count+1));
-        status=text(panel,12);
-        action=button(panel,"Start",()->{if(active) stop("Review count");else start(!prefs.contains("x"));});
-        train=button(panel,"Calibrate",()->start(true));
-        type=prefs.getInt("type",0);
-        kind=button(panel,kinds[type],()->{
-            type=(type+1)%4;prefs.edit().putInt("type",type).apply();kind.setText(kinds[type]);
+        button(row, "−", () -> setCount(count-1)).setContentDescription("Subtract rakat");
+        dial = text(row, 30);
+        setCount(prefs.getInt("count", 0));
+        button(row, "+", () -> setCount(count+1)).setContentDescription("Add rakat");
+        totals = text(panel, 12);
+        updateTotals();
+        status = text(panel, 12);
+        action = button(panel, "Start", () -> {
+            if (active) stop("Review estimate");
+            else start(!calibrated());
         });
-        reset=button(panel,"Reset",()->setCount(0));
-        text(panel,12).setText("Practice first. Tap Calibrate and hold sujood until vibration. Stand and tap Start. Two detected prostrations add one. Review the estimate.");
-        stop("Nibras · "+kinds[type]);
+        train = button(panel, "Recalibrate", () -> start(true));
+        kind = button(panel, KINDS[type], () -> {
+            type = (type+1)%KINDS.length;
+            prefs.edit().putInt("type", type).apply();
+            kind.setText(KINDS[type]);
+            signal.setText(KINDS[type] + " · Off");
+        });
+        reset = button(panel, "Reset", () -> {
+            bows = sujood = 0;
+            updateTotals();
+            setCount(0);
+            stop("Ready");
+        });
+        stopAuto = button(panel, "Stop auto session", () -> stopService(new Intent(this,Session.class)));
+        last = text(panel,13);
+        nextTime = text(panel,12);
+        auto = button(panel,"Auto",this::toggle);
+        trial = button(panel, "Test in 1 min", () -> {
+            if (active || Session.running) return;
+            boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
+            prefs.edit().putLong("trial",pending?0:System.currentTimeMillis()+60000).apply();
+            Plan.schedule(this);
+            refresh();
+        });
+        text(panel,11).setText("Auto uses motion for 20 min at each synced prayer. Check estimates before recording.");
+        reading = button(panel,"Reading",()->{
+            card.setVisibility(card.getVisibility()==View.VISIBLE ? View.GONE : View.VISIBLE);
+            if(card.getVisibility()==View.VISIBLE) card.post(()->scroll.smoothScrollTo(0,reading.getTop()-dp(20)));
+        });
+        card = text(panel,15);
+        card.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        card.setVisibility(View.GONE);
+        help = text(panel, 12);
+        help.setText("Practice first. Stand with hands in prayer position for 5s. At the first vibration bow for 6s. At the next, move into sujood for 9s. Two pulses mean ready. Check the display if calibration fails.\n\nStand and start. One bow and two sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
+        stop(calibrated() ? "Ready" : "Stand → Bow → Sujood");
     }
-    void setCount(int value){
-        count=Math.max(0,value);dial.setText(" "+count+" ");prefs.edit().putInt("count",count).apply();
+
+    @Override protected void onResume() {
+        super.onResume();
+        prefs.registerOnSharedPreferenceChangeListener(changed);
+        refresh();
+        Plan.schedule(this);
+        Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
+            try { for(DataItem item:items) Sync.read(this,item); }
+            finally { items.release(); }
+        }).addOnFailureListener(err -> nextTime.setText("Sync failed · check pairing"));
     }
-    void stop(String message){
-        active=false;manager.unregisterListener(this);panel.setKeepScreenOn(false);
-        status.setText(message);action.setText(prefs.contains("x")?"Start":"Calibrate");
-        train.setVisibility(prefs.contains("x")?0:8);kind.setVisibility(0);reset.setVisibility(0);
+
+    private void refresh() {
+        boolean enabled = prefs.getBoolean("auto",false);
+        JSONObject row = Plan.next(this);
+        String upcoming = row==null ? "Send times from phone" : row.optString("name")+" · "+
+                android.text.format.DateFormat.format("EEE HH:mm",row.optLong("at"));
+        boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
+        trial.setVisibility(enabled && Plan.allowed(this) && !Session.running && !active ? View.VISIBLE : View.GONE);
+        trial.setText(pending ? "Cancel test" : "Test in 1 min");
+        nextTime.setText(enabled && !Plan.allowed(this) ? "Access lost · turn off and re-enable" : upcoming);
+        auto.setText(enabled ? "Disable auto" : "Enable auto");
+        String result = prefs.getString("last","");
+        last.setText(result.isEmpty()?"":(Session.running?"Live · ":"Last auto · ")+result);
+        last.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
+        stopAuto.setVisibility(Session.running?View.VISIBLE:View.GONE);
+        int visibility = Session.running ? View.GONE : View.VISIBLE;
+        for (View view : new View[]{manualRow,signal,totals,action,status}) view.setVisibility(visibility);
+        if (!active) {
+            train.setVisibility(calibrated()?visibility:View.GONE);
+            reset.setVisibility(visibility);
+            kind.setVisibility(visibility);
+        }
+        action.setEnabled(!Session.running);
+        train.setEnabled(!Session.running);
+        if(Session.running) status.setText("Auto session below");
+        else if("Auto session below".contentEquals(status.getText())) status.setText("Review below");
+        try {
+            JSONObject data=new JSONObject(prefs.getString("reading",""));
+            card.setText(data.getString("source")+"\n\n"+data.getString("body"));
+        } catch(JSONException e) { card.setText("Tap the watch icon on Today to send an ayah, dua or hadith."); }
     }
-    void start(boolean calibrate){
-        Sensor sensor=manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        if(sensor==null || !manager.registerListener(this,sensor,50000)){stop("Sensor unavailable");return;}
-        active=true;pair=new Pair();panel.setKeepScreenOn(true);
-        train.setVisibility(8);reset.setVisibility(8);kind.setVisibility(8);
-        action.setText("Stop");n=0;
-        end=calibrate?SystemClock.elapsedRealtime()/1000.0+8:0;
-        x=calibrate?0:prefs.getFloat("x",0);
-        y=calibrate?0:prefs.getFloat("y",0);
-        z=calibrate?0:prefs.getFloat("z",0);
-        status.setText("Waiting for motion");
+
+    private void toggle() {
+        if(prefs.getBoolean("auto",false)) {
+            prefs.edit().putBoolean("auto",false).remove("trial").apply();
+            stopService(new Intent(this,Session.class));
+            Plan.schedule(this);
+            refresh();
+            return;
+        }
+        if(!calibrated()){nextTime.setText("Calibrate first");return;}
+        if(Plan.next(this)==null){nextTime.setText("Send times from phone");return;}
+        if(!getSystemService(NotificationManager.class).areNotificationsEnabled()){
+            if(Build.VERSION.SDK_INT>=33 && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
+                    && !prefs.getBoolean("asked",false)){
+                prefs.edit().putBoolean("asked",true).apply();
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},8);
+            } else openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+            return;
+        }
+        if(!Plan.allowed(this)){
+            openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
+            return;
+        }
+        prefs.edit().putBoolean("auto",true).apply();
+        Plan.schedule(this);
+        refresh();
     }
-    protected void onPause(){if(active)stop("Paused · review");super.onPause();}
-    public void onAccuracyChanged(Sensor sensor,int accuracy){}
-    public void onSensorChanged(SensorEvent e){
-        if(!active)return;
-        double t=e.timestamp/1e9;
-        float a=e.values[0],b=e.values[1],c=e.values[2];
-        double g=Math.sqrt(a*a+b*b+c*c);
-        if(end>0){
-            status.setText("Hold sujood · "+Math.max(0,(int)Math.ceil(end-t))+"s");
-            if(t>=end-1 && Math.abs(g-9.81)<1.2){x+=a/g;y+=b/g;z+=c/g;n++;}
-            if(t>=end){
-                float length=(float)Math.sqrt(x*x+y*y+z*z);
-                if(n<10 || length/n<0.99){stop("Unsteady · retry");return;}
-                prefs.edit().putFloat("x",x/length).putFloat("y",y/length).putFloat("z",z/length).apply();
-                stop("Ready · stand up");
-                getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(200,-1));
+    private void openSettings(Intent intent) {
+        try { startActivity(intent); }
+        catch(ActivityNotFoundException unavailable) { nextTime.setText("Check watch settings · Alarms and notifications"); }
+    }
+    private void setCount(int value) {
+        count = Math.max(0, value);
+        dial.setText(" " + count + " ");
+        dial.setContentDescription(count + " rakats");
+        prefs.edit().putInt("count", count).apply();
+    }
+
+    private void updateTotals() {
+        totals.setText(bows + " bows  ·  " + sujood + " sujood");
+        prefs.edit().putInt("bows", bows).putInt("sujood", sujood).apply();
+    }
+
+    private boolean calibrated() { return prefs.contains("pose22"); }
+
+    private void stop(String message) {
+        active = false;
+        manual = false;
+        manager.unregisterListener(this);
+        panel.removeCallbacks(watchdog);
+        panel.setKeepScreenOn(false);
+        signal.setText(KINDS[type] + " · Off");
+        status.setText(message);
+        action.setText(calibrated() ? "Start" : "Calibrate");
+        train.setVisibility(calibrated() ? View.VISIBLE : View.GONE);
+        kind.setVisibility(View.VISIBLE);
+        reset.setVisibility(View.VISIBLE);
+        help.setVisibility(View.VISIBLE);
+        refresh();
+    }
+
+    private void start(boolean trainMode) {
+        if(Session.running) return;
+        Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (sensor == null || !manager.registerListener(this, sensor, 50000)) {
+            stop("Sensor unavailable");
+            return;
+        }
+        active = true;
+        manual = true;
+        baseBows = bows;
+        baseSujood = sujood;
+        panel.setKeepScreenOn(true);
+        trial.setVisibility(View.GONE);
+        train.setVisibility(View.GONE);
+        reset.setVisibility(View.GONE);
+        kind.setVisibility(View.GONE);
+        help.setVisibility(View.GONE);
+        scroll.scrollTo(0,0);
+        action.setText("Stop");
+        signal.setText("Connecting…");
+        lastSample = SystemClock.elapsedRealtime();
+        panel.postDelayed(watchdog, 1000);
+        calibration = trainMode ? new Calibration(lastSample/1000.0) : null;
+        if (!trainMode) pair = Session.load(prefs);
+        status.setText("Stand");
+    }
+
+    @Override protected void onPause() {
+        prefs.unregisterOnSharedPreferenceChangeListener(changed);
+        if (active) stop("Paused · review");
+        super.onPause();
+    }
+
+    private void vibrate(int pulses) {
+        long[] times = new long[pulses*2];
+        for (int i=1; i<times.length; i++) times[i] = i%2 == 0 ? 180 : 240;
+        getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(times,-1));
+    }
+
+    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (!active) return;
+        lastSample = SystemClock.elapsedRealtime();
+        double t = event.timestamp/1e9;
+        double[] v = Pair.unit(event.values[0], event.values[1], event.values[2]);
+        String live = KINDS[type] + " · Live";
+        if (!live.contentEquals(signal.getText())) signal.setText(live);
+        if (calibration != null) {
+            int previous = calibration.step;
+            calibration.sample(v,t);
+            if (calibration.error != null) {
+                stop(calibration.error);
+                vibrate(3);
+                return;
             }
-        } else if(Math.abs(g-9.81)<1.4){
-            if(pair.sample((a*x+b*y+c*z)/g,t))setCount(count+1);
-            status.setText(kinds[type]+(pair.first<0?" · 1st sujood":" · 2nd sujood"));
-        } else pair.since=-1;
+            if (calibration.step == 3) {
+                SharedPreferences.Editor editor = prefs.edit();
+                for (int i=0; i<3; i++)
+                    for (int j=0; j<3; j++)
+                        editor.putFloat("pose"+i+j, (float)calibration.poses[i][j]);
+                editor.apply();
+                stop("Ready · stand up");
+                vibrate(2);
+                return;
+            }
+            if (previous != calibration.step) vibrate(1);
+            String prompt = calibration.prompt(t);
+            if (!prompt.contentEquals(status.getText())) status.setText(prompt);
+            return;
+        }
+        int previous = pair.rakats;
+        pair.sample(v,t);
+        if (previous != pair.rakats) setCount(count+1);
+        if (bows != baseBows+pair.bows || sujood != baseSujood+pair.sujood) {
+            bows = baseBows + pair.bows;
+            sujood = baseSujood + pair.sujood;
+            updateTotals();
+        }
+        if (!pair.next().contentEquals(status.getText())) status.setText(pair.next());
     }
 }

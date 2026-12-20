@@ -7,11 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		204E750569C15701591A9D3C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1CA78C253FC13CF23854CFDE /* Assets.xcassets */; };
 		DBF21E7A68D2CF8D486AB971 /* Pair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 660FF4DA0BDA41129C277661 /* Pair.swift */; };
 		E900960DDA45C92EC5F39021 /* Nibras.swift in Sources */ = {isa = PBXBuildFile; fileRef = F684E74EAACC041A34AD1C29 /* Nibras.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1CA78C253FC13CF23854CFDE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		660FF4DA0BDA41129C277661 /* Pair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pair.swift; sourceTree = "<group>"; };
 		BD91AB935127C8FF982CFF65 /* NibrasWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NibrasWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F684E74EAACC041A34AD1C29 /* Nibras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nibras.swift; sourceTree = "<group>"; };
@@ -29,6 +31,7 @@
 		CEF62234C777901DAF9959E7 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
+				1CA78C253FC13CF23854CFDE /* Assets.xcassets */,
 				F684E74EAACC041A34AD1C29 /* Nibras.swift */,
 				660FF4DA0BDA41129C277661 /* Pair.swift */,
 			);
@@ -51,6 +54,7 @@
 			buildConfigurationList = B2BC3B592BAD3CE957784CC1 /* Build configuration list for PBXNativeTarget "NibrasWatch" */;
 			buildPhases = (
 				B68D81B9F38A1BDB2132EAC0 /* Sources */,
+				88C2D778379655DA28642CAF /* Resources */,
 			);
 			buildRules = (
 			);
@@ -92,6 +96,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		88C2D778379655DA28642CAF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				204E750569C15701591A9D3C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B68D81B9F38A1BDB2132EAC0 /* Sources */ = {
@@ -164,7 +179,7 @@
 		60D07401BA1635670D3C2035 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = app.nur.daily.watchkitapp;
@@ -241,7 +256,7 @@
 		F7766C756B74BBEFD0A445C0 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = app.nur.daily.watchkitapp;

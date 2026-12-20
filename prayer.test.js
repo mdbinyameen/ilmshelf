@@ -65,3 +65,21 @@ test("chest pocket calibration supports sideways and inverted phones", () => {
     assert.equal(n, 1);
   }
 });
+import { prayerPlan } from "./watch-sync.js";
+test("watch plan sends only future times and labels with a configurable delay", () => {
+  const config = { coords: [51.51, -0.12], logs: { private: true } };
+  const now = new Date(2026, 11, 20, 12);
+  const base = prayerPlan(config, now);
+  const delayed = prayerPlan(config, now, 10);
+  assert.ok(base.length > 140 && base.length <= 150);
+  assert.ok(
+    base.every(({ at }, i) => at > +now && (!i || at > base[i - 1].at)),
+  );
+  assert.ok(
+    base.every((x) =>
+      delayed.some((y) => x.name === y.name && y.at - x.at === 600000),
+    ),
+  );
+  assert.deepEqual(Object.keys(base[0]).sort(), ["at", "name"]);
+  assert.deepEqual(prayerPlan({}, now), []);
+});

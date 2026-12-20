@@ -1,16 +1,24 @@
 # Nibras wrist counter
 
-These standalone test apps store the last count, calibration and prayer type locally. They do not send readings to the phone or automatically identify prayer type. The large counter runs as an app. There is no background watch-face complication.
+Both apps keep movement data and estimates on the watch. The paired Wear OS app receives prayer times and readings from Android. Neither app infers prayer type. The large counter runs as an app. There is no background watch-face complication.
 
 ## Apple Watch
 
 Open NibrasWatch.xcodeproj in Xcode. Choose the NibrasWatch target, select your Apple development team in Signing & Capabilities and choose your paired watch as the run destination. Use a unique bundle identifier if required. Run the project. The Simulator ZIP is for testing layout and manual controls only. Sources are included in the generated project. If you change project.yml, regenerate with xcodegen generate in this directory.
 
-## Wear OS
+## Galaxy Watch 7 and Wear OS
 
-Build with ./gradlew :wear:assembleDebug from android using Java 21. Install Nibras-WearOS.apk on a paired watch using Android Studio or adb install -r Nibras-WearOS.apk with the watch selected. Leave the app visible while counting. It stops when paused.
+Build the Android phone and watch APKs with Java 21 using `./gradlew :app:assembleDebug :wear:assembleDebug` in android. Use the same signing key for both builds. Install the phone APK on the phone and the Wear OS APK on the watch. The new paired watch package is app.nur.daily, so the old app.nur.watch can coexist. Open the gold lantern icon. Recalibrate on the wrist you use for prayer.
 
-## Practice
+1. Tap **Calibrate**. Stand with your hands in prayer position for five seconds. At one vibration bow and hold until the next vibration six seconds later. Move into sujood and hold until the final signal nine seconds later. Two pulses mean success. Three mean retry. The watch rejects unstable or indistinguishable wrist angles. If calibration fails, adjust the fit and check the status. Do not change your prayer posture to suit the detector.
+2. For manual sessions select a prayer type, reset, tap Start, and keep the app open. Review separate bow, sujood and rakat estimates. The +/- buttons adjust only rakats.
+3. On the phone set location in Prayer → Times. In Prayer → Count, pick a delay and tap Send times to watch. Confirm the next scheduled time on the watch. Repeat after travel or changes and before the 30-day schedule runs out. The phone sends instants and prayer names to paired watches. It does not send coordinates or profile details.
+4. On the watch tap Enable auto. Allow notifications and exact alarms if prompted, returning to Enable auto until the button reads Disable auto. Use Test in 1 min to start a three-minute trial. Avoid trying this close to a scheduled prayer. Real sessions last up to 20 minutes. Use Stop in the notification to end early. Auto counts are independent of the manual dial. The last auto estimate is replaced by the next session. A scheduled session skips an active manual counter.
+5. To stop scheduling, tap Disable auto on the watch, or clear the schedule on the phone and confirm sync. On Today, tap the watch button beside Share for an ayah, hadith summary or dua. Open Reading on the watch. The latest reading replaces the previous one. Google Play services may queue updates while disconnected.
+
+The accelerometer estimates angles, not intention. Similar wrist poses can cause missed or false counts. Verify manually. The counter starts at the scheduled time even when you are not praying, while enabled. Raw accelerometer samples are processed locally and discarded.
+
+## Apple Watch practice
 
 1. Wear the watch snugly. Tap Calibrate and get into sujood. Hold the normal hand position until the vibration at eight seconds. Repeat if the app reports an unstable pose. Recalibrate after switching wrists.
 2. Stand, select Fard, Sunnah, Nafl or Witr, reset any previous count and tap Start.
@@ -25,6 +33,6 @@ From the repository root, run the following with a Mac and Java 21.
 mkdir -p builds/watch
 swiftc watch/Sources/Pair.swift watch/tests/main.swift -o builds/watch/replay
 builds/watch/replay
-javac -d builds/watch android/wear/src/main/java/app/nur/watch/Pair.java watch/tests/Replay.java
+javac -d builds/watch android/wear/src/main/java/app/nur/watch/{Pair,Calibration}.java watch/tests/Replay.java
 java -ea -cp builds/watch app.nur.watch.Replay
 ```
