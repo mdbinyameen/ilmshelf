@@ -1,6 +1,9 @@
+import { scene } from "./scenes.js";
+import { scoped } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Moon,
   Bookmark,
   CalendarDays,
   Share2,
@@ -30,6 +33,7 @@ import { daily, groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
 
 import links from "./tafsir-links.json";
+const Prayer = React.lazy(() => import("./Prayer.jsx"));
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
 const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain];
@@ -49,9 +53,12 @@ const summary = (c) => (c.type === 3 ? eventDate(c) : c.title || c.source);
 const iso = (d) => new Date(dayNumber(d) * 86400000).toISOString().slice(0, 10);
 function useLocal(key, initial) {
   const [v, set] = useState(
-    () => JSON.parse(localStorage.getItem(key)) ?? initial,
+    () => JSON.parse(localStorage.getItem(scoped(key))) ?? initial,
   );
-  useEffect(() => localStorage.setItem(key, JSON.stringify(v)), [key, v]);
+  useEffect(
+    () => localStorage.setItem(scoped(key), JSON.stringify(v)),
+    [key, v],
+  );
   return [v, set];
 }
 function App() {
@@ -59,7 +66,7 @@ function App() {
   const [verse, setVerse] = useState(null);
   const [now, setNow] = useState(new Date()),
     [date, setDate] = useState(null),
-    [page, setPage] = useState(0),
+    [page, setPage] = useState(sessionStorage.getItem("toPrayer") ? 5 : 0),
     [filter, setFilter] = useState(-1),
     [query, setQuery] = useState(""),
     [open, setOpen] = useState(null);
@@ -83,6 +90,7 @@ function App() {
     });
   }
   useEffect(() => {
+    sessionStorage.removeItem("toPrayer");
     const update = () =>
       setNow((t) => (dayNumber(t) === dayNumber(new Date()) ? t : new Date()));
     const interval = setInterval(update, 30000);
@@ -157,7 +165,13 @@ function App() {
   }
   return (
     <>
-      {page === 4 || verse ? (
+      {page === 5 && !verse ? (
+        <React.Suspense
+          fallback={<main className="library">Opening prayer…</main>}
+        >
+          <Prayer />
+        </React.Suspense>
+      ) : page === 4 || verse ? (
         <React.Suspense
           fallback={<main className="library">Opening tafsir…</main>}
         >
@@ -238,7 +252,10 @@ function App() {
                 className={"t" + c.type}
                 aria-label={types[c.type]}
               >
-                <div className="hero">
+                <div
+                  className="hero"
+                  style={{ "--scene": "url(/scenes/" + scene(c) + ".webp)" }}
+                >
                   <header>
                     {open ? (
                       <button onClick={() => setOpen(null)}>
@@ -248,7 +265,7 @@ function App() {
                     ) : (
                       <div className="brand">
                         <img src="/mark.svg" alt="" />
-                        Learn Islam
+                        Nibras
                       </div>
                     )}
                     {!open && (
@@ -427,16 +444,18 @@ function App() {
         </main>
       )}
       <nav>
-        {[Layers, Compass, Bookmark, BookOpen, LibraryBig].map((Icon, i) => (
-          <button
-            key={i}
-            aria-current={(verse ? 4 : page) === i ? "page" : undefined}
-            onClick={() => navigate(i)}
-          >
-            <Icon size={22} />
-            {["Today", "Explore", "Saved", "Hadith", "Books"][i]}
-          </button>
-        ))}
+        {[Layers, Compass, Bookmark, BookOpen, LibraryBig, Moon].map(
+          (Icon, i) => (
+            <button
+              key={i}
+              aria-current={(verse ? 4 : page) === i ? "page" : undefined}
+              onClick={() => navigate(i)}
+            >
+              <Icon size={22} />
+              {["Today", "Explore", "Saved", "Hadith", "Books", "Prayer"][i]}
+            </button>
+          ),
+        )}
       </nav>
       {notice && <div role="status">{notice}</div>}
     </>

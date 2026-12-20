@@ -1,7 +1,7 @@
 {
   "name": "islamicapps",
   "version": "1.0.0",
-  "description": "Learn Islam daily Islamic learning deck",
+  "description": "Nibras daily Islamic learning deck",
   "scripts": {
     "test": "node --test",
     "dev": "vite",
@@ -22,11 +22,14 @@
     "@capacitor/android": "^8.7.1",
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
+    "@capacitor/geolocation": "^8.2.6",
     "@capacitor/ios": "^8.7.1",
+    "@capacitor/motion": "^8.0.1",
     "@capacitor/share": "^8.0.3",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.2",
+    "adhan": "^4.4.6",
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",
     "playwright": "^1.66.1",

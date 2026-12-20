@@ -1,3 +1,4 @@
+import { scoped } from "./profiles.js";
 import React, { useEffect, useState, useRef } from "react";
 import {
   ChevronLeft,
@@ -85,13 +86,13 @@ function Results({ books, query, open }) {
 }
 function storage(key, fallback) {
   const [x, set] = useState(
-    () => JSON.parse(localStorage.getItem(key)) ?? fallback,
+    () => JSON.parse(localStorage.getItem(scoped(key))) ?? fallback,
   );
   return [
     x,
     (next) => {
       set(next);
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(scoped(key), JSON.stringify(next));
     },
   ];
 }

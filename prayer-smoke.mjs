@@ -1,0 +1,58 @@
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+const srv = await preview({
+  preview: { host: "127.0.0.1", port: 4195, strictPort: true },
+});
+const b = await chromium.launch();
+try {
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+  p.on("pageerror", (e) => console.error(e.message));
+  p.setDefaultTimeout(6000);
+  await p.goto("http://127.0.0.1:4195");
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("Prayer");
+  await p.getByLabel("Prayer", { exact: true }).selectOption("Dhuhr");
+  for (let i = 0; i < 4; i++) await click("Add rakat");
+  await click("Save 4 Fard");
+  await p.getByLabel("Rakat type").selectOption("Sunnah");
+  for (let i = 0; i < 2; i++) await click("Add rakat");
+  await click("Save 2 Sunnah");
+  const totals = p.getByText("4 Fard · 2 Sunnah", { exact: true });
+  await totals.waitFor();
+  await p.screenshot({ path: ".tools/prayer.png" });
+  await click("Times");
+  await p.getByLabel("Latitude").fill("51.51");
+  await p.getByLabel("Longitude").fill("-0.12");
+  await click("Use coordinates");
+  await p.getByText(/Sunrise/).waitFor();
+  await click("Qibla");
+  await p.getByText(/119.*true north/).waitFor();
+  await p.route("https://overpass-api.de/**", (r) =>
+    r.fulfill({
+      json: {
+        elements: [{ lat: 51.51, lon: -0.12, tags: { name: "Test Mosque" } }],
+      },
+    }),
+  );
+  await click("Search within 10 km");
+  await p.getByText(/Test Mosque/).waitFor();
+  await click("Duas");
+  await p.getByText(/Knowledge · Quran/).waitFor();
+  await click("Calendar");
+  assert.ok((await p.locator(".month button").count()) >= 29);
+  await click("Profiles");
+  await p.getByLabel("Widget").selectOption("Totals");
+  await p.getByLabel("Profile name").fill("Second");
+  await click("Add profile");
+  await p.getByText("No rakats logged").waitFor();
+  await click("Profiles");
+  await click("Me");
+  await totals.waitFor();
+  console.log(
+    "Passed counter, location, calendar, duas, mock mosques, profile isolation and switching",
+  );
+} finally {
+  await b.close();
+  srv.httpServer.close();
+}

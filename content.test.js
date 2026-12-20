@@ -75,3 +75,11 @@ test("all verses have Arabic, both translations and a matching digital commentar
       );
   }
 });
+
+import { scene } from "./scenes.js";
+test("all deck cards have packaged art and each ayah and hadith has a distinct scene", () => {
+  for (const card of groups.flat())
+    assert.ok(existsSync("public/scenes/" + scene(card) + ".webp"), card.id);
+  for (const group of groups.slice(0, 2))
+    assert.equal(new Set(group.map(scene)).size, group.length);
+});

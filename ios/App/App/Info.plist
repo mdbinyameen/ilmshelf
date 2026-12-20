@@ -2,12 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Find local prayer times, Qibla and nearby mosques.</string>
+  <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+  <string>Find local prayer times, Qibla and nearby mosques when requested.</string>
+  <key>NSMotionUsageDescription</key>
+  <string>Estimate rakats using motion during a session you start.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Learn Islam</string>
+        <string>Nibras</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

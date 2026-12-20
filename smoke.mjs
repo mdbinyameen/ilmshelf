@@ -55,7 +55,9 @@ try {
     await page
       .getByPlaceholder("Search titles or text across books")
       .fill("Guide us to the straight path");
-    await page.getByText("Search complete", { exact: true }).waitFor({ timeout: 90000 });
+    await page
+      .getByText("Search complete", { exact: true })
+      .waitFor({ timeout: 90000 });
     await page.locator(".match").first().click({ timeout: 10000 });
     await page.getByText(/Guide us to the straight path/).waitFor();
     await nav("Today");
@@ -85,7 +87,7 @@ try {
       await page.setViewportSize({ width, height });
       await page.locator(".t4").scrollIntoViewIfNeeded();
       const brand = page.locator(".t4 .brand");
-      assert.equal(await brand.innerText(), "Learn Islam");
+      assert.equal(await brand.innerText(), "Nibras");
       const box = await brand.boundingBox();
       const date = await page.locator(".t4 .date").boundingBox();
       assert.ok(box.x + box.width <= date.x && date.x + date.width <= width);

@@ -90,19 +90,7 @@ article {
   inset: 0;
   background:
     linear-gradient(#092e4288, transparent 45%),
-    url(/dusk.webp) center/100% 100%;
-}
-.t1 .hero:before {
-  filter: hue-rotate(32deg);
-}
-.t2 .hero:before {
-  filter: hue-rotate(-22deg);
-}
-.t3 .hero:before {
-  filter: sepia(0.6);
-}
-.t4 .hero:before {
-  filter: saturate(0.76);
+    var(--scene) center 55% / cover;
 }
 header {
   position: relative;
@@ -305,7 +293,7 @@ nav button[aria-current] svg {
   height: calc(18vh + var(--top));
 }
 .t4 .hero:before {
-  background-image: linear-gradient(#082839d9, transparent), url(/dusk.webp);
+  background-image: linear-gradient(#082839d9, transparent), var(--scene);
   background-size: cover;
   background-position: 50% 57%;
 }

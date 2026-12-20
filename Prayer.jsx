@@ -1,0 +1,656 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Geolocation } from "@capacitor/geolocation";
+import { Motion } from "@capacitor/motion";
+import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
+import {
+  Navigation,
+  MapPin,
+  Minus,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { quran } from "./library-data";
+import { scoped, active, profiles } from "./profiles";
+import {
+  day,
+  detector,
+  names,
+  guide,
+  types,
+  summary,
+  schedule,
+  nearest,
+} from "./prayer";
+import "./prayer.css";
+const Native = registerPlugin("PrayerBridge");
+const native = Capacitor.isNativePlatform();
+const hijri = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const short = (d) =>
+  d?.getTime()
+    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "—";
+const shift = (d, n) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+const options = (list) => list.map((x) => <option key={x}>{x}</option>);
+function Counter({ save }) {
+  const [name, N] = useState(names[0]),
+    [type, T] = useState(types[0]),
+    [count, C] = useState(0),
+    [running, R] = useState(false),
+    [status, S] = useState("");
+  const token = useRef(0);
+  useEffect(() => {
+    if (!running) return;
+    let cancelled = false,
+      received = false,
+      listener;
+    const detect = detector();
+    const pause = () => {
+      if (document.hidden) {
+        R(false);
+        S("Paused. Review your count before resuming.");
+      }
+    };
+    document.addEventListener("visibilitychange", pause);
+    if (native) Native.awake({ on: true }).catch(() => {});
+    Motion.addListener("accel", (e) => {
+      if (cancelled) return;
+      const a = e.accelerationIncludingGravity;
+      if (!Number.isFinite(a?.y)) return;
+      const g = Math.hypot(a.x, a.y, a.z);
+      if (g < 8 || g > 12) return;
+      received = true;
+      const { phase, completed } = detect(Math.abs(a.y) / g, performance.now());
+      if (completed) C((n) => n + 1);
+      S(
+        [
+          "Stand upright",
+          "Waiting for bow",
+          "Rise from bow",
+          "First sujood",
+          "Sit upright",
+          "Second sujood",
+          "Rise or sit upright",
+        ][phase],
+      );
+    })
+      .then((l) => {
+        listener = l;
+        if (cancelled) l.remove();
+      })
+      .catch(() => {
+        if (!cancelled) R(false);
+      });
+    const timer = setTimeout(() => {
+      if (!received) {
+        R(false);
+        S("No motion signal. Use the manual buttons.");
+      }
+    }, 6000);
+    return () => {
+      cancelled = true;
+      listener?.remove();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", pause);
+      if (native) Native.awake({ on: false }).catch(() => {});
+    };
+  }, [running]);
+  useEffect(
+    () => () => {
+      token.current++;
+    },
+    [],
+  );
+  async function start() {
+    const id = ++token.current;
+    try {
+      if (
+        window.DeviceMotionEvent?.requestPermission &&
+        (await DeviceMotionEvent.requestPermission()) !== "granted"
+      )
+        throw Error();
+      if (token.current === id) {
+        R(true);
+        S("Stand upright");
+      }
+    } catch {
+      S("Motion permission unavailable. Count manually.");
+    }
+  }
+  return (
+    <div className="panel counter">
+      <div className="line">
+        <select
+          aria-label="Prayer"
+          disabled={running}
+          value={name}
+          onChange={(e) => N(e.target.value)}
+        >
+          {options(names)}
+        </select>
+        <select
+          aria-label="Rakat type"
+          disabled={running}
+          value={type}
+          onChange={(e) => T(e.target.value)}
+        >
+          {options(types)}
+        </select>
+      </div>
+      <p>{guide[names.indexOf(name)]}</p>
+      <div className="line">
+        <button
+          aria-label="Subtract rakat"
+          onClick={() => C(Math.max(0, count - 1))}
+        >
+          <Minus />
+        </button>
+        <strong>{count}</strong>
+        <button aria-label="Add rakat" onClick={() => C(count + 1)}>
+          <Plus />
+        </button>
+      </div>
+      <p aria-live="polite">{status || "Rakats this session"}</p>
+      <button
+        className="action"
+        onClick={() =>
+          running ? (R(false), S("Review the count before saving.")) : start()
+        }
+      >
+        {running ? "Stop motion" : "Auto count · experimental"}
+      </button>
+      <button
+        disabled={running || !count}
+        onClick={() => {
+          save({ name, type, count });
+          C(0);
+          S("Saved " + count + " " + type);
+        }}
+      >
+        Save {count} {type}
+      </button>
+      <small>
+        Keep the app open and phone upright in a fitted chest pocket. Each bow
+        followed by two prostrations adds one. Movement can be missed or counted
+        twice. Check before saving.
+      </small>
+    </div>
+  );
+}
+function Calendar({ date, change, logs }) {
+  const delta = (n) => {
+    const adjacent = shift(start, n > 0 ? 30 : -1);
+    const first = shift(adjacent, 1 - num(adjacent));
+    change(first);
+  };
+  const num = (d) =>
+    Number(hijri.formatToParts(d).find((p) => p.type === "day").value);
+  const start = shift(date, 1 - num(date));
+  return (
+    <div className="panel">
+      <div className="line">
+        <button aria-label="Previous month" onClick={() => delta(-1)}>
+          <ChevronLeft />
+        </button>
+        {hijri.format(date)}
+        <button aria-label="Next month" onClick={() => delta(1)}>
+          <ChevronRight />
+        </button>
+      </div>
+      <div className="month">
+        {"SMTWTFS".split("").map((x, i) => (
+          <small key={i}>{x}</small>
+        ))}
+        {Array.from({ length: 30 }, (_, i) => shift(start, i)).map((d, i) =>
+          i && num(d) === 1 ? null : (
+            <button
+              key={i}
+              style={{ gridColumnStart: i ? undefined : start.getDay() + 1 }}
+              aria-pressed={day(d) === day(date)}
+              onClick={() => change(d)}
+            >
+              {num(d)}
+              <small>
+                {d.getDate()}
+                {logs[day(d)]?.length ? " •" : ""}
+              </small>
+            </button>
+          ),
+        )}
+      </div>
+      <p>
+        Umm al-Qura · Civil day view. Local moon sightings may differ. Dots mark
+        prayer records.
+      </p>
+    </div>
+  );
+}
+function Duas() {
+  const [data, set] = useState();
+  useEffect(() => {
+    quran()
+      .then(set)
+      .catch(() => set(false));
+  }, []);
+  return !data ? (
+    <p>{data === false ? "Unable to load verses" : "Opening duas…"}</p>
+  ) : (
+    [
+      [2, 201, "Good in both worlds"],
+      [3, 8, "Steadfast hearts"],
+      [7, 23, "Forgiveness"],
+      [14, 40, "Prayer"],
+      [17, 24, "Mercy for parents"],
+      [20, 114, "Knowledge"],
+      [25, 74, "Family"],
+      [28, 24, "Provision"],
+    ].map(([n, k, title]) => {
+      const [ar, en, ur] = data[n - 1][k - 1];
+      return (
+        <div className="panel" key={n}>
+          <b>
+            {title} · Quran {n}:{k}
+          </b>
+          <p dir="rtl" lang="ar">
+            {ar}
+          </p>
+          <p>{en}</p>
+          <p dir="rtl" lang="ur">
+            {ur}
+          </p>
+        </div>
+      );
+    })
+  );
+}
+function Nearby({ coords, bearing }) {
+  const [results, set] = useState(null);
+  async function find(alternate = false) {
+    set("Searching…");
+    try {
+      const query =
+        "[out:json][timeout:16];nwr(around:10000," +
+        coords.map((v) => v.toFixed(2)).join(",") +
+        ')["amenity"="place_of_worship"]["religion"="muslim"];out center tags;';
+      const url =
+        (alternate
+          ? "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="
+          : "https://overpass-api.de/api/interpreter?data=") +
+        encodeURIComponent(query);
+      const data = native
+        ? (
+            await CapacitorHttp.get({
+              url,
+              headers: { "User-Agent": "Nibras/1.0 (app.nur.daily)" },
+              responseType: "json",
+              readTimeout: 30000,
+            })
+          ).data
+        : await (
+            await fetch(url, { signal: AbortSignal.timeout(25000) })
+          ).json();
+      const rows = nearest(
+        coords,
+        (typeof data === "string" ? JSON.parse(data) : data).elements,
+      ).filter((x) => x.km <= 10);
+      set(rows.length ? rows : "No mapped mosques found nearby.");
+    } catch {
+      set("Search unavailable. Check your connection and try again.");
+    }
+  }
+  return (
+    <>
+      <div className="panel counter">
+        <Navigation
+          size={56}
+          style={{ transform: "rotate(" + (bearing - 45) + "deg)" }}
+        />
+        <h2>{bearing.toFixed(1)}° from true north</h2>
+        <p>
+          Qibla · Align the top of your phone with true north. This arrow is
+          fixed.
+        </p>
+      </div>
+      <div className="panel">
+        <b>Nearest mosques</b>
+        <p>
+          Search sends your location rounded to two decimal places to
+          overpass-api.de. Results use © OpenStreetMap contributors, ODbL.
+          Distances are straight-line estimates.
+        </p>
+        <button
+          className="action"
+          disabled={results === "Searching…"}
+          onClick={() => find()}
+        >
+          Search within 10 km
+        </button>
+        {Array.isArray(results)
+          ? results.map((x, i) => (
+              <p key={i}>
+                <b>
+                  {x.title} · {x.km.toFixed(2)} km
+                </b>
+                <br />
+                {x.address} {x.lat.toFixed(5)}, {x.lon.toFixed(5)}
+              </p>
+            ))
+          : results}
+        {typeof results === "string" &&
+          results.startsWith("Search unavailable") && (
+            <button onClick={() => find(true)}>
+              Retry by sharing rounded coordinates with maps.mail.ru
+            </button>
+          )}
+      </div>
+    </>
+  );
+}
+export default function Prayer() {
+  const [tab, setTab] = useState("Count"),
+    [now, clock] = useState(new Date()),
+    [picked, pick] = useState(null),
+    [error, E] = useState(""),
+    [person, P] = useState(""),
+    [config, set] = useState(
+      () => JSON.parse(localStorage.getItem(scoped("prayers"))) || { logs: {} },
+    );
+  const date = picked || now,
+    key = day(date),
+    today = day(now),
+    { logs, coords } = config,
+    rows = logs[key] || [],
+    people = profiles();
+  const update = (x) => {
+    const next = { ...config, ...x };
+    localStorage.setItem(scoped("prayers"), JSON.stringify(next));
+    set(next);
+  };
+  const record = (items) => update({ logs: { ...logs, [key]: items } });
+  const change = (id) => {
+    localStorage.setItem("activeProfile", id);
+    sessionStorage.setItem("toPrayer", "1");
+    location.reload();
+  };
+  const { times, bearing, sunrise } = schedule(config, date);
+  useEffect(() => {
+    const t = setInterval(() => clock(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!native) return;
+    const list = logs[today] || [];
+    const text =
+      config.widget === "Totals"
+        ? summary(list)
+        : names
+            .map((n) => {
+              const r = list.filter((x) => x.name === n);
+              return r.length ? n + "  " + summary(r) : "";
+            })
+            .filter(Boolean)
+            .join("\n") || summary(list);
+    Native.publish({
+      title: config.widget ? "Nibras · " + people[active] : "Nibras",
+      text: config.widget ? text : "Enable prayer totals in Profiles",
+      day: today,
+    }).catch(() => E("Widget unavailable"));
+  }, [config, today]);
+  async function locate() {
+    E("Finding location…");
+    try {
+      const { coords: c } = await Geolocation.getCurrentPosition({
+        timeout: 18000,
+      });
+      update({ coords: [c.latitude, c.longitude].map((x) => +x.toFixed(4)) });
+      E("");
+    } catch {
+      E(
+        "Location unavailable. Enter coordinates below or allow location access.",
+      );
+    }
+  }
+  return (
+    <main className="prayers">
+      <div className="line">
+        <h1>Prayer</h1>
+        <button onClick={() => setTab("Profiles")}>
+          {people[active]} · Profiles
+        </button>
+      </div>
+      <div className="prtabs">
+        {["Count", "Times", "Qibla", "Calendar", "Duas", "Profiles"].map(
+          (t) => (
+            <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+              {t}
+            </button>
+          ),
+        )}
+      </div>
+      {error && <p>{error}</p>}
+      {!["Profiles", "Duas", "Qibla"].includes(tab) && (
+        <div className="line dates">
+          <button
+            aria-label="Previous day"
+            onClick={() => pick(shift(date, -1))}
+          >
+            <ChevronLeft />
+          </button>
+          <button onClick={() => pick(null)}>
+            {date.toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+            <small>
+              {hijri.format(date)}
+              {picked ? " · Reset" : ""}
+            </small>
+          </button>
+          <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+      {tab === "Calendar" && <Calendar date={date} change={pick} logs={logs} />}
+      {tab === "Count" &&
+        (key > today ? (
+          <p>Choose today or a past day to log a prayer.</p>
+        ) : (
+          <Counter key={key} save={(r) => record([...rows, r])} />
+        ))}
+      {["Count", "Calendar"].includes(tab) && (
+        <div className="panel">
+          <b>{summary(rows)}</b>
+          {rows.map((r, i) => (
+            <div key={i} className="line">
+              {r.name} · {r.count} {r.type}
+              <button onClick={() => record(rows.filter((_, j) => j !== i))}>
+                Remove
+              </button>
+            </div>
+          ))}
+          {tab === "Calendar" && (
+            <button onClick={() => setTab("Count")}>Open counter</button>
+          )}
+        </div>
+      )}
+      {tab === "Times" && (
+        <>
+          {times && (
+            <div className="panel">
+              <small>
+                Device time zone ·{" "}
+                {Intl.DateTimeFormat().resolvedOptions().timeZone}
+              </small>
+              {names.map((n, i) => (
+                <div key={n}>
+                  <div className="line">
+                    <b>{n}</b>
+                    <b>{short(times[i])}</b>
+                  </div>
+                  {i === 0 && <small>Sunrise {short(sunrise)}</small>}
+                  <p>{guide[i]}</p>
+                </div>
+              ))}
+              <small>
+                Common Hanafi guide for residents. Optional units vary. See
+                Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
+                times with your mosque.
+              </small>
+            </div>
+          )}
+          <div className="panel">
+            Calculation method
+            <select
+              aria-label="Calculation method"
+              value={config.method}
+              onChange={(e) => update({ method: e.target.value })}
+            >
+              {options([
+                "MuslimWorldLeague",
+                "Karachi",
+                "NorthAmerica",
+                "UmmAlQura",
+                "Egyptian",
+                "MoonsightingCommittee",
+                "Dubai",
+                "Kuwait",
+                "Singapore",
+                "Turkey",
+              ])}
+            </select>
+            <label>
+              <input
+                type="checkbox"
+                checked={!!config.hanafi}
+                onChange={(e) => update({ hanafi: e.target.checked })}
+              />{" "}
+              Hanafi Asr time
+            </label>
+          </div>
+        </>
+      )}
+      {tab === "Qibla" && coords && (
+        <Nearby key={coords.join()} coords={coords} bearing={bearing} />
+      )}
+      {["Times", "Qibla"].includes(tab) && (
+        <div className="panel">
+          <b>Location · {coords?.join(", ") || "Choose a place"}</b>
+          <p>Stored on this device. Update when travelling.</p>
+          <button className="action" onClick={locate}>
+            <MapPin size={18} />
+            Use current location
+          </button>
+          <form
+            key={String(coords)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              update({
+                coords: ["lat", "lon"].map((n) => +e.target.elements[n].value),
+              });
+              E("");
+            }}
+          >
+            <div className="line">
+              {["Latitude", "Longitude"].map((n, i) => (
+                <input
+                  key={n}
+                  aria-label={n}
+                  required
+                  type="number"
+                  name={i ? "lon" : "lat"}
+                  min={i ? -180 : -90}
+                  max={i ? 180 : 90}
+                  step="any"
+                  placeholder={n}
+                  defaultValue={coords?.[i]}
+                />
+              ))}
+            </div>
+            <button>Use coordinates</button>
+          </form>
+          {coords && (
+            <button onClick={() => update({ coords: null })}>
+              Clear location
+            </button>
+          )}
+        </div>
+      )}
+      {tab === "Duas" && <Duas />}
+      {tab === "Profiles" && (
+        <>
+          <div className="panel">
+            <b>
+              Nibras ·{" "}
+              <span lang="ar" dir="rtl">
+                نِبْرَاس
+              </span>
+            </b>
+            <p>
+              Profiles are local and available to anyone using this device.
+              Switching closes unsaved sessions.
+            </p>
+            {Object.entries(people).map(([id, n]) => (
+              <button
+                key={id}
+                disabled={id === active}
+                onClick={() => change(id)}
+              >
+                {n}
+                {id === active ? " · Current" : ""}
+              </button>
+            ))}
+            <input
+              aria-label="Profile name"
+              placeholder="Name"
+              maxLength={20}
+              value={person}
+              onChange={(e) => P(e.target.value)}
+            />
+            {["Add profile", "Rename profile"].map((action, i) => (
+              <button
+                key={action}
+                disabled={
+                  !person.trim() ||
+                  Object.values(people).includes(person.trim())
+                }
+                onClick={() => {
+                  const id = i ? active : crypto.randomUUID();
+                  localStorage.setItem(
+                    "profiles",
+                    JSON.stringify({ ...people, [id]: person.trim() }),
+                  );
+                  change(id);
+                }}
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+          <div className="panel">
+            <b>Home screen widget</b>
+            <p>
+              Add Nibras from your phone’s widget gallery. Choose which
+              confirmed counts to show alongside your name. Switching profiles
+              updates the display.
+            </p>
+            <select
+              aria-label="Widget"
+              value={config.widget || ""}
+              onChange={(e) => update({ widget: e.target.value })}
+            >
+              <option value="">Hide records</option>
+              {options(["Totals", "By prayer"])}
+            </select>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

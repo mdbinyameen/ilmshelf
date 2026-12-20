@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { detector, nearest, schedule, summary } from "./prayer.js";
+test("one bow and two prostrations per rakat", () => {
+  const detect = detector();
+  let t = 0,
+    count = 0;
+  const pose = (v) => {
+    for (let i = 0; i < 15; i++) {
+      if (detect(v, (t += 100)).completed) count++;
+    }
+  };
+  pose(1);
+  for (let i = 0; i < 4; i++) {
+    pose(0.5);
+    pose(1);
+    pose(0.4);
+    pose(0.95);
+    pose(0.35);
+    pose(1);
+    assert.equal(count, i + 1);
+  }
+  pose(0.4);
+  pose(1);
+  pose(0.3);
+  pose(1);
+  assert.equal(count, 4);
+});
+test("sorted mosques, London bearing and times", () => {
+  const coords = [51.51, -0.12];
+  const { bearing, times } = schedule({ coords }, new Date(2026, 11, 10));
+  assert.ok(bearing > 118 && bearing < 120);
+  assert.ok(times.every((t, i) => !i || t > times[i - 1]));
+  assert.equal(
+    nearest(coords, [
+      { lat: 51.5, lon: -0.1 },
+      { center: { lat: 51.51, lon: -0.12 } },
+    ])[0].km,
+    0,
+  );
+  assert.equal(
+    summary([
+      { type: "Fard", count: 4 },
+      { type: "Sunnah", count: 2 },
+    ]),
+    "4 Fard · 2 Sunnah",
+  );
+});

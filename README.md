@@ -1,14 +1,34 @@
-# Learn Islam
+# Nibras (نِبْرَاس)
 
 A daily Islamic learning deck for Android and iOS using React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.4)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.5)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
 - The iPhone IPA is unsigned and needs Apple signing and provisioning before installation.
+
+## Daily artwork
+
+Edit `scenes.js` for topic assignments and run `node tools/scenes.mjs` to regenerate the packaged WebP illustrations.
+
+## Prayer and profiles
+
+The daily deck uses 45 offline illustrations matched to passage themes.
+
+Open Prayer to start a counter, check times, find the Qibla, browse the Hijri calendar or read eight Quranic duas in Arabic, English and Urdu. Profiles keep separate prayer logs, saved cards, quizzes and reading positions on the device. Anyone with access to the app can switch profiles.
+
+Select a prayer and type before starting. Use the manual buttons or try motion counting with the phone upright in a fitted chest pocket. Keep the app open. Check and correct the estimated total before saving. Save each type separately. Automatic detection is experimental and has only been tested with simulated motion.
+
+In Prayer → Profiles choose Totals or By prayer and add Nibras from the system widget gallery. Confirmed records are hidden by default. Widget updates depend on the operating system.
+
+Prayer times use the device time zone. Check local conventions, moon sightings and mosque timetables. The Qibla arrow assumes true north at the top. Mosque lookup requires internet and shares rounded coordinates with overpass-api.de. An optional retry sends rounded coordinates to maps.mail.ru.
+
+Times and bearings use the adhan library. The resident rakat guide follows [Askimam’s Hanafi table](https://islamqa.org/hanafi/askimam/103587/) and [Tirmidhi 415](https://sunnah.com/tirmidhi:415). Mosque data is from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL.
+
+For iPhone signing, configure both App and PrayerWidget with the same team and register the App Group `group.app.nur.daily`. If you change it, update Prayer.entitlements, PrayerController.swift and PrayerWidget.swift. Run `npm test`, `npm run smoke` and `node prayer-smoke.mjs` to test calculations and browser flows. The mosque response is mocked in the browser test.
 
 ## Run locally
 

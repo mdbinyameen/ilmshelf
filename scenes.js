@@ -1,0 +1,17 @@
+// Subject choices follow the stable daily card IDs. Keep the quiz art suggestive.
+const topics = [
+  "pass harvest book orchard dawn summit night beads oasis lake cedar trail study peace",
+  "oak lantern tea blossom pages gifts bridge road grove seed well harbour path pillars",
+  "stars crescent moons qibla palm valley cliffs dream cave hills city birds ink fountain",
+  "",
+  "night stars moons city palm hills garden crescent cliffs trail lantern dawn study lake",
+].map((row) => row.split(" "));
+export function scene(card) {
+  if (card.type !== 3) return topics[card.type][Number(card.id.split("-")[1])];
+  const text = [card.title, card.text].join(" ");
+  if (/sea|ship|naval|fleet|port |rhodes/i.test(text)) return "harbour";
+  if (/book|poet|scholar|university|science|writ/i.test(text)) return "ink";
+  if (/battle|siege|army|war|inva/i.test(text)) return "fort";
+  if (/travel|journey|migration/i.test(text)) return "road";
+  return ["city", "fort", "arches"][card.year % 3];
+}
