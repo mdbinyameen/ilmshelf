@@ -124,9 +124,9 @@ function descr(book, loc) {
     : v.name + " · " + (book.kind === "numbered" ? "Entry " : "Page ") + loc.at;
 }
 const placeKey = (x) => [x.id, x.vi, x.at, x.ayah].join("/");
-export default function Books({ reference, back }) {
+export default function Books({ reference, back, quranIndex = false }) {
   const [books, setBooks] = useState([]),
-    [loc, setLoc] = useState(null),
+    [loc, setLoc] = useState(quranIndex ? { id: "quran", vi: 0 } : null),
     [query, setQuery] = useState(""),
     [last, save] = storage("nur.reading", null),
     [pins, pin] = storage("nur.pages", []),
@@ -180,7 +180,7 @@ export default function Books({ reference, back }) {
     if (history.length) {
       setLoc(history.at(-1));
       stack(history.slice(0, -1));
-    } else if (reference) back();
+    } else if (reference || quranIndex) back();
     else setLoc(null);
     main.current.scrollTop = 0;
   };

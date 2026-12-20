@@ -42,16 +42,19 @@ try {
       await shot("query");
     }
   }
-  await p.locator("nav").getByText("Today").click();
+  await click("Today");
   await click("Fatwas");
   await p.locator(".sources h3").waitFor();
   await shot("fatwa");
-  await p.locator("nav").getByText("Today").click();
+  await click("Today");
+  await click("Open menu");
+  await click("Profiles");
   await click("Choose feed topics");
   await shot("topics");
   await click("Dua");
   await click("Fatwa");
   await click("Done");
+  await click("Today");
   await p.locator(".t5").first().waitFor();
   await p.locator(".t6 .parallel summary").first().click();
   await p.waitForFunction(
@@ -59,10 +62,8 @@ try {
   );
   await p.reload();
   await p.locator(".t5").first().waitFor();
-  await p
-    .getByRole("button", { name: "Profiles · Me", exact: true })
-    .first()
-    .click();
+  await click("Open menu");
+  await click("Profiles");
   await p.getByRole("heading", { name: "Profiles", exact: true }).waitFor();
   await p.getByLabel("Profile name").waitFor();
   await click("Duas");
@@ -82,6 +83,7 @@ try {
     () => document.querySelector("p[lang=en]").textContent.length > 40,
   );
   await p.setViewportSize({ width: 745, height: 790 });
+  await click("Open menu");
   await click("Explore");
   await shot("explore");
   console.log(

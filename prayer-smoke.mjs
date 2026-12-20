@@ -11,7 +11,7 @@ try {
   p.setDefaultTimeout(6000);
   await p.goto("http://127.0.0.1:4195");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  await click("Prayer");
+  await click("Prayers");
   // The replay supplies synthetic sensor samples and a simulated permission grant.
   await p.evaluate(() =>
     Object.defineProperty(DeviceMotionEvent, "requestPermission", {
@@ -67,14 +67,21 @@ try {
   await p.locator(".date").first().click();
   assert.ok((await p.locator(".month button").count()) >= 29);
   await click("Close");
-  await click("Prayer");
-  await click("Profiles");
+  await click("Prayers");
+  await click("Widget");
   await p.getByLabel("Widget").selectOption("Totals");
+  await click("Open menu");
+  await click("Profiles");
   await p.getByLabel("Profile name").fill("Second");
   await click("Add profile");
+  await p.getByText("Second · Current").waitFor();
+  await click("Prayers");
   await p.getByText("No rakats logged").waitFor();
+  await click("Open menu");
   await click("Profiles");
   await click("Me");
+  await p.getByText("Me · Current").waitFor();
+  await click("Prayers");
   await totals.waitFor();
   console.log(
     "Passed counter, location, calendar, duas, mock mosques, profile isolation and switching",

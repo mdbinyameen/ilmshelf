@@ -410,7 +410,6 @@ export default function Prayer({ initial = "Count" }) {
     [now, clock] = useState(new Date()),
     [picked, pick] = useState(null),
     [error, E] = useState(""),
-    [person, P] = useState(""),
     [config, set] = useState(
       () => JSON.parse(localStorage.getItem(scoped("prayers"))) || { logs: {} },
     );
@@ -426,11 +425,6 @@ export default function Prayer({ initial = "Count" }) {
     set(next);
   };
   const record = (items) => update({ logs: { ...logs, [key]: items } });
-  const change = (id) => {
-    localStorage.setItem("activeProfile", id);
-    sessionStorage.setItem("toPrayer", "1");
-    location.reload();
-  };
   const { times, bearing, sunrise } = schedule(config, date);
   useEffect(() => {
     const t = setInterval(() => clock(new Date()), 30000);
@@ -451,7 +445,7 @@ export default function Prayer({ initial = "Count" }) {
             .join("\n") || summary(list);
     Native.publish({
       title: config.widget ? "Nibras · " + people[active] : "Nibras",
-      text: config.widget ? text : "Enable prayer totals in Profiles",
+      text: config.widget ? text : "Enable prayer totals in Prayers → Widget",
       day: today,
     }).catch(() => E("Widget unavailable"));
   }, [config, today]);
@@ -472,14 +466,9 @@ export default function Prayer({ initial = "Count" }) {
   return (
     <main className="prayers prayerPage">
       <div className="prMenu">
-        <div className="line">
-          <h1>Prayer</h1>
-          <button onClick={() => setTab("Profiles")}>
-            {people[active]} · Profiles
-          </button>
-        </div>
+        <h1>Prayers</h1>
         <div className="prtabs">
-          {["Count", "Times", "Qibla", "Profiles"].map((t) => (
+          {["Count", "Times", "Qibla", "Widget"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
@@ -488,7 +477,7 @@ export default function Prayer({ initial = "Count" }) {
       </div>
       <div className="prContent">
         {error && <p>{error}</p>}
-        {!["Profiles", "Qibla"].includes(tab) && (
+        {!["Widget", "Qibla"].includes(tab) && (
           <div className="line dates">
             <button
               aria-label="Previous day"
@@ -638,73 +627,23 @@ export default function Prayer({ initial = "Count" }) {
           </div>
         )}
 
-        {tab === "Profiles" && (
-          <>
-            <div className="panel">
-              <b>
-                Nibras ·{" "}
-                <span lang="ar" dir="rtl">
-                  نِبْرَاس
-                </span>
-              </b>
-              <p>
-                Profiles are local and available to anyone using this device.
-                Switching closes unsaved sessions.
-              </p>
-              {Object.entries(people).map(([id, n]) => (
-                <button
-                  key={id}
-                  disabled={id === active}
-                  onClick={() => change(id)}
-                >
-                  {n}
-                  {id === active ? " · Current" : ""}
-                </button>
-              ))}
-              <input
-                aria-label="Profile name"
-                placeholder="Name"
-                maxLength={20}
-                value={person}
-                onChange={(e) => P(e.target.value)}
-              />
-              {["Add profile", "Rename profile"].map((action, i) => (
-                <button
-                  key={action}
-                  disabled={
-                    !person.trim() ||
-                    Object.values(people).includes(person.trim())
-                  }
-                  onClick={() => {
-                    const id = i ? active : crypto.randomUUID();
-                    localStorage.setItem(
-                      "profiles",
-                      JSON.stringify({ ...people, [id]: person.trim() }),
-                    );
-                    change(id);
-                  }}
-                >
-                  {action}
-                </button>
-              ))}
-            </div>
-            <div className="panel">
-              <b>Home screen widget</b>
-              <p>
-                Add Nibras from your phone’s widget gallery. Choose which
-                confirmed counts to show alongside your name. Switching profiles
-                updates the display.
-              </p>
-              <select
-                aria-label="Widget"
-                value={config.widget || ""}
-                onChange={(e) => update({ widget: e.target.value })}
-              >
-                <option value="">Hide records</option>
-                {options(["Totals", "By prayer"])}
-              </select>
-            </div>
-          </>
+        {tab === "Widget" && (
+          <div className="panel">
+            <b>Home screen widget</b>
+            <p>
+              Add Nibras from your phone’s widget gallery. Choose which
+              confirmed counts to show alongside your name. Switching profiles
+              updates the display.
+            </p>
+            <select
+              aria-label="Widget"
+              value={config.widget || ""}
+              onChange={(e) => update({ widget: e.target.value })}
+            >
+              <option value="">Hide records</option>
+              {options(["Totals", "By prayer"])}
+            </select>
+          </div>
         )}
       </div>
     </main>

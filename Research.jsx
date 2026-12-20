@@ -56,10 +56,12 @@ export default function Research({
   if (directory) return <Directory initial={q} back={() => browse(false)} />;
   return (
     <main className="library research">
-      <button onClick={exit}>
-        <ArrowLeft size={16} />
-        {back}
-      </button>
+      {back && (
+        <button onClick={exit}>
+          <ArrowLeft size={16} />
+          {back}
+        </button>
+      )}
       <h1>{choice === "Fatwa" ? "Fatwas" : "Smart search"}</h1>
       <label className="search">
         <Search size={18} />

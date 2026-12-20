@@ -10,7 +10,6 @@ import {
   Menu,
   Watch,
   CircleUserRound,
-  SlidersHorizontal,
   Scale,
   Moon,
   HandHeart,
@@ -21,7 +20,7 @@ import {
   ChevronRight,
   ChevronsUp,
   BookOpen,
-  Layers,
+  BookMarked,
   LibraryBig,
   Compass,
   Lightbulb,
@@ -31,8 +30,6 @@ import {
   Check,
   X,
   ArrowLeft,
-  Sun,
-  Monitor,
   Search,
 } from "lucide-react";
 import { Share } from "@capacitor/share";
@@ -92,8 +89,7 @@ function App() {
   const [mode, setMode] = useLocal("appearance", "System");
   const [limit, extend] = useState(10);
   const [verses, loadVerses] = useState([]);
-  const sheet = useRef(),
-    themeSheet = useRef();
+  const sheet = useRef();
   const [chosen, choose] = useLocal("feedTopics", []);
   const topics = useRef();
   const [profilePage, profilesOpen] = useState(
@@ -117,7 +113,6 @@ function App() {
   const [translations, translate] = useState({});
   const [invocations, showInvocations] = useState(false);
   const [research, study] = useState(false);
-  const ModeIcon = { System: Monitor, Light: Sun, Dark: Moon }[mode];
   const logs = JSON.parse(localStorage.getItem(scoped("prayers")))?.logs || {};
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -166,7 +161,7 @@ function App() {
   const [verse, setVerse] = useState(null);
   const [now, setNow] = useState(new Date()),
     [date, setDate] = useState(null),
-    [page, setPage] = useState(sessionStorage.getItem("toPrayer") ? 5 : 0),
+    [page, setPage] = useState(0),
     [filter, setFilter] = useState(-1),
     [query, setQuery] = useState(""),
     [open, setOpen] = useState(null);
@@ -238,7 +233,6 @@ function App() {
     });
   }
   useEffect(() => {
-    sessionStorage.removeItem("toPrayer");
     const update = () =>
       setNow((t) => (dayNumber(t) === dayNumber(new Date()) ? t : new Date()));
     const interval = setInterval(update, 30000);
@@ -254,7 +248,6 @@ function App() {
       if (
         drawer.current?.open ||
         topics.current?.open ||
-        themeSheet.current?.open ||
         sheet.current?.open ||
         e.target.tagName === "INPUT"
       )
@@ -291,18 +284,35 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
-    study(false);
+    study(i === 7 ? "fatwas" : false);
     setSubmittedSearch("");
     profilesOpen(false);
-    if (i === 4) resetShelf((x) => x + 1);
+    if (i === 4 || i === 8) resetShelf((x) => x + 1);
     setVerse(null);
     setOpen(null);
-    setPage(i);
+    setPage(i === 7 ? 0 : i);
     setQuery("");
     setFilter(-1);
     if (!i) setDate(null);
     if (!page && !i) go(0);
   }
+  function openDrawerPage(destination) {
+    drawer.current.close();
+    navigate(destination === "profiles" ? 0 : destination);
+    if (destination === "profiles") profilesOpen(true);
+  }
+  const onHome = !page && !open && !verse && !research && !profilePage;
+  const currentTab = profilePage
+    ? null
+    : research
+      ? research === "fatwas"
+        ? 7
+        : null
+      : verse
+        ? verse.startsWith("quran/")
+          ? 8
+          : 4
+        : page;
   async function share(c) {
     let text = [
       c.type === 4 ? c.title : c.ar || summary(c),
@@ -329,11 +339,22 @@ function App() {
   }
   return (
     <>
+      {!onHome && (
+        <div className="sectionBar">
+          <button
+            aria-label="Open menu"
+            onClick={() => drawer.current.showModal()}
+          >
+            <Menu size={22} />
+          </button>
+          <button onClick={() => navigate(0)}>
+            <img src="/lantern.png" alt="" />
+            Today
+          </button>
+        </div>
+      )}
       {profilePage ? (
         <main className="library profilesPage">
-          <button onClick={() => profilesOpen(false)}>
-            <ArrowLeft size={18} /> Today
-          </button>
           <h1>Profiles</h1>
           <section>
             <h2>Local profiles</h2>
@@ -402,9 +423,10 @@ function App() {
         </main>
       ) : research ? (
         <Research
+          key={String(research)}
           initial={research === "fatwas" ? "Fatwa" : "All"}
           query={submittedSearch}
-          back={page === 1 ? "Explore" : "Today"}
+          back={page === 1 ? "Explore" : null}
           exit={() => study(false)}
         />
       ) : page === 6 ? (
@@ -433,7 +455,7 @@ function App() {
         >
           <Prayer />
         </React.Suspense>
-      ) : page === 4 || verse ? (
+      ) : page === 4 || page === 8 || verse ? (
         <React.Suspense
           fallback={
             <main className="library placeholder">Opening tafsir…</main>
@@ -441,8 +463,9 @@ function App() {
         >
           <Books
             reference={verse}
+            quranIndex={page === 8}
             key={verse || "shelf" + shelfKey}
-            back={() => setVerse(null)}
+            back={() => (page === 8 ? navigate(4) : setVerse(null))}
           />
         </React.Suspense>
       ) : page === 3 ? (
@@ -585,15 +608,6 @@ function App() {
                         )}
                       </button>
                     )}
-                    {!open && (
-                      <button
-                        className="themeButton"
-                        aria-label={"Appearance · " + mode}
-                        onClick={() => themeSheet.current.showModal()}
-                      >
-                        <ModeIcon size={21} />
-                      </button>
-                    )}
                   </header>
                   {!open && (
                     <div className="homeTools">
@@ -620,30 +634,6 @@ function App() {
                           <ArrowUpRight size={19} />
                         </button>
                       </form>
-                      <div className="shortcuts">
-                        <button
-                          onClick={() => {
-                            setSubmittedSearch("");
-                            study("fatwas");
-                          }}
-                        >
-                          <Scale />
-                          Fatwas
-                        </button>
-                        <button
-                          aria-label={"Profiles · " + profiles()[active]}
-                          onClick={() => profilesOpen(true)}
-                        >
-                          <CircleUserRound />
-                        </button>
-                        <button
-                          aria-label="Choose feed topics"
-                          aria-pressed={!!chosen.length}
-                          onClick={() => topics.current.showModal()}
-                        >
-                          <SlidersHorizontal />
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -844,42 +834,44 @@ function App() {
           })}
         </main>
       )}
-      <dialog ref={drawer} className="homeDrawer" aria-label="Nibras menu">
-        <button aria-label="Close menu" onClick={() => drawer.current.close()}>
-          <X size={20} />
-        </button>
-        <button
-          onClick={() => {
+      <dialog
+        ref={drawer}
+        className="homeDrawer"
+        aria-label="Nibras menu"
+        onClick={(e) => {
+          if (
+            e.target === drawer.current &&
+            e.clientX >= drawer.current.getBoundingClientRect().right
+          )
             drawer.current.close();
-            profilesOpen(true);
-          }}
-        >
-          <CircleUserRound /> Profiles
-        </button>
+        }}
+      >
+        <div className="drawerHead">
+          <img src="/lantern.png" alt="" />
+          Nibras
+          <button
+            aria-label="Close menu"
+            onClick={() => drawer.current.close()}
+          >
+            <X size={20} />
+          </button>
+        </div>
         <button
-          onClick={() => {
-            drawer.current.close();
-            setSubmittedSearch("");
-            study("fatwas");
-          }}
+          aria-label="Profiles"
+          className="drawerProfile"
+          onClick={() => openDrawerPage("profiles")}
         >
-          <Scale /> Fatwas
+          <CircleUserRound />
+          <span>
+            Profiles<small>{profiles()[active]}</small>
+          </span>
+          <ChevronRight size={17} />
         </button>
-        <button
-          onClick={() => {
-            drawer.current.close();
-            topics.current.showModal();
-          }}
-        >
-          <SlidersHorizontal /> Feed preferences
+        <button onClick={() => openDrawerPage(1)}>
+          <Compass /> Explore
         </button>
-        <button
-          onClick={() => {
-            drawer.current.close();
-            themeSheet.current.showModal();
-          }}
-        >
-          <ModeIcon /> Theme
+        <button onClick={() => openDrawerPage(2)}>
+          <Bookmark /> Saved
         </button>
       </dialog>
       <dialog ref={topics} className="daySheet topics">
@@ -979,67 +971,24 @@ function App() {
           )}
         </div>
       </dialog>
-      <dialog
-        ref={themeSheet}
-        className="daySheet"
-        aria-label="Appearance"
-        onClick={(e) => {
-          if (e.target === themeSheet.current) themeSheet.current.close();
-        }}
-      >
-        <div>
-          <div className="sheetHead">
-            <h2>Appearance</h2>
-            <button
-              aria-label="Close appearance"
-              onClick={() => themeSheet.current.close()}
-            >
-              <X />
-            </button>
-          </div>
-          <div className="themes">
-            {[Monitor, Sun, Moon].map((Icon, i) => {
-              const m = ["System", "Light", "Dark"][i];
-              return (
-                <button
-                  key={m}
-                  aria-pressed={mode === m}
-                  onClick={() => {
-                    setMode(m);
-                    themeSheet.current.close();
-                  }}
-                >
-                  <Icon size={17} />
-                  {m}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </dialog>
-      <nav>
-        {[Layers, Compass, Bookmark, BookOpen, LibraryBig, Moon, HandHeart].map(
-          (Icon, i) => (
-            <button
-              key={i}
-              aria-current={(verse ? 4 : page) === i ? "page" : undefined}
-              onClick={() => navigate(i)}
-            >
-              <Icon size={22} />
-              {
-                [
-                  "Today",
-                  "Explore",
-                  "Saved",
-                  "Hadith",
-                  "Books",
-                  "Prayer",
-                  "Duas",
-                ][i]
-              }
-            </button>
-          ),
-        )}
+      <nav aria-label="Main sections">
+        {[
+          [8, "Quran", BookOpen],
+          [3, "Hadith", BookMarked],
+          [4, "Books", LibraryBig],
+          [6, "Duas", HandHeart],
+          [7, "Fatwas", Scale],
+          [5, "Prayers", Moon],
+        ].map(([destination, label, Icon]) => (
+          <button
+            key={label}
+            aria-current={currentTab === destination ? "page" : undefined}
+            onClick={() => navigate(destination)}
+          >
+            <Icon size={22} />
+            {label}
+          </button>
+        ))}
       </nav>
       {notice && <div role="status">{notice}</div>}
     </>

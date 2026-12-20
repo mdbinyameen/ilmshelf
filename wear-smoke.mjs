@@ -34,7 +34,7 @@ try {
   const send = p.getByLabel("Send to watch", { exact: true });
   await send.first().click();
   await send.nth(1).click();
-  await p.getByRole("navigation").getByText("Prayer").click();
+  await p.getByRole("navigation").getByText("Prayers").click();
   await p.getByText("Send times to watch").click();
   await p.getByText("Clear watch schedule").click();
   const packets = await p.evaluate(() => window.sent);

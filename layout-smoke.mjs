@@ -53,7 +53,22 @@ try {
     if (width === 360) await shot("phone7");
   }
   await p.setViewportSize({ width: 768, height: 800 });
-  await p.locator(".themeButton").first().click();
+  assert.deepEqual(await p.locator("nav button").allTextContents(), [
+    "Quran",
+    "Hadith",
+    "Books",
+    "Duas",
+    "Fatwas",
+    "Prayers",
+  ]);
+  await click("Quran");
+  await p.getByText("1. Al-Fatihah", { exact: true }).waitFor();
+  await p.locator(".chapter").first().click();
+  await p.locator(".prose [lang=ar]").first().waitFor();
+  await click("Today");
+  await p.getByLabel("Open menu").first().click();
+  await shot("navigation-drawer");
+  await click("Profiles");
   await click("Dark");
   await p.locator("html[data-theme=Dark]").waitFor();
   await click("Duas");
@@ -76,6 +91,7 @@ try {
   await click("Go");
   await p.getByText("Ayah 114:2", { exact: true }).first().waitFor();
   await shot("volume7");
+  await click("Open menu");
   await click("Explore");
   await p.locator(".studyEntry").click();
   const input = p.getByLabel("Search the library", { exact: true });

@@ -4,14 +4,14 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.10)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.11)
 
 - Android phone and Wear OS APKs are debug signed.
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
 
 ## Today
 
-Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Use the adjacent appearance icon to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
+Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
 
 ## Daily artwork
 
@@ -21,11 +21,11 @@ Edit `scenes.js` for topic assignments and run `node tools/scenes.mjs` to regene
 
 The daily deck uses 45 offline illustrations matched to passage themes.
 
-Open Prayer to start a counter, check times or find the Qibla. Duas has its own tab with Arabic, English and Urdu. Profiles keep separate prayer logs, saved cards, quizzes and reading positions on the device. Anyone with access to the app can switch profiles.
+Open Prayers to start a counter, check times or find the Qibla. Duas has its own tab with Arabic, English and Urdu. Profiles keep separate prayer logs, saved cards, quizzes and reading positions on the device. Anyone with access to the app can switch profiles.
 
 Select a prayer and type before starting. Use the manual buttons or try motion counting with the phone upright in a fitted chest pocket. Keep the app open. Check and correct the estimated total before saving. Save each type separately. Automatic detection is experimental and has only been tested with simulated motion.
 
-In Prayer → Profiles choose Totals or By prayer and add Nibras from the system widget gallery. Confirmed records are hidden by default. Widget updates depend on the operating system.
+In Prayers → Widget choose Totals or By prayer and add Nibras from the system widget gallery. Confirmed records are hidden by default. Widget updates depend on the operating system.
 
 Prayer times use the device time zone. Check local conventions, moon sightings and mosque timetables. The Qibla arrow assumes true north at the top. Mosque lookup requires internet and shares rounded coordinates with overpass-api.de. An optional retry sends rounded coordinates to maps.mail.ru.
 
@@ -114,7 +114,7 @@ Run `python3 tools/editions.py` followed by `python3 tools/research.py` after ge
 
 ## Beta 8
 
-Today now has Smart search, Fatwas, Profiles and a topic picker. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. The Fatwas page browses all indexed answers and council posts. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
+Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. The Fatwas page browses all indexed answers and council posts. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
 
 Duas includes full Quran verses containing supplications and related passages, plus Arabic, English and Urdu reports from Sahih al-Bukhari's Book of Invocations (including etiquette). The Hadith and Books readers load separate English translations for the six numbered collections. Missing translations remain marked. English Ibn Kathir and Urdu Tafheem are independent commentaries presented by verse. Rebuild reading packets with python3 tools/reading.py after generating the research database.
 
