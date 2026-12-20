@@ -459,3 +459,80 @@ nav button[aria-current] svg {
     scroll-snap-type: y proximity;
   }
 }
+.modes,
+.paging {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  margin: 20px 0;
+}
+.modes {
+  background: #eeefe8;
+  padding: 4px;
+  border-radius: 15px;
+}
+.modes button {
+  flex: 1;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.modes [aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+}
+.book-label,
+.provenance {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.book-label select {
+  display: block;
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d2dacf;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 6px;
+}
+.hadith .search {
+  margin: 10px 0;
+}
+.hadith .search input {
+  font-size: 15px;
+  min-width: 0;
+}
+.paging {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 0;
+}
+.paging button {
+  border: 1px solid var(--line);
+  width: 46px;
+  border-radius: 50%;
+}
+.paging button:disabled {
+  opacity: 0.3;
+}
+.paging small {
+  margin-top: 2px;
+}
+.hadith p[dir] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    24px/2 Amiri,
+    serif;
+  color: var(--ink);
+  text-align: right;
+}
+.hadith p[lang="ur"] {
+  font-size: 21px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}

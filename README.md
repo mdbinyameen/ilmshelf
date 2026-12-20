@@ -4,7 +4,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.1)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.2)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
@@ -12,7 +12,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Run locally
 
-Use Node 22 or later. Run `npm ci` on a new checkout. Run `npm run dev` for browser development. Use `npm test` for content and calendar checks. Run `npx playwright install chromium` once if needed, then `npm run smoke` for browser interaction tests. The screenshots go in .tools.
+Use Node 22 or later. On a new checkout, run `npm ci` and then `npm run library` once before building. See the requirements below. Run `npm run dev` for browser development. Use `npm test` for content and calendar checks. Run `npx playwright install chromium` once if needed, then `npm run smoke` for browser interaction tests. The screenshots go in .tools.
 
 Run `npm run sync` after changing web code, data or artwork. This compiles the frontend and copies the bundled files into both native projects. The checked-in assets can be regenerated using `node artwork.mjs`.
 
@@ -32,6 +32,24 @@ The test APK is android/app/build/outputs/apk/debug/app-debug.apk. To install on
 ### iOS
 
 Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcode. For a physical device, choose your development team and configure signing. The supplied simulator ZIP is for Apple Silicon and can be expanded and installed by dragging App.app onto a running iOS simulator.
+
+## Offline hadith database
+
+Use Python 3.11+ with SQLite serialization and FTS5, curl and Poppler's pdfinfo. Allow approximately 4 GB for the import. Run `npm run library` from the repository root. This downloads the sources into the ignored library directory, builds the SQLite files and compares every row. Reruns reuse verified archive downloads. Delete cached numbered JSON files to fetch newer copies. The PDFs, master database and generated mobile databases are excluded from git.
+
+- The [Internet Archive collection](https://archive.org/details/all-hadith-books-pdf/) contains 75 original Urdu PDFs. The importer checks archive SHA-1 hashes, PDF page counts and character offsets in the matching OCR. It skips redundant PDF derivatives. The first import yielded 54,509 pages including 74 empty OCR pages. Some pages are introductions, commentary or indexes. Automated text recognition is unreliable for these scans. Consult the original page before quoting.
+- [Hadith API](https://github.com/fawazahmed0/hadith-api/tree/1/editions) supplies separate Arabic and Urdu reference editions for the six numbered collections. The importer matches edition numbers, checks shared book references and excludes entry zero and pairs without any text. The initial result contains 34,348 numbered records, including 2,464 without Urdu and 195 without Arabic. These are source records, not deduplicated narrations. There is no inferred mapping from their numbers to PDF pages. The daily deck remains independent of both datasets.
+- The master file `library/nur.sqlite` contains volumes, entries, pages and hadiths views and a full-text search index. The mobile reader opens one compressed SQLite file at a time from public/hadith and searches within the selected book. The original PDFs stay on the development computer. Viewing scanned images requires an internet connection.
+- Check source quality and redistribution rights before any public release.
+
+Search across all volumes locally with SQLite FTS5.
+
+```sql
+SELECT v.title, v.kind, e.number, substr(e.urdu,1,120)
+FROM search JOIN entries e ON e.id=search.rowid
+JOIN volumes v ON v.id=e.volume
+WHERE search MATCH 'رسول' LIMIT 20;
+```
 
 ## Editorial scope
 

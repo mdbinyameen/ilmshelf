@@ -51,6 +51,34 @@ try {
         width,
       );
     }
+    await page.getByRole("navigation").getByText("Hadith").click();
+    await page.getByText("Hadith 1", { exact: true }).waitFor();
+    await page.locator('p[lang="ur"]').waitFor();
+    await page.locator('p[lang="ar"]').waitFor();
+    await page.screenshot({ path: ".tools/texts.png" });
+    await find("input").fill("۱۲");
+    await page.getByText("Hadith 12", { exact: true }).waitFor();
+    await page.getByLabel("Next entry").click();
+    await page.getByText("Hadith 13", { exact: true }).waitFor();
+    await find("input").fill("رسول");
+    await page.getByText(/matches/).waitFor();
+    await page.getByText("Archive scans").click();
+    await page
+      .locator("select")
+      .selectOption({ label: "1 Sahih Bukhari Urdu Vol 1" });
+    await find("input").fill("125");
+    await page.getByText("PDF page 125", { exact: true }).waitFor();
+    assert.ok(
+      (
+        await page.getByText("View original scan").getAttribute("href")
+      ).includes("/page/n124/"),
+    );
+    await page.screenshot({ path: ".tools/scan.png" });
+    await page.getByText("Numbered texts").click();
+    await page.getByText("Hadith 1", { exact: true }).waitFor();
+    console.log(
+      "Passed numbered Arabic/Urdu, search, scan selection and page links",
+    );
     console.log(
       "Passed calendar, navigation, search, bookmarks, quiz persistence and widths",
     );

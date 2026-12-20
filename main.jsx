@@ -28,6 +28,7 @@ import "@fontsource/amiri/arabic-400.css";
 import { daily, groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
 
+const Hadith = React.lazy(() => import("./Hadith.jsx"));
 const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain];
 const all = groups.flat();
 const fmt = (d, opts) => d.toLocaleDateString("en-GB", opts);
@@ -149,7 +150,13 @@ function App() {
   }
   return (
     <>
-      {page && !open ? (
+      {page === 3 ? (
+        <React.Suspense
+          fallback={<main className="library">Opening library…</main>}
+        >
+          <Hadith />
+        </React.Suspense>
+      ) : page && !open ? (
         <main className="library">
           <h1>{page === 1 ? "Explore" : "Saved"}</h1>
           <label className="search">
@@ -381,14 +388,14 @@ function App() {
         </main>
       )}
       <nav>
-        {[Layers, Compass, Bookmark].map((Icon, i) => (
+        {[Layers, Compass, Bookmark, BookOpen].map((Icon, i) => (
           <button
             key={i}
             aria-current={page === i ? "page" : undefined}
             onClick={() => navigate(i)}
           >
             <Icon size={22} />
-            {["Today", "Explore", "Saved"][i]}
+            {["Today", "Explore", "Saved", "Hadith"][i]}
           </button>
         ))}
       </nav>
