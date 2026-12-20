@@ -1,0 +1,43 @@
+# Nur
+
+A daily Islamic learning deck for Android and iOS using React, Vite and Capacitor. The working name is Nur and the provisional application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
+
+## Downloads
+
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.1)
+
+- Android APK is debug signed.
+- iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
+- The iPhone IPA is unsigned and needs Apple signing and provisioning before installation.
+
+## Run locally
+
+Use Node 22 or later. Run `npm ci` on a new checkout. Run `npm run dev` for browser development. Use `npm test` for content and calendar checks. Run `npx playwright install chromium` once if needed, then `npm run smoke` for browser interaction tests. The screenshots go in .tools.
+
+Run `npm run sync` after changing web code, data or artwork. This compiles the frontend and copies the bundled files into both native projects. The checked-in assets can be regenerated using `node artwork.mjs`.
+
+### Android
+
+The initial Mac workspace has a local Corretto 21 JDK and Android SDK 36. Elsewhere, point JAVA_HOME and ANDROID_HOME to equivalent installations.
+
+```sh
+export JAVA_HOME="$PWD/.tools/amazon-corretto-21.jdk/Contents/Home"
+export ANDROID_HOME="$PWD/.tools/sdk"
+npm run sync
+(cd android && ./gradlew assembleDebug)
+```
+
+The test APK is android/app/build/outputs/apk/debug/app-debug.apk. To install on an authorized Android test device with USB debugging enabled, run `"$ANDROID_HOME/platform-tools/adb" install -r android/app/build/outputs/apk/debug/app-debug.apk`. A store build needs release signing.
+
+### iOS
+
+Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcode. For a physical device, choose your development team and configure signing. The supplied simulator ZIP is for Apple Silicon and can be expanded and installed by dragging App.app onto a running iOS simulator.
+
+## Editorial scope
+
+- The five cards change at local civil midnight. The date control browses other daily decks. Today returns to the current date.
+- Each of the four non-history categories rotates through 14 entries. Questions and facts share references on different days. Append entries to preserve saved IDs. Add new facts and quiz questions together in the lessons array. See content.js.
+- Arabic verses use standard Arabic orthography. English meanings are brief renderings. Two excerpts are labelled. Review against the linked Quran.com passages. Hadith summaries link to the numbered reports on Sunnah.com. Arrange qualified review of Arabic, English meanings and religious teaching before public release.
+- The calendar contains 235 distinct anniversary dates and two year-only entries spanning 622–2001 CE. A day with no anniversary displays a rotating entry labelled “From Islamic history” with its actual date or year. Historic dates follow source conventions, including pre-Gregorian dates. They are not conversions from today's Hijri date. The calendar is weighted toward political and military events and needs further editorial review.
+- history.json contains selected entries from English Wikipedia contributors via [On This Day](https://history.muffinlabs.com/). Each card links to the corresponding month/day article and its revision history is available there. These excerpts remain under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Selection and JSON formatting were changed. Additional history cards cite their sources individually.
+- Native builds are for testing. Confirm the brand and bundle ID, complete content and device QA, and configure distribution signing and store metadata before release.
