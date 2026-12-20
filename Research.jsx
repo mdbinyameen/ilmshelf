@@ -4,10 +4,15 @@ import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
-export default function Research({ exit, initial = "All", back = "Explore" }) {
+export default function Research({
+  exit,
+  initial = "All",
+  back = "Explore",
+  query = "",
+}) {
   const [directory, browse] = useState(false),
     [institution, select] = useState("");
-  const [q, set] = useState(""),
+  const [q, set] = useState(query),
     [data, show] = useState(null),
     [choice, filter] = useState(initial),
     [offset, page] = useState(0),

@@ -6,7 +6,7 @@ import com.google.android.gms.wearable.*;
 public class Sync extends WearableListenerService {
     static void read(Context c, DataItem item) {
         String path = item.getUri().getPath();
-        if (!"/nibras/reading".equals(path) && !"/nibras/plan".equals(path)) return;
+        if (!"/nibras/reading".equals(path) && !"/nibras/plan".equals(path) && !"/nibras/daily".equals(path)) return;
         DataMap data = DataMapItem.fromDataItem(item).getDataMap();
         String payload = data.getString("payload");
         if (payload == null) return;

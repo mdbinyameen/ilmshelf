@@ -11,7 +11,7 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
     @PluginMethod public void sendWatch(PluginCall call) {
         String kind = call.getString("kind", "");
         String payload = call.getString("payload", "");
-        if (!(kind.equals("reading") || kind.equals("plan")) ||
+        if (!(kind.equals("reading") || kind.equals("plan") || kind.equals("daily")) ||
                 payload.isEmpty() || payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 90000) {
             call.reject("Invalid watch data");
             return;

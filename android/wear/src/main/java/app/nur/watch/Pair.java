@@ -4,7 +4,7 @@ package app.nur.watch;
 final class Pair {
     static final int STAND = 0, BOW = 1, DOWN = 2;
     private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN};
-    private static final double[] HOLD = {.45, .60, .23, .55, .25, .55};
+    private static final double[] HOLD = {.25, .35, .14, .35, .17, .35};
     private static final String[] PROMPT = {
         "Stand", "Bow", "Rise", "First sujood", "Sit", "Second sujood"
     };
@@ -41,19 +41,19 @@ final class Pair {
             // A sitting wrist may resemble a bow. Only require leaving the last pose.
             int last = EXPECT[phase-1];
             double score = dot(v, poses[last]);
-            return score < .85 || dot(v, poses[STAND]) > score + .035
+            return score < .89 || dot(v, poses[STAND]) > score + .035
                     || (last == DOWN && dot(v, poses[BOW]) > score + .035);
         }
         double score = dot(v, poses[wanted]);
-        if (score < .88) return false;
+        if (score < (wanted == STAND ? .79 : .81)) return false;
         for (int i=0; i<poses.length; i++)
-            if (i != wanted && dot(v, poses[i]) + .02 > score) return false;
+            if (i != wanted && dot(v, poses[i]) > score + (wanted == STAND ? -.02 : .025)) return false;
         return true;
     }
 
     void sample(double[] v, double t) {
         if (t <= previous) return;
-        if (t-previous > .2) since = -1;
+        if (t-previous > .45) since = -1;
         if (t-previous > 2 || (phase >= 2 && t-lastTransition > 90)) {
             phase = 0;
             since = -1;

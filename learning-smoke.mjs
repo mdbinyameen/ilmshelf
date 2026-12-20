@@ -18,8 +18,13 @@ try {
   const shot = (name) => p.screenshot({ path: ".tools/" + name + "8.png" });
   await p.locator(".t0 .parallel").first().waitFor();
   await shot("today");
-  await click("Smart search");
+  await p
+    .getByLabel("Smart search query")
+    .first()
+    .fill("prayer while travelling");
+  await p.getByLabel("Smart search query").first().press("Enter");
   const box = p.getByLabel("Search the library", { exact: true });
+  assert.equal(await box.inputValue(), "prayer while travelling");
   for (const q of [
     "Can I shorten my prayers while travelling?",
     "What is the fatwa about paying zakat on gold?",
@@ -54,7 +59,11 @@ try {
   );
   await p.reload();
   await p.locator(".t5").first().waitFor();
-  await p.locator(".shortcuts button").nth(2).click();
+  await p
+    .getByRole("button", { name: "Profiles · Me", exact: true })
+    .first()
+    .click();
+  await p.getByRole("heading", { name: "Profiles", exact: true }).waitFor();
   await p.getByLabel("Profile name").waitFor();
   await click("Duas");
   await click("Bukhari · 105");

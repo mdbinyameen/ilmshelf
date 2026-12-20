@@ -7,6 +7,7 @@ import { scoped, profiles, active } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Menu,
   Watch,
   CircleUserRound,
   SlidersHorizontal,
@@ -44,6 +45,7 @@ import {
   types as baseTypes,
   labels as baseLabels,
   dayNumber,
+  daily,
 } from "./content.js";
 import "./style.css";
 import "./wide.css";
@@ -94,7 +96,23 @@ function App() {
     themeSheet = useRef();
   const [chosen, choose] = useLocal("feedTopics", []);
   const topics = useRef();
-  const [profilePage, profilesOpen] = useState(false);
+  const [profilePage, profilesOpen] = useState(
+    () => sessionStorage.getItem("toProfiles") === "1",
+  );
+  const [profileName, setProfileName] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const drawer = useRef();
+  useEffect(() => sessionStorage.removeItem("toProfiles"), []);
+  function useProfile(id, name) {
+    if (name)
+      localStorage.setItem(
+        "profiles",
+        JSON.stringify({ ...profiles(), [id]: name }),
+      );
+    localStorage.setItem("activeProfile", id);
+    sessionStorage.setItem("toProfiles", "1");
+    location.reload();
+  }
   const [extras, extra] = useState([[], []]);
   const [translations, translate] = useState({});
   const [invocations, showInvocations] = useState(false);
@@ -157,6 +175,37 @@ function App() {
   const [notice, setNotice] = useState(""),
     timer = useRef(),
     deck = useRef();
+  useEffect(() => {
+    if (!hasWear) return;
+    const send = () => {
+      if (document.hidden) return;
+      const today = new Date();
+      const plan = Array.from({ length: 30 }, (_, i) => {
+        const date = new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          today.getDate() + i,
+          12,
+        );
+        return {
+          date: iso(date),
+          cards: daily(date)
+            .slice(0, 3)
+            .map((card, type) => ({
+              label: ["Ayah", "Hadith summary", "Fact"][type],
+              source: card.source,
+              body: [card.title, card.ar, card.text, translations[card.id]]
+                .filter(Boolean)
+                .join("\n"),
+            })),
+        };
+      });
+      syncWatch("daily", plan).catch(() => {});
+    };
+    send();
+    document.addEventListener("visibilitychange", send);
+    return () => document.removeEventListener("visibilitychange", send);
+  }, [now, translations]);
   const selected = date || now,
     cards = open
       ? [open]
@@ -203,6 +252,7 @@ function App() {
   useEffect(() => {
     const key = (e) => {
       if (
+        drawer.current?.open ||
         topics.current?.open ||
         themeSheet.current?.open ||
         sheet.current?.open ||
@@ -242,6 +292,7 @@ function App() {
   );
   function navigate(i) {
     study(false);
+    setSubmittedSearch("");
     profilesOpen(false);
     if (i === 4) resetShelf((x) => x + 1);
     setVerse(null);
@@ -278,9 +329,81 @@ function App() {
   }
   return (
     <>
-      {research ? (
+      {profilePage ? (
+        <main className="library profilesPage">
+          <button onClick={() => profilesOpen(false)}>
+            <ArrowLeft size={18} /> Today
+          </button>
+          <h1>Profiles</h1>
+          <section>
+            <h2>Local profiles</h2>
+            {Object.entries(profiles()).map(([id, name]) => (
+              <button
+                key={id}
+                disabled={id === active}
+                onClick={() => useProfile(id)}
+              >
+                {name}
+                {id === active ? " · Current" : ""}
+              </button>
+            ))}
+            <label className="search">
+              <input
+                aria-label="Profile name"
+                placeholder="Name"
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+                maxLength={20}
+              />
+            </label>
+            {["Add profile", "Rename profile"].map((label, i) => (
+              <button
+                key={label}
+                disabled={
+                  !profileName.trim() ||
+                  Object.values(profiles()).includes(profileName.trim())
+                }
+                onClick={() =>
+                  useProfile(
+                    i ? active : crypto.randomUUID(),
+                    profileName.trim(),
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </section>
+          <section>
+            <h2>Theme</h2>
+            <div className="themes">
+              {["System", "Light", "Dark"].map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={m === mode}
+                  onClick={() => setMode(m)}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h2>Today feed</h2>
+            <p>
+              {chosen.length
+                ? chosen.map((i) => types[i]).join(" · ")
+                : "Daily mix"}
+            </p>
+            <button onClick={() => topics.current.showModal()}>
+              Choose feed topics
+            </button>
+          </section>
+        </main>
+      ) : research ? (
         <Research
           initial={research === "fatwas" ? "Fatwa" : "All"}
+          query={submittedSearch}
           back={page === 1 ? "Explore" : "Today"}
           exit={() => study(false)}
         />
@@ -308,10 +431,7 @@ function App() {
             <main className="library placeholder">Opening prayer…</main>
           }
         >
-          <Prayer
-            initial={profilePage ? "Profiles" : "Count"}
-            key={String(profilePage)}
-          />
+          <Prayer />
         </React.Suspense>
       ) : page === 4 || verse ? (
         <React.Suspense
@@ -432,6 +552,12 @@ function App() {
                       </button>
                     ) : (
                       <div className="brand">
+                        <button
+                          aria-label="Open menu"
+                          onClick={() => drawer.current.showModal()}
+                        >
+                          <Menu size={20} />
+                        </button>
                         <img src="/lantern.png" alt="" />
                         Nibras
                       </div>
@@ -470,31 +596,54 @@ function App() {
                     )}
                   </header>
                   {!open && (
-                    <div className="shortcuts">
-                      <button onClick={() => study("all")}>
-                        <Search />
-                        Smart search
-                      </button>
-                      <button onClick={() => study("fatwas")}>
-                        <Scale />
-                        Fatwas
-                      </button>
-                      <button
-                        aria-label={"Profiles · " + profiles()[active]}
-                        onClick={() => {
-                          navigate(5);
-                          profilesOpen(true);
+                    <div className="homeTools">
+                      <form
+                        className="homeSearch"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          setSubmittedSearch(
+                            String(
+                              new FormData(e.currentTarget).get("question"),
+                            ).trim(),
+                          );
+                          study("all");
                         }}
                       >
-                        <CircleUserRound />
-                      </button>
-                      <button
-                        aria-label="Choose feed topics"
-                        aria-pressed={!!chosen.length}
-                        onClick={() => topics.current.showModal()}
-                      >
-                        <SlidersHorizontal />
-                      </button>
+                        <Search size={19} />
+                        <input
+                          type="search"
+                          aria-label="Smart search query"
+                          placeholder="Ask about Quran, Hadith or fatwas"
+                          name="question"
+                        />
+                        <button type="submit" aria-label="Smart search">
+                          <ArrowUpRight size={19} />
+                        </button>
+                      </form>
+                      <div className="shortcuts">
+                        <button
+                          onClick={() => {
+                            setSubmittedSearch("");
+                            study("fatwas");
+                          }}
+                        >
+                          <Scale />
+                          Fatwas
+                        </button>
+                        <button
+                          aria-label={"Profiles · " + profiles()[active]}
+                          onClick={() => profilesOpen(true)}
+                        >
+                          <CircleUserRound />
+                        </button>
+                        <button
+                          aria-label="Choose feed topics"
+                          aria-pressed={!!chosen.length}
+                          onClick={() => topics.current.showModal()}
+                        >
+                          <SlidersHorizontal />
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -695,6 +844,44 @@ function App() {
           })}
         </main>
       )}
+      <dialog ref={drawer} className="homeDrawer" aria-label="Nibras menu">
+        <button aria-label="Close menu" onClick={() => drawer.current.close()}>
+          <X size={20} />
+        </button>
+        <button
+          onClick={() => {
+            drawer.current.close();
+            profilesOpen(true);
+          }}
+        >
+          <CircleUserRound /> Profiles
+        </button>
+        <button
+          onClick={() => {
+            drawer.current.close();
+            setSubmittedSearch("");
+            study("fatwas");
+          }}
+        >
+          <Scale /> Fatwas
+        </button>
+        <button
+          onClick={() => {
+            drawer.current.close();
+            topics.current.showModal();
+          }}
+        >
+          <SlidersHorizontal /> Feed preferences
+        </button>
+        <button
+          onClick={() => {
+            drawer.current.close();
+            themeSheet.current.showModal();
+          }}
+        >
+          <ModeIcon /> Theme
+        </button>
+      </dialog>
       <dialog ref={topics} className="daySheet topics">
         <h2>Choose your feed</h2>
         <p>Pick one or more topics. Clear to restore the daily mix.</p>

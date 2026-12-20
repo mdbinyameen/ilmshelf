@@ -12,25 +12,25 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 
-public class Counter extends Activity implements SensorEventListener {
+public class Counter extends Activity  {
     private static final String[] KINDS = {"Fard", "Sunnah", "Nafl", "Witr"};
     static boolean manual;
     private Button auto, reading, stopAuto, trial;
     private LinearLayout manualRow;
     private TextView nextTime, last, card;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
-        if ("reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
+        if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
     };
     private SensorManager manager;
+    private MotionInput motion;
     private SharedPreferences prefs;
     private TextView dial, status, totals, signal, help;
     private Button action, train, reset, kind;
     private LinearLayout panel;
     private ScrollView scroll;
-    private int count, type, bows, sujood, baseBows, baseSujood;
+    private int count, type, bows, sujood;
     private long lastSample;
     private boolean active;
-    private Pair pair;
     private Calibration calibration;
     private final Runnable watchdog = new Runnable() {
         public void run() {
@@ -93,10 +93,11 @@ public class Counter extends Activity implements SensorEventListener {
         updateTotals();
         status = text(panel, 12);
         action = button(panel, "Start", () -> {
-            if (active) stop("Review estimate");
-            else start(!calibrated());
+            if (active) stop("Calibration stopped");
+            else if (!calibrated()) startCalibration();
+            else beginSession();
         });
-        train = button(panel, "Recalibrate", () -> start(true));
+        train = button(panel, "Recalibrate", this::startCalibration);
         kind = button(panel, KINDS[type], () -> {
             type = (type+1)%KINDS.length;
             prefs.edit().putInt("type", type).apply();
@@ -109,7 +110,7 @@ public class Counter extends Activity implements SensorEventListener {
             setCount(0);
             stop("Ready");
         });
-        stopAuto = button(panel, "Stop auto session", () -> stopService(new Intent(this,Session.class)));
+        stopAuto = button(panel, "Stop counting", () -> stopService(new Intent(this,Session.class)));
         last = text(panel,13);
         nextTime = text(panel,12);
         auto = button(panel,"Auto",this::toggle);
@@ -145,6 +146,12 @@ public class Counter extends Activity implements SensorEventListener {
     }
 
     private void refresh() {
+        count = prefs.getInt("count",0);
+        bows = prefs.getInt("bows",0);
+        sujood = prefs.getInt("sujood",0);
+        dial.setText(" " + count + " ");
+        dial.setContentDescription(count + " rakats");
+        totals.setText(bows + " bows  ·  " + sujood + " sujood");
         boolean enabled = prefs.getBoolean("auto",false);
         JSONObject row = Plan.next(this);
         String upcoming = row==null ? "Send times from phone" : row.optString("name")+" · "+
@@ -155,7 +162,7 @@ public class Counter extends Activity implements SensorEventListener {
         nextTime.setText(enabled && !Plan.allowed(this) ? "Access lost · turn off and re-enable" : upcoming);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         String result = prefs.getString("last","");
-        last.setText(result.isEmpty()?"":(Session.running?"Live · ":"Last auto · ")+result);
+        last.setText(result.isEmpty()?"":(Session.running?"Live · ":"Last session · ")+result);
         last.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
         stopAuto.setVisibility(Session.running?View.VISIBLE:View.GONE);
         int visibility = Session.running ? View.GONE : View.VISIBLE;
@@ -167,12 +174,14 @@ public class Counter extends Activity implements SensorEventListener {
         }
         action.setEnabled(!Session.running);
         train.setEnabled(!Session.running);
-        if(Session.running) status.setText("Auto session below");
-        else if("Auto session below".contentEquals(status.getText())) status.setText("Review below");
+
         try {
             JSONObject data=new JSONObject(prefs.getString("reading",""));
             card.setText(data.getString("source")+"\n\n"+data.getString("body"));
-        } catch(JSONException e) { card.setText("Tap the watch icon on Today to send an ayah, dua or hadith."); }
+        } catch(JSONException e) { card.setText(""); }
+        String today = Daily.read(prefs);
+        if (!today.isEmpty()) card.append((card.length() > 0 ? "\n\n" : "") + today);
+        if (card.length() == 0) card.setText("Open Nibras on your paired phone to sync daily readings.");
     }
 
     private void toggle() {
@@ -222,7 +231,7 @@ public class Counter extends Activity implements SensorEventListener {
     private void stop(String message) {
         active = false;
         manual = false;
-        manager.unregisterListener(this);
+        if (motion != null) motion.stop();
         panel.removeCallbacks(watchdog);
         panel.setKeepScreenOn(false);
         signal.setText(KINDS[type] + " · Off");
@@ -235,17 +244,15 @@ public class Counter extends Activity implements SensorEventListener {
         refresh();
     }
 
-    private void start(boolean trainMode) {
+    private void startCalibration() {
         if(Session.running) return;
-        Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        if (sensor == null || !manager.registerListener(this, sensor, 50000)) {
+        motion = new MotionInput(manager, this::sample);
+        if (!motion.start()) {
             stop("Sensor unavailable");
             return;
         }
         active = true;
         manual = true;
-        baseBows = bows;
-        baseSujood = sujood;
         panel.setKeepScreenOn(true);
         trial.setVisibility(View.GONE);
         train.setVisibility(View.GONE);
@@ -257,8 +264,8 @@ public class Counter extends Activity implements SensorEventListener {
         signal.setText("Connecting…");
         lastSample = SystemClock.elapsedRealtime();
         panel.postDelayed(watchdog, 1000);
-        calibration = trainMode ? new Calibration(lastSample/1000.0) : null;
-        if (!trainMode) pair = Session.load(prefs);
+        calibration = new Calibration(lastSample/1000.0);
+
         status.setText("Stand");
     }
 
@@ -274,13 +281,9 @@ public class Counter extends Activity implements SensorEventListener {
         getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(times,-1));
     }
 
-    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-
-    @Override public void onSensorChanged(SensorEvent event) {
+    private void sample(double[] v, double t) {
         if (!active) return;
         lastSample = SystemClock.elapsedRealtime();
-        double t = event.timestamp/1e9;
-        double[] v = Pair.unit(event.values[0], event.values[1], event.values[2]);
         String live = KINDS[type] + " · Live";
         if (!live.contentEquals(signal.getText())) signal.setText(live);
         if (calibration != null) {
@@ -306,14 +309,9 @@ public class Counter extends Activity implements SensorEventListener {
             if (!prompt.contentEquals(status.getText())) status.setText(prompt);
             return;
         }
-        int previous = pair.rakats;
-        pair.sample(v,t);
-        if (previous != pair.rakats) setCount(count+1);
-        if (bows != baseBows+pair.bows || sujood != baseSujood+pair.sujood) {
-            bows = baseBows + pair.bows;
-            sujood = baseSujood + pair.sujood;
-            updateTotals();
-        }
-        if (!pair.next().contentEquals(status.getText())) status.setText(pair.next());
+    }
+    private void beginSession() {
+        startForegroundService(new Intent(this, Session.class)
+                .putExtra("name", KINDS[type]).putExtra("manual", true));
     }
 }

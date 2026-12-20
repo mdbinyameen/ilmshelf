@@ -4,11 +4,14 @@ import android.app.*;
 import android.content.*;
 import android.hardware.*;
 import android.os.*;
+import androidx.wear.tiles.TileService;
 
-public class Session extends Service implements SensorEventListener {
+public class Session extends Service  {
     static boolean running;
     private String name;
-    private SensorManager manager;
+    private MotionInput motion;
+    private boolean manual;
+    private int baseCount, baseBows, baseSujood;
     private Pair pair;
     private PowerManager.WakeLock lock;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -32,23 +35,27 @@ public class Session extends Service implements SensorEventListener {
         if("stop".equals(intent.getAction())) {stopSelf();return START_NOT_STICKY;}
         if(running) return START_NOT_STICKY;
         name=intent.getStringExtra("name");
+        manual=intent.getBooleanExtra("manual",false);
         NotificationChannel channel=new NotificationChannel("count","Prayer counter",NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         startForeground(10,notification("Starting counter"));
         SharedPreferences prefs=Plan.store(this);
-        if(!prefs.getBoolean("auto",false) || !prefs.contains("pose22") || Counter.manual) {
+        if((!manual && !prefs.getBoolean("auto",false)) || !prefs.contains("pose22") || Counter.manual) {
             stopSelf();
             return START_NOT_STICKY;
         }
         pair=load(prefs);
-        manager=getSystemService(SensorManager.class);
-        Sensor sensor=manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        if(sensor==null || !manager.registerListener(this,sensor,50000)) {
+        baseCount=prefs.getInt("count",0);
+        baseBows=prefs.getInt("bows",0);
+        baseSujood=prefs.getInt("sujood",0);
+        motion=new MotionInput(getSystemService(SensorManager.class),this::sample);
+        if(!motion.start()) {
             finish("Sensor unavailable");
             stopSelf();
             return START_NOT_STICKY;
         }
         running=true;
+        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
         int duration="Test".equals(name) ? 3*60000 : 20*60000;
         lock.acquire(duration+5000L);
@@ -71,16 +78,24 @@ public class Session extends Service implements SensorEventListener {
         return pair.rakats+" rakats · "+pair.bows+" bows · "+pair.sujood+" sujood";
     }
     private void report() {
-        Plan.store(this).edit().putString("last",name+" · "+counts()).apply();
-        getSystemService(NotificationManager.class).notify(10,notification(counts()));
+        String progress=counts()+" · Next "+pair.next();
+        Plan.store(this).edit().putString("last",name+" · "+progress).apply();
+        getSystemService(NotificationManager.class).notify(10,notification(progress));
+        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
     }
-    @Override public void onAccuracyChanged(Sensor sensor,int accuracy) {}
-    @Override public void onSensorChanged(SensorEvent e) {
+    private void sample(double[] pose,double time) {
         if(!running) return;
         lastSample=SystemClock.elapsedRealtime();
         int previous=pair.bows+pair.sujood;
-        pair.sample(Pair.unit(e.values[0],e.values[1],e.values[2]),e.timestamp/1e9);
-        if(previous!=pair.bows+pair.sujood) report();
+        String next=pair.next();
+        pair.sample(pose,time);
+        if (previous != pair.bows + pair.sujood) {
+            if (manual) Plan.store(this).edit()
+                    .putInt("count", baseCount + pair.rakats)
+                    .putInt("bows", baseBows + pair.bows)
+                    .putInt("sujood", baseSujood + pair.sujood).apply();
+            report();
+        } else if (!next.equals(pair.next())) report();
     }
     private void finish(String status) {
         running=false;
@@ -88,7 +103,8 @@ public class Session extends Service implements SensorEventListener {
     }
     @Override public void onDestroy() {
         if(running) finish(counts()+" · Review");
-        if(manager!=null)manager.unregisterListener(this);
+        if(motion!=null)motion.stop();
+        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         handler.removeCallbacksAndMessages(null);
         if(lock!=null && lock.isHeld())lock.release();
         super.onDestroy();

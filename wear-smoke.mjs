@@ -37,7 +37,14 @@ try {
   await p.getByRole("navigation").getByText("Prayer").click();
   await p.getByText("Send times to watch").click();
   await p.getByText("Clear watch schedule").click();
-  const rows = await p.evaluate(() => window.sent);
+  const packets = await p.evaluate(() => window.sent);
+  const daily = JSON.parse(packets.find((r) => r.kind === "daily").payload);
+  assert.equal(daily.length, 30);
+  assert.deepEqual(
+    daily[0].cards.map((c) => c.label),
+    ["Ayah", "Hadith summary", "Fact"],
+  );
+  const rows = packets.filter((r) => r.kind !== "daily");
   assert.deepEqual(
     rows.map((r) => r.kind),
     ["reading", "reading", "plan", "plan"],
