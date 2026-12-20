@@ -184,7 +184,7 @@ function Counter({ save }) {
     </div>
   );
 }
-function Calendar({ date, change, logs }) {
+export function Calendar({ date, change, logs }) {
   const delta = (n) => {
     const adjacent = shift(start, n > 0 ? 30 : -1);
     const first = shift(adjacent, 1 - num(adjacent));
@@ -214,6 +214,9 @@ function Calendar({ date, change, logs }) {
               key={i}
               style={{ gridColumnStart: i ? undefined : start.getDay() + 1 }}
               aria-pressed={day(d) === day(date)}
+              aria-label={
+                hijri.format(d) + " · " + d.toLocaleDateString("en-GB")
+              }
               onClick={() => change(d)}
             >
               {num(d)}
@@ -232,7 +235,7 @@ function Calendar({ date, change, logs }) {
     </div>
   );
 }
-function Duas() {
+export function Duas() {
   const [data, set] = useState();
   useEffect(() => {
     quran()
@@ -418,241 +421,242 @@ export default function Prayer() {
     }
   }
   return (
-    <main className="prayers">
-      <div className="line">
-        <h1>Prayer</h1>
-        <button onClick={() => setTab("Profiles")}>
-          {people[active]} · Profiles
-        </button>
-      </div>
-      <div className="prtabs">
-        {["Count", "Times", "Qibla", "Calendar", "Duas", "Profiles"].map(
-          (t) => (
+    <main className="prayers prayerPage">
+      <div className="prMenu">
+        <div className="line">
+          <h1>Prayer</h1>
+          <button onClick={() => setTab("Profiles")}>
+            {people[active]} · Profiles
+          </button>
+        </div>
+        <div className="prtabs">
+          {["Count", "Times", "Qibla", "Profiles"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
-          ),
+          ))}
+        </div>
+      </div>
+      <div className="prContent">
+        {error && <p>{error}</p>}
+        {!["Profiles", "Qibla"].includes(tab) && (
+          <div className="line dates">
+            <button
+              aria-label="Previous day"
+              onClick={() => pick(shift(date, -1))}
+            >
+              <ChevronLeft />
+            </button>
+            <button onClick={() => pick(null)}>
+              {date.toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+              <small>
+                {hijri.format(date)}
+                {picked ? " · Reset" : ""}
+              </small>
+            </button>
+            <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
+              <ChevronRight />
+            </button>
+          </div>
+        )}
+
+        {tab === "Count" &&
+          (key > today ? (
+            <p>Choose today or a past day to log a prayer.</p>
+          ) : (
+            <Counter key={key} save={(r) => record([...rows, r])} />
+          ))}
+        {tab === "Count" && (
+          <div className="panel">
+            <b>{summary(rows)}</b>
+            {rows.map((r, i) => (
+              <div key={i} className="line">
+                {r.name} · {r.count} {r.type}
+                <button onClick={() => record(rows.filter((_, j) => j !== i))}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab === "Times" && (
+          <>
+            {times && (
+              <div className="panel">
+                <small>
+                  Device time zone ·{" "}
+                  {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                </small>
+                {names.map((n, i) => (
+                  <div key={n}>
+                    <div className="line">
+                      <b>{n}</b>
+                      <b>{short(times[i])}</b>
+                    </div>
+                    {i === 0 && <small>Sunrise {short(sunrise)}</small>}
+                    <p>{guide[i]}</p>
+                  </div>
+                ))}
+                <small>
+                  Common Hanafi guide for residents. Optional units vary. See
+                  Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
+                  times with your mosque.
+                </small>
+              </div>
+            )}
+            <div className="panel">
+              Calculation method
+              <select
+                aria-label="Calculation method"
+                value={config.method}
+                onChange={(e) => update({ method: e.target.value })}
+              >
+                {options([
+                  "MuslimWorldLeague",
+                  "Karachi",
+                  "NorthAmerica",
+                  "UmmAlQura",
+                  "Egyptian",
+                  "MoonsightingCommittee",
+                  "Dubai",
+                  "Kuwait",
+                  "Singapore",
+                  "Turkey",
+                ])}
+              </select>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!config.hanafi}
+                  onChange={(e) => update({ hanafi: e.target.checked })}
+                />{" "}
+                Hanafi Asr time
+              </label>
+            </div>
+          </>
+        )}
+        {tab === "Qibla" && coords && (
+          <Nearby key={coords.join()} coords={coords} bearing={bearing} />
+        )}
+        {["Times", "Qibla"].includes(tab) && (
+          <div className="panel">
+            <b>Location · {coords?.join(", ") || "Choose a place"}</b>
+            <p>Stored on this device. Update when travelling.</p>
+            <button className="action" onClick={locate}>
+              <MapPin size={18} />
+              Use current location
+            </button>
+            <form
+              key={String(coords)}
+              onSubmit={(e) => {
+                e.preventDefault();
+                update({
+                  coords: ["lat", "lon"].map(
+                    (n) => +e.target.elements[n].value,
+                  ),
+                });
+                E("");
+              }}
+            >
+              <div className="line">
+                {["Latitude", "Longitude"].map((n, i) => (
+                  <input
+                    key={n}
+                    aria-label={n}
+                    required
+                    type="number"
+                    name={i ? "lon" : "lat"}
+                    min={i ? -180 : -90}
+                    max={i ? 180 : 90}
+                    step="any"
+                    placeholder={n}
+                    defaultValue={coords?.[i]}
+                  />
+                ))}
+              </div>
+              <button>Use coordinates</button>
+            </form>
+            {coords && (
+              <button onClick={() => update({ coords: null })}>
+                Clear location
+              </button>
+            )}
+          </div>
+        )}
+
+        {tab === "Profiles" && (
+          <>
+            <div className="panel">
+              <b>
+                Nibras ·{" "}
+                <span lang="ar" dir="rtl">
+                  نِبْرَاس
+                </span>
+              </b>
+              <p>
+                Profiles are local and available to anyone using this device.
+                Switching closes unsaved sessions.
+              </p>
+              {Object.entries(people).map(([id, n]) => (
+                <button
+                  key={id}
+                  disabled={id === active}
+                  onClick={() => change(id)}
+                >
+                  {n}
+                  {id === active ? " · Current" : ""}
+                </button>
+              ))}
+              <input
+                aria-label="Profile name"
+                placeholder="Name"
+                maxLength={20}
+                value={person}
+                onChange={(e) => P(e.target.value)}
+              />
+              {["Add profile", "Rename profile"].map((action, i) => (
+                <button
+                  key={action}
+                  disabled={
+                    !person.trim() ||
+                    Object.values(people).includes(person.trim())
+                  }
+                  onClick={() => {
+                    const id = i ? active : crypto.randomUUID();
+                    localStorage.setItem(
+                      "profiles",
+                      JSON.stringify({ ...people, [id]: person.trim() }),
+                    );
+                    change(id);
+                  }}
+                >
+                  {action}
+                </button>
+              ))}
+            </div>
+            <div className="panel">
+              <b>Home screen widget</b>
+              <p>
+                Add Nibras from your phone’s widget gallery. Choose which
+                confirmed counts to show alongside your name. Switching profiles
+                updates the display.
+              </p>
+              <select
+                aria-label="Widget"
+                value={config.widget || ""}
+                onChange={(e) => update({ widget: e.target.value })}
+              >
+                <option value="">Hide records</option>
+                {options(["Totals", "By prayer"])}
+              </select>
+            </div>
+          </>
         )}
       </div>
-      {error && <p>{error}</p>}
-      {!["Profiles", "Duas", "Qibla"].includes(tab) && (
-        <div className="line dates">
-          <button
-            aria-label="Previous day"
-            onClick={() => pick(shift(date, -1))}
-          >
-            <ChevronLeft />
-          </button>
-          <button onClick={() => pick(null)}>
-            {date.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-            <small>
-              {hijri.format(date)}
-              {picked ? " · Reset" : ""}
-            </small>
-          </button>
-          <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
-            <ChevronRight />
-          </button>
-        </div>
-      )}
-      {tab === "Calendar" && <Calendar date={date} change={pick} logs={logs} />}
-      {tab === "Count" &&
-        (key > today ? (
-          <p>Choose today or a past day to log a prayer.</p>
-        ) : (
-          <Counter key={key} save={(r) => record([...rows, r])} />
-        ))}
-      {["Count", "Calendar"].includes(tab) && (
-        <div className="panel">
-          <b>{summary(rows)}</b>
-          {rows.map((r, i) => (
-            <div key={i} className="line">
-              {r.name} · {r.count} {r.type}
-              <button onClick={() => record(rows.filter((_, j) => j !== i))}>
-                Remove
-              </button>
-            </div>
-          ))}
-          {tab === "Calendar" && (
-            <button onClick={() => setTab("Count")}>Open counter</button>
-          )}
-        </div>
-      )}
-      {tab === "Times" && (
-        <>
-          {times && (
-            <div className="panel">
-              <small>
-                Device time zone ·{" "}
-                {Intl.DateTimeFormat().resolvedOptions().timeZone}
-              </small>
-              {names.map((n, i) => (
-                <div key={n}>
-                  <div className="line">
-                    <b>{n}</b>
-                    <b>{short(times[i])}</b>
-                  </div>
-                  {i === 0 && <small>Sunrise {short(sunrise)}</small>}
-                  <p>{guide[i]}</p>
-                </div>
-              ))}
-              <small>
-                Common Hanafi guide for residents. Optional units vary. See
-                Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
-                times with your mosque.
-              </small>
-            </div>
-          )}
-          <div className="panel">
-            Calculation method
-            <select
-              aria-label="Calculation method"
-              value={config.method}
-              onChange={(e) => update({ method: e.target.value })}
-            >
-              {options([
-                "MuslimWorldLeague",
-                "Karachi",
-                "NorthAmerica",
-                "UmmAlQura",
-                "Egyptian",
-                "MoonsightingCommittee",
-                "Dubai",
-                "Kuwait",
-                "Singapore",
-                "Turkey",
-              ])}
-            </select>
-            <label>
-              <input
-                type="checkbox"
-                checked={!!config.hanafi}
-                onChange={(e) => update({ hanafi: e.target.checked })}
-              />{" "}
-              Hanafi Asr time
-            </label>
-          </div>
-        </>
-      )}
-      {tab === "Qibla" && coords && (
-        <Nearby key={coords.join()} coords={coords} bearing={bearing} />
-      )}
-      {["Times", "Qibla"].includes(tab) && (
-        <div className="panel">
-          <b>Location · {coords?.join(", ") || "Choose a place"}</b>
-          <p>Stored on this device. Update when travelling.</p>
-          <button className="action" onClick={locate}>
-            <MapPin size={18} />
-            Use current location
-          </button>
-          <form
-            key={String(coords)}
-            onSubmit={(e) => {
-              e.preventDefault();
-              update({
-                coords: ["lat", "lon"].map((n) => +e.target.elements[n].value),
-              });
-              E("");
-            }}
-          >
-            <div className="line">
-              {["Latitude", "Longitude"].map((n, i) => (
-                <input
-                  key={n}
-                  aria-label={n}
-                  required
-                  type="number"
-                  name={i ? "lon" : "lat"}
-                  min={i ? -180 : -90}
-                  max={i ? 180 : 90}
-                  step="any"
-                  placeholder={n}
-                  defaultValue={coords?.[i]}
-                />
-              ))}
-            </div>
-            <button>Use coordinates</button>
-          </form>
-          {coords && (
-            <button onClick={() => update({ coords: null })}>
-              Clear location
-            </button>
-          )}
-        </div>
-      )}
-      {tab === "Duas" && <Duas />}
-      {tab === "Profiles" && (
-        <>
-          <div className="panel">
-            <b>
-              Nibras ·{" "}
-              <span lang="ar" dir="rtl">
-                نِبْرَاس
-              </span>
-            </b>
-            <p>
-              Profiles are local and available to anyone using this device.
-              Switching closes unsaved sessions.
-            </p>
-            {Object.entries(people).map(([id, n]) => (
-              <button
-                key={id}
-                disabled={id === active}
-                onClick={() => change(id)}
-              >
-                {n}
-                {id === active ? " · Current" : ""}
-              </button>
-            ))}
-            <input
-              aria-label="Profile name"
-              placeholder="Name"
-              maxLength={20}
-              value={person}
-              onChange={(e) => P(e.target.value)}
-            />
-            {["Add profile", "Rename profile"].map((action, i) => (
-              <button
-                key={action}
-                disabled={
-                  !person.trim() ||
-                  Object.values(people).includes(person.trim())
-                }
-                onClick={() => {
-                  const id = i ? active : crypto.randomUUID();
-                  localStorage.setItem(
-                    "profiles",
-                    JSON.stringify({ ...people, [id]: person.trim() }),
-                  );
-                  change(id);
-                }}
-              >
-                {action}
-              </button>
-            ))}
-          </div>
-          <div className="panel">
-            <b>Home screen widget</b>
-            <p>
-              Add Nibras from your phone’s widget gallery. Choose which
-              confirmed counts to show alongside your name. Switching profiles
-              updates the display.
-            </p>
-            <select
-              aria-label="Widget"
-              value={config.widget || ""}
-              onChange={(e) => update({ widget: e.target.value })}
-            >
-              <option value="">Hide records</option>
-              {options(["Totals", "By prayer"])}
-            </select>
-          </div>
-        </>
-      )}
     </main>
   );
 }

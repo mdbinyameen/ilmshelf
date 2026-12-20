@@ -1,0 +1,142 @@
+from pathlib import Path
+import json, re, gzip, sqlite3, subprocess
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
+
+root = Path("library/research")
+root.mkdir(parents=True, exist_ok=True)
+dest = Path("public/books")
+
+
+def fetch(url, filename=None):
+    f = root / (filename or url.split("/")[-1])
+    if not f.exists():
+        tmp = root / (f.name + ".part")
+        subprocess.run(["curl", "-fsSL", "--retry", "2", url, "-o", tmp], check=True)
+        tmp.replace(f)
+    return f
+
+
+sources = {
+    "archive0": ("0250", "0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown"),
+    "archive2": ("0425", "0405HakimNaysaburi.Mustadrak.Shamela0002266-ara1"),
+    "archive4": ("0750", "0741KhatibTabrizi.MishkatMasabih.Shamela0008360-ara1"),
+    "archive5": ("0250", "0235IbnAbiShayba.Musannaf.JK000786-ara1.completed"),
+}
+catalog = json.loads((dest / "catalog.json").read_text())
+editions = []
+
+
+def volume(id, name, chapters, rows):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE readings(number TEXT, urdu TEXT, arabic TEXT)")
+    db.executemany(
+        "INSERT INTO readings VALUES (?,?,?)",
+        [(str(i), ur, ar) for i, (ur, ar) in enumerate(rows, 1)],
+    )
+    db.commit()
+    (Path("public/hadith") / (id + ".bin")).write_bytes(
+        gzip.compress(db.serialize(), mtime=0)
+    )
+    db.close()
+    print(name, len(rows), len(chapters))
+    return dict(id=id, name=name, count=len(rows), chapters=chapters)
+
+
+for key, (year, code) in sources.items():
+    author, work, *_ = code.split(".")
+    url = f"https://raw.githubusercontent.com/OpenITI/{year}AH/master/data/{author}/{author}.{work}/{code}"
+    s = fetch(url).read_text().split("#META#Header#End#")[1]
+    s = re.sub(r"PageV\d+P\d+|ms\d{4,}|@(?:TAG|[A-Z]+)\d*", "", s)
+    rows = []
+    chapters = []
+    current = []
+
+    def finish():
+        if current:
+            rows.append(("", "\n\n".join(current)))
+            current.clear()
+
+    for line in s.replace("\n~~", " ").splitlines():
+        text = re.sub(r"^[#| $]+", "", line).strip()
+        if not text:
+            continue
+        heading = line.startswith("### | ") and (
+            key in ("archive0", "archive5")
+            or text.startswith(("كتاب ", "مقدمة ", "باب "))
+        )
+        if heading:
+            finish()
+            chapters.append((text[:130], len(rows) + 1))
+        elif sum(map(len, current)) > 1800 and not current[-1].endswith("-"):
+            finish()
+        current.append(text)
+    finish()
+    if not chapters or chapters[0][1] > 1:
+        chapters.insert(0, ("Opening", 1))
+    b = next(x for x in catalog if x["id"] == key)
+    id = "text-" + key
+    editions.append(
+        dict(
+            id=id,
+            title=b["title"],
+            kind="numbered",
+            original=key,
+            desc="Arabic · OpenITI · digital sections",
+            credit=url,
+            vols=[volume(id, "Digital text", chapters, rows)],
+        )
+    )
+
+epub = fetch(
+    "https://github.com/zeeyado/quran-ebook/releases/download/v0.10.0/quran_hafs_kfgqpc_bilin_ar-ur-maududi.epub",
+    "tafheem.epub",
+)
+z = ZipFile(epub)
+
+
+def xml(name):
+    return ET.fromstring(z.read(f"OEBPS/{name}.xhtml"))
+
+
+notes = {}
+for a in xml("endnotes").findall(".//{*}aside"):
+    notes[a.attrib["id"]] = "".join(a.itertext()).strip()
+assert len(notes) == 6080
+q = json.load(open("public/quran/verses.json"))
+used = set()
+vols = []
+for vi, v in enumerate(catalog[4]["vols"], 1):
+    rows = []
+    chapters = []
+    for title, page in v["chapters"]:
+        n = int(title.split(".")[0])
+        chapters.append((title, len(rows) + 1))
+        translations = xml(f"chapter-{n}").findall('.//{*}p[@class="translation"]')
+        assert len(translations) == len(q[n - 1]), n
+        for i, p in enumerate(translations):
+            refs = []
+            for link in p.findall(".//{*}a"):
+                key = link.attrib["href"].split("#")[1]
+                refs.append(notes[key])
+                used.add(key)
+                link.text = " [" + link.text + "] "
+            body = "".join(p.itertext()).strip()
+            assert body.startswith(f"{n}:{i + 1}")
+            rows.append(("\n\n".join([body, *refs]), q[n - 1][i][0]))
+    vols.append(volume("text-ur" + str(vi), v["name"], chapters, rows))
+print("notes", len(used))
+assert sum(v["count"] for v in vols) == 6236
+editions.insert(
+    0,
+    dict(
+        id="text-tafheem",
+        title="Tafheem ul Quran",
+        kind="numbered",
+        original="tafheem",
+        desc="Urdu · 6 volumes · Maududi with notes",
+        credit="https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0",
+        vols=vols,
+    ),
+)
+(dest / "editions.json").write_text(json.dumps(editions, ensure_ascii=False))

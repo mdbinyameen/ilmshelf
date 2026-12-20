@@ -4,15 +4,14 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.6)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.7)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
-- The iPhone IPA is unsigned and needs Apple signing and provisioning before installation.
 
 ## Today
 
-Tap the date to view Gregorian and Umm al-Qura dates, matching history events and the System, Light or Dark theme setting. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
+Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Use the adjacent appearance icon to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
 
 ## Daily artwork
 
@@ -22,7 +21,7 @@ Edit `scenes.js` for topic assignments and run `node tools/scenes.mjs` to regene
 
 The daily deck uses 45 offline illustrations matched to passage themes.
 
-Open Prayer to start a counter, check times, find the Qibla, browse the Hijri calendar or read eight Quranic duas in Arabic, English and Urdu. Profiles keep separate prayer logs, saved cards, quizzes and reading positions on the device. Anyone with access to the app can switch profiles.
+Open Prayer to start a counter, check times or find the Qibla. Duas has its own tab with Arabic, English and Urdu. Profiles keep separate prayer logs, saved cards, quizzes and reading positions on the device. Anyone with access to the app can switch profiles.
 
 Select a prayer and type before starting. Use the manual buttons or try motion counting with the phone upright in a fitted chest pocket. Keep the app open. Check and correct the estimated total before saving. Save each type separately. Automatic detection is experimental and has only been tested with simulated motion.
 
@@ -102,3 +101,13 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 - The calendar contains 235 distinct anniversary dates and two year-only entries spanning 622–2001 CE. A day with no anniversary displays a rotating entry labelled “From Islamic history” with its actual date or year. Historic dates follow source conventions, including pre-Gregorian dates. They are not conversions from today's Hijri date. The calendar is weighted toward political and military events and needs further editorial review.
 - history.json contains selected entries from English Wikipedia contributors via [On This Day](https://history.muffinlabs.com/). Each card links to the corresponding month/day article and its revision history is available there. These excerpts remain under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Selection and JSON formatting were changed. Additional history cards cite their sources individually.
 - Native builds are for testing. Confirm the brand and bundle ID, complete content and device QA, and configure distribution signing and store metadata before release.
+
+## Wide screens and research preview
+
+At 660 CSS pixels and above the deck and reader use two panes. Open Books for reflowable editions and expand Original print editions for page images. The six Urdu Tafheem volumes use [Maududi via zeeyado](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0). Some upstream notes are incomplete. The additional Arabic collections are [OpenITI](https://openiti.org/) texts. Section numbers and translations differ from the original Urdu scans.
+
+Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Summaries are attributed sentence extracts, with keyword and synonym matching. Read the full context and consult a scholar about personal matters. The offline collections contain [London Fatwa Council](https://londonfatwacouncil.org/qa) answers, [British Fatwa Council](https://www.britishfatwacouncil.org/) posts including articles, [IslamQA.info via kingkaung](https://huggingface.co/datasets/kingkaung/english_islamqainfo) (CC BY-NC 4.0) and [Dar al-Ifta via Absurd-Moo](https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db). Archive snapshots may be incomplete. Additional English hadith translations come from Hadith API.
+
+[IslamQA.org](https://islamqa.org/scholars/) is a separate directory of scholars and URL-derived listings. Opening a listing requests its public page and caches the text in IndexedDB on that device. This includes Deoband mirror listings. These on-demand pages are outside the full-text summary index.
+
+Run `python3 tools/editions.py` followed by `python3 tools/research.py` after generating the original collection. Requires Playwright Chromium for the London public Q&A importer. The import produces local SQLite databases under `library/research` and compact mobile data under `public/research`. Check each source’s redistribution terms before distributing the data. Run `npm run build` then `node layout-smoke.mjs` for the new flows.

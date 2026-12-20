@@ -78,7 +78,11 @@ self.onmessage = async ({ data: { books, query } }) => {
                   [s, a].join(" "),
                   v.name +
                     " · " +
-                    (book.kind === "numbered" ? "Hadith " : "Page ") +
+                    (book.original
+                      ? "Section "
+                      : book.kind === "numbered"
+                        ? "Hadith "
+                        : "Page ") +
                     number,
                   vi,
                   at,

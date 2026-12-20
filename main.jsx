@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Moon,
+  HandHeart,
   Bookmark,
   CalendarDays,
   Share2,
@@ -35,6 +36,9 @@ import "@fontsource/source-serif-4/latin-400.css";
 import "@fontsource/amiri/arabic-400.css";
 import { groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
+import "./wide.css";
+import { Calendar, Duas } from "./Prayer.jsx";
+import Research from "./Research.jsx";
 
 import links from "./tafsir-links.json";
 const Prayer = React.lazy(() => import("./Prayer.jsx"));
@@ -74,7 +78,11 @@ function App() {
   const [mode, setMode] = useLocal("appearance", "System");
   const [limit, extend] = useState(10);
   const [verses, loadVerses] = useState([]);
-  const sheet = useRef();
+  const sheet = useRef(),
+    themeSheet = useRef();
+  const [research, study] = useState(false);
+  const ModeIcon = { System: Monitor, Light: Sun, Dark: Moon }[mode];
+  const logs = JSON.parse(localStorage.getItem(scoped("prayers")))?.logs || {};
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const update = () => {
@@ -147,7 +155,12 @@ function App() {
 
   useEffect(() => {
     const key = (e) => {
-      if (sheet.current?.open || e.target.tagName === "INPUT") return;
+      if (
+        themeSheet.current?.open ||
+        sheet.current?.open ||
+        e.target.tagName === "INPUT"
+      )
+        return;
       if (e.key === "Escape") setOpen(null);
       if (["ArrowUp", "ArrowDown"].includes(e.key) && deck.current) {
         e.preventDefault();
@@ -179,6 +192,7 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
+    study(false);
     if (i === 4) resetShelf((x) => x + 1);
     setVerse(null);
     setOpen(null);
@@ -214,7 +228,16 @@ function App() {
   }
   return (
     <>
-      {page === 5 && !verse ? (
+      {page === 6 ? (
+        <main className="prayers duasPage">
+          <h1>Duas</h1>
+          <div className="duaGrid">
+            <Duas />
+          </div>
+        </main>
+      ) : page === 1 && research ? (
+        <Research exit={() => study(false)} />
+      ) : page === 5 && !verse ? (
         <React.Suspense
           fallback={
             <main className="library placeholder">Opening prayer…</main>
@@ -245,6 +268,16 @@ function App() {
       ) : page && !open ? (
         <main className="library">
           <h1>{page === 1 ? "Explore" : "Saved"}</h1>
+          {page === 1 && (
+            <button className="studyEntry" onClick={() => study(true)}>
+              <Search />
+              <span>
+                Search the library
+                <small>Quran, Hadith, Tafsir and fatwas</small>
+              </span>
+              <ChevronRight />
+            </button>
+          )}
           <label className="search">
             <Search size={18} />
             <input
@@ -339,7 +372,7 @@ function App() {
                       <button
                         className="date"
                         aria-label={
-                          "Date, history and theme · " +
+                          "Hijri calendar and history · " +
                           short(selected) +
                           " · " +
                           hijri
@@ -356,6 +389,15 @@ function App() {
                             {events.length}
                           </b>
                         )}
+                      </button>
+                    )}
+                    {!open && (
+                      <button
+                        className="themeButton"
+                        aria-label={"Appearance · " + mode}
+                        onClick={() => themeSheet.current.showModal()}
+                      >
+                        <ModeIcon size={21} />
                       </button>
                     )}
                   </header>
@@ -525,7 +567,7 @@ function App() {
       >
         <div>
           <div className="sheetHead">
-            <h2 id="dayTitle">Your day</h2>
+            <h2 id="dayTitle">Hijri calendar</h2>
             <button aria-label="Close" onClick={() => sheet.current.close()}>
               <X />
             </button>
@@ -546,23 +588,16 @@ function App() {
               Today
             </button>
           </div>
-          <p>{hijri} · Umm al-Qura</p>
-          <h3>Appearance</h3>
-          <div className="themes">
-            {[Monitor, Sun, Moon].map((Icon, i) => {
-              const m = ["System", "Light", "Dark"][i];
-              return (
-                <button
-                  key={m}
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                >
-                  <Icon size={17} />
-                  {m}
-                </button>
-              );
-            })}
-          </div>
+          <div className="prayers hijriPanel">
+            <Calendar
+              date={selected}
+              change={(d) => {
+                setDate(d);
+                extend(10);
+              }}
+              logs={logs}
+            />
+          </div>{" "}
           <h3>
             On this day · {fmt(selected, { day: "numeric", month: "long" })}
           </h3>
@@ -591,8 +626,46 @@ function App() {
           )}
         </div>
       </dialog>
+      <dialog
+        ref={themeSheet}
+        className="daySheet"
+        aria-label="Appearance"
+        onClick={(e) => {
+          if (e.target === themeSheet.current) themeSheet.current.close();
+        }}
+      >
+        <div>
+          <div className="sheetHead">
+            <h2>Appearance</h2>
+            <button
+              aria-label="Close appearance"
+              onClick={() => themeSheet.current.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <div className="themes">
+            {[Monitor, Sun, Moon].map((Icon, i) => {
+              const m = ["System", "Light", "Dark"][i];
+              return (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    themeSheet.current.close();
+                  }}
+                >
+                  <Icon size={17} />
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </dialog>
       <nav>
-        {[Layers, Compass, Bookmark, BookOpen, LibraryBig, Moon].map(
+        {[Layers, Compass, Bookmark, BookOpen, LibraryBig, Moon, HandHeart].map(
           (Icon, i) => (
             <button
               key={i}
@@ -600,7 +673,17 @@ function App() {
               onClick={() => navigate(i)}
             >
               <Icon size={22} />
-              {["Today", "Explore", "Saved", "Hadith", "Books", "Prayer"][i]}
+              {
+                [
+                  "Today",
+                  "Explore",
+                  "Saved",
+                  "Hadith",
+                  "Books",
+                  "Prayer",
+                  "Duas",
+                ][i]
+              }
             </button>
           ),
         )}

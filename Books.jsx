@@ -16,6 +16,19 @@ import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
 import page6472 from "./tools/6472.txt?raw";
 import "./books.css";
+const counterparts = {
+  archive1: "bukhari",
+  archive3: "tirmidhi",
+  archive6: "bukhari",
+  archive7: "muslim",
+  archive8: "muslim",
+  archive9: "abudawud",
+  archive10: "ibnmajah",
+  archive11: "nasai",
+  printed: "ibn",
+  english: "quran",
+  urdu: "quran",
+};
 const verseBook = (b) => ["digital", "quran"].includes(b.kind);
 function Filter({ value, set, placeholder }) {
   return (
@@ -122,8 +135,12 @@ export default function Books({ reference, back }) {
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
-    get("/books/catalog.json", ctrl.signal)
-      .then((r) => r.json())
+    Promise.all(
+      ["catalog", "editions"].map((name) =>
+        get("/books/" + name + ".json", ctrl.signal).then((r) => r.json()),
+      ),
+    )
+      .then((parts) => parts.flat())
       .then((list) => {
         setBooks(list);
         if (reference) {
@@ -146,6 +163,9 @@ export default function Books({ reference, back }) {
     return () => ctrl.abort();
   }, [reference, request]);
   const book = books.find((b) => b.id === loc?.id);
+  const alternative =
+    book &&
+    books.find((x) => x.original === book.id || x.id === counterparts[book.id]);
   const move = (p) => {
     const { id, vi = 0, at, ayah } = p;
     setLoc({ id, vi, at, ayah });
@@ -183,7 +203,12 @@ export default function Books({ reference, back }) {
     );
   }
   return (
-    <main ref={main} className="library books">
+    <main
+      ref={main}
+      className={
+        "library books " + (book ? (loc.at ? "inReader" : "inIndex") : "shelf")
+      }
+    >
       {err ? (
         <>
           <p>Couldn’t open the book catalog.</p>
@@ -234,17 +259,37 @@ export default function Books({ reference, back }) {
                   })}
                 </details>
               )}
-              {[
-                [0, 3, "Quran & translations"],
-                [3, 6, "Tafsir"],
-                [6, 12, "Hadith collections"],
-                [12, 24, "Urdu archive"],
-              ].map(([a, b, s]) => (
-                <div key={s}>
-                  <h3>{s}</h3>
-                  {books.slice(a, b).map((x) => row(x, { id: x.id }, x.desc))}
-                </div>
-              ))}
+              <div className="shelfGrid">
+                {[
+                  ["Quran & tafsir", [books[0], books[3], books[24]]],
+                  ["Hadith · Arabic and Urdu", books.slice(6, 12)],
+                  ["Hadith · Arabic texts", books.slice(25)],
+                  [
+                    "Original print editions",
+                    [
+                      books[1],
+                      books[2],
+                      books[4],
+                      books[5],
+                      ...books.slice(12, 24),
+                    ],
+                  ],
+                ].map(([title, items], idx) =>
+                  idx === 3 ? (
+                    <details key={title}>
+                      <summary>
+                        {title} · {items.length}
+                      </summary>
+                      {items.map((x) => row(x, { id: x.id }, x.desc))}
+                    </details>
+                  ) : (
+                    <div key={title}>
+                      <h3>{title}</h3>
+                      {items.map((x) => row(x, { id: x.id }, x.desc))}
+                    </div>
+                  ),
+                )}
+              </div>
             </>
           )}
         </>
@@ -282,6 +327,45 @@ export default function Books({ reference, back }) {
             )}
           </div>
           <h2>{book.title}</h2>
+          {alternative && (
+            <div className="editionNote">
+              <small>
+                Original print edition. Digital text has separate numbering and
+                may use another translation.
+              </small>
+              <button
+                className="start"
+                onClick={() =>
+                  open({
+                    id: alternative.id,
+                    vi: book.id === "tafheem" ? loc.vi : 0,
+                  })
+                }
+              >
+                Read digital edition · {alternative.desc}
+              </button>
+            </div>
+          )}
+          {book.original && (
+            <small>
+              {book.desc} ·{" "}
+              <a href={book.credit} target="_blank" rel="noreferrer">
+                {book.original === "tafheem"
+                  ? "Digital edition · some footnotes are incomplete"
+                  : "OpenITI source"}
+              </a>
+            </small>
+          )}
+          {loc.at && (
+            <aside className="readerIndex">
+              <Index
+                book={book}
+                loc={{ id: book.id, vi: loc.vi }}
+                move={move}
+                open={move}
+              />
+            </aside>
+          )}
           {loc.at ? (
             <Reader key={placeKey(loc)} {...{ book, books, loc, open, move }} />
           ) : (
@@ -350,7 +434,7 @@ function Index({ book, loc, move, open }) {
             open({ ...loc, at, ayah: verseBook(book) ? a || 1 : undefined })
           }
         >
-          <span>{title}</span>
+          <span dir="auto">{title}</span>
           {!verseBook(book) && book.kind !== "numbered" && <small>{at}</small>}
           <ChevronRight size={16} />
         </button>
@@ -438,6 +522,8 @@ function Reader({ book, books, loc, open, move }) {
     isD = kind === "digital",
     verse = isQ || isD,
     numbered = kind === "numbered";
+  const leaf =
+    book.original && (book.original === "tafheem" ? "Ayah" : "Section");
   const group = isD && data.find((g) => g.first <= ayah && ayah <= g.last);
   const max = isQ ? data.length : isD ? data.at(-1).last : v.count;
   const min = verse ? 1 : v.first || 1;
@@ -521,7 +607,9 @@ function Reader({ book, books, loc, open, move }) {
         {verse
           ? names[at - 1] + " · " + at + ":" + digitalTitle
           : numbered
-            ? "Hadith " + data[0]
+            ? book.original === "tafheem"
+              ? "Ayah " + data[1].split(/\s/)[0]
+              : (leaf || "Hadith") + " " + data[0]
             : "PDF page " + at}
       </b>
       <button
@@ -555,7 +643,17 @@ function Reader({ book, books, loc, open, move }) {
           onSubmit={async (e) => {
             e.preventDefault();
             const n = fold(e.currentTarget.elements.jump.value);
-            if (numbered) {
+            if (book.original === "tafheem") {
+              const [surah, a] = n.includes(":")
+                ? n.split(":").map(Number)
+                : [parseInt(toc[0]), Number(n)];
+              const idx = v.chapters.findIndex((c) => parseInt(c[0]) === surah);
+              if (idx >= 0 && Number.isInteger(a) && a > 0) {
+                const target = v.chapters[idx][1] + a - 1;
+                if (target < (v.chapters[idx + 1]?.[1] ?? max + 1))
+                  return goto(target);
+              }
+            } else if (numbered) {
               const db = await volumeDb(book, v);
               try {
                 const row = db.exec(
@@ -570,7 +668,7 @@ function Reader({ book, books, loc, open, move }) {
               return goto(+n);
             alert(
               "No matching " +
-                (verse ? "ayah" : numbered ? "hadith" : "page") +
+                (verse ? "ayah" : numbered ? leaf || "hadith" : "page") +
                 " in this selection.",
             );
           }}
@@ -578,8 +676,8 @@ function Reader({ book, books, loc, open, move }) {
           <input
             name="jump"
             aria-label="Jump to"
-            placeholder={verse ? "Ayah" : numbered ? "Hadith" : "Page"}
-            inputMode="decimal"
+            placeholder={verse ? "Ayah" : numbered ? leaf || "Hadith" : "Page"}
+            inputMode={book.original === "tafheem" ? "text" : "decimal"}
             required
           />
           <button>Go</button>
@@ -607,7 +705,10 @@ function Reader({ book, books, loc, open, move }) {
           )
         )}
       </div>
-      <div className="prose" style={{ "--scale": size }}>
+      <div
+        className={"prose " + (numbered ? "typeset" : "")}
+        style={{ "--scale": size }}
+      >
         {isQ ? (
           <>
             <p dir="rtl" lang="ar">
@@ -688,18 +789,24 @@ function Reader({ book, books, loc, open, move }) {
           </>
         ) : numbered ? (
           <>
-            {data[2] && (
-              <p lang="ar" dir="rtl">
-                {data[2]}
-              </p>
-            )}
-            {data[1] ? (
-              <p lang="ur" dir="rtl">
-                {data[1]}
-              </p>
-            ) : (
-              <small>Urdu unavailable</small>
-            )}
+            {data[2] &&
+              data[2].split(/\n\n+/).map((text, i) => (
+                <p key={i} lang="ar" dir="rtl">
+                  {text}
+                </p>
+              ))}
+            {data[1]
+              ? (book.original === "tafheem"
+                  ? data[1].replace(/^\d+:\d+\s*/, "")
+                  : data[1]
+                )
+                  .split(/\n\n+/)
+                  .map((text, i) => (
+                    <p key={i} lang="ur" dir="rtl">
+                      {text}
+                    </p>
+                  ))
+              : !book.original && <small>Urdu unavailable</small>}
           </>
         ) : scan ? (
           <>

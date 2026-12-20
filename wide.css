@@ -1,0 +1,451 @@
+/* The date and appearance controls sit directly on the illustration. */
+#root .hero header {
+  gap: 6px;
+  padding-inline: 4%;
+  background: linear-gradient(#061a2d9c, transparent);
+  padding-bottom: 18px;
+}
+#root .date {
+  flex: 1;
+  justify-content: flex-end;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 0 4px;
+  gap: 6px;
+  font-size: 14px;
+}
+#root .date small {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+}
+#root .date b {
+  font-size: 11px;
+  min-width: 17px;
+  height: 17px;
+}
+.themeButton {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.themeButton svg,
+.date svg {
+  filter: drop-shadow(0 1px 3px #0006);
+}
+#root .prayers.hijriPanel {
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+#root .hijriPanel .panel {
+  padding: 8px;
+  border: 0;
+  box-shadow: none;
+}
+#root .hijriPanel .month button {
+  min-height: 47px;
+  font-size: 16px;
+  gap: 0;
+  border-radius: 10px;
+}
+#root .hijriPanel .month small {
+  font-size: 12px;
+}
+#root .hijriPanel .panel > p {
+  font-size: 13px;
+  color: var(--muted);
+}
+#root .hijriPanel .line {
+  margin-bottom: 10px;
+  font:
+    20px "Source Serif 4",
+    serif;
+}
+#root .prtabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.prContent,
+.prMenu {
+  min-width: 0;
+}
+.studyEntry {
+  width: 100%;
+  text-align: left;
+  background: var(--solid);
+  color: white;
+  padding: 16px;
+  border-radius: 16px;
+  gap: 14px;
+  margin-top: 16px;
+}
+.studyEntry span {
+  flex: 1;
+  font-weight: 600;
+}
+.studyEntry small {
+  display: block;
+  color: #d9f1eb;
+  font-weight: 400;
+  margin: 3px 0 0;
+}
+.research p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.research h2 {
+  font-size: 23px;
+  margin-top: 24px;
+}
+.research small,
+.research .credits {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.research .digest {
+  border-left: 3px solid var(--gold);
+  padding-left: 15px;
+  margin-top: 16px;
+}
+.digest b {
+  display: block;
+  color: var(--green);
+  margin: 16px 0 6px;
+}
+.digest p {
+  font:
+    18px/1.55 "Source Serif 4",
+    Amiri,
+    serif;
+  margin: 6px 0;
+}
+.research [lang="ar"],
+.research [dir="auto"]:dir(rtl) {
+  font:
+    23px/1.95 Amiri,
+    serif;
+}
+.sources details {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.sources summary {
+  cursor: pointer;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.sources small {
+  margin: 0;
+  color: var(--green);
+  display: inline;
+}
+.sources summary span {
+  display: block;
+  margin-top: 5px;
+}
+.sources a {
+  display: block;
+  margin-block: 14px;
+  color: var(--green);
+}
+.readerIndex {
+  display: none;
+}
+#root .books .typeset p[lang="ar"] {
+  color: var(--ink);
+  font-size: calc(24px * var(--scale));
+  line-height: 1.95;
+}
+.books .editionNote {
+  margin: 10px 0;
+}
+.books .prose {
+  user-select: text;
+}
+.books .chapter span:dir(rtl) {
+  font:
+    21px/1.65 Amiri,
+    serif;
+  text-align: right;
+}
+#root nav {
+  padding-inline: max(0px, env(safe-area-inset-left))
+    max(0px, env(safe-area-inset-right));
+}
+#root nav button {
+  min-width: 0;
+  font-size: clamp(10px, 2.95vw, 13px);
+}
+@media (max-width: 369px) {
+  #root .date {
+    font-size: 12px;
+    gap: 3px;
+  }
+  #root .date small {
+    font-size: 11px;
+  }
+  #root .date svg {
+    display: none;
+  }
+  #root .hero header {
+    gap: 0;
+    padding-inline: 3%;
+  }
+  #root .brand {
+    gap: 4px;
+    font-size: 20px;
+  }
+  #root .brand img {
+    width: 23px;
+  }
+  #root .prtabs button {
+    font-size: 12px;
+  }
+}
+@media (min-width: 540px) {
+  #root {
+    max-width: none;
+  }
+  #root nav button {
+    font-size: 13px;
+  }
+}
+@media (min-width: 660px) {
+  #root {
+    --gutter: clamp(20px, 4vw, 60px);
+    --fold: 50%;
+    --space: 0px;
+  }
+  #root nav {
+    justify-content: space-evenly;
+  }
+  #root nav button {
+    max-width: 170px;
+  }
+  .deck article {
+    display: grid;
+    grid-template-columns: calc(var(--fold) - var(--space) / 2) 1fr;
+    gap: var(--space);
+    align-items: start;
+    min-height: 100%;
+    background: var(--paper);
+  }
+  .deck .hero,
+  .deck .t4 .hero {
+    height: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--fold) - var(--space) / 2);
+  }
+  .deck .hero:before,
+  .deck .t4 .hero:before {
+    background-size: cover;
+    background-position: 50% 50%;
+  }
+  .deck section {
+    grid-column: 2;
+    align-self: stretch;
+    margin-top: 0;
+    border-radius: 0;
+    padding: calc(var(--top) + 12px) var(--gutter) 0;
+    min-width: 0;
+  }
+  #root .deck header {
+    padding-left: max(3%, env(safe-area-inset-left));
+    gap: 2px;
+    padding-right: 1%;
+  }
+  #root .brand {
+    font-size: 22px;
+    gap: 5px;
+  }
+  #root .brand img {
+    width: 26px;
+  }
+  #root .date {
+    font-size: 13px;
+  }
+  #root .date svg {
+    display: none;
+  }
+  .deck .arabic {
+    font-size: clamp(30px, 4vw, 48px);
+  }
+  .deck .long {
+    font-size: clamp(24px, 3.1vw, 36px);
+  }
+  .deck .reading {
+    max-width: 620px;
+    align-self: center;
+    width: 100%;
+    padding-top: 20px;
+  }
+  .deck footer {
+    margin-inline: auto;
+    width: min(100%, 520px);
+  }
+  #root .library,
+  #root .prayers:not(.hijriPanel) {
+    padding-inline: var(--gutter);
+    padding-top: calc(var(--top) + 22px);
+  }
+  .duaGrid,
+  .shelfGrid,
+  .prayerPage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 calc(var(--gutter) * 2);
+    align-items: start;
+  }
+  .prMenu {
+    position: sticky;
+    top: 0;
+  }
+  #root .prtabs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .library:not(.books, .hadith, .research) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(var(--gutter) * 2);
+    align-content: start;
+  }
+  .library:not(.books, .hadith, .research) > :not(.item) {
+    grid-column: 1/-1;
+  }
+  .library.research:has(.digest) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(var(--gutter) * 2);
+    align-content: start;
+  }
+  .research > :not(.sources, .digest) {
+    grid-column: 1/-1;
+  }
+  .research > button:first-child {
+    justify-self: start;
+  }
+  .digest,
+  .sources,
+  .shelfGrid > *,
+  .duaGrid > * {
+    min-width: 0;
+  }
+  .books.inReader {
+    position: relative;
+  }
+  #root .books.inReader {
+    padding-left: calc(var(--fold) + var(--gutter));
+    padding-right: var(--gutter);
+  }
+  .inReader .readerIndex {
+    position: fixed;
+    top: calc(var(--top) + 20px);
+    left: var(--gutter);
+    width: calc(var(--fold) - var(--gutter) * 2);
+    bottom: calc(90px + var(--bottom));
+    overflow: auto;
+    display: block;
+    overscroll-behavior: contain;
+  }
+  #root .books .zoom {
+    margin-inline: 0;
+  }
+  #root .books .zoom img:not(.large) {
+    width: calc(50vw - var(--gutter) * 2);
+  }
+  .inIndex .chapter {
+    width: calc(50% - var(--gutter));
+    display: inline-flex;
+    margin-right: var(--gutter);
+    vertical-align: top;
+  }
+  #root .bookTools {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #root .bookTools form {
+    width: 45%;
+  }
+  .hadith p[lang="ar"] {
+    float: left;
+    width: calc(50% - var(--gutter));
+    margin-right: calc(var(--gutter) * 2);
+  }
+  .hadith p[lang="ur"] {
+    display: flow-root;
+  }
+  .hadith .scanPage {
+    max-width: 100%;
+  }
+  .daySheet {
+    margin: auto;
+    border-radius: 24px;
+  }
+}
+@media (horizontal-viewport-segments: 2) {
+  #root {
+    --fold: calc(
+      (env(viewport-segment-right 0 0) + env(viewport-segment-left 1 0)) / 2
+    );
+    --space: calc(
+      env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)
+    );
+  }
+}
+#root .library .filters {
+  min-height: 48px;
+}
+#root .library.research > .search {
+  min-height: 48px;
+}
+#root .research .digest .citation {
+  color: var(--green);
+  font-weight: 600;
+  text-align: left;
+  justify-content: flex-start;
+}
+#root .research .digest p {
+  margin-top: 0;
+}
+.library.research .sources details {
+  scroll-margin-top: 16px;
+}
+.research select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  width: 100%;
+  margin-top: 10px;
+}
+.directoryLink {
+  font-weight: 600;
+  color: var(--green);
+  font-size: 14px;
+  text-align: left;
+}
+.directory .modes {
+  margin-top: 15px;
+}
+.directory .sources summary span:first-letter {
+  text-transform: uppercase;
+}
+.directory .sources details details {
+  padding-inline-start: 16px;
+}
+.research .sources {
+  overflow-wrap: anywhere;
+}
+#root .research > .filters,
+#root .research > .directoryLink {
+  min-height: 48px;
+}
+#root .research .sources .paging small {
+  color: var(--muted);
+}

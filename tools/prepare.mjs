@@ -16,6 +16,8 @@ for (const name of ["hadith", "tafsir"]) {
 }
 for (const name of [
   "books/catalog.json",
+  "books/editions.json",
+  "research/bounds.bin",
   "books/urdu.bin",
   "books/english.bin",
   "quran/verses.json",

@@ -39,8 +39,11 @@ try {
   await p.getByText(/Test Mosque/).waitFor();
   await click("Duas");
   await p.getByText(/Knowledge · Quran/).waitFor();
-  await click("Calendar");
+  await click("Today");
+  await p.locator(".date").first().click();
   assert.ok((await p.locator(".month button").count()) >= 29);
+  await click("Close");
+  await click("Prayer");
   await click("Profiles");
   await p.getByLabel("Widget").selectOption("Totals");
   await p.getByLabel("Profile name").fill("Second");
