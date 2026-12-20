@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { get, fold } from "./database";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
+import { Translation } from "./Learning";
 import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
 import page6472 from "./tools/6472.txt?raw";
@@ -262,7 +263,7 @@ export default function Books({ reference, back }) {
               <div className="shelfGrid">
                 {[
                   ["Quran & tafsir", [books[0], books[3], books[24]]],
-                  ["Hadith · Arabic and Urdu", books.slice(6, 12)],
+                  ["Hadith · Arabic, English and Urdu", books.slice(6, 12)],
                   ["Hadith · Arabic texts", books.slice(25)],
                   [
                     "Original print editions",
@@ -767,6 +768,7 @@ function Reader({ book, books, loc, open, move }) {
                 Printed page 526 · transcription
               </button>
             )}
+            <Translation verse={at + ":" + ayah} urdu />
             <Paragraphs
               text={
                 at === 94 && [5, 6].includes(ayah)
@@ -795,6 +797,10 @@ function Reader({ book, books, loc, open, move }) {
                   {text}
                 </p>
               ))}
+            {!book.original && <Translation book={v.id} number={data[0]} />}
+            {book.original === "tafheem" && (
+              <Translation verse={data[1].split(/\s/)[0]} />
+            )}
             {data[1]
               ? (book.original === "tafheem"
                   ? data[1].replace(/^\d+:\d+\s*/, "")

@@ -1,11 +1,15 @@
-import { feed, anniversaries, verseCards } from "./feed.js";
-import { quran } from "./library-data";
+import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
+import { duaCards, Invocations, Answer } from "./Learning";
+import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene } from "./scenes.js";
-import { scoped } from "./profiles.js";
+import { scoped, profiles, active } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  CircleUserRound,
+  SlidersHorizontal,
+  Scale,
   Moon,
   HandHeart,
   Bookmark,
@@ -34,7 +38,12 @@ import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/source-serif-4/latin-400.css";
 import "@fontsource/amiri/arabic-400.css";
-import { groups, types, labels, dayNumber } from "./content.js";
+import {
+  groups,
+  types as baseTypes,
+  labels as baseLabels,
+  dayNumber,
+} from "./content.js";
 import "./style.css";
 import "./wide.css";
 import { Calendar, Duas } from "./Prayer.jsx";
@@ -44,7 +53,9 @@ import links from "./tafsir-links.json";
 const Prayer = React.lazy(() => import("./Prayer.jsx"));
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
-const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain];
+const types = [...baseTypes, "Dua", "Fatwa"],
+  labels = [...baseLabels, "Dua", "Fatwa"];
+const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain, HandHeart, Scale];
 const all = groups.flat();
 const fmt = (d, opts) => d.toLocaleDateString("en-GB", opts);
 const short = (d) =>
@@ -80,6 +91,12 @@ function App() {
   const [verses, loadVerses] = useState([]);
   const sheet = useRef(),
     themeSheet = useRef();
+  const [chosen, choose] = useLocal("feedTopics", []);
+  const topics = useRef();
+  const [profilePage, profilesOpen] = useState(false);
+  const [extras, extra] = useState([[], []]);
+  const [translations, translate] = useState({});
+  const [invocations, showInvocations] = useState(false);
   const [research, study] = useState(false);
   const ModeIcon = { System: Monitor, Light: Sun, Dark: Moon }[mode];
   const logs = JSON.parse(localStorage.getItem(scoped("prayers")))?.logs || {};
@@ -95,7 +112,32 @@ function App() {
   }, [mode]);
   useEffect(() => {
     quran()
-      .then((rows) => loadVerses(verseCards(rows)))
+      .then(async (rows) => {
+        loadVerses(verseCards(rows));
+        const [ur, fatwas] = await unpack("/research/daily.bin");
+        const map = {};
+        for (const c of groups[0]) {
+          const [a, b] = c.source.split(" · ")[1].split(":");
+          map[c.id] = rows[a - 1][b - 1][2];
+        }
+        for (const c of groups[1])
+          map[c.id] = c.source.includes("Muslim")
+            ? "نرمی جس چیز میں ہوتی ہے اسے خوب صورت بنا دیتی ہے اور جس چیز سے نکال دی جائے اسے عیب دار بنا دیتی ہے۔"
+            : ur[c.source.split(" ").at(-1)];
+        translate(map);
+        extra([
+          duaCards(rows),
+          fatwas.map(([id, source, title, url]) => ({
+            id: "fatwa-" + id,
+            record: id,
+            source,
+            title,
+            url,
+            text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
+            type: 6,
+          })),
+        ]);
+      })
       .catch(() =>
         toast("Extra verses unavailable. Showing saved library cards."),
       );
@@ -115,7 +157,11 @@ function App() {
     timer = useRef(),
     deck = useRef();
   const selected = date || now,
-    cards = open ? [open] : feed(selected, limit, verses);
+    cards = open
+      ? [open]
+      : chosen.length
+        ? chooseFeed(selected, limit, verses, extras, chosen)
+        : feed(selected, limit, verses);
   const events = anniversaries(selected);
   const hijri = islamicDate.format(selected);
   const openDate = () => sheet.current.showModal();
@@ -156,6 +202,7 @@ function App() {
   useEffect(() => {
     const key = (e) => {
       if (
+        topics.current?.open ||
         themeSheet.current?.open ||
         sheet.current?.open ||
         e.target.tagName === "INPUT"
@@ -179,10 +226,11 @@ function App() {
       ? saved
           .map(
             (id) =>
-              all.find((c) => c.id === id) || verses.find((c) => c.id === id),
+              [...all, ...extras.flat()].find((c) => c.id === id) ||
+              verses.find((c) => c.id === id),
           )
           .filter(Boolean)
-      : all
+      : [...all, ...extras.flat()]
   ).filter(
     (c) =>
       (filter === -1 || filter === c.type) &&
@@ -193,6 +241,7 @@ function App() {
   );
   function navigate(i) {
     study(false);
+    profilesOpen(false);
     if (i === 4) resetShelf((x) => x + 1);
     setVerse(null);
     setOpen(null);
@@ -228,22 +277,40 @@ function App() {
   }
   return (
     <>
-      {page === 6 ? (
+      {research ? (
+        <Research
+          initial={research === "fatwas" ? "Fatwa" : "All"}
+          back={page === 1 ? "Explore" : "Today"}
+          exit={() => study(false)}
+        />
+      ) : page === 6 ? (
         <main className="prayers duasPage">
           <h1>Duas</h1>
+          <div className="filters">
+            {["Quran · 71", "Bukhari · 105"].map((t, i) => (
+              <button
+                key={t}
+                className={invocations === !!i ? "active" : ""}
+                onClick={() => showInvocations(!!i)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
           <div className="duaGrid">
-            <Duas />
+            {invocations ? <Invocations /> : <Duas />}
           </div>
         </main>
-      ) : page === 1 && research ? (
-        <Research exit={() => study(false)} />
       ) : page === 5 && !verse ? (
         <React.Suspense
           fallback={
             <main className="library placeholder">Opening prayer…</main>
           }
         >
-          <Prayer />
+          <Prayer
+            initial={profilePage ? "Profiles" : "Count"}
+            key={String(profilePage)}
+          />
         </React.Suspense>
       ) : page === 4 || verse ? (
         <React.Suspense
@@ -338,7 +405,7 @@ function App() {
           className="deck"
           onScroll={grow}
           ref={deck}
-          key={iso(selected) + open?.id}
+          key={iso(selected) + open?.id + chosen.join("")}
         >
           {cards.map((c, i) => {
             let Icon = icons[c.type],
@@ -401,6 +468,34 @@ function App() {
                       </button>
                     )}
                   </header>
+                  {!open && (
+                    <div className="shortcuts">
+                      <button onClick={() => study("all")}>
+                        <Search />
+                        Smart search
+                      </button>
+                      <button onClick={() => study("fatwas")}>
+                        <Scale />
+                        Fatwas
+                      </button>
+                      <button
+                        aria-label={"Profiles · " + profiles()[active]}
+                        onClick={() => {
+                          navigate(5);
+                          profilesOpen(true);
+                        }}
+                      >
+                        <CircleUserRound />
+                      </button>
+                      <button
+                        aria-label="Choose feed topics"
+                        aria-pressed={!!chosen.length}
+                        onClick={() => topics.current.showModal()}
+                      >
+                        <SlidersHorizontal />
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <section>
                   <div className="reading">
@@ -431,8 +526,15 @@ function App() {
                       </>
                     ) : (
                       <>
+                        {c.type === 5 && (
+                          <p className="arabic" dir="rtl" lang="ar">
+                            {c.ar}
+                          </p>
+                        )}
+
                         {c.year && <div className="year">{eventDate(c)}</div>}
                         {c.title && <h2>{c.title}</h2>}
+                        {c.type === 6 && <Answer id={c.record} />}
                         {quiz ? (
                           <div className="choices">
                             {c.choices.map((x, j) => (
@@ -478,6 +580,16 @@ function App() {
                         )}
                         {c.type === 1 && <small>Hadith summary</small>}
                       </>
+                    )}
+                    {(c.ur || translations[c.id]) && (
+                      <details className="parallel">
+                        <summary>
+                          {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
+                        </summary>
+                        <p lang="ur" dir="rtl">
+                          {c.ur || translations[c.id]}
+                        </p>
+                      </details>
                     )}
                     {c.type === 0 ? (
                       <button
@@ -557,6 +669,34 @@ function App() {
           })}
         </main>
       )}
+      <dialog ref={topics} className="daySheet topics">
+        <h2>Choose your feed</h2>
+        <p>Pick one or more topics. Clear to restore the daily mix.</p>
+        <div>
+          {types.map((label, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={i}
+                aria-pressed={chosen.includes(i)}
+                onClick={() => {
+                  extend(10);
+                  choose(
+                    chosen.includes(i)
+                      ? chosen.filter((x) => x !== i)
+                      : [...chosen, i],
+                  );
+                }}
+              >
+                <Icon size={20} />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <button onClick={() => choose([])}>Clear</button>
+        <button onClick={() => topics.current.close()}>Done</button>
+      </dialog>
       <dialog
         ref={sheet}
         className="daySheet"

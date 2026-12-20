@@ -1,0 +1,213 @@
+import React, { useEffect, useState } from "react";
+import { digital, unpack } from "./library-data";
+export const prayers = [
+  [2, 127, "Acceptance"],
+  [2, 128, "Submission"],
+  [2, 201, "Good in both worlds"],
+  [2, 250, "Courage"],
+  [2, 285, "Seeking pardon"],
+  [2, 286, "Mercy and strength"],
+  [3, 8, "Steadfast hearts"],
+  [3, 9, "Day of gathering"],
+  [3, 16, "Forgive our sins"],
+  [3, 38, "Good offspring"],
+  [3, 53, "Witnessing faith"],
+  [3, 147, "Strength and forgiveness"],
+  [3, 191, "Reflection"],
+  [3, 192, "Protection from disgrace"],
+  [3, 193, "Dying with the righteous"],
+  [3, 194, "The promised reward"],
+  [4, 75, "Relief from oppression"],
+  [5, 83, "Faith"],
+  [5, 114, "Sustenance"],
+  [7, 23, "Forgiveness"],
+  [7, 47, "Protection from wrongdoing"],
+  [7, 89, "A just decision"],
+  [7, 126, "Patience"],
+  [7, 151, "Mercy for siblings"],
+  [7, 156, "Goodness and mercy"],
+  [10, 85, "Trust in Allah"],
+  [10, 86, "Deliverance"],
+  [11, 47, "Protection from ignorance"],
+  [12, 101, "A good ending"],
+  [14, 35, "Security"],
+  [14, 40, "Prayer"],
+  [14, 41, "Parents and believers"],
+  [17, 24, "Mercy for parents"],
+  [17, 80, "Truth and support"],
+  [18, 10, "Guidance"],
+  [18, 24, "Right direction"],
+  [20, 25, "Ease of heart"],
+  [20, 26, "Ease in work"],
+  [20, 27, "Clear speech"],
+  [20, 114, "Knowledge"],
+  [21, 83, "In illness"],
+  [21, 87, "In distress"],
+  [21, 89, "Longing for a child"],
+  [23, 29, "A blessed landing"],
+  [23, 97, "Refuge from whispers"],
+  [23, 98, "Seeking refuge"],
+  [23, 109, "Faith and mercy"],
+  [23, 118, "Pardon and mercy"],
+  [25, 65, "Protection from punishment"],
+  [25, 74, "Family"],
+  [26, 83, "Wisdom"],
+  [26, 84, "A good legacy"],
+  [26, 85, "Paradise"],
+  [26, 87, "Resurrection"],
+  [27, 19, "Gratitude"],
+  [28, 16, "Repentance"],
+  [28, 21, "Safety from oppression"],
+  [28, 24, "Provision"],
+  [29, 30, "Help against corruption"],
+  [37, 100, "Righteous children"],
+  [38, 35, "Seeking forgiveness"],
+  [40, 7, "Angels praying for believers"],
+  [40, 8, "Reunion in Paradise"],
+  [40, 9, "Protection from evil"],
+  [46, 15, "Gratitude and family"],
+  [59, 10, "Love for believers"],
+  [60, 4, "Reliance"],
+  [60, 5, "A prayer for protection"],
+  [66, 8, "Light and forgiveness"],
+  [66, 11, "A home in Paradise"],
+  [71, 28, "Parents and guests"],
+];
+export function duaCards(rows) {
+  return prayers.map(([s, v, title]) => {
+    const [ar, text, ur] = rows[s - 1][v - 1];
+    return {
+      type: 5,
+      id: "dua-" + s + ":" + v,
+      title,
+      ar,
+      text,
+      ur,
+      source: "Quran " + s + ":" + v,
+      url: "https://quran.com/" + s + "/" + v,
+    };
+  });
+}
+export function Invocations() {
+  const [rows, set] = useState([]),
+    [q, search] = useState("");
+  useEffect(() => {
+    unpack("/research/invocations.bin")
+      .then(set)
+      .catch(() => set(null));
+  }, []);
+  const list = rows?.filter((r) =>
+    r.join(" ").toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  return (
+    <div style={{ gridColumn: "1/-1" }}>
+      <h2>Invocations · Sahih al-Bukhari</h2>
+      <p>Book 80 · Supplications, etiquette and related reports</p>
+      <label className="search">
+        <input
+          type="search"
+          placeholder="Search invocations"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+        />
+      </label>
+      {!list
+        ? "Unable to load"
+        : !list.length
+          ? "No reports found"
+          : list.map(([n, ar, en, ur]) => (
+              <details key={n} className="panel">
+                <summary>
+                  Hadith {n} · {en.slice(0, 92)}…
+                </summary>
+                <p dir="rtl" lang="ar">
+                  {ar}
+                </p>
+                <p>{en}</p>
+                <p dir="rtl" lang="ur">
+                  {ur}
+                </p>
+              </details>
+            ))}
+    </div>
+  );
+}
+export function Translation({ book, number, verse, urdu }) {
+  const [s, v] = String(verse).split(":");
+  const [entry, set] = useState(null);
+  const key = [book, number, verse, urdu].join("/");
+  useEffect(() => {
+    let active = true;
+    const work = verse
+      ? urdu
+        ? unpack("/research/ur-" + s + ".bin").then((x) => x[v])
+        : digital(s).then(
+            (rows) => rows.find((x) => x.first <= +v && x.last >= +v)?.text,
+          )
+      : unpack("/research/eng-" + book + ".bin").then((x) => x[number]);
+    work
+      .then((value) => {
+        if (active) set({ key, value });
+      })
+      .catch(() => {
+        if (active) set({ key });
+      });
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  const value = entry?.key === key ? entry.value : "Loading…";
+  const label = verse
+    ? urdu
+      ? "Tafheem · Urdu · " + verse
+      : "Ibn Kathir · English · " + verse
+    : "English · Hadith API";
+  const content = (
+    <p
+      dir={urdu && value ? "rtl" : "auto"}
+      lang={urdu ? "ur" : "en"}
+      style={{ whiteSpace: "pre-line" }}
+    >
+      {value || "Unavailable in this edition"}
+    </p>
+  );
+  return verse ? (
+    <details className="parallel">
+      <summary>{label}</summary>
+      <small>
+        Separate commentary on the same ayah. Tafheem notes may be incomplete.
+      </small>
+      {content}
+    </details>
+  ) : (
+    <>
+      <small>{label}</small>
+      {content}
+    </>
+  );
+}
+export function Parallel({ source }) {
+  const ref = source.match(/^(Ibn Kathir|Tafheem ul Quran) · (\d+:\d+)/);
+  return ref ? (
+    <Translation verse={ref[2]} urdu={ref[1] === "Ibn Kathir"} />
+  ) : null;
+}
+export function Answer({ id }) {
+  const [row, set] = useState(null);
+  return (
+    <details
+      className="parallel"
+      onToggle={(e) => {
+        if (e.currentTarget.open && !row)
+          unpack("/research/" + Math.floor(id / 64) + ".bin")
+            .then((batch) => set(batch[id % 64]))
+            .catch(() => set(false));
+      }}
+    >
+      <summary>Read the full answer</summary>
+      <p style={{ whiteSpace: "pre-line", textAlign: "start" }} dir="auto">
+        {row === false ? "Unable to open answer" : row ? row[3] : "Opening…"}
+      </p>
+    </details>
+  );
+}

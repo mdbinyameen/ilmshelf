@@ -46,3 +46,22 @@ test("sorted mosques, London bearing and times", () => {
     "4 Fard · 2 Sunnah",
   );
 });
+import { pocketDetector } from "./prayer.js";
+test("chest pocket calibration supports sideways and inverted phones", () => {
+  for (const base of [
+    { x: 9.8, y: 0, z: 0 },
+    { x: 0, y: -9.8, z: 0 },
+  ]) {
+    const detect = pocketDetector();
+    let n = 0,
+      t = 0;
+    for (const standing of [true, false, true, false, true, false, true]) {
+      for (let i = 0; i < 25; i++)
+        if (
+          detect(standing ? base : { x: 0, y: 0, z: 9.8 }, (t += 50)).completed
+        )
+          n++;
+    }
+    assert.equal(n, 1);
+  }
+});

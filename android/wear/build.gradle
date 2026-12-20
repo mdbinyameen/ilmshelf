@@ -1,0 +1,12 @@
+apply plugin: 'com.android.application'
+android {
+    namespace = "app.nur.watch"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.nur.watch"
+        minSdkVersion 28
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "0.1"
+    }
+}

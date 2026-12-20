@@ -4,7 +4,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.7)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.8)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
@@ -111,3 +111,13 @@ Explore → Search the library searches local Quran, Hadith, Tafsir and collecte
 [IslamQA.org](https://islamqa.org/scholars/) is a separate directory of scholars and URL-derived listings. Opening a listing requests its public page and caches the text in IndexedDB on that device. This includes Deoband mirror listings. These on-demand pages are outside the full-text summary index.
 
 Run `python3 tools/editions.py` followed by `python3 tools/research.py` after generating the original collection. Requires Playwright Chromium for the London public Q&A importer. The import produces local SQLite databases under `library/research` and compact mobile data under `public/research`. Check each source’s redistribution terms before distributing the data. Run `npm run build` then `node layout-smoke.mjs` for the new flows.
+
+## Beta 8
+
+Today now has Smart search, Fatwas, Profiles and a topic picker. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. The Fatwas page browses all indexed answers and council posts. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
+
+Duas includes full Quran verses containing supplications and related passages, plus Arabic, English and Urdu reports from Sahih al-Bukhari's Book of Invocations (including etiquette). The Hadith and Books readers load separate English translations for the six numbered collections. Missing translations remain marked. English Ibn Kathir and Urdu Tafheem are independent commentaries presented by verse. Rebuild reading packets with python3 tools/reading.py after generating the research database.
+
+[Watch setup and calibration](watch/README.md) covers both watch apps. Phone auto count uses native accelerometers and learns the upright orientation at startup. Keep the phone fixed against the torso with the app open. All counts are experimental. Review them before saving.
+
+Run npm test, npm run build and node learning-smoke.mjs for the core logic and new browsing flows. Run node prayer-smoke.mjs to replay synthetic web motion and check profile switching. Device motion requires physical testing.

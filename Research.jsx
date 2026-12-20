@@ -1,14 +1,15 @@
+import { Parallel } from "./Learning";
 import Directory from "./Directory.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
-export default function Research({ exit }) {
+export default function Research({ exit, initial = "All", back = "Explore" }) {
   const [directory, browse] = useState(false),
     [institution, select] = useState("");
   const [q, set] = useState(""),
     [data, show] = useState(null),
-    [choice, filter] = useState("All"),
+    [choice, filter] = useState(initial),
     [offset, page] = useState(0),
     [retry, again] = useState(0);
   const worker = useRef(),
@@ -27,14 +28,20 @@ export default function Research({ exit }) {
   useEffect(() => {
     const request = ++serial.current;
     show(null);
-    if (!q.trim() && !institution) return;
+    if (!q.trim() && choice !== "Fatwa") return;
     const t = setTimeout(
       () =>
-        worker.current.postMessage({ query: q, request, offset, institution }),
+        worker.current.postMessage({
+          query: q,
+          request,
+          offset,
+          institution,
+          browseFatwas: choice === "Fatwa",
+        }),
       300,
     );
     return () => clearTimeout(t);
-  }, [q, offset, retry, institution]);
+  }, [q, offset, retry, institution, choice]);
   const rows =
     data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
   const search = (text) => {
@@ -46,16 +53,16 @@ export default function Research({ exit }) {
     <main className="library research">
       <button onClick={exit}>
         <ArrowLeft size={16} />
-        Explore
+        {back}
       </button>
-      <h1>Library search</h1>
+      <h1>{choice === "Fatwa" ? "Fatwas" : "Smart search"}</h1>
       <label className="search">
         <Search size={18} />
         <input
           dir="auto"
           type="search"
           aria-label="Search the library"
-          placeholder="Try prayer while travelling"
+          placeholder="Can I shorten prayers when travelling?"
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -85,7 +92,7 @@ export default function Research({ exit }) {
             page(0);
           }}
         >
-          <option value="">All sources</option>
+          <option value="">All sources · 21,956 posts</option>
           {[
             "British Fatwa Council",
             "London Fatwa Council",
@@ -101,7 +108,7 @@ export default function Research({ exit }) {
           IslamQA.org · Deoband and 266 scholars →
         </button>
       )}
-      {!q.trim() && !institution ? (
+      {!q.trim() && choice !== "Fatwa" ? (
         <>
           <p>
             Search 21,956 fatwas and council posts, 6,236 ayahs, 45,174 Hadith
@@ -168,7 +175,7 @@ export default function Research({ exit }) {
               These results don’t constitute a personal ruling.
             </small>
             {rows.map(
-              ({ key, rows: [r] }) =>
+              ({ key, related, rows: [r] }) =>
                 r && (
                   <div key={key}>
                     <button
@@ -184,7 +191,8 @@ export default function Research({ exit }) {
                           .focus({ preventScroll: true });
                       }}
                     >
-                      {r.source} ↘
+                      {key === "Quran" ? "" : key + " · "}
+                      {r.source} ↘ {related ? " · Partial match" : ""}
                     </button>
                     <p dir="auto" lang={lang(r.preview)}>
                       {r.preview}
@@ -208,6 +216,7 @@ export default function Research({ exit }) {
                           <span dir="auto">{r.title}</span>
                         </summary>
                         {r.info && <p dir="auto">{r.info}</p>}
+                        {key === "Tafsir" && <Parallel source={r.source} />}
                         {r.body.split(/\n\s*\n/).map((text, i) => (
                           <p key={i} dir="auto" lang={lang(text)}>
                             {text}

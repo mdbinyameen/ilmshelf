@@ -1,3 +1,4 @@
+import { prayers, Invocations } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { Motion } from "@capacitor/motion";
@@ -14,7 +15,7 @@ import { quran } from "./library-data";
 import { scoped, active, profiles } from "./profiles";
 import {
   day,
-  detector,
+  pocketDetector,
   names,
   guide,
   types,
@@ -49,7 +50,7 @@ function Counter({ save }) {
     let cancelled = false,
       received = false,
       listener;
-    const detect = detector();
+    const detect = pocketDetector();
     const pause = () => {
       if (document.hidden) {
         R(false);
@@ -58,33 +59,38 @@ function Counter({ save }) {
     };
     document.addEventListener("visibilitychange", pause);
     if (native) Native.awake({ on: true }).catch(() => {});
-    Motion.addListener("accel", (e) => {
-      if (cancelled) return;
-      const a = e.accelerationIncludingGravity;
-      if (!Number.isFinite(a?.y)) return;
-      const g = Math.hypot(a.x, a.y, a.z);
-      if (g < 8 || g > 12) return;
-      received = true;
-      const { phase, completed } = detect(Math.abs(a.y) / g, performance.now());
-      if (completed) C((n) => n + 1);
-      S(
-        [
-          "Stand upright",
-          "Waiting for bow",
-          "Rise from bow",
-          "First sujood",
-          "Sit upright",
-          "Second sujood",
-          "Rise or sit upright",
-        ][phase],
-      );
-    })
+    (native ? Native : Motion)
+      .addListener("accel", (e) => {
+        if (cancelled) return;
+        const a = native ? e : e.accelerationIncludingGravity;
+        if (!Number.isFinite(a?.y)) return;
+        const g = Math.hypot(a.x, a.y, a.z);
+        if (g < 8 || g > 12) return;
+        received = true;
+        const { phase, completed } = detect(a, performance.now());
+        if (completed) C((n) => n + 1);
+        S(
+          [
+            "Stand upright",
+            "Waiting for bow",
+            "Rise from bow",
+            "First sujood",
+            "Sit upright",
+            "Second sujood",
+            "Rise or sit upright",
+          ][phase],
+        );
+      })
       .then((l) => {
         listener = l;
-        if (cancelled) l.remove();
+        if (cancelled) return l.remove();
+        if (native) return Native.motion({ on: true });
       })
       .catch(() => {
-        if (!cancelled) R(false);
+        if (!cancelled) {
+          R(false);
+          S("Motion sensor unavailable. Count manually.");
+        }
       });
     const timer = setTimeout(() => {
       if (!received) {
@@ -94,6 +100,7 @@ function Counter({ save }) {
     }, 6000);
     return () => {
       cancelled = true;
+      if (native) Native.motion({ on: false }).catch(() => {});
       listener?.remove();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", pause);
@@ -110,6 +117,7 @@ function Counter({ save }) {
     const id = ++token.current;
     try {
       if (
+        !native &&
         window.DeviceMotionEvent?.requestPermission &&
         (await DeviceMotionEvent.requestPermission()) !== "granted"
       )
@@ -177,9 +185,9 @@ function Counter({ save }) {
         Save {count} {type}
       </button>
       <small>
-        Keep the app open and phone upright in a fitted chest pocket. Each bow
-        followed by two prostrations adds one. Movement can be missed or counted
-        twice. Check before saving.
+        Keep the app open in a fitted chest pocket. Stand still for one second
+        after starting to calibrate. Each bow followed by two prostrations adds
+        one. Movement can be missed or counted twice. Check before saving.
       </small>
     </div>
   );
@@ -245,32 +253,26 @@ export function Duas() {
   return !data ? (
     <p>{data === false ? "Unable to load verses" : "Opening duas…"}</p>
   ) : (
-    [
-      [2, 201, "Good in both worlds"],
-      [3, 8, "Steadfast hearts"],
-      [7, 23, "Forgiveness"],
-      [14, 40, "Prayer"],
-      [17, 24, "Mercy for parents"],
-      [20, 114, "Knowledge"],
-      [25, 74, "Family"],
-      [28, 24, "Provision"],
-    ].map(([n, k, title]) => {
-      const [ar, en, ur] = data[n - 1][k - 1];
-      return (
-        <div className="panel" key={n}>
-          <b>
-            {title} · Quran {n}:{k}
-          </b>
-          <p dir="rtl" lang="ar">
-            {ar}
-          </p>
-          <p>{en}</p>
-          <p dir="rtl" lang="ur">
-            {ur}
-          </p>
-        </div>
-      );
-    })
+    <>
+      {" "}
+      {prayers.map(([n, k, title]) => {
+        const [ar, en, ur] = data[n - 1][k - 1];
+        return (
+          <div className="panel" key={n + ":" + k}>
+            <b>
+              {title} · Quran {n}:{k}
+            </b>
+            <p dir="rtl" lang="ar">
+              {ar}
+            </p>
+            <p>{en}</p>
+            <p dir="rtl" lang="ur">
+              {ur}
+            </p>
+          </div>
+        );
+      })}
+    </>
   );
 }
 function Nearby({ coords, bearing }) {
@@ -356,8 +358,8 @@ function Nearby({ coords, bearing }) {
     </>
   );
 }
-export default function Prayer() {
-  const [tab, setTab] = useState("Count"),
+export default function Prayer({ initial = "Count" }) {
+  const [tab, setTab] = useState(initial),
     [now, clock] = useState(new Date()),
     [picked, pick] = useState(null),
     [error, E] = useState(""),

@@ -11,7 +11,7 @@ export const anniversaries = (d) =>
 export function verseCards(rows) {
   const known = new Set(groups[0].map((c) => c.source.split(" · ")[1]));
   return rows.flatMap((chapter, i) =>
-    chapter.flatMap(([ar, text], j) => {
+    chapter.flatMap(([ar, text, ur], j) => {
       const ref = i + 1 + ":" + (j + 1);
       return known.has(ref)
         ? []
@@ -20,6 +20,7 @@ export function verseCards(rows) {
               id: "verse-" + ref,
               type: 0,
               ar,
+              ur,
               text,
               source: "Surah " + names[i] + " · " + ref,
               url: "https://quran.com/" + ref.replace(":", "/"),
@@ -66,4 +67,34 @@ export function feed(d, length, verses = []) {
     }
   }
   return result;
+}
+
+// Keep the original daily order, then mix in the additional reading collections.
+export function chooseFeed(date, length, verses, extras, chosen) {
+  const offset = Math.abs(dayNumber(date));
+  const pools = [...groups, ...extras];
+  const enabled = chosen.filter((t) => pools[t]?.length);
+  if (!enabled.length) return feed(date, length, verses);
+  const cards = [];
+  const first = daily(date);
+  const extra = (t, i) => pools[t][(offset + i) % pools[t].length];
+  for (let i = 0; cards.length < length; i++) {
+    for (const t of enabled) {
+      if (cards.length >= length) break;
+      if (t >= 5) cards.push(extra(t, i));
+      else if (t === 0 && i >= groups[0].length && verses.length)
+        cards.push(verses[(offset + i - groups[0].length) % verses.length]);
+      else {
+        const q = pools[t],
+          start = q.findIndex((c) => c.id === first[t].id);
+        const c = i ? q[(start + i) % q.length] : first[t];
+        cards.push({
+          ...c,
+          review: i >= q.length,
+          fallback: t === 3 && !anniversaries(date).includes(c),
+        });
+      }
+    }
+  }
+  return cards;
 }

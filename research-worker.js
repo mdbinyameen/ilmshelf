@@ -2,9 +2,9 @@ import { unpack } from "./library-data";
 import { fold } from "./database";
 
 const synonyms = [
-  "prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
+  "pray praying prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
   "charity zakat zakah alms الزكاة زكاة زکوٰۃ",
-  "fasting fast fasts sawm الصيام صيام روزہ",
+  "fasting fast fasts fasted sawm الصيام صيام روزہ",
   "ramadan ramazan رمضان",
   "ablution wudu wudoo الوضوء وضوء وضو",
   "pilgrimage hajj حج الحج",
@@ -12,15 +12,40 @@ const synonyms = [
   "divorce talaq طلاق الطلاق",
   "interest usury riba الربا سود",
   "patience patient sabr صبر الصبر",
-  "travel travelling traveler traveller journey سفر السفر",
+  "travel traveling travels travellers travelers travelling traveler traveller journey سفر السفر",
+  "shorten short shortened shortening qasr قصر",
+  "combine combining joined join جمع",
+  "sick illness ill sickness مرض مریض بیمار",
+  "miss missed missing qada qadha قضا",
+  "water پانی ماء",
+  "break breaks breaking invalidates invalidate nullifies nullify",
+  "eat eating food کھانا طعام",
+  "drink drinking drinks",
+  "wife wives spouse بیوی زوجة",
+  "husband شوہر زوج",
+  "children child kids اولاد بچے",
+  "inheritance inherit estate میراث وراثت",
+  "debt debts loan loans قرض",
+  "money wealth مال",
+  "gold سونا ذهب",
+  "business trade trading commerce تجارت",
+  "backbiting gossip غیبت غيبة",
+  "forgive forgiveness forgiven مغفرت",
+  "repent repentance tawbah tawba توبہ توبة",
+  "dua duas supplication supplications invocation invocations دعا دعاء",
+  "mosque masjid mosques مسجد",
+  "friday jumuah jummah جمعہ الجمعة",
+  "women woman female عورت خواتین نساء",
+  "menstruation menses menstrual periods حیض",
   "parents والدين الوالدين",
   "knowledge علم العلم",
 ].map((s) => s.split(" ").map(fold));
 const ignore = new Set(
-  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what where why while should there at must in for please tell explain regarding islam islamic".split(
-    " ",
-  ),
+  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what where why while should there at must in for please tell explain regarding islam islamic fatwas fatwa issue issues ruling rulings allowed allowable permissible permitted would could may need want know says say give according evidence sources hadith ayah tafseer tafsir quran answer question correct way any all someone person one who his her he she they their our your been being was were will then after before into get got also کیسے پڑھیں کیا ہے ہیں میں کے کو کی کا پر سے اور اگر تو مجھے بارے لئے لیے"
+    .split(" ")
+    .map(fold),
 );
+let headings;
 const cache = new Map();
 async function read(key) {
   if (!cache.has(key)) {
@@ -56,7 +81,10 @@ function summarize(body, groups, terms) {
     const tokens = new Set(words(s));
     const value =
       terms.filter((t) => tokens.has(t)).length * 5 +
-      (/^[a-z]/i.test(terms[0]) && /[a-z]/i.test(s) ? 4 : 0) +
+      (/^[a-z]/i.test(terms[0] || "") && /[a-z]/i.test(s) ? 4 : 0) +
+      (terms.some((t) => /[\u0600-\u06ff]/u.test(t)) && /[ٹڈڑںےہ]/u.test(s)
+        ? 6
+        : 0) +
       groups.filter((group) => group.some((w) => tokens.has(w))).length * 10 +
       Math.min(s.length / 90, 1);
     if (value > score) {
@@ -68,20 +96,24 @@ function summarize(body, groups, terms) {
 }
 let latest;
 self.onmessage = async ({
-  data: { query, request, offset = 0, institution },
+  data: { query, request, offset = 0, institution, browseFatwas },
 }) => {
   latest = request;
   try {
     const terms = [
-      ...new Set(words(query).filter((w) => !ignore.has(w))),
+      ...new Set(
+        words(
+          query.replace(/\b(?:pay|paying|paid)\s+(?=zak(?:at|ah)\b)/gi, ""),
+        ).filter((w) => !ignore.has(w)),
+      ),
     ].slice(0, 10);
     const groups = terms.map(
       (t) => synonyms.find((list) => list.includes(t)) || [t],
     );
     const bounds = { ...(await read("bounds")) };
     const scores = new Map();
-    if (institution) {
-      bounds.Fatwa = (await read("institutions"))[institution];
+    if (browseFatwas || institution) {
+      if (institution) bounds.Fatwa = (await read("institutions"))[institution];
       if (!query.trim())
         for (let id = bounds.Fatwa[0]; id <= bounds.Fatwa[1]; id++)
           scores.set(id, { id, hits: 0, rank: 0 });
@@ -102,13 +134,27 @@ self.onmessage = async ({
         scores.set(id, item);
       }
     }
+    if (terms.length && !headings) headings = new Map(await read("headings"));
+    if (terms.length)
+      for (const item of scores.values()) {
+        if (!headings.has(item.id)) continue;
+        const title = new Set(words(headings.get(item.id)));
+        const hits = groups.filter((g) => g.some((w) => title.has(w))).length;
+        item.rank += hits * 5 + (hits === groups.length ? 6 : 0);
+      }
     const results = [];
     for (const key of ["Quran", "Hadith", "Tafsir", "Fatwa"]) {
-      if (institution && key !== "Fatwa") continue;
+      if ((browseFatwas || institution) && key !== "Fatwa") continue;
       const [start, end] = bounds[key];
-      const list = [...scores.values()]
-        .filter((x) => x.id >= start && x.id <= end && x.hits === terms.length)
-        .sort((a, b) => b.rank - a.rank);
+      const candidates = [...scores.values()]
+        .filter(
+          (x) =>
+            x.id >= start &&
+            x.id <= end &&
+            x.hits >= Math.ceil(terms.length * 0.5),
+        )
+        .sort((a, b) => b.hits - a.hits || b.rank - a.rank);
+      const list = candidates.filter((x) => x.hits === candidates[0].hits);
       if (!list.length) continue;
       const rows = [];
       for (const item of list.slice(offset, offset + 12)) {
@@ -130,6 +176,7 @@ self.onmessage = async ({
       }
       results.push({
         key,
+        related: list[0].hits < terms.length,
         total: list.length,
         rows: rows.sort((a, b) => b.score - a.score),
       });

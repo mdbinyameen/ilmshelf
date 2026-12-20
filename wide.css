@@ -449,3 +449,125 @@
 #root .research .sources .paging small {
   color: var(--muted);
 }
+#root .shortcuts {
+  position: relative;
+  margin: -8px auto 0;
+  width: 94%;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+.shortcuts button {
+  color: white;
+  background: #092736bf;
+  backdrop-filter: blur(12px);
+  border: 1px solid #ffffff36;
+  min-height: 40px;
+  min-width: 40px;
+  border-radius: 24px;
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.shortcuts svg {
+  width: 17px;
+  height: 17px;
+}
+.shortcuts button[aria-pressed="true"] {
+  color: #ffe997;
+  border-color: currentColor;
+}
+#root .topics {
+  padding: 24px 22px calc(18px + var(--bottom));
+}
+.topics > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 18px 0;
+}
+.topics button {
+  background: var(--soft);
+  border-radius: 14px;
+  gap: 10px;
+  padding: 12px;
+}
+.topics button[aria-pressed="true"],
+.topics > button:last-child {
+  background: var(--solid);
+  color: var(--paper);
+}
+.topics > button:last-child {
+  float: right;
+}
+.parallel {
+  margin: 14px 0;
+  font-size: 15px;
+  color: var(--solid);
+}
+.parallel summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 7px;
+}
+.parallel [lang="ur"] {
+  font-family: "Noto Nastaliq Urdu", serif;
+  line-height: 2.4;
+  text-align: right;
+}
+#root .library .item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 659px) {
+  .deck .hero:has(.shortcuts) {
+    min-height: calc(var(--top) + 154px);
+  }
+}
+@media (max-width: 355px) {
+  .shortcuts button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+}
+@media (min-width: 660px) {
+  #root .shortcuts {
+    flex-wrap: wrap;
+    margin: 0 auto;
+  }
+  #root .library:not(.books, .hadith, .research) {
+    display: block;
+    padding-inline: 6%;
+  }
+  #root .library:not(.books, .hadith, .research) .item {
+    padding: 20px 0;
+    gap: 20px;
+  }
+  #root .library:not(.books, .hadith, .research) .item em {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.55;
+    margin-top: 6px;
+  }
+}
+@media (max-width: 659px) {
+  .deck .hero:has(.shortcuts) {
+    height: 32dvh;
+  }
+  .deck .t4 .hero:has(.shortcuts) {
+    height: 22dvh;
+  }
+  .deck .parallel {
+    margin: 4px 0;
+  }
+}
+.topics > button {
+  display: inline-flex;
+}
+#root .topics > button:last-child {
+  float: none;
+  margin-left: 12px;
+}

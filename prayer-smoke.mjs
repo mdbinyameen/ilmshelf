@@ -12,6 +12,30 @@ try {
   await p.goto("http://127.0.0.1:4195");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Prayer");
+  // The replay supplies synthetic sensor samples and a simulated permission grant.
+  await p.evaluate(() =>
+    Object.defineProperty(DeviceMotionEvent, "requestPermission", {
+      value: async () => "granted",
+    }),
+  );
+  await click("Auto count · experimental");
+  await p.evaluate(async () => {
+    for (const upright of [true, false, true, false, true, false, true]) {
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 50));
+        const event = new Event("devicemotion");
+        Object.defineProperty(event, "accelerationIncludingGravity", {
+          value: upright ? { x: 9.81, y: 0, z: 0 } : { x: 0, y: 0, z: 9.81 },
+        });
+        window.dispatchEvent(event);
+      }
+    }
+  });
+  assert.equal(await p.locator(".dial strong").first().innerText(), "1");
+  await click("Stop motion");
+  await click("Subtract rakat");
+  console.log("Passed simulated pocket motion through the UI");
+
   await p.getByLabel("Prayer", { exact: true }).selectOption("Dhuhr");
   for (let i = 0; i < 4; i++) await click("Add rakat");
   await click("Save 4 Fard");

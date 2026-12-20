@@ -9,3 +9,4 @@ uv pip install --python .tools/ocr/bin/python pymupdf Pillow
 
 python3 tools/editions.py
 python3 tools/research.py
+python3 tools/reading.py

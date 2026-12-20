@@ -1,3 +1,4 @@
+import { Translation } from "./Learning";
 import ScanPage from "./ScanPage.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import {
@@ -173,7 +174,7 @@ export default function Hadith() {
           <div className="provenance">
             {scans
               ? "Original printed pages · Search uses unverified OCR."
-              : "Hadith API · Separate Arabic and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
+              : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
           </div>
           {!db ? (
             <p>Opening volume…</p>
@@ -249,6 +250,7 @@ export default function Hadith() {
                   {arabic}
                 </p>
               )}
+              {!scans && <Translation book={id} number={number} />}
               {!scans &&
                 (urdu?.trim() ? (
                   <p lang="ur" dir="rtl">

@@ -118,3 +118,21 @@ export function nearest(coords, items) {
     .sort((a, b) => a.km - b.km)
     .slice(0, 10);
 }
+
+// Measure torso rotation relative to standing, independent of pocket orientation.
+export function pocketDetector() {
+  const detect = detector();
+  let base, start;
+  return ({ x, y, z }, t) => {
+    const g = Math.hypot(x, y, z);
+    if (!Number.isFinite(g) || g < 8 || g > 12) return { phase: 0 };
+    const v = [x / g, y / g, z / g];
+    const dot = base?.reduce((sum, a, i) => sum + a * v[i], 0);
+    if (!base || (t - start < 700 && dot < 0.97)) {
+      base = v;
+      start = t;
+      return { phase: 0 };
+    }
+    return detect(t - start < 700 ? 1 : Math.max(0, dot), t);
+  };
+}
