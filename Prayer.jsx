@@ -143,21 +143,22 @@ function Counter({ save }) {
         </select>
       </div>
       <p>{guide[names.indexOf(name)]}</p>
-      <div className="line">
+      <div className="line dial">
         <button
+          disabled={!count}
           aria-label="Subtract rakat"
           onClick={() => C(Math.max(0, count - 1))}
         >
           <Minus />
         </button>
-        <strong>{count}</strong>
+        <strong aria-live="polite">{count}</strong>
         <button aria-label="Add rakat" onClick={() => C(count + 1)}>
           <Plus />
         </button>
       </div>
       <p aria-live="polite">{status || "Rakats this session"}</p>
       <button
-        className="action"
+        className={running || !count ? "action" : ""}
         onClick={() =>
           running ? (R(false), S("Review the count before saving.")) : start()
         }
@@ -165,6 +166,7 @@ function Counter({ save }) {
         {running ? "Stop motion" : "Auto count · experimental"}
       </button>
       <button
+        className={!running && count ? "action" : ""}
         disabled={running || !count}
         onClick={() => {
           save({ name, type, count });

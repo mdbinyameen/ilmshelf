@@ -1,3 +1,6 @@
+import { feed, anniversaries, verseCards } from "./feed.js";
+import { quran } from "./library-data";
+import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene } from "./scenes.js";
 import { scoped } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
@@ -21,7 +24,8 @@ import {
   Check,
   X,
   ArrowLeft,
-  RotateCcw,
+  Sun,
+  Monitor,
   Search,
 } from "lucide-react";
 import { Share } from "@capacitor/share";
@@ -29,7 +33,7 @@ import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/source-serif-4/latin-400.css";
 import "@fontsource/amiri/arabic-400.css";
-import { daily, groups, types, labels, dayNumber } from "./content.js";
+import { groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
 
 import links from "./tafsir-links.json";
@@ -61,7 +65,34 @@ function useLocal(key, initial) {
   );
   return [v, set];
 }
+const islamicDate = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 function App() {
+  const [mode, setMode] = useLocal("appearance", "System");
+  const [limit, extend] = useState(10);
+  const [verses, loadVerses] = useState([]);
+  const sheet = useRef();
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => {
+      document.documentElement.dataset.theme =
+        mode === "System" ? (media.matches ? "Dark" : "Light") : mode;
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [mode]);
+  useEffect(() => {
+    quran()
+      .then((rows) => loadVerses(verseCards(rows)))
+      .catch(() =>
+        toast("Extra verses unavailable. Showing saved library cards."),
+      );
+  }, []);
+
   const [shelfKey, resetShelf] = useState(0);
   const [verse, setVerse] = useState(null);
   const [now, setNow] = useState(new Date()),
@@ -76,7 +107,20 @@ function App() {
     timer = useRef(),
     deck = useRef();
   const selected = date || now,
-    cards = open ? [open] : daily(selected);
+    cards = open ? [open] : feed(selected, limit, verses);
+  const events = anniversaries(selected);
+  const hijri = islamicDate.format(selected);
+  const openDate = () => sheet.current.showModal();
+  function changeDate(value) {
+    if (!value) return;
+    extend(10);
+    setDate(new Date(value + "T12:00:00"));
+  }
+  function grow(e) {
+    const el = e.currentTarget;
+    if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 3)
+      extend((n) => n + 10);
+  }
   function toast(s) {
     setNotice(s);
     clearTimeout(timer.current);
@@ -103,7 +147,7 @@ function App() {
 
   useEffect(() => {
     const key = (e) => {
-      if (e.target.tagName === "INPUT") return;
+      if (sheet.current?.open || e.target.tagName === "INPUT") return;
       if (e.key === "Escape") setOpen(null);
       if (["ArrowUp", "ArrowDown"].includes(e.key) && deck.current) {
         e.preventDefault();
@@ -119,7 +163,12 @@ function App() {
   }, []);
   const list = (
     page === 2
-      ? saved.map((id) => all.find((c) => c.id === id)).filter(Boolean)
+      ? saved
+          .map(
+            (id) =>
+              all.find((c) => c.id === id) || verses.find((c) => c.id === id),
+          )
+          .filter(Boolean)
       : all
   ).filter(
     (c) =>
@@ -167,13 +216,17 @@ function App() {
     <>
       {page === 5 && !verse ? (
         <React.Suspense
-          fallback={<main className="library">Opening prayer…</main>}
+          fallback={
+            <main className="library placeholder">Opening prayer…</main>
+          }
         >
           <Prayer />
         </React.Suspense>
       ) : page === 4 || verse ? (
         <React.Suspense
-          fallback={<main className="library">Opening tafsir…</main>}
+          fallback={
+            <main className="library placeholder">Opening tafsir…</main>
+          }
         >
           <Books
             reference={verse}
@@ -183,7 +236,9 @@ function App() {
         </React.Suspense>
       ) : page === 3 ? (
         <React.Suspense
-          fallback={<main className="library">Opening library…</main>}
+          fallback={
+            <main className="library placeholder">Opening library…</main>
+          }
         >
           <Hadith />
         </React.Suspense>
@@ -203,6 +258,7 @@ function App() {
             {["All", ...types].map((t, i) => (
               <button
                 key={t}
+                aria-pressed={filter === i - 1}
                 className={filter === i - 1 ? "active" : ""}
                 onClick={() => setFilter(i - 1)}
               >
@@ -211,10 +267,16 @@ function App() {
             ))}
           </div>
           {list.map((c) => {
-            const Icon = icons[c.type];
             return (
               <button key={c.id} className="item" onClick={() => setOpen(c)}>
-                <Icon />
+                <img
+                  alt=""
+                  className="thumb"
+                  width="60"
+                  height="70"
+                  loading="lazy"
+                  src={"/scenes/" + scene(c) + ".webp"}
+                />
                 <span>
                   <small>{types[c.type]}</small>
                   {summary(c)}
@@ -239,7 +301,12 @@ function App() {
           )}
         </main>
       ) : (
-        <main className="deck" ref={deck} key={iso(selected) + open?.id}>
+        <main
+          className="deck"
+          onScroll={grow}
+          ref={deck}
+          key={iso(selected) + open?.id}
+        >
           {cards.map((c, i) => {
             let Icon = icons[c.type],
               kept = saved.includes(c.id),
@@ -248,7 +315,7 @@ function App() {
               quiz = c.type === 4;
             return (
               <article
-                key={c.id}
+                key={c.id + "-" + i}
                 className={"t" + c.type}
                 aria-label={types[c.type]}
               >
@@ -269,19 +336,27 @@ function App() {
                       </div>
                     )}
                     {!open && (
-                      <label className="date">
-                        <CalendarDays size={16} />
-                        {short(selected)}
-                        <input
-                          aria-label="Choose deck date"
-                          type="date"
-                          value={iso(selected)}
-                          onChange={(e) => {
-                            if (e.target.value)
-                              setDate(new Date(e.target.value + "T12:00:00"));
-                          }}
-                        />
-                      </label>
+                      <button
+                        className="date"
+                        aria-label={
+                          "Date, history and theme · " +
+                          short(selected) +
+                          " · " +
+                          hijri
+                        }
+                        onClick={openDate}
+                      >
+                        <CalendarDays size={17} />
+                        <span>
+                          {short(selected)}
+                          <small>{hijri}</small>
+                        </span>
+                        {events.length > 0 && (
+                          <b aria-label={events.length + " historical events"}>
+                            {events.length}
+                          </b>
+                        )}
+                      </button>
                     )}
                   </header>
                 </div>
@@ -289,11 +364,13 @@ function App() {
                   <div className="reading">
                     <div className="category">
                       <Icon size={18} />
-                      {open
-                        ? types[c.type]
-                        : c.fallback
-                          ? "From Islamic history"
-                          : labels[c.type]}
+                      {c.review
+                        ? "Review · " + types[c.type]
+                        : open || (i >= 5 && c.type !== 3)
+                          ? types[c.type]
+                          : c.fallback
+                            ? "From Islamic history"
+                            : labels[c.type]}
                     </div>
                     {c.type === 0 ? (
                       <>
@@ -411,15 +488,10 @@ function App() {
                       <Share2 />
                     </button>
                     {!open && (
-                      <button className="next" onClick={() => go((i + 1) % 5)}>
-                        {i === 4 ? (
-                          <RotateCcw size={15} />
-                        ) : (
-                          <ChevronsUp size={18} />
-                        )}{" "}
-                        {i === 4 ? "Start again" : "Swipe up"}
-                        <span>·</span>
-                        {i + 1} / 5
+                      <button className="next" onClick={() => go(i + 1)}>
+                        <ChevronsUp size={18} />
+                        Next{" "}
+                        {types[cards[i + 1]?.type]?.toLowerCase() || "card"}
                       </button>
                     )}
                     <button
@@ -443,6 +515,82 @@ function App() {
           })}
         </main>
       )}
+      <dialog
+        ref={sheet}
+        className="daySheet"
+        aria-labelledby="dayTitle"
+        onClick={(e) => {
+          if (e.target === sheet.current) sheet.current.close();
+        }}
+      >
+        <div>
+          <div className="sheetHead">
+            <h2 id="dayTitle">Your day</h2>
+            <button aria-label="Close" onClick={() => sheet.current.close()}>
+              <X />
+            </button>
+          </div>
+          <div className="chooseDate">
+            <input
+              aria-label="Choose deck date"
+              type="date"
+              value={iso(selected)}
+              onChange={(e) => changeDate(e.target.value)}
+            />
+            <button
+              onClick={() => {
+                setDate(null);
+                extend(10);
+              }}
+            >
+              Today
+            </button>
+          </div>
+          <p>{hijri} · Umm al-Qura</p>
+          <h3>Appearance</h3>
+          <div className="themes">
+            {[Monitor, Sun, Moon].map((Icon, i) => {
+              const m = ["System", "Light", "Dark"][i];
+              return (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  <Icon size={17} />
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+          <h3>
+            On this day · {fmt(selected, { day: "numeric", month: "long" })}
+          </h3>
+          {events.length ? (
+            events.map((c) => (
+              <div key={c.id} className="event">
+                <b>
+                  {c.year} {c.title}
+                </b>
+                <p>{c.text}</p>
+                <a href={c.url} target="_blank" rel="noreferrer">
+                  {c.source} ↗
+                </a>
+                {c.credit && (
+                  <small>
+                    Wikipedia contributors ·{" "}
+                    <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+                      CC BY-SA 4.0
+                    </a>
+                  </small>
+                )}
+              </div>
+            ))
+          ) : (
+            <p>No recorded events for this date in the library.</p>
+          )}
+        </div>
+      </dialog>
       <nav>
         {[Layers, Compass, Bookmark, BookOpen, LibraryBig, Moon].map(
           (Icon, i) => (

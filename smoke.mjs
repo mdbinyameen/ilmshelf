@@ -20,7 +20,9 @@ try {
     page.setDefaultTimeout(3000);
     await page.goto("http://127.0.0.1:4196");
     const find = (s) => page.locator(s).first();
-    await find(".date input").fill("2026-12-20");
+    await find(".date").click();
+    await page.getByLabel("Choose deck date").fill("2026-12-20");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await page.getByText(/For indeed/).waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: ".tools/home.png" });
@@ -61,7 +63,9 @@ try {
     await page.locator(".match").first().click({ timeout: 10000 });
     await page.getByText(/Guide us to the straight path/).waitFor();
     await nav("Today");
-    await find(".date input").fill("2026-12-20");
+    await find(".date").click();
+    await page.getByLabel("Choose deck date").fill("2026-12-20");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await find('[aria-label="Save card"]').click();
     await page.getByText("Saved", { exact: true }).click();
     await find(".item").click();
@@ -71,25 +75,29 @@ try {
     await page.getByText("Explore").click();
     await find("input").fill("Rhodes");
     await find(".item").click();
-    await page.getByText("Negotiations at Rhodes").waitFor();
-    await page.getByText("Today").click();
-    await find(".date input").fill("2026-12-20");
+    await page.getByText("Negotiations at Rhodes", {exact:true}).waitFor();
+    await page.getByRole("navigation").getByText("Today").click();
+    await find(".date").click();
+    await page.getByLabel("Choose deck date").fill("2026-12-20");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     for (let i = 0; i < 4; i++) await page.locator(".next").nth(i).click();
     await find(".choices button").click();
     await find(".correct").waitFor();
     await page.reload();
-    await find(".date input").fill("2026-12-20");
+    await find(".date").click();
+    await page.getByLabel("Choose deck date").fill("2026-12-20");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await find(".correct").waitFor();
     for (const [width, height] of [
       [320, 568],
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.locator(".t4").scrollIntoViewIfNeeded();
-      const brand = page.locator(".t4 .brand");
+      await find(".t4").scrollIntoViewIfNeeded();
+      const brand = find(".t4 .brand");
       assert.equal(await brand.innerText(), "Nibras");
       const box = await brand.boundingBox();
-      const date = await page.locator(".t4 .date").boundingBox();
+      const date = await find(".t4 .date").boundingBox();
       assert.ok(box.x + box.width <= date.x && date.x + date.width <= width);
       await page.screenshot({ path: ".tools/quiz" + width + ".png" });
       assert.equal(

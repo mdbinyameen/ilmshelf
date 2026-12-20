@@ -83,3 +83,18 @@ test("all deck cards have packaged art and each ayah and hadith has a distinct s
   for (const group of groups.slice(0, 2))
     assert.equal(new Set(group.map(scene)).size, group.length);
 });
+import { feed, anniversaries, verseCards } from "./feed.js";
+test("continued deck keeps exact history separate and uses the full Quran after curated cards", () => {
+  const date = new Date(2026, 11, 20);
+  const verses = verseCards(
+    JSON.parse(readFileSync("public/quran/verses.json")),
+  );
+  const cards = feed(date, 850, verses);
+  assert.deepEqual(cards.slice(0, 5), daily(date));
+  assert.equal(cards.length, 850);
+  assert.equal(new Set(cards.slice(0, 70).map((c) => c.id)).size, 70);
+  assert.ok(anniversaries(date).some((c) => c.year === 1522));
+  assert.ok(cards.some((c) => c.id.startsWith("verse-")));
+  for (const card of cards.filter((c) => c.type === 3 && !c.fallback))
+    assert.equal(card.day, "12/20");
+});

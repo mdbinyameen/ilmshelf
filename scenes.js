@@ -7,6 +7,22 @@ const topics = [
   "night stars moons city palm hills garden crescent cliffs trail lantern dawn study lake",
 ].map((row) => row.split(" "));
 export function scene(card) {
+  if (card.id.startsWith("verse-")) {
+    for (const [word, art] of [
+      [/sea|ship|ocean/i, "harbour"],
+      [/water|river|rain/i, "lake"],
+      [/fruit|garden|tree/i, "orchard"],
+      [/mountain/i, "summit"],
+      [/night|moon|star/i, "stars"],
+      [/knowledge|book|read/i, "book"],
+      [/road|path|way/i, "path"],
+      [/bird/i, "birds"],
+    ])
+      if (word.test(card.text)) return art;
+    return ["dawn", "peace", "valley", "cedar", "oasis"][
+      Number(card.id.split(":")[1]) % 5
+    ];
+  }
   if (card.type !== 3) return topics[card.type][Number(card.id.split("-")[1])];
   const text = [card.title, card.text].join(" ");
   if (/sea|ship|naval|fleet|port |rhodes/i.test(text)) return "harbour";

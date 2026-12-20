@@ -122,21 +122,6 @@ header {
   font-weight: 600;
   min-height: 44px;
 }
-.date input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.date input::-webkit-calendar-picker-indicator {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
 section {
   z-index: 1;
   flex: auto;
@@ -561,4 +546,340 @@ nav button[aria-current] svg {
 .offlineScan img {
   display: block;
   width: 100%;
+}
+
+/* Shared reading surfaces */
+:root {
+  color-scheme: light;
+  --muted: #546965;
+  --soft: #eaf1eb;
+  --field: #fffef9;
+  --border: #c9d8ce;
+  --solid: #105748;
+  --copy: #394f4a;
+}
+p {
+  color: var(--copy);
+}
+:focus-visible,
+.search:focus-within,
+.date:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.search input:focus {
+  outline: 0;
+}
+.thumb {
+  border-radius: 12px;
+  object-fit: cover;
+}
+.date {
+  background: #061d3280;
+  padding: 0 11px;
+  border-radius: 22px;
+}
+header {
+  text-shadow: 0 1px 3px #071327b0;
+}
+.reading {
+  padding-top: 32px;
+}
+nav {
+  padding-inline: 2%;
+  padding-top: 6px;
+}
+nav button {
+  color: var(--muted);
+  min-height: 50px;
+  position: relative;
+  isolation: isolate;
+}
+nav button[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 46px;
+  height: 27px;
+  border-radius: 18px;
+  background: var(--soft);
+  z-index: -1;
+}
+footer button:not(.next),
+.choices button {
+  border-color: var(--border);
+}
+footer button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--green);
+}
+.read-tafsir,
+.source,
+.filters button,
+.paging button {
+  min-height: 44px;
+}
+.filters button {
+  min-width: 44px;
+}
+.search,
+.modes,
+.offlineScan,
+.books .start,
+.read-tafsir {
+  background: var(--soft);
+}
+.modes button[aria-pressed="true"],
+.download {
+  color: white;
+  background: var(--solid);
+}
+.placeholder::after {
+  content: "";
+  display: block;
+  margin-top: 24px;
+  height: 190px;
+  background: repeating-linear-gradient(
+    var(--soft) 0 40px,
+    transparent 40px 60px
+  );
+}
+#root p[lang="ur"],
+#root .match span:dir(rtl),
+#root input:dir(rtl) {
+  font-family: "Noto Nastaliq Urdu", Amiri, serif;
+  letter-spacing: normal;
+  word-spacing: normal;
+  word-break: normal;
+  line-height: 2.55;
+  font-weight: 400;
+}
+#root p[lang="ur"] {
+  font-size: calc(21px * var(--scale, 1));
+  text-align: right;
+  padding: 10px 0;
+  white-space: normal;
+}
+.scanPage {
+  margin: 16px 0;
+  text-align: center;
+}
+.scanTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--soft);
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.scanTools button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.scanTools button:disabled {
+  opacity: 0.45;
+}
+.scanViewport {
+  overflow: auto;
+  max-height: 65dvh;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--line);
+}
+.scanViewport img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+.download {
+  padding: 12px 14px;
+  border-radius: 12px;
+  width: 100%;
+  margin: 10px 0;
+  font-size: 16px;
+}
+html[data-theme="Dark"] {
+  color-scheme: dark;
+  --paper: #112322;
+  --ink: #f1efe0;
+  --green: #8ee1c0;
+  --muted: #b4cac3;
+  --line: #324b46;
+  --gold: #efbf73;
+  --soft: #203c37;
+  --field: #182f2c;
+  --border: #47645e;
+  --copy: #d1dfd9;
+  background: #091616;
+  .choices button {
+    color: var(--muted);
+  }
+  .choices .correct {
+    color: #a8eec7;
+    background: #174033;
+  }
+  .choices .wrong {
+    color: #ffc4b9;
+    background: #502926;
+  }
+  .choices button:is(.correct, .wrong) span {
+    color: inherit;
+  }
+  .ornament {
+    color: var(--gold);
+  }
+  [role="status"] {
+    color: var(--paper);
+  }
+  .books h3 {
+    color: var(--gold);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 0.16s ease,
+      transform 0.14s ease;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+}
+.date {
+  min-height: 48px;
+  padding: 5px 10px;
+  gap: 7px;
+  line-height: 1.35;
+  border: 1px solid #ffffff35;
+  background: #061d32a8;
+  text-align: left;
+}
+.date small {
+  display: block;
+  color: #fff2d3;
+  font-size: 12px;
+  margin: 0;
+}
+.date b {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 22px;
+  background: #ffdfa4;
+  color: #172c32;
+  text-shadow: none;
+  font-size: 12px;
+}
+.daySheet {
+  margin: auto auto 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(100%, 540px);
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  max-height: calc(95dvh - var(--top));
+  overscroll-behavior: contain;
+}
+.daySheet::backdrop {
+  background: #06192399;
+}
+.daySheet > div {
+  padding: 18px 6% calc(26px + var(--bottom));
+}
+.daySheet button {
+  min-width: 44px;
+}
+.sheetHead,
+.chooseDate,
+.themes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.chooseDate {
+  margin-top: 14px;
+}
+.chooseDate input {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--field);
+  padding: 10px;
+  min-height: 46px;
+  min-width: 0;
+  flex: 1;
+}
+.chooseDate button,
+.event a {
+  color: var(--green);
+  padding: 0 8px;
+  font-weight: 600;
+}
+.event a {
+  padding: 0;
+  font-size: 14px;
+}
+.event {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.daySheet p {
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.daySheet h3 {
+  margin: 24px 0 12px;
+  font:
+    22px "Source Serif 4",
+    serif;
+}
+.themes {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 4px;
+}
+.themes button {
+  font-size: 14px;
+  gap: 5px;
+  flex: 1;
+  border-radius: 12px;
+}
+.themes button[aria-pressed="true"] {
+  background: var(--solid);
+  color: white;
+}
+@media (max-width: 360px) {
+  .date svg {
+    display: none;
+  }
+  .date {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .date small {
+    font-size: 11px;
+  }
+  .brand img {
+    width: 24px;
+  }
+  header {
+    padding-inline: 4%;
+  }
+  .themes button {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daySheet[open] {
+    animation: rise 0.2s ease-out;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(28px);
+      opacity: 0.4;
+    }
+  }
 }

@@ -34,7 +34,11 @@ self.onmessage = async ({ data: { books, query } }) => {
             at,
             ayah,
             label,
-            preview: excerpt(text, pos),
+            preview:
+              book.kind === "scan" ||
+              (book.kind === "tafsir" && book.vols[vi].lang === "ur")
+                ? "Open original Urdu page"
+                : excerpt(text, pos),
           });
       }
       if (book.kind === "quran") {

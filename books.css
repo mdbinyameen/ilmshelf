@@ -4,7 +4,7 @@
 }
 .books h3 {
   font-size: 12px;
-  color: #966624;
+  color: var(--gold);
   letter-spacing: 1px;
   text-transform: uppercase;
   margin: 25px 0 4px;
@@ -36,7 +36,7 @@
 .books select {
   width: 100%;
   border-radius: 10px;
-  border: 1px solid #d9e2db;
+  border: 1px solid var(--border);
   padding: 10px;
   color: var(--ink);
   background: var(--paper);
@@ -48,7 +48,7 @@
   font-size: 15px;
 }
 .books .start {
-  background: #e7f1e9;
+  background: var(--soft);
   width: 100%;
   border-radius: 12px;
   font-size: 14px;

@@ -1,3 +1,4 @@
+import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import React, { useEffect, useState, useRef } from "react";
 import {
@@ -118,6 +119,7 @@ export default function Books({ reference, back }) {
     [err, error] = useState(false),
     [history, stack] = useState([]);
   const main = useRef();
+  const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
     get("/books/catalog.json", ctrl.signal)
@@ -142,7 +144,7 @@ export default function Books({ reference, back }) {
         if (!ctrl.signal.aborted) error(true);
       });
     return () => ctrl.abort();
-  }, [reference]);
+  }, [reference, request]);
   const book = books.find((b) => b.id === loc?.id);
   const move = (p) => {
     const { id, vi = 0, at, ayah } = p;
@@ -183,9 +185,22 @@ export default function Books({ reference, back }) {
   return (
     <main ref={main} className="library books">
       {err ? (
-        <p>Couldn’t open the book catalog.</p>
+        <>
+          <p>Couldn’t open the book catalog.</p>
+          <button
+            className="start"
+            onClick={() => {
+              error(false);
+              reload((x) => x + 1);
+            }}
+          >
+            Try again
+          </button>
+        </>
       ) : !books.length ? (
-        <p>Opening books…</p>
+        <p className="placeholder" aria-live="polite">
+          Opening books…
+        </p>
       ) : !book ? (
         <>
           <h1>Books</h1>
@@ -695,9 +710,18 @@ function Reader({ book, books, loc, open, move }) {
               </>
             ) : (
               <>
-                {img}
-                {data[1] && (
-                  <details open={v.lang !== "en" && !img}>
+                {v.lang === "en" ? (
+                  img
+                ) : (
+                  <ScanPage
+                    key={v.id + ":" + at}
+                    volume={v}
+                    page={at}
+                    preview={photo}
+                  />
+                )}
+                {v.lang === "en" && data[1] && (
+                  <details>
                     <summary>Unverified OCR · may contain errors</summary>
                     <p
                       lang={v.lang || "ur"}

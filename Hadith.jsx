@@ -1,3 +1,4 @@
+import ScanPage from "./ScanPage.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import {
   ArrowUpRight,
@@ -171,7 +172,7 @@ export default function Hadith() {
           </label>
           <div className="provenance">
             {scans
-              ? "Internet Archive · Uncorrected Urdu OCR. Check the scan before quoting. Page numbers refer to the PDF."
+              ? "Original printed pages · Search uses unverified OCR."
               : "Hadith API · Separate Arabic and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
           </div>
           {!db ? (
@@ -213,18 +214,25 @@ export default function Hadith() {
                 </button>
               </div>
               {scans ? (
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  className="source"
-                  href={
-                    book.url + "/page/n" + (Number(number) - 1) + "/mode/1up"
-                  }
-                >
-                  <BookOpen size={17} />
-                  View original scan
-                  <ArrowUpRight size={15} />
-                </a>
+                <>
+                  <ScanPage
+                    volume={book}
+                    page={number}
+                    key={book.id + ":" + number}
+                  />
+                  <a
+                    target="_blank"
+                    rel="noreferrer"
+                    className="source"
+                    href={
+                      book.url + "/page/n" + (Number(number) - 1) + "/mode/1up"
+                    }
+                  >
+                    <BookOpen size={17} />
+                    View original scan
+                    <ArrowUpRight size={15} />
+                  </a>
+                </>
               ) : (
                 <a
                   className="source"
@@ -241,17 +249,14 @@ export default function Hadith() {
                   {arabic}
                 </p>
               )}
-              {urdu?.trim() ? (
-                <p lang="ur" dir="rtl">
-                  {urdu}
-                </p>
-              ) : (
-                <p>
-                  {scans
-                    ? "No readable OCR on this page. Open the original scan."
-                    : "Urdu translation unavailable."}
-                </p>
-              )}
+              {!scans &&
+                (urdu?.trim() ? (
+                  <p lang="ur" dir="rtl">
+                    {urdu}
+                  </p>
+                ) : (
+                  <p>Urdu translation unavailable.</p>
+                ))}
             </>
           )}
         </>
