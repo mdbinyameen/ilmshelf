@@ -27,3 +27,13 @@ test("calendar, including leap day, never claims a fallback as an anniversary", 
     assert.notEqual(list[2].url, list[4].url);
   }
 });
+
+test("each daily ayah has an English commentary page", async () => {
+  const { default: links } = await import("./tafsir-links.json", {
+    with: { type: "json" },
+  });
+  for (const c of groups[0]) {
+    const page = links[c.source.split(" · ")[1]];
+    assert.ok(Number.isInteger(page) && page >= 1 && page <= 6610);
+  }
+});

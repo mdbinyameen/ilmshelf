@@ -1,12 +1,13 @@
 """Fetch original PDFs and their page OCR, verifying each file against the IA manifest."""
 
 import concurrent.futures
-import hashlib
 import json
 import pathlib
 import subprocess
 import sys
-import urllib.parse
+
+from archive_files import fetch as download_file
+from archive_files import valid as valid
 
 root = pathlib.Path("library")
 root.mkdir(exist_ok=True)
@@ -24,51 +25,8 @@ books = [
 ]
 
 
-def valid(p, meta):
-    if not p.exists() or p.stat().st_size != int(meta["size"]):
-        return False
-    with p.open("rb") as f:
-        return hashlib.file_digest(f, "sha1").hexdigest() == meta["sha1"]
-
-
 def fetch(name):
-    assert pathlib.Path(name).name == name
-    p = root / name
-    if valid(p, files[name]):
-        return True
-    tmp = p.with_suffix(p.suffix + ".part")
-    for url in ["https://archive.org/download/" + item] + [
-        "https://" + data[k] + data["dir"] for k in ("d1", "d2")
-    ]:
-        if tmp.exists() and tmp.stat().st_size >= int(files[name]["size"]):
-            tmp.unlink()
-        r = subprocess.run(
-            [
-                "curl",
-                "-fsSL",
-                "--connect-timeout",
-                "20",
-                "--speed-time",
-                "45",
-                "--speed-limit",
-                "500",
-                "--max-time",
-                "360",
-                "-C",
-                "-",
-                url + "/" + urllib.parse.quote(name),
-                "-o",
-                tmp,
-            ]
-        )
-        if valid(tmp, files[name]):
-            tmp.replace(p)
-            print("Verified", name, flush=True)
-            return True
-        if r.returncode == 33:
-            tmp.unlink(missing_ok=True)
-    print("Failed", name, flush=True)
-    return False
+    return download_file(name, root=root, files=files, item=item, data=data)
 
 
 if __name__ == "__main__":

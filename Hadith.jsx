@@ -6,28 +6,7 @@ import {
   ChevronLeft,
   BookOpen,
 } from "lucide-react";
-import initSqlJs from "sql.js";
-import wasm from "sql.js/dist/sql-wasm-browser.wasm?url";
-import { gunzipSync } from "fflate";
-
-let engine;
-async function get(path, signal) {
-  const result = await fetch(path, { signal });
-  if (!result.ok) throw Error("Reading failed");
-  return result;
-}
-function fold(s) {
-  return s
-    .normalize("NFKD")
-    .replace(/[\u0640\u064b-\u065f\u0670\u200b-\u200f]/g, "")
-    .replace(/[يى]/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/ه/g, "ہ")
-    .replace(/[۰-۹٠-٩]/g, (c) => String(c.charCodeAt(0) & 15))
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
+import { get, fold, loadBook } from "./database.js";
 export default function Hadith() {
   const [catalog, setCatalog] = useState([]),
     [kind, setKind] = useState("numbered"),
@@ -57,17 +36,11 @@ export default function Hadith() {
     const ctrl = new AbortController();
     let connection;
     async function load() {
-      engine ??= fetch(wasm)
-        .then((r) => r.arrayBuffer())
-        .then((wasmBinary) => initSqlJs({ wasmBinary }));
-      const [SQL, body] = await Promise.all([
-        engine,
-        get("/hadith/" + book.id + ".bin", ctrl.signal).then((r) =>
-          r.arrayBuffer(),
-        ),
-      ]);
-      if (ctrl.signal.aborted) return;
-      connection = new SQL.Database(gunzipSync(new Uint8Array(body)));
+      connection = await loadBook("/hadith/" + book.id + ".bin", ctrl.signal);
+      if (ctrl.signal.aborted) {
+        connection?.close();
+        return;
+      }
       setDb(connection);
     }
     load().catch(() => {

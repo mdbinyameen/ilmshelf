@@ -4,7 +4,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.2)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.3)
 
 - Android APK is debug signed.
 - iOS Simulator ZIP runs on Apple Silicon Macs with Xcode.
@@ -35,7 +35,7 @@ Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcod
 
 ## Offline hadith database
 
-Use Python 3.11+ with SQLite serialization and FTS5, curl and Poppler's pdfinfo. Allow approximately 4 GB for the import. Run `npm run library` from the repository root. This downloads the sources into the ignored library directory, builds the SQLite files and compares every row. Reruns reuse verified archive downloads. Delete cached numbered JSON files to fetch newer copies. The PDFs, master database and generated mobile databases are excluded from git.
+Use Python 3.11+ with SQLite serialization and FTS5, curl and Poppler's pdfinfo. Allow approximately 7 GB for all three archives and generated databases. The commentary import also requires pdftoppm, uv, a POSIX shell and Python 3.12 for the OCR environment. Run `npm run library` from the repository root. This downloads the sources into the ignored library directory, builds the SQLite files and compares every row. Reruns reuse verified archive downloads. Delete cached numbered JSON files to fetch newer copies. The PDFs, master database and generated mobile databases are excluded from git.
 
 - The [Internet Archive collection](https://archive.org/details/all-hadith-books-pdf/) contains 75 original Urdu PDFs. The importer checks archive SHA-1 hashes, PDF page counts and character offsets in the matching OCR. It skips redundant PDF derivatives. The first import yielded 54,509 pages including 74 empty OCR pages. Some pages are introductions, commentary or indexes. Automated text recognition is unreliable for these scans. Consult the original page before quoting.
 - [Hadith API](https://github.com/fawazahmed0/hadith-api/tree/1/editions) supplies separate Arabic and Urdu reference editions for the six numbered collections. The importer matches edition numbers, checks shared book references and excludes entry zero and pairs without any text. The initial result contains 34,348 numbered records, including 2,464 without Urdu and 195 without Arabic. These are source records, not deduplicated narrations. There is no inferred mapping from their numbers to PDF pages. The daily deck remains independent of both datasets.
@@ -50,6 +50,16 @@ FROM search JOIN entries e ON e.id=search.rowid
 JOIN volumes v ON v.id=e.volume
 WHERE search MATCH 'رسول' LIMIT 20;
 ```
+
+## Tafsir library
+
+Run `npm run commentary` to fetch the two works independently of the hadith library. It is included in `npm run library`. The importer verifies Internet Archive checksums and PDF page counts before building `library/tafsir/commentary.sqlite` and individual offline volumes in `public/tafsir/`. Original PDFs, OCR caches and generated database files stay outside source control.
+
+- [Tafsir Ibn Kathir (Abridged)](https://archive.org/details/TafsirIbnKathirVolume0110English_201702) is one English PDF. Its ten volumes use the original PDF page numbers throughout the app. Run `python3 tools/split_volumes.py` with pypdf installed for optional individual PDFs under `library/tafsir/volumes/`.
+- [Tafheem ul Quran](https://archive.org/details/tafheem-urdu/) has six Urdu PDFs. Each volume starts at PDF page 1. This is a separate commentary, not a translation of the English work.
+- Search uses the current volume. Enter a PDF page number or a word or phrase. The desktop SQLite database also supports full-text queries across works via `search` joined on `search.rowid = pages.id`.
+- Page transcription comes from Internet Archive OCR, with Tesseract fallback for missing text. OCR is especially error-prone for Arabic passages and Urdu script. Blank or decorative pages may contain meaningless OCR. Verify wording against the printed scan. The 14 current daily verses open selected English commentary pages via `tafsir-links.json`. These pages have offline scan images. Other original scan links require internet.
+- Check edition permissions before redistribution. The reader does not treat the OCR as canonical Quran text.
 
 ## Editorial scope
 

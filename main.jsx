@@ -9,6 +9,7 @@ import {
   ChevronsUp,
   BookOpen,
   Layers,
+  LibraryBig,
   Compass,
   Lightbulb,
   Landmark,
@@ -28,6 +29,8 @@ import "@fontsource/amiri/arabic-400.css";
 import { daily, groups, types, labels, dayNumber } from "./content.js";
 import "./style.css";
 
+import links from "./tafsir-links.json";
+const Tafsir = React.lazy(() => import("./Tafsir.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
 const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain];
 const all = groups.flat();
@@ -52,6 +55,7 @@ function useLocal(key, initial) {
   return [v, set];
 }
 function App() {
+  const [verse, setVerse] = useState(null);
   const [now, setNow] = useState(new Date()),
     [date, setDate] = useState(null),
     [page, setPage] = useState(0),
@@ -117,6 +121,7 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
+    setVerse(null);
     setOpen(null);
     setPage(i);
     setQuery("");
@@ -150,7 +155,17 @@ function App() {
   }
   return (
     <>
-      {page === 3 ? (
+      {page === 4 || verse ? (
+        <React.Suspense
+          fallback={<main className="library">Opening tafsir…</main>}
+        >
+          <Tafsir
+            reference={verse}
+            start={links[verse]}
+            back={() => setVerse(null)}
+          />
+        </React.Suspense>
+      ) : page === 3 ? (
         <React.Suspense
           fallback={<main className="library">Opening library…</main>}
         >
@@ -337,6 +352,16 @@ function App() {
                         <ArrowUpRight size={15} />
                       </a>
                     )}
+                    {c.type === 0 && links[c.source.split(" · ")[1]] && (
+                      <button
+                        className="read-tafsir"
+                        onClick={() => setVerse(c.source.split(" · ")[1])}
+                      >
+                        <LibraryBig size={17} />
+                        Read tafsir
+                        <ChevronRight size={16} />
+                      </button>
+                    )}
                     {c.credit && (
                       <small>
                         Wikipedia contributors ·{" "}
@@ -388,14 +413,14 @@ function App() {
         </main>
       )}
       <nav>
-        {[Layers, Compass, Bookmark, BookOpen].map((Icon, i) => (
+        {[Layers, Compass, Bookmark, BookOpen, LibraryBig].map((Icon, i) => (
           <button
             key={i}
-            aria-current={page === i ? "page" : undefined}
+            aria-current={(verse ? 4 : page) === i ? "page" : undefined}
             onClick={() => navigate(i)}
           >
             <Icon size={22} />
-            {["Today", "Explore", "Saved", "Hadith"][i]}
+            {["Today", "Explore", "Saved", "Hadith", "Tafsir"][i]}
           </button>
         ))}
       </nav>

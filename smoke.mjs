@@ -21,6 +21,25 @@ try {
     await page.getByText(/For indeed/).waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: ".tools/home.png" });
+    await find(".read-tafsir").click();
+    await page.getByText("PDF page 6472", { exact: true }).waitFor();
+    await page.locator(".offlineScan img").evaluate((img) => img.decode());
+    await page.screenshot({ path: ".tools/commentary.png" });
+    await page.getByLabel("Next page").click();
+    await page.getByText("PDF page 6473", { exact: true }).waitFor();
+    await find("input").fill("hardship");
+    await page
+      .getByText(/matches/)
+      .first()
+      .waitFor();
+    await page.getByText("Tafheem · UR").click();
+    await page.getByLabel("Tafsir volume").selectOption("ur6");
+    await find("input").fill("۶۳۷");
+    await page.getByText("PDF page 637", { exact: true }).waitFor();
+    await page.getByLabel("Previous page").click();
+    await page.getByText("PDF page 636", { exact: true }).waitFor();
+    await page.screenshot({ path: ".tools/urdu.png" });
+    await page.getByText("Back to ayah 94:5").click();
     await find('[aria-label="Save card"]').click();
     await page.getByText("Saved", { exact: true }).click();
     await find(".item").click();
