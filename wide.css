@@ -1180,59 +1180,6 @@
   grid-column: auto;
   flex-direction: column;
 }
-.feedBar + .deck .hero {
-  display: flex;
-  align-items: center;
-}
-.feedBar + .deck .hero:has(.welcome) {
-  min-height: 0;
-  height: auto;
-}
-.feedBar + .deck .homeTools {
-  padding: 26px 3px 38px;
-}
-.feedBar + .deck .hero:has(.welcome) .homeTools {
-  padding-top: clamp(24px, 6dvh, 68px);
-}
-.feedBar + .deck .hero:not(:has(.welcome)) {
-  height: clamp(130px, 24dvh, 260px);
-  min-height: 0;
-}
-@media (min-width: 660px) {
-  .feedBar .feedTopics button,
-  .feedBar .feedTopics button:first-child {
-    flex-direction: row;
-    gap: 6px;
-    font-size: 14px;
-  }
-  .feedBar + .deck {
-    --fold: 40%;
-  }
-  .feedBar + .deck article .hero:is(:has(.welcome), :not(:has(.welcome))) {
-    height: 100%;
-    justify-content: center;
-    padding-inline: 1.5%;
-  }
-  .feedBar + .deck .homeTools {
-    margin: auto;
-  }
-  .feedBar + .deck article:has(.welcome) {
-    min-height: max(100%, 330px);
-  }
-  .deck .parallel {
-    padding: 12px 18px;
-    border-radius: 16px;
-    background: var(--field);
-    border: 1px solid var(--line);
-  }
-  .deck .parallel p {
-    margin: 6px 0;
-    font-size: 18px;
-  }
-  .feedBar + .deck article > section {
-    padding-top: 12px;
-  }
-}
 #root .homeDrawer > button svg {
   width: 20px;
   height: 20px;
@@ -1305,4 +1252,121 @@
 .feedBar .homeReturn:has(svg) {
   font: 600 15px "DM Sans", sans-serif;
   color: #ffe4ac;
+}
+
+/* Today shares the device's hinge coordinates with the reader. */
+.singleReading { display: contents; }
+.feedBar {
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.feedBar header, .feedBar .feedTopics, .feedBar .homeReturn:has(svg) { color: var(--ink); }
+.feedBar .feedTopics button {
+  background: transparent;
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+.feedBar .feedTopics button[aria-pressed="true"] {
+  background: var(--solid);
+  color: white;
+}
+#root .feedBar .date small { color: var(--green); }
+.todayLayout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--soft);
+  --rim: clamp(10px, 2.5vw, 18px);
+}
+.todayLayout .deck {
+  position: relative;
+  min-width: 0;
+  background: transparent;
+  scroll-snap-type: none;
+  padding: var(--rim);
+  scroll-padding-top: var(--rim);
+}
+.todayLayout .deck article {
+  display: flex;
+  min-height: 0;
+  align-items: stretch;
+  border-radius: 22px;
+  overflow: hidden;
+  scroll-snap-align: none;
+  margin-bottom: var(--rim);
+  box-shadow: 0 2px 7px #052f2c0c;
+}
+.todayLayout .deck article .hero {
+  position: relative;
+  width: 100%;
+  height: clamp(72px, 13dvh, 128px);
+  min-height: 0;
+}
+.todayLayout .deck article .hero:has(.welcome) {
+  height: auto;
+  display: flex;
+  align-items: center;
+}
+.todayLayout .deck article .hero::before {
+  background: var(--scene) center 60% / cover;
+}
+.todayLayout .deck article .hero:has(.welcome)::before {
+  background: linear-gradient(100deg,#08262de6,#092e3840), var(--scene) center / cover;
+}
+.todayLayout .deck .hero:has(.welcome) .homeTools {
+  width: 100%;
+  padding: clamp(22px, 4dvh, 42px) 5% 19px;
+  margin: 0;
+}
+.todayLayout .homeSearch { min-height: 44px; }
+.todayLayout .deck article > section {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 clamp(16px, 5vw, 32px);
+  background: var(--paper);
+}
+.todayLayout .reading { padding: 23px 0 10px; }
+.todayLayout .category { margin-bottom: 14px; }
+.todayLayout footer { border-top: 1px solid var(--line); padding-block: 9px; }
+.todayLayout footer .next { color: var(--green); font-weight: 600; }
+@media (min-width: 660px) {
+  .feedBar .feedTopics {
+    grid-template-columns: repeat(4,minmax(0,3fr)) repeat(3,minmax(0,4fr));
+  }
+  .feedBar .feedTopics button, .feedBar .feedTopics button:first-child {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .todayLayout {
+    display: grid;
+    grid-template-columns: calc(var(--fold) - var(--space) / 2) minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr);
+    gap: var(--space);
+  }
+  .todayCover {
+    margin: var(--rim) calc(var(--rim) / 2) var(--rim) var(--rim);
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    padding: 6%;
+    overflow: auto;
+    color: white;
+    background: linear-gradient(180deg,#03273040,#03202d22 25%,#052830bb 58%,#041d23ef),
+      var(--scene) center / cover;
+  }
+  .todayCover .homeTools { width: 100%; margin: auto 0 0; padding: 22px 0; }
+  .todayCover .welcome div { font-size: clamp(30px,4.6vw,51px); }
+  .todayCover .welcome span { font-size: 16px; text-wrap: balance; }
+  .coverLinks { display: flex; justify-content: space-around; border-top: 1px solid #ffffff47; padding-top: 14px; }
+  .coverLinks button { flex-direction: column; gap: 4px; font-size: 13px; }
+  .todayLayout .deck { padding-left: calc(var(--rim) / 2); }
+  .todayLayout .deck article:first-child { min-height: 100%; }
+  .todayLayout .deck article:first-child .hero { display: none; }
+  .todayLayout .deck .parallel {
+    padding: 10px 14px;
+    border-block: 1px solid var(--line);
+    margin-block: 16px;
+  }
+  .todayLayout .deck .parallel p { margin: 6px 0; font-size: 18px; }
 }
