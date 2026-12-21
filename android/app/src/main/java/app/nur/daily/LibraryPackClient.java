@@ -41,7 +41,8 @@ final class LibraryPackClient extends BridgeWebViewClient {
     static File assetFile(File root, String path) throws IOException {
         File safeRoot = root.getCanonicalFile();
         File file = new File(safeRoot, path.substring(1)).getCanonicalFile();
-        if (!file.toPath().startsWith(safeRoot.toPath()) || !file.isFile()) return null;
+        // java.nio.file.Path is not available on all supported Android API levels.
+        if (!file.getPath().startsWith(safeRoot.getPath() + File.separator) || !file.isFile()) return null;
         return file;
     }
 

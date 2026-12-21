@@ -23,6 +23,7 @@ export default function LibraryDownloads() {
           if (result.ready < result.count) wasIncomplete.current = true;
           setState(result);
         }
+        if (result.ready === result.count) return;
       } catch { /* Retry on the next poll; the core is usable regardless. */ }
       if (!stopped) timer = setTimeout(poll, 3000);
     }
