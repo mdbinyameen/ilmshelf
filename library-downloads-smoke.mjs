@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+
+const server = await preview({ preview: { host: "127.0.0.1", port: 4185, strictPort: true } });
+let browser;
+try {
+  browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE }
+    : {});
+  const desktop = await browser.newPage();
+  await desktop.goto("http://127.0.0.1:4185/");
+  await desktop.getByRole("button", { name: "Open menu" }).waitFor();
+  assert.equal(await desktop.getByRole("complementary", { name: "Library download" }).count(), 0);
+  await desktop.close();
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // Drive the real Capacitor JS interface but simulate Play status.
+  await page.addInitScript(() => {
+    window.androidBridge = {};
+    window.packState = { count: 3, ready: 0, total: 0, estimate: true, active: false, confirm: false };
+    window.packCalls = [];
+    window.Capacitor = {
+      PluginHeaders: [{ name: "LibraryPacks", methods: ["status", "retry", "confirm"].map((name) => ({ name, rtype: "promise" })) }],
+      nativePromise: async (plugin, request) => {
+        if (plugin !== "LibraryPacks") return {};
+        window.packCalls.push(request);
+        if (request === "retry") window.packState = { ...window.packState, active: true, total: 90_000_000 };
+        return window.packState;
+      },
+    };
+  });
+  await page.goto("http://127.0.0.1:4185/");
+  await page.getByText("Full library not downloaded", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByText("Downloading the full library (about 90 MB)").waitFor();
+  assert.ok((await page.evaluate(() => window.packCalls)).includes("retry"));
+  await page.evaluate(() => { window.packState = { ...window.packState, ready: 3, active: false }; });
+  await page.getByText("Full library ready offline").waitFor();
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click();
+  assert.equal(await page.getByText("Full library ready offline").count(), 0);
+  console.log("Library downloads smoke passed: web fallback, retry, download progress and completed state.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
+}
