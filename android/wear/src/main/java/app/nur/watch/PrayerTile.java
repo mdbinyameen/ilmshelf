@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import androidx.wear.tiles.*;
 import androidx.wear.protolayout.ResourceBuilders;
 import androidx.wear.protolayout.ActionBuilders.AndroidActivity;
+import androidx.wear.protolayout.ActionBuilders.AndroidBooleanExtra;
 import androidx.wear.protolayout.ActionBuilders.LaunchAction;
 import androidx.wear.protolayout.LayoutElementBuilders.*;
 import androidx.wear.protolayout.ModifiersBuilders.*;
@@ -25,7 +26,9 @@ public class PrayerTile extends TileService {
         String heading = state.title.isEmpty() ? "Nibras" : state.title;
         String status = state.armed ? "Awaiting bow" : state.live ? "Live" :
                 state.title.isEmpty() ? "Counter" : "Last count";
-        String footer = time.isEmpty() ? "Open counter" : "Next · " + time;
+        boolean idle = !state.live && !state.armed;
+        String footer = idle ? (prefs.contains("pose22") ? "▶ Start prayer" : "Calibrate")
+                : time.isEmpty() ? "View session" : "Next · " + time;
         int width = request.getDeviceConfiguration().getScreenWidthDp();
         boolean compact = width > 0 && width < 200;
         Column column = new Column.Builder()
@@ -37,18 +40,28 @@ public class PrayerTile extends TileService {
                 .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
                     .addContent(metric("bow", state.bows, "bows"))
                     .addContent(metric("sujood", state.sujood, "sujood")).build())
-                .addContent(text(footer, compact ? 10 : 11, 0xffc0ded1))
+                .addContent(text(footer, idle ? 13 : compact ? 10 : 11, idle ? 0xffffd888 : 0xffc0ded1))
                 .build();
         Clickable open = new Clickable.Builder().setId("counter")
                 .setOnClick(new LaunchAction.Builder().setAndroidActivity(new AndroidActivity.Builder()
+                        .addKeyToExtraMapping("startSession", new AndroidBooleanExtra.Builder().setValue(idle).build())
                         .setPackageName(getPackageName()).setClassName(Counter.class.getName()).build()).build())
                 .build();
-        Layout layout = new Layout.Builder().setRoot(new Box.Builder()
+        Box.Builder face = new Box.Builder()
             .setWidth(expand()).setHeight(expand())
             .setModifiers(new Modifiers.Builder().setClickable(open).build())
             .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
             .addContent(new Image.Builder().setResourceId("arch").setWidth(expand()).setHeight(expand()).build())
-            .addContent(column).build()).build();
+            .addContent(column);
+        if (state.live) {
+            float degrees = Math.max(6, prefs.getInt("progress",0)*60);
+            face.addContent(new Arc.Builder()
+                    .setAnchorType(ARC_ANCHOR_START)
+                    .addContent(new ArcLine.Builder().setLength(degrees(degrees)).setThickness(dp(4))
+                            .setColor(argb(0xffffd888)).build())
+                    .build());
+        }
+        Layout layout = new Layout.Builder().setRoot(face.build()).build();
         Timeline timeline = new Timeline.Builder().addTimelineEntry(new TimelineEntry.Builder()
             .setLayout(layout).build()).build();
         return completed(new TileBuilders.Tile.Builder().setResourcesVersion("3")

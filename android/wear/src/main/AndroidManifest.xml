@@ -7,7 +7,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35"/>
     <application android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="Nibras Islamic Learning" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <service android:name=".PrayerTile" android:exported="true"
@@ -36,10 +38,13 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
-        <service android:name=".Session" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User scheduled 20 minute prayer gesture counter using local accelerometer data"/>
+        <service android:name=".PrayerActivityListener" android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING">
+            <intent-filter>
+                <action android:name="androidx.health.services.client.PASSIVE_MONITORING"/>
+            </intent-filter>
         </service>
+        <service android:name=".Session" android:exported="false" android:foregroundServiceType="health"/>
         <activity android:name=".Readings" android:exported="false"/>
         <activity android:launchMode="singleTop" android:name=".Counter" android:screenOrientation="portrait" android:exported="true">
             <intent-filter>

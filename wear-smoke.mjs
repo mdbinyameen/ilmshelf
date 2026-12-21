@@ -36,6 +36,9 @@ try {
             name: "Asr",
             start: Date.now() - 600000,
             seconds: 150,
+            positions: [60, 12, 10, 15, 12, 15, 14],
+            samples: 7500,
+            stableSamples: 6900,
             rakats: 2,
             bows: 2,
             sujood: 4,
@@ -52,6 +55,7 @@ try {
   await send.first().click();
   await send.nth(1).click();
   await p.getByRole("navigation").getByText("Prayers").click();
+  await p.getByRole("button", { name: "Count", exact: true }).click();
   await p.evaluate(
     () =>
       (window.live = {
@@ -86,6 +90,8 @@ try {
   assert.ok(JSON.parse(rows[1].payload).body.includes("Hadith summary"));
   assert.ok(JSON.parse(rows[2].payload).length > 140);
   assert.equal(rows[3].payload, "[]");
+  await p.getByText(/Time by position/).click();
+  await p.getByText("Ruku · bowing").waitFor();
   const report = p.getByText("2 rakats · 2 bows · 4 sujood");
   await report.waitFor();
   await p.getByRole("button", { name: "Refresh reports" }).click();

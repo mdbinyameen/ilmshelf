@@ -73,7 +73,7 @@ test("watch plan sends active and future times and labels with a configurable de
   const delayed = prayerPlan(config, now, 10);
   assert.ok(base.length > 140 && base.length <= 150);
   assert.ok(
-    base.every(({ at }, i) => at > +now - 20 * 60000 && (!i || at > base[i - 1].at)),
+    base.every(({ at }, i) => at > +now - 45 * 60000 && (!i || at > base[i - 1].at)),
   );
   assert.ok(
     base.every((x) =>
@@ -84,12 +84,12 @@ test("watch plan sends active and future times and labels with a configurable de
   assert.deepEqual(prayerPlan({}, now), []);
 });
 
-test("a new sync retains the current watch window until exactly 20 minutes", () => {
+test("a new sync retains the current watch window until exactly 45 minutes", () => {
   const config = { coords: [51.51, -0.12] };
   const { at } = prayerPlan(config, new Date(2026, 11, 20, 12), 10)[1];
   const includes = elapsed =>
     prayerPlan(config, new Date(at + elapsed), 10).some(row => row.at === at);
   assert.ok(includes(0));
-  assert.ok(includes(1199999));
-  assert.equal(includes(1200000), false);
+  assert.ok(includes(2699999));
+  assert.equal(includes(2700000), false);
 });

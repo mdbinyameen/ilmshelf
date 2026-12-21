@@ -11,7 +11,8 @@ public class Plan extends BroadcastReceiver {
         return c.getSharedPreferences("Counter",Context.MODE_PRIVATE);
     }
     static boolean allowed(Context c) {
-        return (Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
+        return c.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            && (Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
             && c.getSystemService(NotificationManager.class).areNotificationsEnabled();
     }
     static JSONObject next(Context c) {
@@ -28,7 +29,7 @@ public class Plan extends BroadcastReceiver {
         } catch(JSONException ignored) {}
         return null;
     }
-    static final long LISTEN_WINDOW_MS = 20 * 60_000L;
+    static final long LISTEN_WINDOW_MS = 45 * 60_000L;
 
     // Enabling Auto from the open app can still catch a recently started prayer window.
     static void armCurrent(Context context) {

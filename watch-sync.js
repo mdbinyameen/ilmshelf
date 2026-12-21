@@ -12,7 +12,7 @@ export function prayerPlan(config, now, delay = 0) {
     times.forEach((time, j) => {
       const at = time.getTime() + delay * 60000;
       // Keep the active window for Plan.armCurrent when syncing after prayer begins.
-      if (Number.isFinite(at) && at > now.getTime() - 20 * 60000)
+      if (Number.isFinite(at) && at > now.getTime() - 45 * 60000)
         entries.push({ name: names[j], at });
     });
   }

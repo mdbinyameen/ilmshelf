@@ -983,3 +983,166 @@
   color: var(--muted);
   opacity: 1;
 }
+
+#root .date small {
+  color: #ffe19c;
+}
+.dateKey {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 4px 0 14px;
+  font-size: 14px;
+}
+.dateKey b,
+#root .hijriPanel .month button {
+  color: var(--green);
+}
+.dateKey span,
+#root .hijriPanel .month small,
+#root .prayers .dates small {
+  color: var(--gold);
+}
+#root .hijriPanel .month button[aria-pressed="true"] {
+  color: white;
+}
+#root .hijriPanel .month button[aria-pressed="true"] small {
+  color: #ffe19c;
+}
+#root .prayerPage .prtabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.prayerPage .prContent > * {
+  min-width: 0;
+}
+.prayerPage .timeList > div {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.prayerPage .timeList .line b:last-child {
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.prayerPage .timeList p {
+  margin: 5px 0 0;
+}
+
+@media (min-width: 660px) {
+  #root .prayerPage {
+    display: block;
+  }
+  .prayerPage .prMenu {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .prayerPage .prtabs {
+    width: min(65%, 480px);
+  }
+  .prayerPage .prContent {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px var(--gutter);
+  }
+  .prContent > .dates,
+  .prContent > p {
+    grid-column: 1/-1;
+  }
+  .prContent > .timeList {
+    grid-row: span 2;
+  }
+  .prContent > .panel {
+    margin: 0;
+  }
+  .prContent[data-tab="Qibla"] > .panel:only-child {
+    grid-column: 1/-1;
+    width: min(100%, 520px);
+    margin: auto;
+  }
+  .deck article {
+    background: var(--paper);
+  }
+  .deck article > section {
+    background: linear-gradient(135deg, var(--soft), var(--paper) 50%);
+    border-inline-start: 2px solid
+      color-mix(in srgb, var(--gold) 45%, transparent);
+  }
+  .deck .hero:has(.welcome)::before {
+    background:
+      linear-gradient(
+        180deg,
+        #071e3080,
+        #092733bb 43%,
+        #0a302ec4 75%,
+        #07242466
+      ),
+      var(--scene) center/cover;
+  }
+  .deck .reading .category::before,
+  .deck .reading .category::after {
+    content: "";
+    height: 1px;
+    width: 9%;
+    background: currentColor;
+    opacity: 0.55;
+  }
+}
+
+.books[data-reader="digital"] .pageSurface {
+  max-width: 68ch;
+  margin-inline: auto;
+  padding-inline: 8px;
+}
+.books[data-reader="digital"] .prose p {
+  font-size: calc(16px * var(--scale));
+  line-height: 1.75;
+}
+.books[data-reader="digital"] .prose h4 {
+  font-size: calc(19px * var(--scale));
+}
+.books[data-reader="digital"] .prose p[lang="ar"] {
+  font-size: calc(23px * var(--scale));
+}
+.books[data-reader="digital"] .prose p[lang="ur"] {
+  font-size: calc(18px * var(--scale));
+  line-height: 2.35;
+}
+#root .books[data-reader="digital"] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) var(--soft);
+}
+.books[data-reader="quran"] .readingLeaf {
+  margin: 10px;
+  border: 1px solid var(--line);
+  outline: 1px solid var(--line);
+  outline-offset: 4px;
+  padding: 18px clamp(12px, 2vw, 30px);
+  background: linear-gradient(var(--soft), transparent 210px);
+}
+.books[data-reader="quran"] .leafNumber {
+  color: var(--green);
+  font:
+    17px "Source Serif 4",
+    serif;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.books[data-reader="quran"] .readingLeaf .prose p[lang="ar"] {
+  text-align: center;
+  line-height: 1.95;
+  color: var(--green);
+}
+.books[data-reader="quran"] .readingLeaf .prose p[lang="ar"]::after {
+  content: "✧";
+  display: block;
+  font-size: 22px;
+  color: var(--gold);
+  line-height: 1.2;
+  margin-top: 14px;
+}
+.books[data-reader="quran"] .readingLeaf .prose p[lang="en"] {
+  font-size: calc(17px * var(--scale));
+}

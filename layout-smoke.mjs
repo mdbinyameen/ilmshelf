@@ -73,7 +73,7 @@ try {
   await click("Reading settings");
   const leaves = p.locator(".readingSpread .leafNumber");
   await leaves.nth(1).waitFor();
-  assert.deepEqual(await leaves.allTextContents(), ["1:1", "1:2"]);
+  assert.deepEqual(await leaves.allTextContents(), ["Al-Fatihah · 1:1", "Al-Fatihah · 1:2"]);
   const first = await leaves.first().boundingBox(),
     second = await leaves.nth(1).boundingBox();
   assert.ok(first.x > second.x && Math.abs(first.y - second.y) < 10);

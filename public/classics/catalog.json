@@ -106,5 +106,337 @@
         "classic": true
       }
     ]
+  },
+  {
+    "id": "collection-nawawi",
+    "title": "Forty Hadith of an-Nawawi",
+    "kind": "imported",
+    "collection": "Hadith studies",
+    "desc": "Arabic and English · 42 entries",
+    "vols": [
+      {
+        "id": "collection-nawawi",
+        "name": "Forty Hadith of an-Nawawi",
+        "first": 1,
+        "count": 42,
+        "chapters": [
+          [
+            "Forty Hadith of an-Nawawi",
+            1
+          ]
+        ],
+        "classic": true,
+        "url": "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-nawawi.json"
+      }
+    ]
+  },
+  {
+    "id": "collection-qudsi",
+    "title": "Forty Hadith Qudsi",
+    "kind": "imported",
+    "collection": "Hadith studies",
+    "desc": "Arabic and English · 40 entries",
+    "vols": [
+      {
+        "id": "collection-qudsi",
+        "name": "Forty Hadith Qudsi",
+        "first": 1,
+        "count": 40,
+        "chapters": [
+          [
+            "Forty Hadith Qudsi",
+            1
+          ]
+        ],
+        "classic": true,
+        "url": "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-qudsi.json"
+      }
+    ]
+  },
+  {
+    "id": "collection-dehlawi",
+    "title": "Forty Hadith of Shah Waliullah Dehlawi",
+    "kind": "imported",
+    "collection": "Hadith studies",
+    "desc": "Arabic and English · 40 entries",
+    "vols": [
+      {
+        "id": "collection-dehlawi",
+        "name": "Forty Hadith of Shah Waliullah Dehlawi",
+        "first": 1,
+        "count": 40,
+        "chapters": [
+          [
+            "Forty Hadith of Shah Waliullah Dehlawi",
+            1
+          ]
+        ],
+        "classic": true,
+        "url": "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-dehlawi.json"
+      }
+    ]
+  },
+  {
+    "id": "collection-malik",
+    "title": "Muwatta Malik",
+    "kind": "imported",
+    "collection": "Hadith studies",
+    "desc": "Arabic and English · 1829 entries",
+    "vols": [
+      {
+        "id": "collection-malik",
+        "name": "Muwatta Malik",
+        "first": 1,
+        "count": 1829,
+        "chapters": [
+          [
+            "The Times of Prayer",
+            1
+          ],
+          [
+            "Purity",
+            32
+          ],
+          [
+            "Prayer",
+            146
+          ],
+          [
+            "Forgetfulness in Prayer",
+            221
+          ],
+          [
+            "Jumu'a",
+            224
+          ],
+          [
+            "Prayer in Ramadan",
+            245
+          ],
+          [
+            "Tahajjud",
+            253
+          ],
+          [
+            "Prayer in Congregation",
+            286
+          ],
+          [
+            "Shortening the Prayer",
+            325
+          ],
+          [
+            "The Two 'Ids",
+            427
+          ],
+          [
+            "The Fear Prayer",
+            440
+          ],
+          [
+            "The Eclipse Prayer",
+            444
+          ],
+          [
+            "Asking for Rain",
+            448
+          ],
+          [
+            "The Qibla",
+            454
+          ],
+          [
+            "The Qur'an",
+            469
+          ],
+          [
+            "Burials",
+            517
+          ],
+          [
+            "Zakat",
+            574
+          ],
+          [
+            "Fasting",
+            626
+          ],
+          [
+            "I'tikaf in Ramadan",
+            684
+          ],
+          [
+            "Hajj",
+            698
+          ],
+          [
+            "Jihad",
+            949
+          ],
+          [
+            "Vows and Oaths",
+            998
+          ],
+          [
+            "Sacrificial Animals",
+            1016
+          ],
+          [
+            "Slaughtering Animals",
+            1029
+          ],
+          [
+            "Game",
+            1039
+          ],
+          [
+            "The 'Aqiqa",
+            1052
+          ],
+          [
+            "Fara'id",
+            1059
+          ],
+          [
+            "Marriage",
+            1075
+          ],
+          [
+            "Divorce",
+            1134
+          ],
+          [
+            "Suckling",
+            1252
+          ],
+          [
+            "Business Transactions",
+            1270
+          ],
+          [
+            "Qirad",
+            1365
+          ],
+          [
+            "Sharecropping",
+            1367
+          ],
+          [
+            "Renting Land",
+            1368
+          ],
+          [
+            "Pre-emption in Property",
+            1373
+          ],
+          [
+            "Judgements",
+            1377
+          ],
+          [
+            "Wills and Testaments",
+            1433
+          ],
+          [
+            "Setting Free and Wala'",
+            1442
+          ],
+          [
+            "The Mukatab",
+            1467
+          ],
+          [
+            "The Mudabbar",
+            1474
+          ],
+          [
+            "Hudud",
+            1477
+          ],
+          [
+            "Drinks",
+            1512
+          ],
+          [
+            "Blood-Money",
+            1527
+          ],
+          [
+            "The Oath of Qasama",
+            1570
+          ],
+          [
+            "Madina",
+            1571
+          ],
+          [
+            "The Decree",
+            1596
+          ],
+          [
+            "Good Character",
+            1606
+          ],
+          [
+            "Dress",
+            1624
+          ],
+          [
+            "The Description of the Prophet, may Allah Bless Him and Grant Him Peace",
+            1644
+          ],
+          [
+            "The Evil Eye",
+            1684
+          ],
+          [
+            "Hair",
+            1703
+          ],
+          [
+            "Visions",
+            1720
+          ],
+          [
+            "Greetings",
+            1728
+          ],
+          [
+            "General Subjects",
+            1734
+          ],
+          [
+            "The Oath of Allegiance",
+            1779
+          ],
+          [
+            "Speech",
+            1782
+          ],
+          [
+            "Jahannam",
+            1810
+          ],
+          [
+            "Sadaqa",
+            1812
+          ],
+          [
+            "Knowledge",
+            1827
+          ],
+          [
+            "The Supplication of the Unjustly Wronged",
+            1828
+          ],
+          [
+            "The Names of the Prophet, may Allah Bless Him and Grant Him Peace",
+            1829
+          ]
+        ],
+        "classic": true,
+        "url": "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-malik.json"
+      }
+    ]
   }
 ]

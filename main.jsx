@@ -3,7 +3,7 @@ import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
-import { scene } from "./scenes.js";
+import { scene, deckScenes } from "./scenes.js";
 import { scoped, profiles, active } from "./profiles.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -222,6 +222,7 @@ function App() {
       : chosen.length
         ? chooseFeed(selected, limit, verses, extras, chosen, studyPool)
         : feed(selected, limit, verses, studyPool);
+  const illustrations = deckScenes(cards);
   const events = anniversaries(selected);
   const hijri = islamicDate.format(selected);
   const openDate = () => sheet.current.showModal();
@@ -628,7 +629,9 @@ function App() {
               >
                 <div
                   className="hero"
-                  style={{ "--scene": "url(/scenes/" + scene(c) + ".webp)" }}
+                  style={{
+                    "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
+                  }}
                 >
                   <header>
                     {open ? (

@@ -1,3 +1,4 @@
+import { unpack } from "./library-data";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
 import ScanPage from "./ScanPage.jsx";
@@ -22,15 +23,26 @@ export default function Hadith() {
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const reader = useRef(null);
+  const alternate = id === "muslim-en";
   const book = catalog.find((x) => x.id === id);
   const scans = kind === "scan",
-    options = catalog.filter((x) => x.kind === kind);
+    options = catalog.filter((x) => x.kind === kind && x.id !== "muslim-en");
   const unit = scans ? "PDF page" : "Hadith";
   useEffect(() => {
     const ctrl = new AbortController();
     get("/hadith/catalog.json", ctrl.signal)
       .then((r) => r.json())
-      .then(setCatalog)
+      .then((list) =>
+        setCatalog([
+          ...list,
+          {
+            id: "muslim-en",
+            title: "Sahih Muslim · English",
+            kind: "numbered",
+            count: 7458,
+          },
+        ]),
+      )
       .catch(() => {
         if (!ctrl.signal.aborted) setError(true);
       });
@@ -41,7 +53,10 @@ export default function Hadith() {
     const ctrl = new AbortController();
     let connection;
     async function load() {
-      connection = await loadBook("/hadith/" + book.id + ".bin", ctrl.signal);
+      connection = await loadBook(
+        alternate ? "/study/muslim-en.bin" : "/hadith/" + book.id + ".bin",
+        ctrl.signal,
+      );
       if (ctrl.signal.aborted) {
         connection?.close();
         return;
@@ -82,11 +97,11 @@ export default function Hadith() {
               ?.values.flat() || [];
         else {
           const stmt = db.prepare(
-            "SELECT rowid,urdu,arabic FROM readings ORDER BY rowid",
+            "SELECT rowid,* FROM readings ORDER BY rowid",
           );
           try {
             while (stmt.step()) {
-              const [row, ur, ar] = stmt.get();
+              const [row, , ur, ar] = stmt.get();
               if (fold(ur).includes(q) || (ar && fold(ar).includes(q)))
                 matches.push(row);
             }
@@ -104,10 +119,20 @@ export default function Hadith() {
   const row = results[pos];
   const [number, urdu, arabic] =
     db && row
-      ? db.exec("SELECT number,urdu,arabic FROM readings WHERE rowid=?", [
-          row,
-        ])[0].values[0]
+      ? db.exec("SELECT * FROM readings WHERE rowid=?", [row])[0].values[0]
       : [];
+  async function nextEnglish() {
+    const rows =
+      db.exec("SELECT number FROM readings WHERE rowid>? ORDER BY rowid", [
+        row,
+      ])[0]?.values || [];
+    const english = await unpack("/research/eng-muslim.bin");
+    const next = rows.find(([n]) => english[n]?.trim());
+    if (next && reader.current) {
+      setQuery(next[0]);
+      reader.current.scrollTop = 0;
+    }
+  }
   const spread = scans && wide;
   function turn(delta) {
     const target = Number(number) + delta * (spread ? 2 : 1);
@@ -163,7 +188,7 @@ export default function Hadith() {
             {scans ? "pages" : "entries"}
             <select
               aria-label="Choose volume"
-              value={id}
+              value={alternate ? "muslim" : id}
               onChange={(e) => select(e.target.value)}
             >
               {options.map((x) => (
@@ -173,6 +198,28 @@ export default function Hadith() {
               ))}
             </select>
           </label>
+          {(id === "muslim" || alternate) && (
+            <>
+              <div className="modes">
+                <button
+                  aria-pressed={!alternate}
+                  onClick={() => select("muslim")}
+                >
+                  Urdu edition
+                </button>
+                <button
+                  aria-pressed={alternate}
+                  onClick={() => select("muslim-en")}
+                >
+                  English edition
+                </button>
+              </div>
+              <small>
+                Each edition uses its own numbering. Switching opens its first
+                entry.
+              </small>
+            </>
+          )}
           <label className="search">
             <Search size={18} />
             <input
@@ -181,14 +228,20 @@ export default function Hadith() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
-                scans ? "Page number or Urdu" : "Number, Urdu or Arabic"
+                alternate
+                  ? "Number, English or Arabic"
+                  : scans
+                    ? "Page number or Urdu"
+                    : "Number, Urdu or Arabic"
               }
             />
           </label>
           <div className="provenance">
-            {scans
-              ? "Original printed pages · Search uses unverified OCR."
-              : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
+            {alternate
+              ? "Hadith JSON · English and Arabic · Begins with the Book of Faith"
+              : scans
+                ? "Original printed pages · Search uses unverified OCR."
+                : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
           </div>
           {!db ? (
             <p>Opening volume…</p>
@@ -276,7 +329,11 @@ export default function Hadith() {
                 ) : (
                   <a
                     className="source"
-                    href="https://github.com/fawazahmed0/hadith-api/tree/1/editions"
+                    href={
+                      alternate
+                        ? "https://github.com/AhmedBaset/hadith-json"
+                        : "https://github.com/fawazahmed0/hadith-api/tree/1/editions"
+                    }
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -289,8 +346,12 @@ export default function Hadith() {
                     {arabic}
                   </p>
                 )}
-                {!scans && <Translation book={id} number={number} />}
+                {alternate && <p lang="en">{urdu}</p>}
+                {!scans && !alternate && (
+                  <Translation book={id} number={number} jump={nextEnglish} />
+                )}
                 {!scans &&
+                  !alternate &&
                   (urdu?.trim() ? (
                     <p lang="ur" dir="rtl">
                       {urdu}

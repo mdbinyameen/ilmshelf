@@ -5,12 +5,27 @@ final class Pair {
     static final int STAND = 0, BOW = 1, DOWN = 2;
     // After the second sujood, wait for a distinct exit (6), then either
     // another sujood or a stand (7). A new bow requires that stand (8).
-    private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN, -1, DOWN, DOWN};
-    private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .35, .35};
+    private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN, -1, DOWN, BOW};
+    private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .22, .24};
     private static final String[] PROMPT = {
         "Stand", "Bow", "Rise", "First sujood", "Sit", "Second sujood",
-        "Rise or sit", "Stand or sujood", "Bow or sujood"
+        "Rise or sit", "Stand or sujood", "Bow"
     };
+
+    // Accumulate only observed intervals. Long gaps and movement are unattributed.
+    final double[] seconds = new double[7];
+    private static final int[] POSITION = {-1,0,1,2,3,4,5,6,0};
+    private final double[] lastConfirmed = new double[7];
+
+    void restoreAtLastMovement() {
+        System.arraycopy(lastConfirmed,0,seconds,0,seconds.length);
+    }
+
+    int samples, stableSamples;
+    private double baseline = Double.NaN, drop = Double.NaN;
+    private double stableSince = -1, raiseUntil = -1, stillSince = -1;
+    private double[] stationary;
+    boolean takbir;
 
     private final double[][] poses;
     int bows, sujood, rakats, extraSujood;
@@ -33,6 +48,11 @@ final class Pair {
         this.poses = poses;
         this.armed = armed;
         phase = armed ? 1 : 0;
+    }
+
+    int progress() {
+        if (phase == 8) return 0;
+        return Math.max(0, phase - 1);
     }
 
     String next() { return PROMPT[phase]; }
@@ -92,9 +112,35 @@ final class Pair {
     }
 
     void sample(double[] v, double[] orientation, boolean moving, double t) {
+        sample(v,orientation,moving,t,Double.NaN,false);
+    }
+
+    void sample(double[] v, double[] orientation, boolean moving, double t, double altitude, boolean passive) {
         if (t <= previous) return;
         double elapsed = t - previous;
         previous = t;
+        samples++;
+        if (v == null || moving) stableSince = -1;
+        else {
+            stableSamples++;
+            if (stableSince < 0) stableSince = t;
+            int position = POSITION[phase];
+            if (position >= 0 && elapsed <= .18 && t > stableSince && (position != 0 || matchesPose(v, STAND)))
+                seconds[position] += elapsed;
+            if ((phase == 0 || phase == 1 || phase == 8) && matchesPose(v, STAND)
+                    && Double.isFinite(altitude) && t - stableSince > .35) {
+                baseline = Double.isFinite(baseline) ? baseline + .04*(altitude-baseline) : altitude;
+            }
+        }
+        drop = baseline-altitude;
+        if (armed && bows == 0 && !takbir && v != null) {
+            if (stationary == null || moving || dot(stationary,v) < .94) {
+                if (stationary != null && t-stillSince >= (passive ? .65 : 1.2)) raiseUntil=t+3;
+                stationary=v;
+                stillSince=t;
+            }
+            if (!moving && t < raiseUntil && t-stillSince > .36 && matchesPose(v,STAND)) takbir=true;
+        }
         // Keep a sustained standing pose valid, but reject a later unrelated wrist tilt.
         if (!armed && phase == 1 && bows == 0) {
             if (!moving && v != null && matchesPose(v, STAND)) lastTransition = t;
@@ -110,10 +156,26 @@ final class Pair {
         }
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
-        int alternative = phase == 7 ? STAND : phase == 8 ? BOW : -1;
+        // Once standing is confirmed, a missed bow must never trigger an extra sujood alert.
+        // Sitting may resemble a bow. After an unpaired descent, require a fresh stand.
+        if (phase == 8 && !moving && v != null && matchesPose(v, DOWN)) {
+            phase = 0;
+            clearEvidence();
+            return;
+        }
+        int alternative = phase == 7 ? STAND : -1;
         int found = v != null && alternative >= 0 && matchesPose(v, alternative)
                 ? alternative : EXPECT[phase];
         boolean match = v != null && (found != EXPECT[phase] || matches(v));
+        // Pressure is supporting evidence only. Device height and arm positions vary.
+        if (!moving && v != null && Double.isFinite(drop)) {
+            if (found == BOW && drop >= .3 && drop <= .6 && dot(v, poses[BOW]) > .68
+                    && dot(v,poses[BOW]) > dot(v,poses[STAND])) match = true;
+            if ((phase == 3 || phase == 5) && drop >= .9 && Math.abs(v[2]) > .72
+                    && dot(v,poses[DOWN]) > .6) match = true;
+            if (phase == 2 && Math.abs(drop)<.22 && matchesPose(v,STAND)) match = true;
+            if (phase == 4 && drop >= .3 && drop <= .7 && !matchesPose(v,DOWN)) match = true;
+        }
         double wrist = similarity(firstDownOrientation, orientation);
         boolean rotationOnlySit = (phase == 4 || phase == 6) && !match && wrist < WRIST_EXIT;
         if ((phase == 5 || phase >= 7 && found == DOWN) &&
@@ -128,8 +190,22 @@ final class Pair {
         if (matchedPrevious) evidence += Math.min(elapsed, .10);
         matchedAt = t;
         matchedPrevious = true;
-        if (evidence < HOLD[phase]) return;
+        double hold = HOLD[phase];
+        if (Double.isFinite(drop)) {
+            if (phase == 3 || phase == 5) hold = 2;
+            if (phase == 4) hold = 1.5;
+        }
+        if (evidence + 1e-6 < hold) return;
 
+        // Attribute the confirmation dwell to the pose just entered.
+        int from = POSITION[phase];
+        int to = phase >= 7 ? (found == DOWN ? 5 : found == BOW ? 1 : 0) : POSITION[phase+1];
+        if (from > 0 && to >= 0) {
+            double transfer = Math.min(seconds[from],evidence);
+            seconds[from] -= transfer;
+            seconds[to] += transfer;
+        }
+        System.arraycopy(seconds,0,lastConfirmed,0,seconds.length);
         clearEvidence();
         lastTransition = t;
         if (phase >= 7) {

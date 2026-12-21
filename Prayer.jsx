@@ -384,6 +384,10 @@ export function Calendar({ date, change, logs }) {
           <ChevronRight />
         </button>
       </div>
+      <div className="dateKey">
+        <b>Hijri</b>
+        <span>Gregorian</span>
+      </div>
       <div className="month">
         {"SMTWTFS".split("").map((x, i) => (
           <small key={i}>{x}</small>
@@ -530,7 +534,7 @@ function Nearby({ coords, bearing }) {
     </>
   );
 }
-export default function Prayer({ initial = "Count" }) {
+export default function Prayer({ initial = "Times" }) {
   const [tab, setTab] = useState(initial),
     [now, clock] = useState(new Date()),
     [picked, pick] = useState(null),
@@ -583,14 +587,14 @@ export default function Prayer({ initial = "Count" }) {
       <div className="prMenu">
         <h1>Prayers</h1>
         <div className="prtabs">
-          {["Count", "Times", "Qibla"].map((t) => (
+          {["Times", "Qibla", "Count"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
           ))}
         </div>
       </div>
-      <div className="prContent">
+      <div className="prContent" data-tab={tab}>
         {error && <p>{error}</p>}
         {tab !== "Qibla" && (
           <div className="line dates">
@@ -646,7 +650,7 @@ export default function Prayer({ initial = "Count" }) {
         {tab === "Times" && (
           <>
             {times && (
-              <div className="panel">
+              <div className="panel timeList">
                 <small>
                   Device time zone ·{" "}
                   {Intl.DateTimeFormat().resolvedOptions().timeZone}

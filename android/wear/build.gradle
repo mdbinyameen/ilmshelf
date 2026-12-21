@@ -4,14 +4,17 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "app.nur.daily"
-        minSdkVersion 28
+        minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21
-        versionName "1.0.2"
+        versionCode 22
+        versionName "1.0.3"
     }
 }
 
 dependencies {
+    implementation "com.google.guava:guava:31.1-android"
+    implementation "androidx.lifecycle:lifecycle-service:2.9.4"
+    implementation "androidx.health:health-services-client:1.0.0"
     implementation "androidx.wear:wear-ongoing:1.1.0"
 
     implementation "com.google.android.gms:play-services-wearable:20.0.1"

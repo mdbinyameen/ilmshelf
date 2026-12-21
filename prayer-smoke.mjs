@@ -12,6 +12,7 @@ try {
   await p.goto("http://127.0.0.1:4195");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Prayers");
+  await click("Count");
   // The replay supplies synthetic sensor samples and a simulated permission grant.
   await p.evaluate(() =>
     Object.defineProperty(DeviceMotionEvent, "requestPermission", {
@@ -68,23 +69,32 @@ try {
   assert.ok((await p.locator(".month button").count()) >= 29);
   await click("Close");
   await click("Prayers");
+  await click("Count");
   assert.deepEqual(await p.locator(".prtabs button").allTextContents(), [
-    "Count",
     "Times",
     "Qibla",
+    "Count",
   ]);
   await click("Open menu");
   await click("Profiles");
   await p.getByLabel("Profile name").fill("Second");
   await click("Add profile");
-  await p.getByText("Second · Current").waitFor();
+  await p
+    .locator(".people button:disabled")
+    .filter({ hasText: "Second" })
+    .waitFor();
   await click("Prayers");
+  await click("Count");
   await p.getByText("No rakats logged").waitFor();
   await click("Open menu");
   await click("Profiles");
-  await click("Me");
-  await p.getByText("Me · Current").waitFor();
+  await p.locator(".people button").filter({ hasText: "Me" }).click();
+  await p
+    .locator(".people button:disabled")
+    .filter({ hasText: "Me" })
+    .waitFor();
   await click("Prayers");
+  await click("Count");
   await totals.waitFor();
   console.log(
     "Passed counter, location, calendar, duas, mock mosques, profile isolation and switching",

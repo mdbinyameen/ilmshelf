@@ -15,7 +15,7 @@ final class CounterSnapshot {
         rakats = dial ? prefs.getInt("count", 0) : prefs.getInt("sessionRakats", prefs.getInt("count", 0));
         bows = dial ? prefs.getInt("bows", 0) : prefs.getInt("sessionBows", prefs.getInt("bows", 0));
         sujood = dial ? prefs.getInt("sujood", 0) : prefs.getInt("sessionSujood", prefs.getInt("sujood", 0));
-        armed = running && bows == 0 && !prefs.getBoolean("sessionManual", false);
+        armed = running && !prefs.getBoolean("raised",false) && bows == 0 && !prefs.getBoolean("sessionManual", false);
         live = running && !armed;
         title = dial ? "Manual" : prefs.getString("sessionTitle", "");
     }

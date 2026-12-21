@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from "react";
 
+const positions = [
+  "Qiyam · standing",
+  "Ruku · bowing",
+  "I‘tidal · standing after bow",
+  "First sujood",
+  "Jalsa · sitting",
+  "Second or extra sujood",
+  "Sitting or rising after a pair",
+];
 export default function WatchReports({ bridge }) {
   const key = "nur.deviceWatchReports";
   const [reports, setReports] = useState(() =>
@@ -57,6 +66,9 @@ export default function WatchReports({ bridge }) {
           rakats,
           bows,
           sujood,
+          positions: durations,
+          samples,
+          stableSamples,
         }) => (
           <article key={id}>
             <h3>{name || "Prayer session"}</h3>
@@ -67,9 +79,27 @@ export default function WatchReports({ bridge }) {
             <strong>
               {rakats} rakats · {bows} bows · {sujood} sujood
             </strong>
+            {Array.isArray(durations) && (
+              <details>
+                <summary>Time by position · {seconds}s total</summary>
+                <p>
+                  Estimated across all rakats. Movement and gaps can leave some
+                  time unassigned.
+                </p>
+                {positions.map((label, i) => (
+                  <div className="line" key={label}>
+                    <span>{label}</span>
+                    <b>{durations[i]}s</b>
+                  </div>
+                ))}
+                <small>
+                  {stableSamples} steady readings out of {samples}
+                </small>
+              </details>
+            )}
             {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}
             <p>
-              {manual ? "Manual start" : "Scheduled start"}
+              {manual ? "Manual start" : "Automatic start"}
               {interrupted ? " · Sensor interrupted" : ""}
             </p>
           </article>

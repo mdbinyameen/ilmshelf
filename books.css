@@ -212,3 +212,64 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+.verseStudy {
+  margin-bottom: 20px;
+}
+.studyTabs,
+.ruleKey {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.studyTabs button {
+  transition: none;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 0 9px;
+  background: var(--soft);
+}
+.studyTabs button[aria-pressed="true"] {
+  background: var(--solid);
+  color: white;
+}
+.wordRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wordRow small,
+.verseStudy > small {
+  display: block;
+  margin-top: 6px;
+}
+.wordRow [lang="ar"] {
+  font:
+    26px/1.7 Amiri,
+    serif;
+}
+.verseStudy a {
+  color: inherit;
+}
+.ruleKey {
+  font-size: 13px;
+  gap: 10px;
+}
+.verseStudy [data-rule="length"] {
+  color: light-dark(#b22c38, #ff9ba8);
+}
+.verseStudy [data-rule="echo"] {
+  color: light-dark(#145db0, #94caff);
+}
+.verseStudy [data-rule="silent"] {
+  color: light-dark(#686666, #c5c4c2);
+}
+.verseStudy [data-rule="nasal"] {
+  color: light-dark(#047543, #6cebaa);
+}
+.verseStudy [data-rule="merge"] {
+  color: light-dark(#8546aa, #e0aefb);
+}

@@ -21,30 +21,47 @@ const colours = [
   ["#091631", "#27447d", "#ca93ab", "#484476", "#28325c", "#162441"],
   ["#183453", "#e6945f", "#ffe19c", "#cc7950", "#954836", "#522b35"],
   ["#193e50", "#81bbc1", "#fff1ca", "#7299a5", "#376677", "#193846"],
+  ["#0c213d", "#35547a", "#faac83", "#795374", "#323e61", "#0e2940"],
 ];
-for (const name of new Set(groups.flat().map(scene))) {
-  let seed = [...name].reduce(
+const subjects = [...new Set(groups.flat().map(scene))];
+const variants = subjects.map((name) => name + "-twilight");
+for (const file of process.argv.includes("--variants")
+  ? variants
+  : [...subjects, ...variants]) {
+  const name = file.split("-")[0];
+  const twilight = name !== file;
+  let seed = [...file].reduce(
     (s, x) => ((s * 13) % 100000) + x.charCodeAt(),
     83,
   );
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const is = (s) => s.split(" ").includes(name);
-  const night = is("night stars dream lantern crescent moons beads city");
+  const night = twilight
+    ? !is("night stars dream lantern crescent moons beads city")
+    : is("night stars dream lantern crescent moons beads city");
   const [sky, mid, light, far, near, front] =
     colours[
-      night
-        ? 2
-        : is("pass harvest tea palm fort cliffs valley path")
-          ? 3
-          : is(
-                "orchard garden fountain seed grove gifts road bridge oasis cedar",
-              )
-            ? 1
-            : is("peace peace lake oak harbour birds summit")
-              ? 4
-              : 0
+      twilight
+        ? night
+          ? 5
+          : 1
+        : night
+          ? 2
+          : is("pass harvest tea palm fort cliffs valley path")
+            ? 3
+            : is(
+                  "orchard garden fountain seed grove gifts road bridge oasis cedar",
+                )
+              ? 1
+              : is("peace peace lake oak harbour birds summit")
+                ? 4
+                : 0
     ];
-  const sun = night ? 460 : 210 + Math.floor(rnd() * 400);
+  const sun = night
+    ? twilight
+      ? 270 + rnd() * 360
+      : 460
+    : 210 + Math.floor(rnd() * 400);
   let s = `<defs><linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="${sky}"/><stop offset=".48" stop-color="${mid}"/><stop offset=".72" stop-color="${light}"/></linearGradient><radialGradient id="shine"><stop stop-color="#fff5b7" stop-opacity=".7"/><stop offset="1" stop-color="#ffda89" stop-opacity="0"/></radialGradient></defs><rect width="900" height="720" fill="url(#sky)"/>`;
   const star = p("M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12", cream);
   if (night)
@@ -396,5 +413,5 @@ for (const name of new Set(groups.flat().map(scene))) {
     "</svg>";
   await sharp(Buffer.from(svg))
     .webp({ quality: 90 })
-    .toFile("public/scenes/" + name + ".webp");
+    .toFile("public/scenes/" + file + ".webp");
 }

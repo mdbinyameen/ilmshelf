@@ -12,6 +12,35 @@ class Replay {
         }
     }
 
+    static void holdAt(double[] pose, double altitude, int samples) {
+        for(int i=0; i<samples; i++) p.sample(pose,null,false,t+=.02,altitude,true);
+    }
+
+    static void pressureReplay(double[][] calibration) {
+        p = new Pair(calibration,true);
+        holdAt(down,98.9,80);
+        p.sample(bow,null,true,t+=.02,99.4,true);
+        holdAt(stand,100,100);
+        assert p.takbir && p.bows == 0;
+        for (int i=1;i<=2;i++) {
+            holdAt(stand,100,130);
+            holdAt(new double[]{.67,.742,0},99.55,65);
+            assert p.bows == i : "Altitude-assisted ruku";
+            holdAt(stand,100,80);
+            holdAt(down,98.9,92);
+            assert p.sujood==2*i-2 : "Short sujood";
+            holdAt(down,98.9,40);
+            holdAt(bow,99.5,67);
+            assert p.next().equals("Sit");
+            holdAt(bow,99.5,40);
+            holdAt(down,98.9,140);
+            assert p.rakats==i && p.extraSujood==0;
+            holdAt(bow,99.5,80);
+        }
+        for (double duration:p.seconds) assert duration>0;
+        System.out.println("Passed wrist raise, pressure-assisted bows, dwell and position times");
+    }
+
     static void variableMotion(double[][] poses) {
         p = new Pair(poses);
         double[] downOrientation = {1, 0, 0, 0};
@@ -59,7 +88,18 @@ class Replay {
         t+=5;pose(down,80);
         assert p.rakats==2;
         System.out.println("Held pose, brief motion and dropped signal passed");
+        pressureReplay(cal.poses);
         variableMotion(cal.poses);
+        for (int samples : new int[]{0, 7}) {
+            p = new Pair(cal.poses);
+            pose(stand,30); pose(bow,20); pose(stand,20);
+            pose(down,20); pose(bow,15); pose(down,20);
+            pose(stand,30); pose(bow,samples); pose(stand,15);
+            pose(down,30); pose(bow,15); pose(down,20);
+            assert p.extraSujood == 0 : "False alert after returning to standing";
+            if (samples == 0) assert p.bows == 1 : "Sitting counted as a bow";
+            if (samples > 0) assert p.rakats == 2 && p.bows == 2 && p.sujood == 4;
+        }
         p = new Pair(cal.poses);
         pose(stand,30);pose(down,240);pose(bow,30);
         assert p.bows==0 : "A stale standing pose armed an unrelated bow";

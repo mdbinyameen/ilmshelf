@@ -1,3 +1,4 @@
+import VerseStudy from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { stories } from "./quran-study.js";
 import ScanPage from "./ScanPage.jsx";
@@ -306,6 +307,7 @@ export default function Books({
   return (
     <main
       ref={main}
+      data-reader={book?.kind}
       data-page-color={focused ? pageColor.toLowerCase() : undefined}
       className={
         "library books " +
@@ -772,7 +774,8 @@ function Reader({
     v.lang === "ar" ||
     book.id === "urdu" ||
     (!v.lang && kind === "scan");
-  const spread = focused && wide && !facing;
+  const spread =
+    focused && wide && !facing && !isD && book.original !== "tafheem";
   const index = isD ? data.indexOf(group) : number - min;
   const pageCount = isD ? data.length : max - min + 1;
   const location = (i) => {
@@ -1004,7 +1007,7 @@ function Reader({
           {(spread || facing) && (
             <small className="leafNumber">
               {verse
-                ? at + ":" + digitalTitle
+                ? names[at - 1] + " · " + at + ":" + digitalTitle
                 : numbered
                   ? book.original === "tafheem"
                     ? data[1].split(/\s/)[0]
@@ -1079,9 +1082,7 @@ function Reader({
               </>
             ) : isQ ? (
               <>
-                <p dir="rtl" lang="ar">
-                  {data[ayah - 1][0]}
-                </p>
+                <VerseStudy surah={at} ayah={ayah} arabic={data[ayah - 1][0]} />
                 {["Both", "English"].includes(readingLanguage) && (
                   <>
                     <small>Saheeh International</small>

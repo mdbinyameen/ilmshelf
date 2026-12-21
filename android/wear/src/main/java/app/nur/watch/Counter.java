@@ -151,10 +151,15 @@ public class Counter extends Activity  {
             Plan.schedule(this);
             refresh();
         });
-        text(panel,11).setText("Auto uses motion for 20 min at each synced prayer. Check estimates before recording.");
+        text(panel,11).setText("Auto uses motion for 45 min at each synced prayer. Check estimates before recording.");
         help = text(panel, 12);
         help.setText("Practice first. Stand with hands in prayer position for 5s. At the first vibration bow for 6s. At the next, move into sujood for 9s. Two pulses mean ready. Check the display if calibration fails.\n\nStand and start. One bow and two sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
         stop(calibrated() ? "Ready" : "Stand → Bow → Sujood");
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
     }
 
     @Override protected void onResume() {
@@ -162,7 +167,16 @@ public class Counter extends Activity  {
         prefs.registerOnSharedPreferenceChangeListener(changed);
         refresh();
         Plan.schedule(this);
-        Plan.armCurrent(this);
+        Intent intent = getIntent();
+        boolean fromTile = intent.getBooleanExtra("startSession", false);
+        intent.removeExtra("startSession");
+        if (fromTile && !Session.running && !active) {
+            if (calibrated()) beginSession();
+            else startCalibration();
+        } else if (prefs.getBoolean("auto",false)) {
+            if (!prefs.getBoolean("askedMotion",false)) permissionReady();
+            Plan.armCurrent(this);
+        }
         Reports.sync(this);
         Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
             try { for(DataItem item:items) Sync.read(this,item); }
@@ -190,12 +204,11 @@ public class Counter extends Activity  {
         boolean running = Session.running;
         allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
         stopAuto.setText(running && prefs.getBoolean("continuous",false) ? "Stop detection" : "Stop session");
-        panel.setKeepScreenOn(active || running && (prefs.getBoolean("sessionManual", false)
-                || prefs.getInt("sessionBows", 0) > 0));
+        CounterSnapshot snapshot = new CounterSnapshot(prefs, running);
+        panel.setKeepScreenOn(active || snapshot.live);
         String title = prefs.getString("sessionTitle", "");
         sessionPanel.setVisibility(!active && (running || !prefs.getBoolean("showDial", false)) && !title.isEmpty() ? View.VISIBLE : View.GONE);
-        boolean armed = running && !prefs.getBoolean("sessionManual", false)
-                && prefs.getInt("sessionBows", 0) == 0;
+        boolean armed = snapshot.armed;
         sessionHeading.setText((armed ? "ARMED · " : running ? "LIVE · " : "LAST SESSION · ") + title);
         int detected = prefs.getInt("sessionRakats", 0);
         sessionCount.setText(Integer.toString(detected));
@@ -224,7 +237,7 @@ public class Counter extends Activity  {
         action.setEnabled(!Session.running);
         train.setEnabled(!Session.running);
 
-        boolean live = running && (prefs.getInt("sessionBows", 0) > 0 || prefs.getBoolean("sessionManual", false));
+        boolean live = snapshot.live;
         if (live && !liveShown) scroll.post(() -> scroll.smoothScrollTo(0, sessionPanel.getTop()));
         liveShown = live;
 
@@ -251,6 +264,27 @@ public class Counter extends Activity  {
         metric.setContentDescription(value + " " + label);
     }
 
+    private Intent pendingSession;
+    private boolean permissionReady() {
+        if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return true;
+        prefs.edit().putBoolean("askedMotion",true).apply();
+        requestPermissions(new String[]{android.Manifest.permission.ACTIVITY_RECOGNITION}, 17);
+        return false;
+    }
+
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if (code != 17) return;
+        Intent pending = pendingSession;
+        pendingSession = null;
+        if (results.length == 0 || results[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this,"Allow physical activity in watch settings to count prayer", Toast.LENGTH_LONG).show();
+        } else if (pending != null) launchSession(pending);
+        else if (!prefs.getBoolean("auto",false)) toggle();
+        else Plan.armCurrent(this);
+    }
+
     private void toggle() {
         if(prefs.getBoolean("auto",false)) {
             prefs.edit().putBoolean("auto",false).remove("trial").apply();
@@ -260,6 +294,7 @@ public class Counter extends Activity  {
             return;
         }
         if(!calibrated()){nextTime.setText("Calibrate first");return;}
+        if (!permissionReady()) return;
         if(Plan.next(this)==null){nextTime.setText("Send times from phone");return;}
         if(!getSystemService(NotificationManager.class).areNotificationsEnabled()){
             if(Build.VERSION.SDK_INT>=33 && !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -376,6 +411,7 @@ public class Counter extends Activity  {
                         editor.putFloat("pose"+i+j, (float)calibration.poses[i][j]);
                 editor.apply();
                 stop("Ready · stand up");
+                CounterSnapshot.refresh(this);
                 vibrate(2);
                 return;
             }
@@ -386,6 +422,10 @@ public class Counter extends Activity  {
         }
     }
     private void launchSession(Intent intent) {
+        if (!permissionReady()) {
+            pendingSession = intent;
+            return;
+        }
         try {
             startForegroundService(intent);
         } catch (IllegalStateException | SecurityException denied) {

@@ -132,7 +132,11 @@ export function Invocations() {
     </div>
   );
 }
-export function Translation({ book, number, verse, urdu }) {
+const muslimIntro = {
+  1: "Imam Muslim explains that anyone able to distinguish sound reports from weak ones and trustworthy narrators from suspect ones should transmit reports of known reliability. He cites the command to verify news and to seek honest witnesses. He then relates through Samurah ibn Jundub and al-Mughirah ibn Shu‘bah the warning that whoever transmits a report attributed to the Prophet while believing it false is among the liars.",
+  2: "Rib‘i ibn Hirash heard Ali say in a sermon that the Messenger of Allah warned against falsely attributing words to him. Whoever does so will enter the Fire.",
+};
+export function Translation({ book, number, verse, urdu, jump }) {
   const [s, v] = String(verse).split(":");
   const [entry, set] = useState(null);
   const key = [book, number, verse, urdu].join("/");
@@ -157,18 +161,21 @@ export function Translation({ book, number, verse, urdu }) {
     };
   }, [key]);
   const value = entry?.key === key ? entry.value : "Loading…";
-  const label = verse
-    ? urdu
-      ? "Tafheem · Urdu · " + verse
-      : "Ibn Kathir · English · " + verse
-    : "English · Hadith API";
+  const rendering = book === "muslim" && !value && muslimIntro[number];
+  const label = rendering
+    ? "English summary from Urdu · Nibras"
+    : verse
+      ? urdu
+        ? "Tafheem · Urdu · " + verse
+        : "Ibn Kathir · English · " + verse
+      : "English · Hadith API";
   const content = (
     <p
       dir={urdu && value ? "rtl" : "auto"}
       lang={urdu ? "ur" : "en"}
       style={{ whiteSpace: "pre-line" }}
     >
-      {value || "Unavailable in this edition"}
+      {value || rendering || "No English text in this edition."}
     </p>
   );
   return verse ? (
@@ -183,6 +190,11 @@ export function Translation({ book, number, verse, urdu }) {
     <>
       <small>{label}</small>
       {content}
+      {!value && !rendering && jump && book === "muslim" && (
+        <button className="source" onClick={jump}>
+          Next entry with English →
+        </button>
+      )}
     </>
   );
 }

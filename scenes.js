@@ -6,6 +6,32 @@ const topics = [
   "",
   "night stars moons city palm hills garden crescent cliffs trail lantern dawn study lake",
 ].map((row) => row.split(" "));
+const landscapes =
+  "dawn peace valley cedar oasis blossom lake pass harvest grove garden hills summit trail birds cliffs stars orchard road well path palm fountain".split(
+    " ",
+  );
+
+export function deckScenes(cards) {
+  const recent = [];
+  const seen = new Set();
+  return cards.map((card, index) => {
+    let art = scene(card);
+    if (seen.has(art) && !recent.includes(art + "-twilight"))
+      art += "-twilight";
+    if (recent.includes(art)) {
+      const offset = (index * 7 + card.type) % landscapes.length;
+      art = landscapes
+        .slice(offset)
+        .concat(landscapes.slice(0, offset))
+        .find((name) => !recent.includes(name));
+    }
+    seen.add(art);
+    recent.push(art);
+    if (recent.length > 14) recent.shift();
+    return art;
+  });
+}
+
 export function scene(card) {
   if (card.type === 6) return "ink";
   if (card.type === 5)
@@ -24,9 +50,11 @@ export function scene(card) {
       [/bird/i, "birds"],
     ])
       if (word.test(card.title + " " + card.text)) return art;
-    return ["dawn", "peace", "valley", "cedar", "oasis"][
-      (Number(card.id.split(":")[1]) || card.id.length) % 5
-    ];
+    const hash = Array.from(card.id).reduce(
+      (value, ch) => (31 * value + ch.charCodeAt(0)) >>> 0,
+      0,
+    );
+    return landscapes[hash % landscapes.length];
   }
   if (card.type !== 3) return topics[card.type][Number(card.id.split("-")[1])];
   const text = [card.title, card.text].join(" ");
