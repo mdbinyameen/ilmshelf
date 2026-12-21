@@ -49,23 +49,36 @@ try {
   await click("Today");
   await click("Open menu");
   await click("Profiles");
-  await click("Choose feed topics");
-  await shot("topics");
-  await click("Dua");
-  await click("Fatwa");
-  await click("Done");
+  assert.equal(await p.getByText("Today feed").count(), 0);
   await click("Today");
+  await shot("topics");
+  assert.equal(await p.locator(".feedTopics button").count(), 7);
+  await p.locator(".feedTopics").getByText("Dua").click();
   await p.locator(".t5").first().waitFor();
-  await p.locator(".t6 .parallel summary").first().click();
-  await p.waitForFunction(
-    () => document.querySelector(".t6 details p").innerText.length > 50,
-  );
+  assert.equal(await p.locator(".t6").count(), 0);
   await p.reload();
   await p.locator(".t5").first().waitFor();
   await click("Open menu");
   await click("Profiles");
   await p.getByRole("heading", { name: "Profiles", exact: true }).waitFor();
   await p.getByLabel("Profile name").waitFor();
+  await click("Open menu");
+  await click("Books");
+  for (const title of [
+    "Tafsir",
+    "Hadith",
+    "Stories of the Prophets",
+    "Stories of the Sahaba",
+    "Seerat un Nabi",
+  ]) {
+    await p.locator(".bookTopics").getByText(title, { exact: true }).click();
+    assert.ok(await p.locator(".books .item").count());
+  }
+  await p
+    .getByText(/first revelation and/)
+    .first()
+    .click();
+  await p.locator(".typeset").first().waitFor();
   await click("Duas");
   await click("Bukhari · 105");
   assert.equal(

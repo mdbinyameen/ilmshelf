@@ -11,10 +11,19 @@ import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
 
 public class Session extends Service  {
-    static boolean running;
+    static volatile boolean running;
+    private static volatile boolean scheduled;
+
+    static void cancelSchedule(Context context) {
+        if (running && scheduled) {
+            context.stopService(new Intent(context, Session.class));
+        }
+    }
     private String name;
     private MotionInput motion;
-    private boolean manual;
+    private boolean manual, continuous;
+    private long lastMovement;
+    private static final long DETECTION_DURATION = 12 * 60 * 60_000L;
     private int baseCount, baseBows, baseSujood;
     private Pair pair;
     private PowerManager.WakeLock lock;
@@ -28,6 +37,13 @@ public class Session extends Service  {
                 finish("Sensor stopped");
                 stopSelf();
             } else {
+                if (continuous && pair.bows > 0 && SystemClock.elapsedRealtime() - lastMovement > 120_000) {
+                    closeReport(lastMovement, false);
+                    pair = load(Plan.store(Session.this), false);
+                    report();
+                    RakatComplication.refresh(Session.this);
+                    TileService.getUpdater(Session.this).requestUpdate(PrayerTile.class);
+                }
                 if (pair.bows > 0 && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
                 handler.postDelayed(this,3000);
             }
@@ -44,16 +60,17 @@ public class Session extends Service  {
         if(intent == null || "stop".equals(intent.getAction())) {stopSelf();return START_NOT_STICKY;}
         if(running) return START_NOT_STICKY;
         name=intent.getStringExtra("name");
+        continuous = intent.getBooleanExtra("continuous", false);
         manual=intent.getBooleanExtra("manual",false);
         NotificationChannel channel=new NotificationChannel("count","Prayer counter",NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         startForeground(10,notification("Starting counter"));
         SharedPreferences prefs=Plan.store(this);
-        if((!manual && !prefs.getBoolean("auto",false)) || !prefs.contains("pose22") || Counter.manual) {
+        if((!continuous && !manual && !prefs.getBoolean("auto",false)) || !prefs.contains("pose22") || Counter.manual) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        pair=load(prefs, !manual);
+        pair=load(prefs, !manual && !continuous);
         baseCount=prefs.getInt("count",0);
         baseBows=prefs.getInt("bows",0);
         baseSujood=prefs.getInt("sujood",0);
@@ -63,12 +80,19 @@ public class Session extends Service  {
             stopSelf();
             return START_NOT_STICKY;
         }
+        long scheduledAt = intent.getLongExtra("scheduledAt", 0);
+        if (!manual && scheduledAt > 0) prefs.edit().putLong("lastArmedAt", scheduledAt).apply();
         startedAt = System.currentTimeMillis();
         startElapsed = SystemClock.elapsedRealtime();
+        scheduled = !manual && !continuous;
         running=true;
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
-        int duration="Test".equals(name) ? 3*60000 : 20*60000;
+        long duration = "Test".equals(name) ? 3 * 60_000L : Plan.LISTEN_WINDOW_MS;
+        if (!manual && scheduledAt > 0 && !"Test".equals(name)) {
+            duration = Math.max(1000, scheduledAt + Plan.LISTEN_WINDOW_MS - startedAt);
+        }
+        if (continuous) duration = DETECTION_DURATION;
         lock.acquire(duration+5000L);
         lastSample=SystemClock.elapsedRealtime();
         handler.postDelayed(check,3000);
@@ -86,19 +110,18 @@ public class Session extends Service  {
                 .setContentText(message).setContentIntent(open).setOngoing(true)
                 .setOnlyAlertOnce(true).setCategory("workout")
                 .addAction(0, "Stop", stop);
-        if (manual || pair != null && pair.bows > 0) {
+        if (manual || running && (!continuous || pair.bows > 0)) {
             new OngoingActivity.Builder(this, 10, builder)
-                    .setStaticIcon(R.drawable.ic_bow).setTouchIntent(open).build().apply(this);
+                    .setStaticIcon(R.drawable.ic_ongoing).setTouchIntent(open).build().apply(this);
         }
         return builder.build();
-
     }
     private String counts() {
         return pair.rakats+" rakats · "+pair.bows+" bows · "+pair.sujood+" sujood";
     }
     private void report() {
         String progress = !manual && pair.bows == 0
-                ? "Armed · Waiting for first bow" : counts()+" · Next "+pair.next();
+                ? "Armed · " + pair.next() : counts()+" · Next "+pair.next();
         storeSession(progress, pair.next());
         getSystemService(NotificationManager.class).notify(10,notification(progress));
     }
@@ -125,12 +148,15 @@ public class Session extends Service  {
         int previousExtra = pair.extraSujood;
         String next=pair.next();
         pair.sample(pose, orientation, moving, time);
+        if (!next.equals(pair.next()) || previous != pair.bows + pair.sujood) lastMovement = lastSample;
         if (previous != pair.bows + pair.sujood) {
             // Start the prayer clock at the first bow, even near the end of the listening window.
-            if (!manual && previous == 0) {
+            if (!manual && previous == 0 && pair.bows == 1) {
+                getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(
+                        180, VibrationEffect.DEFAULT_AMPLITUDE));
                 startedAt = System.currentTimeMillis();
                 startElapsed = lastSample;
-                if (!"Test".equals(name)) {
+                if (!continuous && !"Test".equals(name)) {
                     handler.removeCallbacks(timeout);
                     handler.postDelayed(timeout, 20 * 60000L);
                     if (lock.isHeld()) lock.release();
@@ -148,23 +174,30 @@ public class Session extends Service  {
             report();
             live(true);
             TileService.getUpdater(this).requestUpdate(PrayerTile.class);
-            if (pair.rakats != previousRakats) RakatComplication.refresh(this);
+            if (previous == 0 || pair.rakats != previousRakats) RakatComplication.refresh(this);
         } else if (!next.equals(pair.next())) report();
     }
     private void finish(String status) {
         running=false;
         boolean completed = status.endsWith("Review");
         storeSession(status, completed ? "Review estimate" : status);
-        if (startedAt > 0 && pair.bows > 0) {
+        closeReport(SystemClock.elapsedRealtime(), !completed);
+    }
+    private void closeReport(long endElapsed, boolean interrupted) {
+        if (startedAt > 0 && pair != null && pair.bows > 0) {
             live(false);
-            Reports.record(this, startedAt, (SystemClock.elapsedRealtime() - startElapsed) / 1000,
-                    name, pair, manual, !completed);
+            if (!continuous || pair.sujood > 0) {
+                Reports.record(this, startedAt, (endElapsed - startElapsed) / 1000,
+                        name, pair, manual, interrupted);
+            }
         }
         startedAt = 0;
     }
     private void storeSession(String status, String phase) {
         SharedPreferences.Editor edit = Plan.store(this).edit()
                 .putString("sessionTitle", name)
+                .putBoolean("showDial", false)
+                .putBoolean("continuous", continuous)
                 .putBoolean("sessionManual", manual)
                 .putString("sessionPhase", phase)
                 .putString("last", name + " · " + status);

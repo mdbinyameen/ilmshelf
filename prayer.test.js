@@ -66,14 +66,14 @@ test("chest pocket calibration supports sideways and inverted phones", () => {
   }
 });
 import { prayerPlan } from "./watch-sync.js";
-test("watch plan sends only future times and labels with a configurable delay", () => {
+test("watch plan sends active and future times and labels with a configurable delay", () => {
   const config = { coords: [51.51, -0.12], logs: { private: true } };
   const now = new Date(2026, 11, 20, 12);
   const base = prayerPlan(config, now);
   const delayed = prayerPlan(config, now, 10);
   assert.ok(base.length > 140 && base.length <= 150);
   assert.ok(
-    base.every(({ at }, i) => at > +now && (!i || at > base[i - 1].at)),
+    base.every(({ at }, i) => at > +now - 20 * 60000 && (!i || at > base[i - 1].at)),
   );
   assert.ok(
     base.every((x) =>
@@ -82,4 +82,14 @@ test("watch plan sends only future times and labels with a configurable delay", 
   );
   assert.deepEqual(Object.keys(base[0]).sort(), ["at", "name"]);
   assert.deepEqual(prayerPlan({}, now), []);
+});
+
+test("a new sync retains the current watch window until exactly 20 minutes", () => {
+  const config = { coords: [51.51, -0.12] };
+  const { at } = prayerPlan(config, new Date(2026, 11, 20, 12), 10)[1];
+  const includes = elapsed =>
+    prayerPlan(config, new Date(at + elapsed), 10).some(row => row.at === at);
+  assert.ok(includes(0));
+  assert.ok(includes(1199999));
+  assert.equal(includes(1200000), false);
 });

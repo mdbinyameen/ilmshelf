@@ -28,6 +28,37 @@ public class Plan extends BroadcastReceiver {
         } catch(JSONException ignored) {}
         return null;
     }
+    static final long LISTEN_WINDOW_MS = 20 * 60_000L;
+
+    // Enabling Auto from the open app can still catch a recently started prayer window.
+    static void armCurrent(Context context) {
+        SharedPreferences prefs = store(context);
+        if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
+        long now = System.currentTimeMillis();
+        try {
+            JSONArray list = new JSONArray(prefs.getString("plan", "[]"));
+            for (int i = list.length() - 1; i >= 0; i--) {
+                JSONObject prayer = list.getJSONObject(i);
+                long at = prayer.getLong("at");
+                if (at > now) continue;
+                if (now - at < LISTEN_WINDOW_MS) arm(context, prayer.getString("name"), at);
+                return;
+            }
+        } catch (JSONException error) {
+            android.util.Log.w("Nibras", "Cannot read prayer schedule", error);
+        }
+    }
+
+    private static void arm(Context context, String name, long at) {
+        if (at == store(context).getLong("lastArmedAt", 0)) return;
+        try {
+            context.startForegroundService(new Intent(context, Session.class)
+                    .putExtra("name", name).putExtra("scheduledAt", at));
+        } catch (IllegalStateException | SecurityException denied) {
+            store(context).edit().putString("last", "Auto-start blocked · check watch permissions").apply();
+        }
+    }
+
     static synchronized void schedule(Context c) {
         AlarmManager alarms=c.getSystemService(AlarmManager.class);
         Intent intent=new Intent(c,Plan.class).setAction(START);
@@ -49,12 +80,10 @@ public class Plan extends BroadcastReceiver {
         if (START.equals(intent.getAction()) && "Test".equals(intent.getStringExtra("name")))
             store(c).edit().remove("trial").apply();
         if(START.equals(intent.getAction()) && allowed(c) && store(c).getBoolean("auto",false)
-                && !Counter.manual && System.currentTimeMillis()-intent.getLongExtra("at",0)<1200000) {
-            try {
-                c.startForegroundService(new Intent(c,Session.class).putExtra("name",intent.getStringExtra("name")));
-            } catch(IllegalStateException | SecurityException denied) {
-                store(c).edit().putString("last","Auto-start blocked").apply();
-            }
+                && !Counter.manual) {
+            long at = intent.getLongExtra("at", 0);
+            long age = System.currentTimeMillis() - at;
+            if (age >= 0 && age < LISTEN_WINDOW_MS) arm(c, intent.getStringExtra("name"), at);
         }
         schedule(c);
     }

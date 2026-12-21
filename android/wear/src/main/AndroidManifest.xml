@@ -14,6 +14,7 @@
             android:label="Nibras prayer" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER"/></intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview"/>
         </service>
         <service android:name=".RakatComplication" android:exported="true"
             android:label="Nibras rakats" android:icon="@drawable/nibras"

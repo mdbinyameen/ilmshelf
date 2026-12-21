@@ -9,6 +9,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
+  Layers,
   Watch,
   CircleUserRound,
   Scale,
@@ -99,8 +100,10 @@ function App() {
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
   const sheet = useRef();
-  const [chosen, choose] = useLocal("feedTopics", []);
-  const topics = useRef();
+  const [storedTopics, choose] = useLocal("feedTopics", []);
+  // Older profiles could include Fatwa, which now lives in its own section.
+  const chosen = storedTopics.filter((t) => t >= 0 && t < 6);
+  const readerName = profiles()[active];
   const [profilePage, profilesOpen] = useState(
     () => sessionStorage.getItem("toProfiles") === "1",
   );
@@ -259,7 +262,6 @@ function App() {
     const key = (e) => {
       if (
         drawer.current?.open ||
-        topics.current?.open ||
         sheet.current?.open ||
         e.target.tagName === "INPUT"
       )
@@ -411,43 +413,54 @@ function App() {
         <main className="library profilesPage">
           <h1>Profiles</h1>
           <section>
-            <h2>Local profiles</h2>
-            {Object.entries(profiles()).map(([id, name]) => (
-              <button
-                key={id}
-                disabled={id === active}
-                onClick={() => useProfile(id)}
-              >
-                {name}
-                {id === active ? " · Current" : ""}
-              </button>
-            ))}
+            <h2>Who’s reading?</h2>
+            <div className="people">
+              {Object.entries(profiles()).map(([id, name]) => (
+                <button
+                  key={id}
+                  disabled={id === active}
+                  onClick={() => useProfile(id)}
+                >
+                  <span className="initial">{Array.from(name)[0]}</span>
+                  <span dir="auto">{name}</span>
+                  {id === active && (
+                    <small>
+                      <Check size={15} /> Current
+                    </small>
+                  )}
+                </button>
+              ))}
+            </div>
+            <h2>Manage profiles</h2>
             <label className="search">
+              <CircleUserRound size={20} />
               <input
                 aria-label="Profile name"
-                placeholder="Name"
+                placeholder="Enter a name"
                 value={profileName}
                 onChange={(e) => setProfileName(e.target.value)}
                 maxLength={20}
               />
             </label>
-            {["Add profile", "Rename profile"].map((label, i) => (
-              <button
-                key={label}
-                disabled={
-                  !profileName.trim() ||
-                  Object.values(profiles()).includes(profileName.trim())
-                }
-                onClick={() =>
-                  useProfile(
-                    i ? active : crypto.randomUUID(),
-                    profileName.trim(),
-                  )
-                }
-              >
-                {label}
-              </button>
-            ))}
+            <div className="profileActions">
+              {["Add profile", "Rename profile"].map((label, i) => (
+                <button
+                  key={label}
+                  disabled={
+                    !profileName.trim() ||
+                    Object.values(profiles()).includes(profileName.trim())
+                  }
+                  onClick={() =>
+                    useProfile(
+                      i ? active : crypto.randomUUID(),
+                      profileName.trim(),
+                    )
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </section>
           <section>
             <h2>Theme</h2>
@@ -462,17 +475,6 @@ function App() {
                 </button>
               ))}
             </div>
-          </section>
-          <section>
-            <h2>Today feed</h2>
-            <p>
-              {chosen.length
-                ? chosen.map((i) => types[i]).join(" · ")
-                : "Daily mix"}
-            </p>
-            <button onClick={() => topics.current.showModal()}>
-              Choose feed topics
-            </button>
           </section>
         </main>
       ) : research ? (
@@ -672,6 +674,26 @@ function App() {
                   </header>
                   {!open && (
                     <div className="homeTools">
+                      {i === 0 && (
+                        <div className="welcome">
+                          <div>
+                            Assalamu alaikum
+                            {readerName && readerName !== "Me"
+                              ? ", " + readerName
+                              : ""}
+                          </div>
+                          <span>
+                            {
+                              [
+                                "May you find a little peace in these words.",
+                                "May your reading bring you closer to Allah.",
+                                "Take a quiet moment to remember Allah.",
+                                "May Allah bring ease to your heart.",
+                              ][Math.abs(dayNumber(selected)) % 4]
+                            }
+                          </span>
+                        </div>
+                      )}
                       <form
                         className="homeSearch"
                         onSubmit={(e) => {
@@ -688,7 +710,7 @@ function App() {
                         <input
                           type="search"
                           aria-label="Smart search query"
-                          placeholder="Ask about Quran, Hadith or fatwas"
+                          placeholder="What’s on your mind?"
                           name="question"
                         />
                         <button type="submit" aria-label="Smart search">
@@ -704,9 +726,9 @@ function App() {
                               choose([]);
                             }}
                           >
-                            Daily mix
+                            <Layers size={20} /> Mix
                           </button>
-                          {types.map((label, i) => {
+                          {types.slice(0, 6).map((label, i) => {
                             const Icon = icons[i];
                             return (
                               <button
@@ -973,34 +995,6 @@ function App() {
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
         </button>
-      </dialog>
-      <dialog ref={topics} className="daySheet topics">
-        <h2>Choose your feed</h2>
-        <p>Pick one or more topics. Clear to restore the daily mix.</p>
-        <div>
-          {types.map((label, i) => {
-            const Icon = icons[i];
-            return (
-              <button
-                key={i}
-                aria-pressed={chosen.includes(i)}
-                onClick={() => {
-                  extend(10);
-                  choose(
-                    chosen.includes(i)
-                      ? chosen.filter((x) => x !== i)
-                      : [...chosen, i],
-                  );
-                }}
-              >
-                <Icon size={20} />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <button onClick={() => choose([])}>Clear</button>
-        <button onClick={() => topics.current.close()}>Done</button>
       </dialog>
       <dialog
         ref={sheet}

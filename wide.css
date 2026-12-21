@@ -443,33 +443,10 @@
 #root .research .sources .paging small {
   color: var(--muted);
 }
-#root .topics {
-  padding: 24px 22px calc(18px + var(--bottom));
-}
-.topics > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 18px 0;
-}
-.topics button {
-  background: var(--soft);
-  border-radius: 14px;
-  gap: 10px;
-  padding: 12px;
-}
-.topics button[aria-pressed="true"],
-.topics > button:last-child {
-  background: var(--solid);
-  color: var(--paper);
-}
-.topics > button:last-child {
-  float: right;
-}
 .parallel {
   margin: 14px 0;
   font-size: 15px;
-  color: var(--solid);
+  color: var(--green);
 }
 .parallel summary {
   cursor: pointer;
@@ -513,13 +490,6 @@
   .deck .parallel {
     margin: 4px 0;
   }
-}
-.topics > button {
-  display: inline-flex;
-}
-#root .topics > button:last-child {
-  float: none;
-  margin-left: 12px;
 }
 .brand img {
   border-radius: 50%;
@@ -845,35 +815,171 @@
 .hadithPageSurface .scanViewport:not(.enlarged) {
   overflow-x: clip;
 }
-.feedTopics {
+
+/* Keep the reading controls within thumb reach, with the illustration visible. */
+.deck .hero:has(.welcome)::before {
+  background:
+    linear-gradient(#071e3080, #0925347a 28%, #08252bee 88%),
+    var(--scene) center / cover;
+}
+.deck .hero:has(.welcome) {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 5px 0;
+  flex-direction: column;
+  min-height: calc(var(--top) + 308px);
+  height: clamp(318px, 41dvh, 460px);
+}
+.deck .hero:has(.welcome) .homeTools {
+  margin: auto auto 0;
+  padding-bottom: 36px;
+}
+.welcome {
+  color: white;
+  padding: 0 4px 17px;
+  text-shadow: 0 2px 8px #001a23;
+}
+.welcome div {
+  font:
+    clamp(23px, 6vw, 32px)/1.25 "Source Serif 4",
+    serif;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.welcome span {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #fff1ce;
+}
+.homeSearch button {
+  background: var(--solid);
+  color: white;
+  min-height: 32px;
+  border-radius: 50%;
+}
+.homeSearch {
+  padding-right: 6px;
+}
+.feedTopics {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 11px;
+  color: #fff;
 }
 .feedTopics button {
-  display: inline-flex;
-  align-items: center;
+  flex-direction: column;
+  min-height: 54px;
   gap: 5px;
-  flex: none;
-  padding: 5px 9px;
-  min-height: 32px;
-  font-size: 12px;
-  background: var(--paper);
-  color: var(--ink);
+  font-size: clamp(11px, 3vw, 13px);
   border-radius: 16px;
 }
 .feedTopics button[aria-pressed="true"] {
+  background: #ffe4ac;
+  color: #123d3d;
+  font-weight: 600;
+}
+@media (width < 660px) {
+  .deck .hero:has(.welcome) {
+    height: auto;
+    padding-top: 0;
+  }
+  .deck .hero:has(.welcome) .homeTools {
+    padding-top: clamp(6px, 41dvh - 319px, 100px);
+  }
+}
+@media (width >= 660px) {
+  .deck .hero:has(.welcome) {
+    height: 100%;
+  }
+  .deck .hero:has(.welcome) .homeTools {
+    margin-bottom: auto;
+  }
+  .feedTopics {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .feedTopics button:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    min-height: 44px;
+  }
+  .feedTopics button {
+    background: #06253366;
+  }
+  .deck article:has(.welcome) {
+    min-height: max(100%, calc(var(--top) + 510px));
+  }
+  .deck .hero:has(.welcome)::before {
+    background:
+      linear-gradient(#071e3070, #08252bc9 45%, #08252b66),
+      var(--scene) center / cover;
+  }
+}
+#root .profilesPage {
+  width: min(100%, 660px);
+  margin-inline: auto;
+}
+.profilesPage h2 {
+  font:
+    21px "Source Serif 4",
+    serif;
+  margin: 0 0 6px;
+}
+.profilesPage .people {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.people button {
+  justify-content: start;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  gap: 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.people button:disabled {
+  background: var(--soft);
+  opacity: 1;
+  color: var(--ink);
+}
+.people small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+}
+.initial {
+  background: var(--solid);
+  color: white;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  text-transform: uppercase;
+}
+.profilesPage .search {
+  margin: 0;
+}
+.profileActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.profileActions button {
+  border-radius: 14px;
+  background: var(--soft);
+  font-size: 14px;
+}
+.profileActions button:first-child {
   background: var(--solid);
   color: white;
 }
-.feedTopics svg {
-  width: 14px;
-  height: 14px;
+.profileActions button:disabled {
+  opacity: 0.55;
 }
-
-@media (max-width: 659px) {
-  .deck .hero:has(.feedTopics) {
-    min-height: calc(var(--top) + 194px);
-  }
+.homeSearch input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }

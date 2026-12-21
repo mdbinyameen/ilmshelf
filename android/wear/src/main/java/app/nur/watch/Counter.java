@@ -15,10 +15,11 @@ import android.widget.*;
 public class Counter extends Activity  {
     private static final String[] KINDS = {"Fard", "Sunnah", "Nafl", "Witr"};
     static boolean manual;
-    private Button auto, reading, stopAuto, trial;
+    private Button allDay, auto, reading, stopAuto, trial;
     private LinearLayout manualRow;
     private TextView nextTime, last;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
+        if ("plan".equals(key)) Plan.armCurrent(this);
         if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
     };
     private SensorManager manager;
@@ -92,7 +93,7 @@ public class Counter extends Activity  {
         panel.addView(row);
         button(row, "−", () -> setCount(count-1)).setContentDescription("Subtract rakat");
         dial = text(row, 30);
-        setCount(prefs.getInt("count", 0));
+        count = prefs.getInt("count", 0);
         button(row, "+", () -> setCount(count+1)).setContentDescription("Add rakat");
         totals = metricsRow(panel);
         bowTotal = movementMetric(totals, R.drawable.ic_bow);
@@ -134,6 +135,15 @@ public class Counter extends Activity  {
         last = text(panel,13);
         nextTime = text(panel,12);
         auto = button(panel,"Auto",this::toggle);
+        allDay = button(panel, "Detect for 12 hours", () -> {
+            if (!calibrated()) {
+                nextTime.setText("Calibrate first");
+                return;
+            }
+            launchSession(new Intent(this, Session.class)
+                    .putExtra("continuous", true).putExtra("name", "Auto"));
+        });
+        text(panel, 11).setText("12-hour detection uses more battery. Stand in prayer position, then bow. One pulse confirms detection.");
         trial = button(panel, "Test in 1 min", () -> {
             if (active || Session.running) return;
             boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
@@ -152,6 +162,7 @@ public class Counter extends Activity  {
         prefs.registerOnSharedPreferenceChangeListener(changed);
         refresh();
         Plan.schedule(this);
+        Plan.armCurrent(this);
         Reports.sync(this);
         Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
             try { for(DataItem item:items) Sync.read(this,item); }
@@ -177,9 +188,15 @@ public class Counter extends Activity  {
         nextTime.setText(enabled && !Plan.allowed(this) ? "Access lost · turn off and re-enable" : upcoming);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         boolean running = Session.running;
+        allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
+        stopAuto.setText(running && prefs.getBoolean("continuous",false) ? "Stop detection" : "Stop session");
+        panel.setKeepScreenOn(active || running && (prefs.getBoolean("sessionManual", false)
+                || prefs.getInt("sessionBows", 0) > 0));
         String title = prefs.getString("sessionTitle", "");
-        sessionPanel.setVisibility(!active && !title.isEmpty() ? View.VISIBLE : View.GONE);
-        sessionHeading.setText((running ? "LIVE · " : "LAST SESSION · ") + title);
+        sessionPanel.setVisibility(!active && (running || !prefs.getBoolean("showDial", false)) && !title.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean armed = running && !prefs.getBoolean("sessionManual", false)
+                && prefs.getInt("sessionBows", 0) == 0;
+        sessionHeading.setText((armed ? "ARMED · " : running ? "LIVE · " : "LAST SESSION · ") + title);
         int detected = prefs.getInt("sessionRakats", 0);
         sessionCount.setText(Integer.toString(detected));
         sessionCount.setContentDescription(detected + " rakats");
@@ -187,7 +204,7 @@ public class Counter extends Activity  {
         setMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "sujood");
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
-        sessionPhase.setText((running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : ""));
+        sessionPhase.setText((armed ? ("Stand".equals(phase) ? "Stand in prayer position" : "Waiting for first bow") : running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : ""));
         reading.setVisibility(active ? View.GONE : View.VISIBLE);
         String result = prefs.getString("last", "");
         last.setText(result);
@@ -237,7 +254,7 @@ public class Counter extends Activity  {
     private void toggle() {
         if(prefs.getBoolean("auto",false)) {
             prefs.edit().putBoolean("auto",false).remove("trial").apply();
-            stopService(new Intent(this,Session.class));
+            Session.cancelSchedule(this);
             Plan.schedule(this);
             refresh();
             return;
@@ -252,12 +269,13 @@ public class Counter extends Activity  {
             } else openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
             return;
         }
-        if(!Plan.allowed(this)){
+        if(Build.VERSION.SDK_INT >= 31 && !Plan.allowed(this)){
             openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
             return;
         }
         prefs.edit().putBoolean("auto",true).apply();
         Plan.schedule(this);
+        Plan.armCurrent(this);
         refresh();
     }
     private void openSettings(Intent intent) {
@@ -268,7 +286,9 @@ public class Counter extends Activity  {
         count = Math.max(0, value);
         dial.setText(" " + count + " ");
         dial.setContentDescription(count + " rakats");
-        prefs.edit().putInt("count", count).apply();
+        prefs.edit().putInt("count", count).putBoolean("showDial", true).apply();
+        CounterSnapshot.refresh(this);
+        refresh();
     }
 
     private void updateTotals() {
@@ -307,6 +327,7 @@ public class Counter extends Activity  {
         manual = true;
         panel.setKeepScreenOn(true);
         trial.setVisibility(View.GONE);
+        allDay.setVisibility(View.GONE);
         sessionPanel.setVisibility(View.GONE);
         last.setVisibility(View.GONE);
         train.setVisibility(View.GONE);
@@ -364,8 +385,16 @@ public class Counter extends Activity  {
             return;
         }
     }
+    private void launchSession(Intent intent) {
+        try {
+            startForegroundService(intent);
+        } catch (IllegalStateException | SecurityException denied) {
+            android.widget.Toast.makeText(this, "Could not start detection. Check watch permissions and retry.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
     private void beginSession() {
-        startForegroundService(new Intent(this, Session.class)
+        launchSession(new Intent(this, Session.class)
                 .putExtra("name", KINDS[type]).putExtra("manual", true));
     }
 }

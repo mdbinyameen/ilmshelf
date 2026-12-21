@@ -18,11 +18,15 @@ Build the Android phone and watch APKs with Java 21 using `./gradlew :app:assemb
 
 Add **Nibras prayer** from the Wear OS tile picker, or edit a compatible watch face and select **Nibras rakats** for a short-text complication slot. Both open the counter. The tile includes bow, sujood and rakat totals. Wear OS controls tile refresh timing. An active session uses a Wear OS ongoing activity to stay visible in ambient mode and provide a shortcut from the watch face.
 
-When Auto is enabled, a scheduled 20-minute window listens for the first calibrated bow. The first bow starts live updates to **Prayers → Count** and the Android widget. Each recognised sujood increments its own counter. A third separate sujood before a new standing and bow sequence triggers two vibration pulses, adds to the sujood total and leaves the rakat count unchanged. Vibration depends on watch settings. An empty window produces no report. Outside the window use Start session. The watch must be calibrated and have notifications and exact alarms enabled.
+When Auto is enabled, a scheduled 20-minute window listens for the first calibrated bow. A short vibration confirms the first calibrated bow. The first bow starts live updates to **Prayers → Count** and the Android widget. Each recognised sujood increments its own counter. A third separate sujood before a new standing and bow sequence triggers two vibration pulses, adds to the sujood total and leaves the rakat count unchanged. Vibration depends on watch settings. An empty window produces no report. Outside the window use Start session. The watch must be calibrated and have notifications and exact alarms enabled.
 
 With both Android builds installed, finished sessions sync to **Menu → Watch** on the phone. The watch queues its most recent 60 session estimates and sends durations and counts without motion samples. The phone caches up to 200 reports. These reports are separate from confirmed prayers.
 
 The detector uses gravity or filtered accelerometer readings for wrist angle. It uses gyroscope and linear acceleration readings to identify rapid motion. When available, relative wrist orientation helps distinguish sitting from a held sujood. The movement order follows the [Salam Center prayer guide](https://salamcenter.org/wp-content/uploads/2020/09/Prayer-Guide.pdf). Similar wrist poses can cause missed or false counts. Verify manually. The counter starts at the scheduled time even when you are not praying, while enabled. Motion samples are processed locally and discarded.
+
+### Detect outside prayer times
+
+After calibration, tap **Detect for 12 hours** once. Stand with your hands in the calibrated prayer position and bow. One pulse indicates the first bow. Two minutes without a recognised movement resets the detector for the next prayer. A bow alone produces no saved report. Use **Stop detection** to end early. This mode keeps motion sensing active and uses extra battery. Similar wrist movements can trigger a false start.
 
 ## Apple Watch practice
 

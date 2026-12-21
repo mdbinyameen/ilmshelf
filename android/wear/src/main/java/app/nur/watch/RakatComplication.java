@@ -18,24 +18,24 @@ public class RakatComplication extends ComplicationDataSourceService {
     @Override public void onComplicationRequest(ComplicationRequest request,
                                                 ComplicationRequestListener listener) {
         SharedPreferences prefs = Plan.store(this);
-        int count = prefs.getInt("sessionRakats", prefs.getInt("count", 0));
+        CounterSnapshot state = new CounterSnapshot(prefs, Session.running);
         try {
             listener.onComplicationData(request.getComplicationType() == ComplicationType.SHORT_TEXT
-                    ? data(count, Session.running, true) : null);
+                    ? data(state.rakats, state.armed ? "Armed" : state.live ? "Live" : "Rakats", true) : null);
         } catch (RemoteException error) {
             android.util.Log.w("Nibras", "Could not update watch face", error);
         }
     }
 
     @Override public ComplicationData getPreviewData(ComplicationType type) {
-        return type == ComplicationType.SHORT_TEXT ? data(2, false, false) : null;
+        return type == ComplicationType.SHORT_TEXT ? data(2, "Rakats", false) : null;
     }
 
-    private ShortTextComplicationData data(int count, boolean active, boolean tappable) {
+    private ShortTextComplicationData data(int count, String label, boolean tappable) {
         ShortTextComplicationData.Builder builder = new ShortTextComplicationData.Builder(
                 new PlainComplicationText.Builder(Integer.toString(count)).build(),
                 new PlainComplicationText.Builder(count + " estimated rakats").build());
-        builder.setTitle(new PlainComplicationText.Builder(active ? "Live" : "Rakats").build());
+        builder.setTitle(new PlainComplicationText.Builder(label).build());
         if (tappable) builder.setTapAction(PendingIntent.getActivity(this, 2,
                 new Intent(this, Counter.class), PendingIntent.FLAG_IMMUTABLE));
         return builder.build();

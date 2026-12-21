@@ -11,6 +11,10 @@ import {
   Bookmark,
   ArrowLeft,
   LibraryBig,
+  UsersRound,
+  ScrollText,
+  Feather,
+  Quote,
   Maximize,
   Minimize,
 } from "lucide-react";
@@ -21,6 +25,34 @@ import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
 import page6472 from "./tools/6472.txt?raw";
 import "./books.css";
+const collections = [
+  ["All books", LibraryBig],
+  ["Tafsir", BookOpen],
+  ["Hadith", Quote],
+  ["Stories of the Prophets", ScrollText],
+  ["Stories of the Sahaba", UsersRound],
+  ["Seerat un Nabi", Feather],
+];
+// The offline Bukhari edition has subentries. Store the entry position
+// alongside the printed number for the reader and its citation.
+const passages = {
+  "Stories of the Sahaba": [
+    ["Abu Bakr in the cave", 3653, 3667],
+    ["Ali receives the banner at Khaybar", 3701, 3715],
+    ["A new brother in Madinah", 3780, 3795],
+    ["The family who shared their supper", 3798, 3813],
+    ["Ka‘b ibn Malik tells the truth", 4418, 4434],
+    ["Zayd gathers the Quran", 4986, 5004],
+    ["Fatimah and Ali learn a remembrance before sleep", 5361, 5382],
+  ],
+  "Seerat un Nabi": [
+    ["The first revelation and Khadijah’s comfort", 3, 3],
+    ["Leaving Makkah for Madinah", 3905, 3920],
+    ["Suraqah follows the travellers", 3906, 3921],
+    ["The day of Badr", 3985, 4001],
+    ["The Prophet’s final illness", 4449, 4465],
+  ],
+};
 const counterparts = {
   archive1: "bukhari",
   archive3: "tirmidhi",
@@ -171,6 +203,8 @@ export default function Books({
   quranIndex = false,
   initialQuery = "",
 }) {
+  const [shelf, selectShelf] = useState("All books");
+  const showAll = shelf === "All books";
   const [books, setBooks] = useState([]),
     [loc, setLoc] = useState(quranIndex ? { id: "quran", vi: 0 } : null),
     [query, setQuery] = useState(initialQuery),
@@ -312,7 +346,57 @@ export default function Books({
           )}
           {!query.trim() && (
             <>
-              {last && (
+              <div
+                className="bookTopics"
+                role="group"
+                aria-label="Book collections"
+              >
+                {collections.map(([title, Icon]) => (
+                  <button
+                    key={title}
+                    aria-pressed={title === shelf}
+                    onClick={() => selectShelf(title)}
+                  >
+                    <Icon size={22} />
+                    {title}
+                  </button>
+                ))}
+              </div>
+              {!showAll && <h2>{shelf}</h2>}
+              {shelf === "Tafsir" &&
+                books
+                  .filter(
+                    (b) =>
+                      ["ibn", "text-tafheem", "tafheem", "printed"].includes(
+                        b.id,
+                      ) || /tafseer|tafsir/i.test(b.title),
+                  )
+                  .map((b) => row(b, { id: b.id }, b.desc))}
+              {shelf === "Hadith" &&
+                books
+                  .filter(
+                    (b, i) =>
+                      (i >= 6 && i < 24) ||
+                      (i >= 25 && !b.collection) ||
+                      b.collection === "Hadith studies",
+                  )
+                  .map((b) => row(b, { id: b.id }, b.desc))}
+              {shelf === "Seerat un Nabi" &&
+                books
+                  .filter(
+                    (b) =>
+                      b.collection === "Prophetic history" &&
+                      /timeline/i.test(b.title),
+                  )
+                  .map((b) => row(b, { id: b.id }, b.desc))}
+              {passages[shelf]?.map(([title, number, at]) =>
+                row(
+                  { title },
+                  { id: "bukhari", vi: 0, at },
+                  "Sahih al-Bukhari · " + number,
+                ),
+              )}
+              {showAll && last && (
                 <>
                   <h3>Continue reading</h3>
                   {books
@@ -320,7 +404,7 @@ export default function Books({
                     .map((b) => row(b, last, descr(b, last)))}
                 </>
               )}
-              {pins.length > 0 && (
+              {showAll && pins.length > 0 && (
                 <details>
                   <summary>Bookmarks · {pins.length}</summary>
                   {pins.map((p) => {
@@ -329,75 +413,82 @@ export default function Books({
                   })}
                 </details>
               )}
-              <details className="prophetShelf" open>
-                <summary>Prophets · Books and Quran stories</summary>
-                {books
-                  .filter((b) => b.collection === "Prophetic history")
-                  .map((b) => row(b, { id: b.id }, b.desc))}
-                {stories.map(([name, ref, text]) => {
-                  const [surah, ayah] = ref.split(":").map(Number);
-                  return (
-                    <button
-                      key={ref}
-                      className="item"
-                      onClick={() => open(versePlace(books[0], surah, ayah))}
-                    >
-                      <span>
-                        {name} · Quran {ref}
-                        <small>{text}</small>
-                      </span>
-                    </button>
-                  );
-                })}
-              </details>
-              <div className="shelfGrid">
-                {[
-                  ["Quran & tafsir", [books[0], books[3], books[24]]],
-                  ["Hadith · Arabic, English and Urdu", books.slice(6, 12)],
-                  [
-                    "Hadith · Arabic texts",
-                    books.slice(25).filter((b) => !b.collection),
-                  ],
-                  [
-                    "Original print editions",
+              {(showAll || shelf === "Stories of the Prophets") && (
+                <div className="prophetShelf">
+                  {showAll && <h3>Prophetic history</h3>}
+                  {books
+                    .filter((b) => b.collection === "Prophetic history")
+                    .map((b) => row(b, { id: b.id }, b.desc))}
+                  {!showAll &&
+                    stories.map(([name, ref, text]) => {
+                      const [surah, ayah] = ref.split(":").map(Number);
+                      return (
+                        <button
+                          key={ref}
+                          className="item"
+                          onClick={() =>
+                            open(versePlace(books[0], surah, ayah))
+                          }
+                        >
+                          <span>
+                            {name} · Quran {ref}
+                            <small>{text}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+              {showAll && (
+                <div className="shelfGrid">
+                  {[
+                    ["Quran & tafsir", [books[0], books[3], books[24]]],
+                    ["Hadith · Arabic, English and Urdu", books.slice(6, 12)],
                     [
-                      books[1],
-                      books[2],
-                      books[4],
-                      books[5],
-                      ...books.slice(12, 24),
+                      "Hadith · Arabic texts",
+                      books.slice(25).filter((b) => !b.collection),
                     ],
-                  ],
-                  ...[
-                    "Islamic history and thought",
-                    "Arabic grammar",
-                    "Quran studies",
-                    "Aqeedah",
-                    "Tajweed",
-                    "Hadith studies",
-                    "Fatwas",
-                  ]
-                    .map((category) => [
-                      category,
-                      books.filter((b) => b.collection === category),
-                    ])
-                    .filter(([, items]) => items.length),
-                ].map(([title, items], idx) =>
-                  idx >= 3 ? (
-                    <details key={title}>
-                      <summary>
-                        {title} · {items.length}
-                      </summary>
-                      {items.map((x) => row(x, { id: x.id }, x.desc))}
-                    </details>
-                  ) : (
-                    <div key={title}>
-                      <h3>{title}</h3>
-                      {items.map((x) => row(x, { id: x.id }, x.desc))}
-                    </div>
-                  ),
-                )}
-              </div>
+                    [
+                      "Original print editions",
+                      [
+                        books[1],
+                        books[2],
+                        books[4],
+                        books[5],
+                        ...books.slice(12, 24),
+                      ],
+                    ],
+                    ...[
+                      "Islamic history and thought",
+                      "Arabic grammar",
+                      "Quran studies",
+                      "Aqeedah",
+                      "Tajweed",
+                      "Hadith studies",
+                      "Fatwas",
+                    ]
+                      .map((category) => [
+                        category,
+                        books.filter((b) => b.collection === category),
+                      ])
+                      .filter(([, items]) => items.length),
+                  ].map(([title, items], idx) =>
+                    idx >= 3 ? (
+                      <details key={title}>
+                        <summary>
+                          {title} · {items.length}
+                        </summary>
+                        {items.map((x) => row(x, { id: x.id }, x.desc))}
+                      </details>
+                    ) : (
+                      <div key={title}>
+                        <h3>{title}</h3>
+                        {items.map((x) => row(x, { id: x.id }, x.desc))}
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
             </>
           )}
         </>

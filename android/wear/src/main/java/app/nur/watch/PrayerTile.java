@@ -21,38 +21,43 @@ public class PrayerTile extends TileService {
         JSONObject next = Plan.next(this);
         String time = next == null ? "" : next.optString("name") + " · "
                 + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
-        int count = prefs.getInt("sessionRakats", prefs.getInt("count",0));
-        int bows = prefs.getInt("sessionBows", prefs.getInt("bows", 0));
-        int sujood = prefs.getInt("sessionSujood", prefs.getInt("sujood", 0));
-        String status = count + " rakats";
+        CounterSnapshot state = new CounterSnapshot(prefs, Session.running);
+        String heading = state.title.isEmpty() ? "Nibras" : state.title;
+        String status = state.armed ? "Awaiting bow" : state.live ? "Live" :
+                state.title.isEmpty() ? "Counter" : "Last count";
+        String footer = time.isEmpty() ? "Open counter" : "Next · " + time;
+        int width = request.getDeviceConfiguration().getScreenWidthDp();
+        boolean compact = width > 0 && width < 200;
         Column column = new Column.Builder()
                 .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-                .addContent(text("Nibras",15,0xffffdd88))
-                .addContent(text(status,28,0xffffffff))
-                 .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-                    .addContent(metric("bow", bows, "bows"))
-                    .addContent(metric("sujood", sujood, "sujood")).build())
-                .addContent(text(time,12,0xffa9cec6))
-                .addContent(new Text.Builder().setText(Session.running ? "View counter" : "Open counter")
-                    .setFontStyle(new FontStyle.Builder().setSize(sp(16)).setColor(argb(0xffb8ffdd)).build())
-                    .setModifiers(new Modifiers.Builder().setClickable(new Clickable.Builder()
-                        .setId("counter").setMinimumClickableHeight(dp(44)).setMinimumClickableWidth(dp(120))
-                        .setOnClick(new LaunchAction.Builder().setAndroidActivity(new AndroidActivity.Builder()
-                            .setPackageName(getPackageName()).setClassName(Counter.class.getName()).build()).build())
-                        .build()).build()).build())
+                .addContent(text(heading, compact ? 14 : 16, 0xffffdfa3))
+                .addContent(text(status, 11, 0xffaad7c7))
+                .addContent(text(state.rakats + (state.rakats == 1 ? " rakat" : " rakats"),
+                        compact ? 22 : 26, 0xfffff7e4))
+                .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+                    .addContent(metric("bow", state.bows, "bows"))
+                    .addContent(metric("sujood", state.sujood, "sujood")).build())
+                .addContent(text(footer, compact ? 10 : 11, 0xffc0ded1))
+                .build();
+        Clickable open = new Clickable.Builder().setId("counter")
+                .setOnClick(new LaunchAction.Builder().setAndroidActivity(new AndroidActivity.Builder()
+                        .setPackageName(getPackageName()).setClassName(Counter.class.getName()).build()).build())
                 .build();
         Layout layout = new Layout.Builder().setRoot(new Box.Builder()
             .setWidth(expand()).setHeight(expand())
+            .setModifiers(new Modifiers.Builder().setClickable(open).build())
             .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+            .addContent(new Image.Builder().setResourceId("arch").setWidth(expand()).setHeight(expand()).build())
             .addContent(column).build()).build();
         Timeline timeline = new Timeline.Builder().addTimelineEntry(new TimelineEntry.Builder()
             .setLayout(layout).build()).build();
-        return completed(new TileBuilders.Tile.Builder().setResourcesVersion("2")
+        return completed(new TileBuilders.Tile.Builder().setResourcesVersion("3")
             .setFreshnessIntervalMillis(60000).setTileTimeline(timeline).build());
     }
 
     @Override protected ListenableFuture<ResourceBuilders.Resources> onTileResourcesRequest(RequestBuilders.ResourcesRequest request) {
-        return completed(new ResourceBuilders.Resources.Builder().setVersion("2")
+        return completed(new ResourceBuilders.Resources.Builder().setVersion("3")
+            .addIdToImageMapping("arch", resource(R.drawable.prayer_arch))
             .addIdToImageMapping("bow", resource(R.drawable.ic_bow))
             .addIdToImageMapping("sujood", resource(R.drawable.ic_sujood)).build());
     }

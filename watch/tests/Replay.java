@@ -60,6 +60,11 @@ class Replay {
         assert p.rakats==2;
         System.out.println("Held pose, brief motion and dropped signal passed");
         variableMotion(cal.poses);
+        p = new Pair(cal.poses);
+        pose(stand,30);pose(down,240);pose(bow,30);
+        assert p.bows==0 : "A stale standing pose armed an unrelated bow";
+        pose(stand,3000);pose(bow,20);
+        assert p.bows==1 : "A long continuous stand must allow the first bow";
         p = new Pair(cal.poses,true);
         for(int i=1;i<=2;i++){
             pose(bow,15);

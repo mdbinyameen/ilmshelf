@@ -95,6 +95,14 @@ final class Pair {
         if (t <= previous) return;
         double elapsed = t - previous;
         previous = t;
+        // Keep a sustained standing pose valid, but reject a later unrelated wrist tilt.
+        if (!armed && phase == 1 && bows == 0) {
+            if (!moving && v != null && matchesPose(v, STAND)) lastTransition = t;
+            if (t - lastTransition > 8) {
+                phase = 0;
+                clearEvidence();
+            }
+        }
         if (elapsed > 2 || (phase >= 2 && phase != 8 && t-lastTransition > 90)) {
             phase = armed && bows == 0 ? 1 : 0;
             firstDownOrientation = null;

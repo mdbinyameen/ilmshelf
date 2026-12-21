@@ -16,7 +16,7 @@ public class Sync extends WearableListenerService {
         SharedPreferences.Editor edit = prefs.edit().putString(key,payload);
         if (key.equals("plan") && payload.equals("[]")) {
             edit.putBoolean("auto",false).remove("trial");
-            c.stopService(new Intent(c,Session.class));
+            Session.cancelSchedule(c);
         }
         edit.apply();
         if (key.equals("plan")) Plan.schedule(c);
