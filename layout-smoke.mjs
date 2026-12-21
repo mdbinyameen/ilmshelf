@@ -65,7 +65,7 @@ try {
   await p.getByText("1. Al-Fatihah", { exact: true }).waitFor();
   await p.locator(".chapter").first().click();
   await p.locator(".prose [lang=ar]").first().waitFor();
-  await click("Full page");
+  await p.locator(".readingSpread").waitFor();
   await p.locator(".fullPageReader .prose [lang=ar]").first().waitFor();
   assert.equal(await p.locator("nav").isVisible(), false);
   await click("Reading settings");
@@ -111,6 +111,7 @@ try {
     .click();
   await p.locator(".typeset p[lang=ur]").first().waitFor();
   await p.getByText("Ayah 114:1", { exact: true }).first().waitFor();
+  await click("Exit full page");
   await p.getByLabel("Jump to").fill("114:2");
   await click("Go");
   await p.getByText("Ayah 114:2", { exact: true }).first().waitFor();

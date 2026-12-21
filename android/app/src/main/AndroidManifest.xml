@@ -26,6 +26,12 @@
 
         </activity>
 
+        <service android:name=".LivePrayer" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED"/>
+                <data android:scheme="wear" android:host="*" android:path="/nibras/live"/>
+            </intent-filter>
+        </service>
         <receiver android:name=".PrayerWidget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget"/>

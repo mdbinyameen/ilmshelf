@@ -5,6 +5,8 @@ import android.content.*;
 import android.hardware.*;
 import android.os.*;
 import androidx.wear.tiles.TileService;
+import com.google.android.gms.wearable.PutDataMapRequest;
+import com.google.android.gms.wearable.Wearable;
 
 public class Session extends Service  {
     static boolean running;
@@ -16,23 +18,28 @@ public class Session extends Service  {
     private PowerManager.WakeLock lock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastSample, startedAt, startElapsed;
+    private long lastLive;
+    private final Runnable timeout = this::stopSelf;
     private final Runnable check = new Runnable() {
         public void run() {
             if(SystemClock.elapsedRealtime()-lastSample>5000) {
                 finish("Sensor stopped");
                 stopSelf();
-            } else handler.postDelayed(this,3000);
+            } else {
+                if (pair.bows > 0 && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
+                handler.postDelayed(this,3000);
+            }
         }
     };
-    static Pair load(SharedPreferences prefs) {
+    static Pair load(SharedPreferences prefs, boolean armed) {
         double[][] poses=new double[3][3];
         for(int i=0;i<3;i++)
             for(int j=0;j<3;j++) poses[i][j]=prefs.getFloat("pose"+i+j,0);
-        return new Pair(poses);
+        return new Pair(poses, armed);
     }
     @Override public IBinder onBind(Intent intent) {return null;}
     @Override public int onStartCommand(Intent intent,int flags,int id) {
-        if("stop".equals(intent.getAction())) {stopSelf();return START_NOT_STICKY;}
+        if(intent == null || "stop".equals(intent.getAction())) {stopSelf();return START_NOT_STICKY;}
         if(running) return START_NOT_STICKY;
         name=intent.getStringExtra("name");
         manual=intent.getBooleanExtra("manual",false);
@@ -44,7 +51,7 @@ public class Session extends Service  {
             stopSelf();
             return START_NOT_STICKY;
         }
-        pair=load(prefs);
+        pair=load(prefs, !manual);
         baseCount=prefs.getInt("count",0);
         baseBows=prefs.getInt("bows",0);
         baseSujood=prefs.getInt("sujood",0);
@@ -63,7 +70,7 @@ public class Session extends Service  {
         lock.acquire(duration+5000L);
         lastSample=SystemClock.elapsedRealtime();
         handler.postDelayed(check,3000);
-        handler.postDelayed(()->stopSelf(),duration);
+        handler.postDelayed(timeout,duration);
         report();
         RakatComplication.refresh(this);
         return START_NOT_STICKY;
@@ -81,24 +88,57 @@ public class Session extends Service  {
         return pair.rakats+" rakats · "+pair.bows+" bows · "+pair.sujood+" sujood";
     }
     private void report() {
-        String progress=counts()+" · Next "+pair.next();
+        String progress = !manual && pair.bows == 0
+                ? "Armed · Waiting for first bow" : counts()+" · Next "+pair.next();
         storeSession(progress, pair.next());
         getSystemService(NotificationManager.class).notify(10,notification(progress));
-        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
+    }
+    private void live(boolean active) {
+        lastLive = SystemClock.elapsedRealtime();
+        PutDataMapRequest request = PutDataMapRequest.create("/nibras/live");
+        com.google.android.gms.wearable.DataMap data = request.getDataMap();
+        data.putLong("start", startedAt);
+        data.putLong("updated", System.currentTimeMillis());
+        data.putString("name", name);
+        data.putBoolean("active", active);
+        data.putInt("rakats", pair.rakats);
+        data.putInt("bows", pair.bows);
+        data.putInt("sujood", pair.sujood);
+        data.putInt("extraSujood", pair.extraSujood);
+        Wearable.getDataClient(this).putDataItem(request.asPutDataRequest().setUrgent())
+                .addOnFailureListener(error -> android.util.Log.w("Nibras", "Live count sync unavailable", error));
     }
     private void sample(double[] pose, double[] orientation, boolean moving, double time) {
         if(!running) return;
         lastSample=SystemClock.elapsedRealtime();
         int previous=pair.bows+pair.sujood;
         int previousRakats = pair.rakats;
+        int previousExtra = pair.extraSujood;
         String next=pair.next();
         pair.sample(pose, orientation, moving, time);
         if (previous != pair.bows + pair.sujood) {
+            // Start the prayer clock at the first bow, even near the end of the listening window.
+            if (!manual && previous == 0) {
+                startedAt = System.currentTimeMillis();
+                startElapsed = lastSample;
+                if (!"Test".equals(name)) {
+                    handler.removeCallbacks(timeout);
+                    handler.postDelayed(timeout, 20 * 60000L);
+                    if (lock.isHeld()) lock.release();
+                    lock.acquire(20 * 60000L + 5000);
+                }
+            }
+            if (pair.extraSujood > previousExtra) {
+                getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
+                        new long[]{0, 160, 100, 160}, -1));
+            }
             if (manual) Plan.store(this).edit()
                     .putInt("count", baseCount + pair.rakats)
                     .putInt("bows", baseBows + pair.bows)
                     .putInt("sujood", baseSujood + pair.sujood).apply();
             report();
+            live(true);
+            TileService.getUpdater(this).requestUpdate(PrayerTile.class);
             if (pair.rakats != previousRakats) RakatComplication.refresh(this);
         } else if (!next.equals(pair.next())) report();
     }
@@ -106,11 +146,12 @@ public class Session extends Service  {
         running=false;
         boolean completed = status.endsWith("Review");
         storeSession(status, completed ? "Review estimate" : status);
-        if (startedAt > 0) {
+        if (startedAt > 0 && pair.bows > 0) {
+            live(false);
             Reports.record(this, startedAt, (SystemClock.elapsedRealtime() - startElapsed) / 1000,
                     name, pair, manual, !completed);
-            startedAt = 0;
         }
+        startedAt = 0;
     }
     private void storeSession(String status, String phase) {
         SharedPreferences.Editor edit = Plan.store(this).edit()
@@ -118,7 +159,8 @@ public class Session extends Service  {
                 .putString("sessionPhase", phase)
                 .putString("last", name + " · " + status);
         if (pair != null) edit.putInt("sessionRakats", pair.rakats)
-                .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood);
+                .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood)
+                .putInt("sessionExtra", pair.extraSujood);
         edit.apply();
     }
 

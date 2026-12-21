@@ -74,6 +74,8 @@ export function detector() {
     last = t;
     since = null;
     phase++;
+    if (phase === 2) return { phase, movement: "bows" };
+    if (phase === 4 || phase === 6) return { phase, movement: "sujood" };
     if (phase === pattern.length) {
       phase = 1;
       return { phase, completed: true };

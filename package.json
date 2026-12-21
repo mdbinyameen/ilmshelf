@@ -1,7 +1,7 @@
 {
   "name": "islamicapps",
   "version": "1.0.0",
-  "description": "Nibras daily Islamic learning deck",
+  "description": "Nibras Islamic Learning with offline Quran, Hadith, quizzes and prayer tracking",
   "scripts": {
     "test": "node --test",
     "dev": "vite",

@@ -1,3 +1,4 @@
+import { daily } from "./content.js";
 import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
 import { prayers, Invocations } from "./Learning";
@@ -86,12 +87,83 @@ const short = (d) =>
 const shift = (d, n) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 const options = (list) => list.map((x) => <option key={x}>{x}</option>);
-function Counter({ save }) {
-  const [name, N] = useState(names[0]),
+export function publishWidget(config) {
+  if (!native) return;
+  const now = new Date();
+  const today = day(now);
+  const days = {};
+  for (let i = 0; i < 30; i++) {
+    const date = shift(now, i);
+    const [ayah, hadith] = daily(date);
+    days[day(date)] = {
+      hijri: hijri.format(date),
+      ayah: ayah.source + " · " + ayah.text,
+      hadith: hadith.source + " · " + hadith.text,
+    };
+  }
+  Native.publish({
+    title: "Nibras",
+    day: today,
+    text: summary(config?.logs?.[today] || []),
+    days: JSON.stringify(days),
+  }).catch(() => {});
+}
+
+export function WatchPage({ send }) {
+  const config = JSON.parse(localStorage.getItem(scoped("prayers"))) || {};
+  return (
+    <main className="prayers">
+      <h1>Watch</h1>
+      <section className="panel">
+        <h2>Send a reading</h2>
+        {daily(new Date())
+          .slice(0, 2)
+          .map((card, i) => (
+            <button key={card.id} onClick={() => send(card)}>
+              Send today’s {i ? "hadith" : "ayah"}
+            </button>
+          ))}
+      </section>
+      <WatchSettings config={config} />
+      <WatchReports bridge={Native} />
+    </main>
+  );
+}
+
+function Counter({ save, suggested, today, rows }) {
+  const [selected, N] = useState(""),
     [type, T] = useState(types[0]),
     [count, C] = useState(0),
     [running, R] = useState(false),
-    [status, S] = useState("");
+    [status, S] = useState(""),
+    [watch, setWatch] = useState(null),
+    [motions, setMotions] = useState({ bows: 0, sujood: 0 });
+  const name = selected || suggested || names[0];
+  useEffect(() => {
+    if (!today || !hasWear) return;
+    let cancelled = false;
+    async function read() {
+      try {
+        const current = await Native.livePrayer();
+        if (cancelled) return;
+        if (current?.active) {
+          R(false);
+          setWatch(current);
+        } else
+          setWatch((old) =>
+            old?.active ? (current?.start === old.start ? current : null) : old,
+          );
+      } catch {
+        if (!cancelled) setWatch(null);
+      }
+    }
+    read();
+    const timer = setInterval(read, 700);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [today]);
   const token = useRef(0);
   useEffect(() => {
     if (!running) return;
@@ -115,7 +187,9 @@ function Counter({ save }) {
         const g = Math.hypot(a.x, a.y, a.z);
         if (g < 8 || g > 12) return;
         received = true;
-        const { phase, completed } = detect(a, performance.now());
+        const { phase, completed, movement } = detect(a, performance.now());
+        if (movement)
+          setMotions((old) => ({ ...old, [movement]: old[movement] + 1 }));
         if (completed) C((n) => n + 1);
         S(
           [
@@ -171,6 +245,7 @@ function Counter({ save }) {
       )
         throw Error();
       if (token.current === id) {
+        N(name);
         R(true);
         S("Stand upright");
       }
@@ -178,6 +253,43 @@ function Counter({ save }) {
       S("Motion permission unavailable. Count manually.");
     }
   }
+  if (watch)
+    return (
+      <div className="panel counter">
+        <b>
+          {watch.active ? "Live" : "Review"} · Galaxy Watch · {watch.name}
+        </b>
+        <div className="line dial">
+          <strong>{watch.rakats}</strong> rakats
+        </div>
+        <p aria-live="polite">
+          {watch.bows} bows · {watch.sujood} sujood
+        </p>
+        {watch.extraSujood > 0 && <p>Extra sujood · {watch.extraSujood}</p>}
+        {!watch.active && (
+          <>
+            <button
+              disabled={
+                rows.some((r) => r.watchStart === watch.start) || !watch.rakats
+              }
+              onClick={() => {
+                save({
+                  name: names.includes(watch.name) ? watch.name : name,
+                  type: types.includes(watch.name) ? watch.name : type,
+                  count: watch.rakats,
+                  watchStart: watch.start,
+                });
+                setWatch(null);
+              }}
+            >
+              Save {watch.rakats}{" "}
+              {types.includes(watch.name) ? watch.name : type}
+            </button>
+            <button onClick={() => setWatch(null)}>Dismiss</button>
+          </>
+        )}
+      </div>
+    );
   return (
     <div className="panel counter">
       <div className="line">
@@ -198,6 +310,16 @@ function Counter({ save }) {
           {options(types)}
         </select>
       </div>
+      {!suggested && today && (
+        <small>
+          Set your location in Times to select the prayer automatically.
+        </small>
+      )}
+      {(running || motions.bows > 0) && (
+        <p>
+          {motions.bows} bows · {motions.sujood} sujood
+        </p>
+      )}
       <p>{guide[names.indexOf(name)]}</p>
       <div className="line dial">
         <button
@@ -227,6 +349,8 @@ function Counter({ save }) {
         onClick={() => {
           save({ name, type, count });
           C(0);
+          if (suggested) N("");
+          setMotions({ bows: 0, sujood: 0 });
           S("Saved " + count + " " + type);
         }}
       >
@@ -431,25 +555,15 @@ export default function Prayer({ initial = "Count" }) {
     const t = setInterval(() => clock(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => {
-    if (!native) return;
-    const list = logs[today] || [];
-    const text =
-      config.widget === "Totals"
-        ? summary(list)
-        : names
-            .map((n) => {
-              const r = list.filter((x) => x.name === n);
-              return r.length ? n + "  " + summary(r) : "";
-            })
-            .filter(Boolean)
-            .join("\n") || summary(list);
-    Native.publish({
-      title: config.widget ? "Nibras · " + people[active] : "Nibras",
-      text: config.widget ? text : "Enable prayer totals in Prayers → Widget",
-      day: today,
-    }).catch(() => E("Widget unavailable"));
-  }, [config, today]);
+  useEffect(() => publishWidget(config), [config, today]);
+  const suggested = times
+    ? names[
+        times.reduce(
+          (latest, time, i) => (time <= now ? i : latest),
+          names.length - 1,
+        )
+      ]
+    : "";
   async function locate() {
     E("Finding location…");
     try {
@@ -469,13 +583,7 @@ export default function Prayer({ initial = "Count" }) {
       <div className="prMenu">
         <h1>Prayers</h1>
         <div className="prtabs">
-          {[
-            "Count",
-            "Times",
-            "Qibla",
-            ...(hasWear ? ["Watch"] : []),
-            "Widget",
-          ].map((t) => (
+          {["Count", "Times", "Qibla"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
@@ -484,7 +592,7 @@ export default function Prayer({ initial = "Count" }) {
       </div>
       <div className="prContent">
         {error && <p>{error}</p>}
-        {!["Widget", "Qibla", "Watch"].includes(tab) && (
+        {tab !== "Qibla" && (
           <div className="line dates">
             <button
               aria-label="Previous day"
@@ -513,7 +621,13 @@ export default function Prayer({ initial = "Count" }) {
           (key > today ? (
             <p>Choose today or a past day to log a prayer.</p>
           ) : (
-            <Counter key={key} save={(r) => record([...rows, r])} />
+            <Counter
+              key={key}
+              today={key === today}
+              suggested={key === today ? suggested : ""}
+              rows={rows}
+              save={(r) => record([...rows, r])}
+            />
           ))}
         {tab === "Count" && (
           <div className="panel">
@@ -528,7 +642,7 @@ export default function Prayer({ initial = "Count" }) {
             ))}
           </div>
         )}
-        {tab === "Count" && hasWear && <WatchSettings config={config} />}
+
         {tab === "Times" && (
           <>
             {times && (
@@ -631,26 +745,6 @@ export default function Prayer({ initial = "Count" }) {
                 Clear location
               </button>
             )}
-          </div>
-        )}
-
-        {tab === "Watch" && hasWear && <WatchReports bridge={Native} />}
-        {tab === "Widget" && (
-          <div className="panel">
-            <b>Home screen widget</b>
-            <p>
-              Add Nibras from your phone’s widget gallery. Choose which
-              confirmed counts to show alongside your name. Switching profiles
-              updates the display.
-            </p>
-            <select
-              aria-label="Widget"
-              value={config.widget || ""}
-              onChange={(e) => update({ widget: e.target.value })}
-            >
-              <option value="">Hide records</option>
-              {options(["Totals", "By prayer"])}
-            </select>
           </div>
         )}
       </div>

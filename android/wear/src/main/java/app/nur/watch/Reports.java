@@ -21,7 +21,8 @@ final class Reports {
                     .put("id", UUID.randomUUID().toString())
                     .put("start", start).put("seconds", seconds)
                     .put("name", name).put("manual", manual).put("interrupted", interrupted)
-                    .put("rakats", count.rakats).put("bows", count.bows).put("sujood", count.sujood);
+                    .put("rakats", count.rakats).put("bows", count.bows)
+                    .put("sujood", count.sujood).put("extraSujood", count.extraSujood);
             JSONArray recent = new JSONArray().put(report);
             for (int i = 0; i < Math.min(saved.length(), 59); i++) recent.put(saved.getJSONObject(i));
             prefs.edit().putString(KEY, recent.toString()).apply();

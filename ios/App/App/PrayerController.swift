@@ -42,7 +42,7 @@ class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
             return
         }
         var data = [String:String]()
-        for key in ["title","text","day"] { data[key] = call.getString(key) }
+        for key in ["title","text","day","days"] { data[key] = call.getString(key) }
         store.set(data, forKey: "prayer")
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()

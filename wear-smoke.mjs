@@ -19,13 +19,16 @@ try {
       PluginHeaders: [
         {
           name: "PrayerBridge",
-          methods: ["publish", "sendWatch", "watchReports"].map((name) => ({
-            name,
-            rtype: "promise",
-          })),
+          methods: ["publish", "sendWatch", "watchReports", "livePrayer"].map(
+            (name) => ({
+              name,
+              rtype: "promise",
+            }),
+          ),
         },
       ],
       nativePromise: async (plugin, name, data) => {
+        if (name === "livePrayer") return window.live || {};
         if (name === "sendWatch") window.sent.push(data);
         if (name === "watchReports") {
           const report = {
@@ -49,6 +52,22 @@ try {
   await send.first().click();
   await send.nth(1).click();
   await p.getByRole("navigation").getByText("Prayers").click();
+  await p.evaluate(
+    () =>
+      (window.live = {
+        start: 1,
+        active: true,
+        name: "Asr",
+        bows: 1,
+        sujood: 0,
+        rakats: 0,
+      }),
+  );
+  await p.getByText("1 bows · 0 sujood").waitFor();
+  await p.evaluate(() => (window.live = { ...window.live, sujood: 1 }));
+  await p.getByText("1 bows · 1 sujood").waitFor();
+  await p.getByLabel("Open menu").first().click();
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
   await p.getByText("Send times to watch").click();
   await p.getByText("Clear watch schedule").click();
   const packets = await p.evaluate(() => window.sent);
@@ -67,13 +86,12 @@ try {
   assert.ok(JSON.parse(rows[1].payload).body.includes("Hadith summary"));
   assert.ok(JSON.parse(rows[2].payload).length > 140);
   assert.equal(rows[3].payload, "[]");
-  await p.getByRole("button", { name: "Watch", exact: true }).click();
   const report = p.getByText("2 rakats · 2 bows · 4 sujood");
   await report.waitFor();
   await p.getByRole("button", { name: "Refresh reports" }).click();
   assert.equal(await report.count(), 1);
   await p.reload();
-  await p.getByRole("button", { name: "Prayers", exact: true }).click();
+  await p.getByLabel("Open menu").first().click();
   await p.getByRole("button", { name: "Watch", exact: true }).click();
   await report.waitFor();
   console.log(

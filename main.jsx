@@ -1,3 +1,4 @@
+import { studyCards } from "./quran-study.js";
 import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
 import { unpack, quran } from "./library-data";
@@ -46,7 +47,14 @@ import {
 } from "./content.js";
 import "./style.css";
 import "./wide.css";
-import { Calendar, Duas, hasWear, syncWatch } from "./Prayer.jsx";
+import {
+  WatchPage,
+  publishWidget,
+  Calendar,
+  Duas,
+  hasWear,
+  syncWatch,
+} from "./Prayer.jsx";
 import Research from "./Research.jsx";
 
 import links from "./tafsir-links.json";
@@ -88,6 +96,7 @@ const islamicDate = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
 function App() {
   const [mode, setMode] = useLocal("appearance", "System");
   const [limit, extend] = useState(10);
+  const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
   const sheet = useRef();
   const [chosen, choose] = useLocal("feedTopics", []);
@@ -129,6 +138,7 @@ function App() {
     quran()
       .then(async (rows) => {
         loadVerses(verseCards(rows));
+        setStudyPool(studyCards(rows));
         const [ur, fatwas] = await unpack("/research/daily.bin");
         const map = {};
         for (const c of groups[0]) {
@@ -172,6 +182,7 @@ function App() {
     timer = useRef(),
     deck = useRef();
   useEffect(() => {
+    publishWidget(JSON.parse(localStorage.getItem(scoped("prayers"))));
     if (!hasWear) return;
     const send = () => {
       if (document.hidden) return;
@@ -185,7 +196,7 @@ function App() {
         );
         return {
           date: iso(date),
-          cards: daily(date)
+          cards: feed(date, 5, [], studyPool)
             .slice(0, 3)
             .map((card, type) => ({
               label: ["Ayah", "Hadith summary", "Fact"][type],
@@ -201,13 +212,13 @@ function App() {
     send();
     document.addEventListener("visibilitychange", send);
     return () => document.removeEventListener("visibilitychange", send);
-  }, [now, translations]);
+  }, [now, translations, studyPool]);
   const selected = date || now,
     cards = open
       ? [open]
       : chosen.length
-        ? chooseFeed(selected, limit, verses, extras, chosen)
-        : feed(selected, limit, verses);
+        ? chooseFeed(selected, limit, verses, extras, chosen, studyPool)
+        : feed(selected, limit, verses, studyPool);
   const events = anniversaries(selected);
   const hijri = islamicDate.format(selected);
   const openDate = () => sheet.current.showModal();
@@ -272,7 +283,9 @@ function App() {
           .map(
             (id) =>
               [...all, ...extras.flat()].find((c) => c.id === id) ||
-              verses.find((c) => c.id === id),
+              verses.find((c) => c.id === id) ||
+              studyPool?.quizzes.find((c) => c.id === id) ||
+              studyPool?.facts.find((c) => c.id === id),
           )
           .filter(Boolean)
       : [...all, ...extras.flat()]
@@ -315,6 +328,24 @@ function App() {
           ? 8
           : 4
         : page;
+  async function sendReading(c) {
+    try {
+      await syncWatch("reading", {
+        source: c.source,
+        body: [
+          c.type === 1 ? "Hadith summary" : "",
+          c.ar,
+          c.text,
+          c.ur || translations[c.id],
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
+      toast("Queued for Wear OS · Open Ayah & Hadith");
+    } catch {
+      toast("Watch sync unavailable");
+    }
+  }
   async function share(c) {
     let text = [
       c.type === 4 ? c.title : c.ar || summary(c),
@@ -435,6 +466,8 @@ function App() {
             setBookQuery(question);
           }}
         />
+      ) : page === 9 ? (
+        <WatchPage send={sendReading} />
       ) : page === 6 ? (
         <main className="prayers duasPage">
           <h1>Duas</h1>
@@ -738,7 +771,14 @@ function App() {
                         </p>
                       </details>
                     )}
-                    {c.type === 0 ? (
+                    {c.ref && (!quiz || picked) ? (
+                      <button
+                        className="source"
+                        onClick={() => setVerse("quran/" + c.ref)}
+                      >
+                        {c.source} <ChevronRight size={15} />
+                      </button>
+                    ) : c.type === 0 ? (
                       <button
                         className="source"
                         onClick={() =>
@@ -771,6 +811,14 @@ function App() {
                         <ChevronRight size={16} />
                       </button>
                     )}
+                    {c.ref && (!quiz || picked) && (
+                      <button
+                        className="read-tafsir"
+                        onClick={() => setVerse(c.ref)}
+                      >
+                        Read tafsir and context <ChevronRight size={16} />
+                      </button>
+                    )}
                     {c.credit && (
                       <small>
                         Wikipedia contributors ·{" "}
@@ -788,24 +836,7 @@ function App() {
                     {hasWear && [0, 1, 5].includes(c.type) && (
                       <button
                         aria-label="Send to watch"
-                        onClick={async () => {
-                          try {
-                            await syncWatch("reading", {
-                              source: c.source,
-                              body: [
-                                c.type === 1 ? "Hadith summary" : "",
-                                c.ar,
-                                c.text,
-                                c.ur || translations[c.id],
-                              ]
-                                .filter(Boolean)
-                                .join("\n\n"),
-                            });
-                            toast("Queued for Wear OS · See Reading");
-                          } catch {
-                            toast("Watch sync unavailable");
-                          }
-                        }}
+                        onClick={() => sendReading(c)}
                       >
                         <Watch />
                       </button>
@@ -877,6 +908,11 @@ function App() {
         <button onClick={() => openDrawerPage(1)}>
           <Compass /> Explore
         </button>
+        {hasWear && (
+          <button onClick={() => openDrawerPage(9)}>
+            <Watch /> Watch
+          </button>
+        )}
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
         </button>

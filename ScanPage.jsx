@@ -37,7 +37,12 @@ export default function ScanPage({ volume, page, preview }) {
       }
     }
     load();
+    const reload = (e) => {
+      if (e.detail === id) retry((n) => n + 1);
+    };
+    window.addEventListener("volume-ready", reload);
     return () => {
+      window.removeEventListener("volume-ready", reload);
       active = false;
     };
   }, [attempt, id, page, size]);
@@ -48,7 +53,11 @@ export default function ScanPage({ volume, page, preview }) {
         .download({ id, size, url: link })
         .finally(() => tasks.delete(id));
       tasks.set(id, task);
-      task.catch(() => {});
+      task.then(
+        () =>
+          window.dispatchEvent(new CustomEvent("volume-ready", { detail: id })),
+        () => {},
+      );
     }
     retry((n) => n + 1);
   }
@@ -103,7 +112,10 @@ export default function ScanPage({ volume, page, preview }) {
               <ZoomIn />
             </button>
           </div>
-          <div ref={area} className="scanViewport">
+          <div
+            ref={area}
+            className={zoom > 1 ? "scanViewport enlarged" : "scanViewport"}
+          >
             <img
               alt={"Original PDF page " + page}
               style={{ width: zoom * 100 + "%" }}

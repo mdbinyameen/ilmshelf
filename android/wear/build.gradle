@@ -6,7 +6,7 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 28
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
+        versionCode 15
         versionName "0.4"
     }
 }

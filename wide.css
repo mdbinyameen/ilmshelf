@@ -776,3 +776,65 @@
 .fullPageReader .readingLeaf img {
   max-width: 100%;
 }
+
+#root .books.fullPageReader:has(.readingSpread) {
+  padding-inline: max(6px, env(safe-area-inset-left));
+}
+.fullPageReader:has(.readingSpread) > :is(h2, small) {
+  display: none;
+}
+.fullPageReader .readingSpread,
+.archivePages.readingSpread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 47%,
+    #0001 49.8%,
+    #0002 50%,
+    transparent 53%
+  );
+  min-height: 75dvh;
+}
+.readingSpread > * {
+  min-width: 0;
+}
+.archivePages .scanPage {
+  margin: 0 5px;
+}
+#root .readingSpread .scanViewport:not(.enlarged) {
+  max-height: none;
+  overflow: visible;
+  border: none;
+}
+#root .readingSpread .scanViewport.enlarged img {
+  max-width: none;
+}
+#root .readingSpread .zoom button:not(:has(.large)),
+#root .books .readingSpread .zoom img:not(.large) {
+  width: 100%;
+}
+.readingSpread img,
+.pageSurface img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.readingSpread:not(:has(.large, .enlarged)),
+.pageSurface:not(:has(.large, .enlarged)) {
+  touch-action: pan-y pinch-zoom;
+}
+.prophetShelf {
+  margin: 16px 0;
+}
+.prophetShelf summary {
+  padding: 16px;
+  background: var(--soft);
+  border-radius: 14px;
+  font-weight: 600;
+}
+.prophetShelf small {
+  display: block;
+  line-height: 1.55;
+  margin-top: 6px;
+}

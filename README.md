@@ -1,10 +1,12 @@
-# Nibras (نِبْرَاس)
+# Nibras Islamic Learning (نِبْرَاس)
 
-A daily Islamic learning deck for Android and iOS using React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
+![Nibras open book and guiding light](public/lantern.png)
+
+Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your library offline, study the stories of the prophets, practise quizzes and track prayers. The Android and iPhone apps use React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.12)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nibras/releases)
 
 - Android phone and Wear OS APKs are debug signed.
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
@@ -12,6 +14,10 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 ## Today
 
 Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
+
+Choose **Quiz** or **Fact** in feed topics to study the Quran. The bundled text supplies more than 5,000 questions on verse recognition, passage continuation, surah lengths and prophet stories. Open the reference or tafsir after answering. Chapter totals use the bundled edition. Study notes use the common 86 Makki and 28 Madani classification and count six animal-themed surah titles. [Quran chapter list](https://quran.com/surahs) · [Study notes](https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4)
+
+Open **Books → Prophets** to read ten stories with their Quran references and any installed prophetic history volumes. The optional imported books require a local build with those editions installed.
 
 ## Daily artwork
 
@@ -25,7 +31,9 @@ Open Prayers to start a counter, check times or find the Qibla. Duas has its own
 
 Select a prayer and type before starting. Use the manual buttons or try motion counting with the phone upright in a fitted chest pocket. Keep the app open. Check and correct the estimated total before saving. Save each type separately. Automatic detection is experimental and has only been tested with simulated motion.
 
-In Prayers → Widget choose Totals or By prayer and add Nibras from the system widget gallery. Confirmed records are hidden by default. Widget updates depend on the operating system.
+Add Nibras from the system widget gallery for a Hijri date, daily ayah, hadith summary and prayer totals. Open the app to refresh the next 30 days of readings. Android also shows the latest active Wear OS count. Widget updates depend on the operating system.
+
+Set your location in **Prayers → Times** for automatic prayer selection. On Android, open **Menu → Watch** to send readings, sync prayer times and review reports. **Prayers → Count** displays an active watch session. Use phone motion counting when the watch is unavailable.
 
 Prayer times use the device time zone. Check local conventions, moon sightings and mosque timetables. The Qibla arrow assumes true north at the top. Mosque lookup requires internet and shares rounded coordinates with overpass-api.de. An optional retry sends rounded coordinates to maps.mail.ru.
 
@@ -104,7 +112,7 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 
 ## Wide screens and research preview
 
-At 660 CSS pixels and above the deck and reader use two panes. Open Books for reflowable editions and expand Original print editions for page images. The six Urdu Tafheem volumes use [Maududi via zeeyado](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0). Some upstream notes are incomplete. The additional Arabic collections are [OpenITI](https://openiti.org/) texts. Section numbers and translations differ from the original Urdu scans.
+The deck uses two panes from 660 CSS pixels. The book reader opens as a two-page spread from 580 CSS pixels or on two horizontal viewport segments. Swipe horizontally or tap an outer edge to turn a spread. Swipe right to advance in Arabic and Urdu, or left in English. Tap a printed Quran page near its centre to zoom. Reset zoom before swiping again. Exit full page to use the side index. Open Books for reflowable editions and expand Original print editions for page images. The six Urdu Tafheem volumes use [Maududi via zeeyado](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0). Some upstream notes are incomplete. The additional Arabic collections are [OpenITI](https://openiti.org/) texts. Section numbers and translations differ from the original Urdu scans.
 
 Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Summaries are attributed sentence extracts, with keyword and synonym matching. Read the full context and consult a scholar about personal matters. The offline collections contain [London Fatwa Council](https://londonfatwacouncil.org/qa) answers, [British Fatwa Council](https://www.britishfatwacouncil.org/) posts including articles, [IslamQA.info via kingkaung](https://huggingface.co/datasets/kingkaung/english_islamqainfo) (CC BY-NC 4.0) and [Dar al-Ifta via Absurd-Moo](https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db). Archive snapshots may be incomplete. Additional English hadith translations come from Hadith API.
 

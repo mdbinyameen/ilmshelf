@@ -3,26 +3,37 @@ package app.nur.watch;
 /** Wrist orientation relative to gravity. All time values are sensor seconds. */
 final class Pair {
     static final int STAND = 0, BOW = 1, DOWN = 2;
-    private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN};
-    private static final double[] HOLD = {.25, .35, .14, .35, .17, .35};
+    // After the second sujood, wait for a distinct exit (6), then either
+    // another sujood or a stand (7). A new bow requires that stand (8).
+    private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN, -1, DOWN, DOWN};
+    private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .35, .35};
     private static final String[] PROMPT = {
-        "Stand", "Bow", "Rise", "First sujood", "Sit", "Second sujood"
+        "Stand", "Bow", "Rise", "First sujood", "Sit", "Second sujood",
+        "Rise or sit", "Stand or sujood", "Bow or sujood"
     };
 
     private final double[][] poses;
-    int bows, sujood, rakats;
+    int bows, sujood, rakats, extraSujood;
+    private final boolean armed;
     private int phase;
     private double evidence, previous = -1, lastTransition = -1, matchedAt = -1;
     private boolean matchedPrevious;
     private double[] firstDownOrientation;
     private boolean needsWristReturn;
+    private int previousPose = -1;
 
     // Equivalent to a rotation of approximately 28 degrees.
     private static final double WRIST_EXIT = .970;
     private static final double WRIST_RETURN = .980;
     private static final double BRIEF_GAP = .18;
 
-    Pair(double[][] poses) { this.poses = poses; }
+    Pair(double[][] poses) { this(poses, false); }
+
+    Pair(double[][] poses, boolean armed) {
+        this.poses = poses;
+        this.armed = armed;
+        phase = armed ? 1 : 0;
+    }
 
     String next() { return PROMPT[phase]; }
 
@@ -52,6 +63,10 @@ final class Pair {
             return score < .89 || dot(v, poses[STAND]) > score + .035
                     || (last == DOWN && dot(v, poses[BOW]) > score + .035);
         }
+        return matchesPose(v, wanted);
+    }
+
+    private boolean matchesPose(double[] v, int wanted) {
         double score = dot(v, poses[wanted]);
         if (score < (wanted == STAND ? .79 : .81)) return false;
         for (int i=0; i<poses.length; i++)
@@ -69,6 +84,7 @@ final class Pair {
         evidence = 0;
         matchedAt = -1;
         matchedPrevious = false;
+        previousPose = -1;
     }
 
     void sample(double[] v, double t) {
@@ -79,21 +95,28 @@ final class Pair {
         if (t <= previous) return;
         double elapsed = t - previous;
         previous = t;
-        if (elapsed > 2 || (phase >= 2 && t-lastTransition > 90)) {
-            phase = 0;
+        if (elapsed > 2 || (phase >= 2 && phase != 8 && t-lastTransition > 90)) {
+            phase = armed && bows == 0 ? 1 : 0;
             firstDownOrientation = null;
+            clearEvidence();
         }
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
-        boolean match = v != null && matches(v);
+        int alternative = phase == 7 ? STAND : phase == 8 ? BOW : -1;
+        int found = v != null && alternative >= 0 && matchesPose(v, alternative)
+                ? alternative : EXPECT[phase];
+        boolean match = v != null && (found != EXPECT[phase] || matches(v));
         double wrist = similarity(firstDownOrientation, orientation);
-        boolean rotationOnlySit = phase == 4 && !match && wrist < WRIST_EXIT;
-        if (phase == 5 && needsWristReturn && !(wrist >= WRIST_RETURN)) match = false;
+        boolean rotationOnlySit = (phase == 4 || phase == 6) && !match && wrist < WRIST_EXIT;
+        if ((phase == 5 || phase >= 7 && found == DOWN) &&
+                needsWristReturn && !(wrist >= WRIST_RETURN)) match = false;
         // A brief interruption freezes the window. It contributes zero dwell time.
         if (moving || (!match && !rotationOnlySit)) {
             matchedPrevious = false;
             return;
         }
+        if (found != previousPose) clearEvidence();
+        previousPose = found;
         if (matchedPrevious) evidence += Math.min(elapsed, .10);
         matchedAt = t;
         matchedPrevious = true;
@@ -101,14 +124,27 @@ final class Pair {
 
         clearEvidence();
         lastTransition = t;
-        if (phase == 1) bows++;
-        if (phase == 3) firstDownOrientation = orientation;
-        if (phase == 4) needsWristReturn = rotationOnlySit;
-        if (phase == 3 || phase == 5) sujood++;
-        if (++phase == EXPECT.length) {
-            rakats++;
-            phase = 0;
-            firstDownOrientation = null;
+        if (phase >= 7) {
+            if (found == DOWN) {
+                extraSujood++;
+                sujood++;
+                firstDownOrientation = orientation;
+                phase = 6;
+            } else if (found == BOW) {
+                bows++;
+                phase = 2;
+            } else {
+                phase = 8;
+            }
+            return;
         }
+        if (phase == 1) bows++;
+        if (phase == 3 || phase == 5) {
+            sujood++;
+            firstDownOrientation = orientation;
+        }
+        if (phase == 4 || phase == 6) needsWristReturn = rotationOnlySit;
+        if (phase == 5) rakats++;
+        phase++;
     }
 }

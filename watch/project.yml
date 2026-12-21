@@ -15,8 +15,8 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Nibras
-        CFBundleVersion: "14"
+        CFBundleDisplayName: Nibras Islamic Learning
+        CFBundleVersion: "15"
         WKApplication: true
         WKWatchOnly: true
         NSMotionUsageDescription: Nibras uses your wrist angle on this watch to estimate rakats during a session.

@@ -29,7 +29,7 @@ export function verseCards(rows) {
     }),
   );
 }
-export function feed(d, length, verses = []) {
+export function feed(d, length, verses = [], study) {
   const first = daily(d);
   const events = anniversaries(d);
   if (first[3].year > d.getFullYear() && !first[3].fallback)
@@ -42,10 +42,21 @@ export function feed(d, length, verses = []) {
   queues[3] = [...more, ...queues[3].filter((c) => !more.includes(c))];
   const result = first.slice();
   const offset = Math.abs(dayNumber(d));
+  if (study) {
+    first[2] = study.facts[offset % study.facts.length];
+    first[4] = study.quizzes[offset % study.quizzes.length];
+    result[2] = first[2];
+    result[4] = first[4];
+  }
   let v = 0;
   for (let n = 0; result.length < length; n++) {
     for (const type of [0, 1, 2, 3, 4]) {
       if (result.length >= length) break;
+      if (study && (type === 2 || type === 4)) {
+        const pool = type === 2 ? study.facts : study.quizzes;
+        result.push(pool[(offset + n + 1) % pool.length]);
+        continue;
+      }
       if (n >= 13 && type !== 3) {
         if (type === 0 && verses.length)
           result.push(verses[(offset + v++) % verses.length]);
@@ -70,18 +81,22 @@ export function feed(d, length, verses = []) {
 }
 
 // Keep the original daily order, then mix in the additional reading collections.
-export function chooseFeed(date, length, verses, extras, chosen) {
+export function chooseFeed(date, length, verses, extras, chosen, study) {
   const offset = Math.abs(dayNumber(date));
   const pools = [...groups, ...extras];
+  if (study) {
+    pools[2] = [...study.facts, ...groups[2]];
+    pools[4] = [...study.quizzes, ...groups[4]];
+  }
   const enabled = chosen.filter((t) => pools[t]?.length);
-  if (!enabled.length) return feed(date, length, verses);
+  if (!enabled.length) return feed(date, length, verses, study);
   const cards = [];
   const first = daily(date);
   const extra = (t, i) => pools[t][(offset + i) % pools[t].length];
   for (let i = 0; cards.length < length; i++) {
     for (const t of enabled) {
       if (cards.length >= length) break;
-      if (t >= 5) cards.push(extra(t, i));
+      if (t >= 5 || (study && (t === 2 || t === 4))) cards.push(extra(t, i));
       else if (t === 0 && i >= groups[0].length && verses.length)
         cards.push(verses[(offset + i - groups[0].length) % verses.length]);
       else {

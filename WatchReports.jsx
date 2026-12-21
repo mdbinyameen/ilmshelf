@@ -53,6 +53,7 @@ export default function WatchReports({ bridge }) {
           seconds,
           manual,
           interrupted,
+          extraSujood,
           rakats,
           bows,
           sujood,
@@ -66,6 +67,7 @@ export default function WatchReports({ bridge }) {
             <strong>
               {rakats} rakats · {bows} bows · {sujood} sujood
             </strong>
+            {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}
             <p>
               {manual ? "Manual start" : "Scheduled start"}
               {interrupted ? " · Sensor interrupted" : ""}

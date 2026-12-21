@@ -80,9 +80,12 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
     @Override protected void handleOnPause() { stopMotion(); }
     @Override protected void handleOnDestroy() { stopMotion(); }
 
+    @PluginMethod public void livePrayer(PluginCall call) {
+        call.resolve(LivePrayer.read(getContext()));
+    }
     @PluginMethod public void publish(PluginCall call) {
         var editor = getContext().getSharedPreferences("prayer", 0).edit();
-        for (String k : new String[]{"title","day","text"}) editor.putString(k, call.getString(k,""));
+        for (String k : new String[]{"title","day","text","hijri","ayah","hadith","days"}) editor.putString(k, call.getString(k,""));
         editor.apply();
         PrayerWidget.refresh(getContext());
         call.resolve();

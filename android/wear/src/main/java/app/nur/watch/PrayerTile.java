@@ -22,11 +22,14 @@ public class PrayerTile extends TileService {
         String time = next == null ? "" : next.optString("name") + " · "
                 + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
         int count = prefs.getInt("sessionRakats", prefs.getInt("count",0));
+        int bows = prefs.getInt("sessionBows", prefs.getInt("bows", 0));
+        int sujood = prefs.getInt("sessionSujood", prefs.getInt("sujood", 0));
         String status = count + " rakats";
         Column column = new Column.Builder()
                 .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
                 .addContent(text("Nibras",15,0xffffdd88))
                 .addContent(text(status,28,0xffffffff))
+                .addContent(text(bows + " bows · " + sujood + " sujood",14,0xffffffff))
                 .addContent(text(time,12,0xffa9cec6))
                 .addContent(new Text.Builder().setText(Session.running ? "View counter" : "Open counter")
                     .setFontStyle(new FontStyle.Builder().setSize(sp(16)).setColor(argb(0xffb8ffdd)).build())

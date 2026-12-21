@@ -60,5 +60,19 @@ class Replay {
         assert p.rakats==2;
         System.out.println("Held pose, brief motion and dropped signal passed");
         variableMotion(cal.poses);
+        p = new Pair(cal.poses,true);
+        for(int i=1;i<=2;i++){
+            pose(bow,15);
+            assert p.bows==i && p.sujood==2*(i-1);
+            pose(stand,20);pose(down,20);
+            assert p.sujood==2*i-1;
+            pose(bow,16);pose(down,30);
+            if(i==1)pose(stand,30);
+        }
+        pose(bow,20);pose(down,100);
+        assert p.extraSujood==1 && p.sujood==5 && p.rakats==2 && p.bows==2;
+        pose(stand,20);pose(bow,20);pose(stand,20);pose(down,20);pose(bow,20);pose(down,20);
+        assert p.extraSujood==1 && p.sujood==7 && p.rakats==3;
+        System.out.println("Passed automatic first bow, extra prostration and recovery");
     }
 }

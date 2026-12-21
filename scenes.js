@@ -12,7 +12,7 @@ export function scene(card) {
     return ["oasis", "lake", "garden", "peace", "stars"][
       Number(card.id.split(":")[1]) % 5
     ];
-  if (card.id.startsWith("verse-")) {
+  if (/^(verse|quiz|fact)-/.test(card.id)) {
     for (const [word, art] of [
       [/sea|ship|ocean/i, "harbour"],
       [/water|river|rain/i, "lake"],
@@ -23,9 +23,9 @@ export function scene(card) {
       [/road|path|way/i, "path"],
       [/bird/i, "birds"],
     ])
-      if (word.test(card.text)) return art;
+      if (word.test(card.title + " " + card.text)) return art;
     return ["dawn", "peace", "valley", "cedar", "oasis"][
-      Number(card.id.split(":")[1]) % 5
+      (Number(card.id.split(":")[1]) || card.id.length) % 5
     ];
   }
   if (card.type !== 3) return topics[card.type][Number(card.id.split("-")[1])];

@@ -80,6 +80,17 @@ public class Counter extends Activity  {
         scroll.addView(panel);
         setContentView(scroll);
 
+        reading = button(panel,"Ayah & Hadith",()->{
+            boolean show = card.getVisibility()!=View.VISIBLE;
+            card.setVisibility(show ? View.VISIBLE : View.GONE);
+            reading.setText(show ? "Back to counter" : "Ayah & Hadith");
+            for(int i=2;i<panel.getChildCount();i++) panel.getChildAt(i).setVisibility(show ? View.GONE : View.VISIBLE);
+            if (!show) refresh();
+            scroll.scrollTo(0,0);
+        });
+        card = text(panel,15);
+        card.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        card.setVisibility(View.GONE);
         type = prefs.getInt("type", 0);
         bows = prefs.getInt("bows", 0);
         sujood = prefs.getInt("sujood", 0);
@@ -140,13 +151,6 @@ public class Counter extends Activity  {
             refresh();
         });
         text(panel,11).setText("Auto uses motion for 20 min at each synced prayer. Check estimates before recording.");
-        reading = button(panel,"Reading",()->{
-            card.setVisibility(card.getVisibility()==View.VISIBLE ? View.GONE : View.VISIBLE);
-            if(card.getVisibility()==View.VISIBLE) card.post(()->scroll.smoothScrollTo(0,reading.getTop()-dp(20)));
-        });
-        card = text(panel,15);
-        card.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        card.setVisibility(View.GONE);
         help = text(panel, 12);
         help.setText("Practice first. Stand with hands in prayer position for 5s. At the first vibration bow for 6s. At the next, move into sujood for 9s. Two pulses mean ready. Check the display if calibration fails.\n\nStand and start. One bow and two sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
         stop(calibrated() ? "Ready" : "Stand → Bow → Sujood");
@@ -191,7 +195,9 @@ public class Counter extends Activity  {
         setMetric(sessionBow, prefs.getInt("sessionBows", 0), "bows");
         setMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "sujood");
         String phase = prefs.getString("sessionPhase", "");
-        sessionPhase.setText(running ? "Next · " + phase : phase);
+        int extra = prefs.getInt("sessionExtra",0);
+        sessionPhase.setText((running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : ""));
+        reading.setVisibility(active ? View.GONE : View.VISIBLE);
         String result = prefs.getString("last", "");
         last.setText(result);
         last.setVisibility(title.isEmpty() && !result.isEmpty() && !active ? View.VISIBLE : View.GONE);
@@ -216,6 +222,9 @@ public class Counter extends Activity  {
         } catch(JSONException e) { card.setText(""); }
         String today = Daily.read(prefs);
         if (!today.isEmpty()) card.append((card.length() > 0 ? "\n\n" : "") + today);
+        if(card.getVisibility()==View.VISIBLE) {
+            for(int i=2;i<panel.getChildCount();i++) panel.getChildAt(i).setVisibility(View.GONE);
+        }
         if (card.length() == 0) card.setText("Open Nibras on your paired phone to sync daily readings.");
     }
 

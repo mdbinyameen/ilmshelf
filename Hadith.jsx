@@ -1,3 +1,4 @@
+import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
 import ScanPage from "./ScanPage.jsx";
 import React, { useEffect, useState, useRef } from "react";
@@ -18,6 +19,8 @@ export default function Hadith() {
     [query, setQuery] = useState(""),
     [results, setResults] = useState([]),
     [pos, setPos] = useState(0);
+  const wide = useSpreadWidth();
+  const gestures = usePageTurn();
   const reader = useRef(null);
   const book = catalog.find((x) => x.id === id);
   const scans = kind === "scan",
@@ -105,7 +108,17 @@ export default function Hadith() {
           row,
         ])[0].values[0]
       : [];
+  const spread = scans && wide;
+  function turn(delta) {
+    const target = Number(number) + delta * (spread ? 2 : 1);
+    if (target > book.count || (target < 1 && Number(number) === 1)) return;
+    setQuery(String(Math.max(1, target)));
+    reader.current
+      .querySelector(".archivePages")
+      ?.scrollIntoView({ block: "start" });
+  }
   function move(delta) {
+    if (scans && (!query || direct)) return turn(delta);
     if (fold(query) && /^\d+(\.\d+)?$/.test(fold(query))) {
       const next = db.exec("SELECT number FROM readings WHERE rowid=?", [
         row + delta,
@@ -207,7 +220,11 @@ export default function Hadith() {
                 <button
                   aria-label="Next entry"
                   disabled={
-                    direct ? row === book.count : pos === results.length - 1
+                    scans && (direct || !query)
+                      ? Number(number) + (spread ? 1 : 0) >= book.count
+                      : direct
+                        ? row === book.count
+                        : pos === results.length - 1
                   }
                   onClick={() => move(1)}
                 >
@@ -216,11 +233,26 @@ export default function Hadith() {
               </div>
               {scans ? (
                 <>
-                  <ScanPage
-                    volume={book}
-                    page={number}
-                    key={book.id + ":" + number}
-                  />
+                  <div
+                    className={
+                      spread ? "archivePages readingSpread" : "archivePages"
+                    }
+                    dir="rtl"
+                    {...gestures(turn, true)}
+                  >
+                    <ScanPage
+                      volume={book}
+                      page={number}
+                      key={book.id + ":" + number}
+                    />
+                    {spread && Number(number) < book.count && (
+                      <ScanPage
+                        volume={book}
+                        page={Number(number) + 1}
+                        key={book.id + ":" + (Number(number) + 1)}
+                      />
+                    )}
+                  </div>
                   <a
                     target="_blank"
                     rel="noreferrer"

@@ -1,3 +1,5 @@
+import { useSpreadWidth, usePageTurn } from "./page-turn";
+import { stories } from "./quran-study.js";
 import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import React, { useEffect, useState, useRef } from "react";
@@ -177,7 +179,9 @@ export default function Books({
     [err, error] = useState(false),
     [history, stack] = useState([]);
   const main = useRef();
-  const [fullPage, setFullPage] = storage("nur.fullPage", false);
+  const wide = useSpreadWidth();
+  const [fullPage, setFullPage] = useState(null);
+  useEffect(() => setFullPage(null), [wide, loc?.id, !!loc?.at]);
   const [pageColor, setPageColor] = storage("nur.pageColor", "Paper");
   const [request, reload] = useState(0);
   useEffect(() => {
@@ -236,7 +240,7 @@ export default function Books({
   useEffect(() => {
     if (loc?.at) save(loc);
   }, [loc]);
-  const focused = Boolean(book && loc?.at && fullPage);
+  const focused = Boolean(book && loc?.at && (fullPage ?? wide));
   const marked = pins.some((p) => placeKey(p) === placeKey(loc || {}));
   const titles = books.filter((x) =>
     fold(x.title + " " + x.desc).includes(fold(query)),
@@ -313,6 +317,27 @@ export default function Books({
                   })}
                 </details>
               )}
+              <details className="prophetShelf">
+                <summary>Prophets · Books and Quran stories</summary>
+                {books
+                  .filter((b) => b.collection === "Prophetic history")
+                  .map((b) => row(b, { id: b.id }, b.desc))}
+                {stories.map(([name, ref, text]) => {
+                  const [surah, ayah] = ref.split(":").map(Number);
+                  return (
+                    <button
+                      key={ref}
+                      className="item"
+                      onClick={() => open(versePlace(books[0], surah, ayah))}
+                    >
+                      <span>
+                        {name} · Quran {ref}
+                        <small>{text}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </details>
               <div className="shelfGrid">
                 {[
                   ["Quran & tafsir", [books[0], books[3], books[24]]],
@@ -334,17 +359,13 @@ export default function Books({
                   ...[
                     "Arabic grammar",
                     "Quran studies",
-                    "Prophetic history",
                     "Aqeedah",
                     "Tajweed",
                     "Hadith studies",
                     "Fatwas",
                   ]
                     .map((category) => [
-                      category +
-                        (category === "Prophetic history"
-                          ? " · Islamic Bulletin"
-                          : " · Kalamullah"),
+                      category + " · Kalamullah",
                       books.filter((b) => b.collection === category),
                     ])
                     .filter(([, items]) => items.length),
@@ -408,7 +429,7 @@ export default function Books({
             )}
           </div>
           <h2>{book.title}</h2>
-          {alternative && (
+          {alternative && !focused && (
             <div className="editionNote">
               <small>
                 Original print edition. Digital text has separate numbering and
@@ -591,17 +612,8 @@ function Reader({
     [lang, choose] = storage("nur.language", "Both");
   const [zoom, setZoom] = useState(false);
   const [showTools, setShowTools] = useState(false);
-  const [wide, setWide] = useState(
-    () => matchMedia("(min-width: 660px)").matches,
-  );
-  useEffect(() => {
-    if (!focused || facing) return;
-    const media = matchMedia("(min-width: 660px)");
-    const update = () => setWide(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [focused, facing]);
+  const wide = useSpreadWidth();
+  const gestures = usePageTurn();
   const readingSize = displaySettings?.size ?? size;
   const readingLanguage = displaySettings?.lang ?? lang;
   useEffect(() => {
@@ -650,6 +662,12 @@ function Reader({
     if (n >= min && n <= max)
       move(verse ? versePlace(book, at, n) : { ...loc, at: n });
   };
+  const rtl =
+    isQ ||
+    v.lang === "ur" ||
+    v.lang === "ar" ||
+    book.id === "urdu" ||
+    (!v.lang && kind === "scan");
   const spread = focused && wide && !facing;
   const index = isD ? data.indexOf(group) : number - min;
   const pageCount = isD ? data.length : max - min + 1;
@@ -772,7 +790,7 @@ function Reader({
                 ? toc[0]
                 : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
           </small>
-          {pager}
+          {!spread && pager}
           {focused && (
             <button
               className="readerSettings"
@@ -872,8 +890,11 @@ function Reader({
         </>
       )}
       <div
-        className={spread ? "readingSpread" : undefined}
-        dir={spread ? (v.lang === "en" && !isQ ? "ltr" : "rtl") : undefined}
+        {...(!facing ? gestures(change, rtl) : {})}
+        className={
+          spread ? "readingSpread" : facing ? "facingPage" : "pageSurface"
+        }
+        dir={spread ? (rtl ? "rtl" : "ltr") : undefined}
       >
         <div className={spread || facing ? "readingLeaf" : undefined} dir="ltr">
           {(spread || facing) && (
@@ -1028,7 +1049,12 @@ function Reader({
               </>
             ) : kind === "facsimile" ? (
               <>
-                <small>Tap to zoom. Numbering follows this edition.</small>
+                {!spread && !facing && (
+                  <small>
+                    Tap the middle to zoom. Swipe or tap the outer edges to turn
+                    pages.
+                  </small>
+                )}
                 {img}
               </>
             ) : numbered ? (

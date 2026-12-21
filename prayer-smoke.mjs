@@ -68,8 +68,11 @@ try {
   assert.ok((await p.locator(".month button").count()) >= 29);
   await click("Close");
   await click("Prayers");
-  await click("Widget");
-  await p.getByLabel("Widget").selectOption("Totals");
+  assert.deepEqual(await p.locator(".prtabs button").allTextContents(), [
+    "Count",
+    "Times",
+    "Qibla",
+  ]);
   await click("Open menu");
   await click("Profiles");
   await p.getByLabel("Profile name").fill("Second");

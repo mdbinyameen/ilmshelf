@@ -75,27 +75,29 @@ export default function Research({
           onChange={(e) => search(e.target.value)}
         />
       </label>
-      {openBooks && q.trim() && (
+      {initial !== "Fatwa" && openBooks && q.trim() && (
         <button className="start" onClick={() => openBooks(q.trim())}>
           Search book pages offline
         </button>
       )}
-      <div className="filters">
-        {["All", "Quran", "Hadith", "Tafsir", "Fatwa"].map((x) => (
-          <button
-            key={x}
-            aria-pressed={choice === x}
-            className={choice === x ? "active" : ""}
-            onClick={() => {
-              filter(x);
-              select("");
-              page(0);
-            }}
-          >
-            {x}
-          </button>
-        ))}
-      </div>
+      {initial !== "Fatwa" && (
+        <div className="filters">
+          {["All", "Quran", "Hadith", "Tafsir", "Fatwa"].map((x) => (
+            <button
+              key={x}
+              aria-pressed={choice === x}
+              className={choice === x ? "active" : ""}
+              onClick={() => {
+                filter(x);
+                select("");
+                page(0);
+              }}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+      )}
       {choice === "Fatwa" && (
         <select
           value={institution}

@@ -98,3 +98,29 @@ test("continued deck keeps exact history separate and uses the full Quran after 
   for (const card of cards.filter((c) => c.type === 3 && !c.fallback))
     assert.equal(card.day, "12/20");
 });
+
+import { studyCards } from "./quran-study.js";
+test("Quran study bank has thousands of distinct, cited questions and real illustrations", () => {
+  const rows = JSON.parse(readFileSync("public/quran/verses.json"));
+  const { quizzes, facts } = studyCards(rows);
+  assert.ok(quizzes.length > 5000);
+  assert.equal(
+    new Set(quizzes.map((question) => question.id)).size,
+    quizzes.length,
+  );
+  assert.equal(
+    new Set(quizzes.map((question) => question.title)).size,
+    quizzes.length,
+  );
+  for (const card of [...quizzes, ...facts]) {
+    assert.ok(existsSync("public/scenes/" + scene(card) + ".webp"));
+    if (card.ref) {
+      const [chapter, verse] = card.ref.split(":").map(Number);
+      assert.ok(rows[chapter - 1][verse - 1]);
+    }
+    if (card.choices) {
+      assert.equal(new Set(card.choices).size, 3);
+      assert.ok(card.choices.includes(card.answer));
+    }
+  }
+});
