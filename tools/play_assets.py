@@ -70,6 +70,13 @@ def stage(android=ANDROID):
         with target.open("rb") as stream:
             entries[archive_path] = sha(stream)
         totals[pack or "base"] += target.stat().st_size
+    # When Play is unreachable the app can still disclose approximate size before retry.
+    # These are uncompressed content bytes, not the network transfer size.
+    size_file = base / "play-library-sizes.json"
+    size_file.write_text(json.dumps({pack: totals[pack] for pack in PACKS}, sort_keys=True))
+    with size_file.open("rb") as stream:
+        entries["base/assets/play-library-sizes.json"] = sha(stream)
+    totals["base"] += size_file.stat().st_size
     manifest.write_text(json.dumps(entries, sort_keys=True))
     print("Staged asset bytes:", totals)
 

@@ -12,6 +12,10 @@ import com.google.android.play.core.assetpacks.AssetPackStates;
 import com.google.android.play.core.assetpacks.model.AssetPackStatus;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.InputStream;
+import java.util.Scanner;
+import org.json.JSONObject;
+
 
 @CapacitorPlugin(name = "LibraryPacks")
 public class LibraryPacks extends Plugin {
@@ -19,21 +23,35 @@ public class LibraryPacks extends Plugin {
         return AssetPackManagerFactory.getInstance(getContext());
     }
 
+    private JSONObject sizes() {
+        try (InputStream asset = getContext().getAssets().open("play-library-sizes.json");
+             Scanner scanner = new Scanner(asset, "UTF-8")) {
+            return new JSONObject(scanner.useDelimiter("\\A").next());
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
+    }
+
     private JSObject state(AssetPackManager manager, AssetPackStates report) {
         int ready = 0;
         boolean active = false;
         boolean confirm = false;
         long total = 0;
-        long downloaded = 0;
+        boolean estimate = false;
+        JSONObject packagedSizes = sizes();
         for (String pack : LibraryPackClient.PACKS) {
             if (manager.getPackLocation(pack) != null) {
                 ready++;
                 continue;
             }
             AssetPackState info = report == null ? null : report.packStates().get(pack);
+            if (info == null || info.totalBytesToDownload() <= 0) {
+                total += packagedSizes.optLong(pack);
+                estimate = true;
+            } else {
+                total += info.totalBytesToDownload();
+            }
             if (info == null) continue;
-            total += info.totalBytesToDownload();
-            downloaded += info.bytesDownloaded();
             int status = info.status();
             active = active || status == AssetPackStatus.PENDING || status == AssetPackStatus.DOWNLOADING
                 || status == AssetPackStatus.TRANSFERRING;
@@ -41,7 +59,7 @@ public class LibraryPacks extends Plugin {
                 || status == AssetPackStatus.REQUIRES_USER_CONFIRMATION;
         }
         return new JSObject().put("ready", ready).put("count", LibraryPackClient.PACKS.size())
-            .put("active", active).put("confirm", confirm).put("total", total).put("downloaded", downloaded);
+            .put("active", active).put("confirm", confirm).put("total", total).put("estimate", estimate);
     }
 
     @PluginMethod public void status(PluginCall call) {

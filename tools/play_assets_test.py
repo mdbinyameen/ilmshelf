@@ -1,6 +1,7 @@
 """Smoke test for the exact staging/verification used to make the Play AAB."""
 from pathlib import Path
 import tempfile
+import json
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -52,7 +53,9 @@ class PlayAssetsTest(unittest.TestCase):
             self.assertEqual(archive.read("quran_pages/assets/quran/ur/1048.webp"), b"urdu image")
             self.assertEqual(archive.read("book_library/assets/books/title/page.jpg"), b"scan")
             self.assertEqual(archive.read("hybrid_search/assets/hybrid/index.json"), b"index")
-            self.assertEqual(len(archive.namelist()), len(self.source))
+            sizes = json.loads(archive.read("base/assets/play-library-sizes.json"))
+            self.assertEqual(sizes["book_library"], len(b"book") + len(b"scan"))
+            self.assertEqual(len(archive.namelist()), len(self.source) + 1)
         delivery.verify(self.aab, self.android)
 
     def test_rejects_duplicate_payload_or_size_regression(self):
