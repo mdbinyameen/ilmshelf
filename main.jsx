@@ -23,6 +23,7 @@ import {
   ArrowUpRight,
   ChevronRight,
   ChevronsUp,
+  ArrowDown,
   BookOpen,
   BookMarked,
   LibraryBig,
@@ -261,7 +262,11 @@ function App() {
     timer.current = setTimeout(() => setNotice(""), 1900);
   }
   function go(i) {
-    deck.current?.children[i]?.scrollIntoView({
+    const scroller = deck.current;
+    const card = scroller?.children[i];
+    if (!card) return;
+    scroller.scrollTo({
+      top: i === 0 ? 0 : card.offsetTop - scroller.firstElementChild.offsetTop,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
@@ -414,6 +419,47 @@ function App() {
       if (!/cancel|abort/i.test(e.message)) toast("Sharing unavailable");
     }
   }
+  const welcome = (
+    <div className="homeTools">
+      <div className="welcome">
+        <div>
+          Assalamu alaikum
+          {readerName && readerName !== "Me" ? ", " + readerName : ""}
+        </div>
+        <span>
+          {
+            [
+              "May you find a little peace in these words.",
+              "May your reading bring you closer to Allah.",
+              "Take a quiet moment to remember Allah.",
+              "May Allah bring ease to your heart.",
+            ][Math.abs(dayNumber(selected)) % 4]
+          }
+        </span>
+      </div>
+      <form
+        className="homeSearch"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSubmittedSearch(
+            String(new FormData(e.currentTarget).get("question")).trim(),
+          );
+          study("all");
+        }}
+      >
+        <Search size={19} />
+        <input
+          type="search"
+          aria-label="Smart search query"
+          placeholder="What’s on your mind?"
+          name="question"
+        />
+        <button type="submit" aria-label="Smart search">
+          <ArrowUpRight size={19} />
+        </button>
+      </form>
+    </div>
+  );
   return (
     <>
       {onHome && (
@@ -471,6 +517,7 @@ function App() {
               onClick={() => {
                 extend(10);
                 choose([]);
+                go(0);
               }}
             >
               <Layers size={20} /> Mix
@@ -712,275 +759,252 @@ function App() {
           )}
         </main>
       ) : (
-        <main className="deck" onScroll={grow} ref={deck} key={feedKey}>
-          {cards.map((c, i) => {
-            let Icon = icons[c.type],
-              kept = saved.includes(c.id),
-              answerKey = c.id + "-" + iso(selected),
-              picked = answers[answerKey],
-              quiz = c.type === 4;
-            return (
-              <article
-                key={c.id + "-" + i}
-                className={"t" + c.type}
-                aria-label={types[c.type]}
-              >
-                <div
-                  className="hero"
-                  style={{
-                    "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
-                  }}
+        <div className={onHome ? "todayLayout" : "singleReading"}>
+          {onHome && wide && (
+            <aside
+              className="todayCover"
+              style={{
+                "--scene": "url(/scenes/" + illustrations[0] + ".webp)",
+              }}
+            >
+              {welcome}
+              <div className="coverLinks">
+                <button onClick={() => navigate(4)}>
+                  <LibraryBig size={19} /> Books
+                </button>
+                <button onClick={() => navigate(2)}>
+                  <Bookmark size={19} /> Saved
+                </button>
+                <button onClick={() => navigate(1)}>
+                  <Compass size={19} /> Explore
+                </button>
+              </div>
+            </aside>
+          )}
+          <main className="deck" onScroll={grow} ref={deck} key={feedKey}>
+            {cards.map((c, i) => {
+              let Icon = icons[c.type],
+                kept = saved.includes(c.id),
+                answerKey = c.id + "-" + iso(selected),
+                picked = answers[answerKey],
+                quiz = c.type === 4;
+              return (
+                <article
+                  key={c.id + "-" + i}
+                  className={"t" + c.type}
+                  aria-label={types[c.type]}
                 >
-                  {open && (
-                    <header>
-                      <button onClick={() => setOpen(null)}>
-                        <ArrowLeft />
-                        Back
-                      </button>
-                    </header>
-                  )}
-                  {!open && (
-                    <div className="homeTools">
-                      {i === 0 && (
-                        <div className="welcome">
-                          <div>
-                            Assalamu alaikum
-                            {readerName && readerName !== "Me"
-                              ? ", " + readerName
-                              : ""}
-                          </div>
-                          <span>
-                            {
-                              [
-                                "May you find a little peace in these words.",
-                                "May your reading bring you closer to Allah.",
-                                "Take a quiet moment to remember Allah.",
-                                "May Allah bring ease to your heart.",
-                              ][Math.abs(dayNumber(selected)) % 4]
-                            }
-                          </span>
-                        </div>
-                      )}
-                      <form
-                        className="homeSearch"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          setSubmittedSearch(
-                            String(
-                              new FormData(e.currentTarget).get("question"),
-                            ).trim(),
-                          );
-                          study("all");
-                        }}
-                      >
-                        <Search size={19} />
-                        <input
-                          type="search"
-                          aria-label="Smart search query"
-                          placeholder="What’s on your mind?"
-                          name="question"
-                        />
-                        <button type="submit" aria-label="Smart search">
-                          <ArrowUpRight size={19} />
+                  <div
+                    className="hero"
+                    style={{
+                      "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
+                    }}
+                  >
+                    {open && (
+                      <header>
+                        <button onClick={() => setOpen(null)}>
+                          <ArrowLeft />
+                          Back
                         </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
-                <section>
-                  <div className="reading">
-                    <div className="category">
-                      <Icon size={18} />
-                      {c.review
-                        ? "Review · " + types[c.type]
-                        : open || (i >= 5 && c.type !== 3)
-                          ? types[c.type]
-                          : c.fallback
-                            ? "From Islamic history"
-                            : labels[c.type]}
-                    </div>
-                    {c.type === 0 ? (
-                      <>
-                        <div
-                          className={
-                            "arabic " + (c.ar.length > 55 ? "long" : "")
-                          }
-                          lang="ar"
-                          dir="rtl"
-                        >
-                          {c.ar}
-                        </div>
-                        <div className="ornament">✧</div>
-                        <h2 className="meaning">{c.text}</h2>
-                        {c.excerpt && <small>Verse excerpt</small>}
-                      </>
-                    ) : (
-                      <>
-                        {c.type === 5 && (
-                          <p className="arabic" dir="rtl" lang="ar">
+                      </header>
+                    )}
+                    {!open && i === 0 && !wide && welcome}
+                  </div>
+                  <section>
+                    <div className="reading">
+                      <div className="category">
+                        <Icon size={18} />
+                        {c.review
+                          ? "Review · " + types[c.type]
+                          : open || (i >= 5 && c.type !== 3)
+                            ? types[c.type]
+                            : c.fallback
+                              ? "From Islamic history"
+                              : labels[c.type]}
+                      </div>
+                      {c.type === 0 ? (
+                        <>
+                          <div
+                            className={
+                              "arabic " + (c.ar.length > 55 ? "long" : "")
+                            }
+                            lang="ar"
+                            dir="rtl"
+                          >
                             {c.ar}
-                          </p>
-                        )}
-
-                        {c.year && <div className="year">{eventDate(c)}</div>}
-                        {c.title && <h2>{c.title}</h2>}
-                        {c.type === 6 && <Answer id={c.record} />}
-                        {quiz ? (
-                          <div className="choices">
-                            {c.choices.map((x, j) => (
-                              <button
-                                key={x}
-                                disabled={!!picked}
-                                className={
-                                  picked
-                                    ? x === c.answer
-                                      ? "correct"
-                                      : x === picked
-                                        ? "wrong"
-                                        : ""
-                                    : ""
-                                }
-                                onClick={() =>
-                                  answer({ ...answers, [answerKey]: x })
-                                }
-                              >
-                                {String.fromCharCode(j + 65)}
-                                <span>{x}</span>
-                                {picked &&
-                                  (x === c.answer ? (
-                                    <Check />
-                                  ) : picked === x ? (
-                                    <X />
-                                  ) : null)}
-                              </button>
-                            ))}
-                            {picked && (
-                              <p>
-                                <b>
-                                  {picked === c.answer
-                                    ? "Correct!"
-                                    : "Answer — " + c.answer + "."}
-                                </b>{" "}
-                                {c.text}
-                              </p>
-                            )}
                           </div>
-                        ) : (
-                          <p>{c.text}</p>
-                        )}
-                        {c.type === 1 && <small>Hadith summary</small>}
-                      </>
-                    )}
-                    {(c.ur || translations[c.id]) && (
-                      <details className="parallel" open={wide}>
-                        <summary>
-                          {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
-                        </summary>
-                        <p lang="ur" dir="rtl">
-                          {c.ur || translations[c.id]}
-                        </p>
-                      </details>
-                    )}
-                    {c.ref && (!quiz || picked) ? (
-                      <button
-                        className="source"
-                        onClick={() => setVerse("quran/" + c.ref)}
-                      >
-                        {c.source} <ChevronRight size={15} />
-                      </button>
-                    ) : c.type === 0 ? (
-                      <button
-                        className="source"
-                        onClick={() =>
-                          setVerse("quran/" + c.source.split(" · ")[1])
-                        }
-                      >
-                        {c.source}
-                        <ChevronRight size={15} />
-                      </button>
-                    ) : (
-                      (!quiz || picked) && (
-                        <a
+                          <div className="ornament">✧</div>
+                          <h2 className="meaning">{c.text}</h2>
+                          {c.excerpt && <small>Verse excerpt</small>}
+                        </>
+                      ) : (
+                        <>
+                          {c.type === 5 && (
+                            <p className="arabic" dir="rtl" lang="ar">
+                              {c.ar}
+                            </p>
+                          )}
+
+                          {c.year && <div className="year">{eventDate(c)}</div>}
+                          {c.title && <h2>{c.title}</h2>}
+                          {c.type === 6 && <Answer id={c.record} />}
+                          {quiz ? (
+                            <div className="choices">
+                              {c.choices.map((x, j) => (
+                                <button
+                                  key={x}
+                                  disabled={!!picked}
+                                  className={
+                                    picked
+                                      ? x === c.answer
+                                        ? "correct"
+                                        : x === picked
+                                          ? "wrong"
+                                          : ""
+                                      : ""
+                                  }
+                                  onClick={() =>
+                                    answer({ ...answers, [answerKey]: x })
+                                  }
+                                >
+                                  {String.fromCharCode(j + 65)}
+                                  <span>{x}</span>
+                                  {picked &&
+                                    (x === c.answer ? (
+                                      <Check />
+                                    ) : picked === x ? (
+                                      <X />
+                                    ) : null)}
+                                </button>
+                              ))}
+                              {picked && (
+                                <p>
+                                  <b>
+                                    {picked === c.answer
+                                      ? "Correct!"
+                                      : "Answer — " + c.answer + "."}
+                                  </b>{" "}
+                                  {c.text}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <p>{c.text}</p>
+                          )}
+                          {c.type === 1 && <small>Hadith summary</small>}
+                        </>
+                      )}
+                      {(c.ur || translations[c.id]) && (
+                        <details className="parallel" open={wide}>
+                          <summary>
+                            {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
+                          </summary>
+                          <p lang="ur" dir="rtl">
+                            {c.ur || translations[c.id]}
+                          </p>
+                        </details>
+                      )}
+                      {c.ref && (!quiz || picked) ? (
+                        <button
                           className="source"
-                          href={c.url}
-                          target="_blank"
-                          rel="noreferrer"
+                          onClick={() => setVerse("quran/" + c.ref)}
+                        >
+                          {c.source} <ChevronRight size={15} />
+                        </button>
+                      ) : c.type === 0 ? (
+                        <button
+                          className="source"
+                          onClick={() =>
+                            setVerse("quran/" + c.source.split(" · ")[1])
+                          }
                         >
                           {c.source}
-                          <ArrowUpRight size={15} />
-                        </a>
-                      )
-                    )}
-                    {c.type === 0 && links[c.source.split(" · ")[1]] && (
-                      <button
-                        className="read-tafsir"
-                        onClick={() => setVerse(c.source.split(" · ")[1])}
-                      >
-                        <LibraryBig size={17} />
-                        Read tafsir
-                        <ChevronRight size={16} />
-                      </button>
-                    )}
-                    {c.ref && (!quiz || picked) && (
-                      <button
-                        className="read-tafsir"
-                        onClick={() => setVerse(c.ref)}
-                      >
-                        Read tafsir and context <ChevronRight size={16} />
-                      </button>
-                    )}
-                    {c.credit && (
-                      <small>
-                        Wikipedia contributors ·{" "}
-                        <a
-                          href="https://creativecommons.org/licenses/by-sa/4.0/"
-                          target="_blank"
-                          rel="noreferrer"
+                          <ChevronRight size={15} />
+                        </button>
+                      ) : (
+                        (!quiz || picked) && (
+                          <a
+                            className="source"
+                            href={c.url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {c.source}
+                            <ArrowUpRight size={15} />
+                          </a>
+                        )
+                      )}
+                      {c.type === 0 && links[c.source.split(" · ")[1]] && (
+                        <button
+                          className="read-tafsir"
+                          onClick={() => setVerse(c.source.split(" · ")[1])}
                         >
-                          CC BY-SA 4.0
-                        </a>
-                      </small>
-                    )}
-                  </div>
-                  <footer>
-                    {hasWear && [0, 1, 5].includes(c.type) && (
+                          <LibraryBig size={17} />
+                          Read tafsir
+                          <ChevronRight size={16} />
+                        </button>
+                      )}
+                      {c.ref && (!quiz || picked) && (
+                        <button
+                          className="read-tafsir"
+                          onClick={() => setVerse(c.ref)}
+                        >
+                          Read tafsir and context <ChevronRight size={16} />
+                        </button>
+                      )}
+                      {c.credit && (
+                        <small>
+                          Wikipedia contributors ·{" "}
+                          <a
+                            href="https://creativecommons.org/licenses/by-sa/4.0/"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            CC BY-SA 4.0
+                          </a>
+                        </small>
+                      )}
+                    </div>
+                    <footer>
+                      {hasWear && [0, 1, 5].includes(c.type) && (
+                        <button
+                          aria-label="Send to watch"
+                          onClick={() => sendReading(c)}
+                        >
+                          <Watch />
+                        </button>
+                      )}
+                      <button aria-label="Share card" onClick={() => share(c)}>
+                        <Share2 />
+                      </button>
+                      {!open && (
+                        <button className="next" onClick={() => go(i + 1)}>
+                          <ArrowDown size={18} />
+                          Next{" "}
+                          {types[cards[i + 1]?.type]?.toLowerCase() || "card"}
+                        </button>
+                      )}
                       <button
-                        aria-label="Send to watch"
-                        onClick={() => sendReading(c)}
+                        aria-label={kept ? "Remove bookmark" : "Save card"}
+                        aria-pressed={kept}
+                        onClick={() => {
+                          save(
+                            kept
+                              ? saved.filter((id) => id !== c.id)
+                              : [c.id, ...saved],
+                          );
+                          toast(kept ? "Removed from saved" : "Card saved");
+                        }}
                       >
-                        <Watch />
+                        <Bookmark fill={kept ? "currentColor" : "none"} />
                       </button>
-                    )}
-                    <button aria-label="Share card" onClick={() => share(c)}>
-                      <Share2 />
-                    </button>
-                    {!open && (
-                      <button className="next" onClick={() => go(i + 1)}>
-                        <ChevronsUp size={18} />
-                        Next{" "}
-                        {types[cards[i + 1]?.type]?.toLowerCase() || "card"}
-                      </button>
-                    )}
-                    <button
-                      aria-label={kept ? "Remove bookmark" : "Save card"}
-                      aria-pressed={kept}
-                      onClick={() => {
-                        save(
-                          kept
-                            ? saved.filter((id) => id !== c.id)
-                            : [c.id, ...saved],
-                        );
-                        toast(kept ? "Removed from saved" : "Card saved");
-                      }}
-                    >
-                      <Bookmark fill={kept ? "currentColor" : "none"} />
-                    </button>
-                  </footer>
-                </section>
-              </article>
-            );
-          })}
-        </main>
+                    </footer>
+                  </section>
+                </article>
+              );
+            })}
+          </main>
+        </div>
       )}
       <dialog
         ref={drawer}

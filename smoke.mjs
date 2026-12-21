@@ -87,13 +87,13 @@ try {
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await find('[aria-label="Save card"]').click();
     await page.getByLabel("Open menu").first().click();
-    await page.getByText("Saved", { exact: true }).click();
+    await page.locator(".homeDrawer").getByText("Saved", { exact: true }).click();
     await find(".item").click();
     await find('[aria-label="Remove bookmark"]').click();
     await page.getByText("Back").click();
     await page.getByText("Save a card for later").waitFor();
     await page.getByLabel("Open menu").first().click();
-    await page.getByText("Explore").click();
+    await page.locator(".homeDrawer").getByText("Explore").click();
     await find("input").fill("Rhodes");
     await find(".item").click();
     await page.getByText("Negotiations at Rhodes", {exact:true}).waitFor();
@@ -115,10 +115,10 @@ try {
     ]) {
       await page.setViewportSize({ width, height });
       await find(".t4").scrollIntoViewIfNeeded();
-      const brand = find(".t4 .brand");
-      assert.equal(await brand.innerText(), "IlmShelf");
+      const brand = find(".feedBar .brand");
+      assert.match(await brand.innerText(), /IlmShelf|Top/);
       const box = await brand.boundingBox();
-      const date = await find(".t4 .date").boundingBox();
+      const date = await find(".feedBar .date").boundingBox();
       assert.ok(box.x + box.width <= date.x && date.x + date.width <= width);
       await page.screenshot({ path: ".tools/quiz" + width + ".png" });
       assert.equal(

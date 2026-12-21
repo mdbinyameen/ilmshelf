@@ -57,7 +57,22 @@ try {
           document.querySelector("header").clientWidth + 1,
       ),
     );
+    await p.waitForFunction(() => Boolean(document.querySelector(".todayCover")) === (innerWidth >= 660));
+    assert.equal(await p.locator(".homeSearch").count(), 1);
+    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "none");
+    if (width >= 660) {
+      const cover = await p.locator(".todayCover").boundingBox();
+      const card = await p.locator(".deck article").first().boundingBox();
+      assert.ok(Math.abs(cover.width - card.width) <= 1);
+      assert.ok(Math.abs(cover.x + cover.width + card.x - width) <= 1);
+    }
     if (width === 360) await shot("phone7");
+    if (width === 390 || width === 660) {
+      await p.emulateMedia({colorScheme: "dark"});
+      await p.waitForSelector('html[data-theme="Dark"]');
+      await shot("today-dark-" + width);
+      await p.emulateMedia({colorScheme: "light"});
+    }
   }
   await p.setViewportSize({ width: 768, height: 800 });
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
