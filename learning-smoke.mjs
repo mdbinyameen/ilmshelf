@@ -25,6 +25,7 @@ try {
   await p.getByLabel("Smart search query").first().press("Enter");
   const box = p.getByLabel("Search the library", { exact: true });
   assert.equal(await box.inputValue(), "prayer while travelling");
+  assert.equal(await p.locator(":focus").textContent(), "Smart search");
   for (const q of [
     "Can I shorten my prayers while travelling?",
     "What is the fatwa about paying zakat on gold?",
@@ -39,6 +40,10 @@ try {
     );
     if (q.startsWith("Can")) {
       assert.equal(await p.locator(".sources h3").count(), 4);
+      assert.ok(await p.locator(".digest").evaluate((summary) =>
+        Boolean(summary.compareDocumentPosition(document.querySelector(".researchLinks")) &
+          Node.DOCUMENT_POSITION_FOLLOWING),
+      ));
       await shot("query");
     }
   }

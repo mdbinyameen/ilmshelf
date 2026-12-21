@@ -58,7 +58,7 @@ export default function LibraryDownloads() {
       <aside className="libraryDownloads" aria-label="Library is ready">
         <div aria-live="polite">
           <strong>Full library ready offline</strong>
-          <small>Reopen any book or search that was waiting for the download.</small>
+          <small>Reopen a book or search to use the full library.</small>
         </div>
         <button onClick={() => setDismissed(true)}>Dismiss</button>
       </aside>
@@ -82,10 +82,14 @@ export default function LibraryDownloads() {
     <aside className="libraryDownloads" aria-label="Library download">
       <div aria-live="polite">
         <strong>
-          {state.active ? "Downloading the full library" : "Full library not downloaded"}{details}
+          {state.confirm
+            ? "Library download needs confirmation"
+            : state.active
+              ? "Downloading the full library"
+              : "Full library not downloaded"}{details}
         </strong>
         <small>
-          {message || `Core titles already have enhanced search. The download adds more searchable titles, books and printed Quran pages. ${state.ready}/${state.count} packs ready.`}
+          {message || `Core books are ready to search. Full library download: ${state.ready} of ${state.count} packs ready.`}
         </small>
       </div>
       {(state.confirm || !state.active) &&

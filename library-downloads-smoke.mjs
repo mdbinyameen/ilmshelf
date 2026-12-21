@@ -38,7 +38,14 @@ try {
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await page.getByText("Downloading the full library (about 90 MB)").waitFor();
   assert.ok((await page.evaluate(() => window.packCalls)).includes("retry"));
-  await page.evaluate(() => { window.packState = { ...window.packState, ready: 3, active: false }; });
+  await page.evaluate(() => {
+    window.packState = { ...window.packState, confirm: true };
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText("Library download needs confirmation (about 90 MB)").waitFor();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  assert.ok((await page.evaluate(() => window.packCalls)).includes("confirm"));
+  await page.evaluate(() => { window.packState = { ...window.packState, ready: 3, active: false, confirm: false }; });
   await page.getByText("Full library ready offline").waitFor();
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   assert.equal(await page.getByText("Full library ready offline").count(), 0);

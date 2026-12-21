@@ -436,9 +436,12 @@
 .research .sources {
   overflow-wrap: anywhere;
 }
-#root .research > .filters,
-#root .research > .directoryLink {
-  min-height: 48px;
+.researchLinks {
+  margin-block-start: 24px;
+  border-block-start: 1px solid var(--line);
+}
+.researchLinks p {
+  margin-block-start: 0;
 }
 #root .research .sources .paging small {
   color: var(--muted);
@@ -521,8 +524,8 @@
 }
 .homeSearch button,
 .brand button {
-  min-width: 32px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .homeDrawer {
   inset: 0 auto 0 0;
@@ -855,7 +858,6 @@
 .homeSearch button {
   background: var(--solid);
   color: white;
-  min-height: 32px;
   border-radius: 50%;
 }
 .homeSearch {
@@ -1318,7 +1320,8 @@
   padding: clamp(22px, 4dvh, 42px) 5% 19px;
   margin: 0;
 }
-.todayLayout .homeSearch { min-height: 44px; }
+.todayLayout .homeSearch { min-height: 52px; }
+.todayLayout .deck:focus-visible { outline-offset: -3px; }
 .todayLayout .deck article > section {
   margin: 0;
   border: 0;
@@ -1356,7 +1359,7 @@
       var(--scene) center / cover;
   }
   .todayCover .homeTools { width: 100%; margin: auto 0 0; padding: 22px 0; }
-  .todayCover .welcome div { font-size: clamp(30px,4.6vw,51px); }
+  .todayCover .welcome div { font-size: clamp(26px, 4.6vw, 51px); overflow-wrap: anywhere; }
   .todayCover .welcome span { font-size: 16px; text-wrap: balance; }
   .coverLinks { display: flex; justify-content: space-around; border-top: 1px solid #ffffff47; padding-top: 14px; }
   .coverLinks button { flex-direction: column; gap: 4px; font-size: 13px; }
@@ -1369,4 +1372,18 @@
     margin-block: 16px;
   }
   .todayLayout .deck .parallel p { margin: 6px 0; font-size: 18px; }
+}
+@media (min-width: 660px) and (max-height: 540px) {
+  .todayLayout .todayCover {
+    padding: 12px clamp(12px, 3vw, 28px);
+  }
+  .todayCover .homeTools { padding: 0 0 4px; }
+  .todayCover .welcome { padding-bottom: 8px; }
+  .todayCover .welcome div { font-size: clamp(24px, 3vw, 30px); }
+  .todayCover .welcome span { font-size: 14px; }
+  .todayCover .coverLinks { padding-top: 4px; }
+  .todayCover .coverLinks button { flex-direction: row; }
+}
+@media (min-width: 660px) and (max-height: 420px) {
+  .todayCover .welcome span { display: none; }
 }

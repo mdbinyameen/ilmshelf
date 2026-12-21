@@ -64,6 +64,8 @@ try {
       const cover = await p.locator(".todayCover").boundingBox();
       const card = await p.locator(".deck article").first().boundingBox();
       assert.ok(Math.abs(cover.width - card.width) <= 1);
+      const shortcuts = await p.locator(".coverLinks").boundingBox();
+      assert.ok(shortcuts.y + shortcuts.height <= cover.y + cover.height);
       assert.ok(Math.abs(cover.x + cover.width + card.x - width) <= 1);
     }
     if (width === 360) await shot("phone7");

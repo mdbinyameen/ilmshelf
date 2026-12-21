@@ -292,7 +292,13 @@ function App() {
       )
         return;
       if (e.key === "Escape") setOpen(null);
-      if (["ArrowUp", "ArrowDown"].includes(e.key) && deck.current) {
+      if (
+        !e.defaultPrevented &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        ["ArrowUp", "ArrowDown"].includes(e.key) &&
+        deck.current &&
+        (e.target === document.body || e.target === deck.current)
+      ) {
         e.preventDefault();
         const top = deck.current.getBoundingClientRect().top;
         const index = Array.from(deck.current.children).findIndex(
@@ -450,8 +456,9 @@ function App() {
         <Search size={19} />
         <input
           type="search"
+          dir="auto"
           aria-label="Smart search query"
-          placeholder="What’s on your mind?"
+          placeholder="Search the library"
           name="question"
         />
         <button type="submit" aria-label="Smart search">
@@ -469,6 +476,7 @@ function App() {
             <div className="brand">
               <button
                 aria-label="Open menu"
+                aria-haspopup="dialog"
                 onClick={() => drawer.current.showModal()}
               >
                 <Menu size={20} />
@@ -491,6 +499,7 @@ function App() {
             </div>{" "}
             <button
               className="date"
+              aria-haspopup="dialog"
               aria-label={
                 "Hijri calendar and history · " +
                 short(selected) +
@@ -549,6 +558,7 @@ function App() {
         <div className="sectionBar">
           <button
             aria-label="Open menu"
+            aria-haspopup="dialog"
             onClick={() => drawer.current.showModal()}
           >
             <Menu size={22} />
@@ -632,6 +642,7 @@ function App() {
         <Research
           key={String(research)}
           initial={research === "fatwas" ? "Fatwa" : "All"}
+          focusHeading={research === "all"}
           query={submittedSearch}
           back={page === 1 ? "Explore" : null}
           exit={() => study(false)}
@@ -649,6 +660,7 @@ function App() {
             {["Quran · 71", "Bukhari · 105"].map((t, i) => (
               <button
                 key={t}
+                aria-pressed={invocations === !!i}
                 className={invocations === !!i ? "active" : ""}
                 onClick={() => showInvocations(!!i)}
               >
@@ -709,6 +721,7 @@ function App() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search cards"
               placeholder="Search cards"
             />
           </label>
@@ -781,7 +794,14 @@ function App() {
               </div>
             </aside>
           )}
-          <main className="deck" onScroll={grow} ref={deck} key={feedKey}>
+          <main
+            className="deck"
+            aria-label={onHome ? "Today’s readings" : undefined}
+            tabIndex={onHome ? 0 : undefined}
+            onScroll={grow}
+            ref={deck}
+            key={feedKey}
+          >
             {cards.map((c, i) => {
               let Icon = icons[c.type],
                 kept = saved.includes(c.id),
@@ -1144,7 +1164,7 @@ function App() {
           </button>
         ))}
       </nav>
-      {notice && <div role="status">{notice}</div>}
+      <div className="appToast" role="status">{notice}</div>
     </>
   );
 }

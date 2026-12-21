@@ -10,6 +10,7 @@ export default function Research({
   initial = "All",
   back = "Explore",
   query = "",
+  focusHeading = false,
   openBooks,
 }) {
   const [directory, browse] = useState(false),
@@ -19,6 +20,10 @@ export default function Research({
     [choice, filter] = useState(initial),
     [offset, page] = useState(0),
     [retry, again] = useState(0);
+  const heading = useRef(null);
+  useEffect(() => {
+    if (focusHeading) heading.current?.focus();
+  }, [focusHeading]);
   const worker = useRef(),
     serial = useRef(0);
   useEffect(() => {
@@ -64,14 +69,16 @@ export default function Research({
           {back}
         </button>
       )}
-      <h1>{choice === "Fatwa" ? "Fatwas" : "Smart search"}</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        {initial === "Fatwa" ? "Fatwas" : "Smart search"}
+      </h1>
       <label className="search">
         <Search size={18} />
         <input
           dir="auto"
           type="search"
           aria-label="Search the library"
-          placeholder="Can I shorten prayers when travelling?"
+          placeholder="Search the library"
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -118,24 +125,10 @@ export default function Research({
           ))}
         </select>
       )}
-      {["Fatwa", "All"].includes(choice) && (
-        <>
-          <button className="directoryLink" onClick={() => browse(true)}>
-            IslamQA.org · Deoband and 266 scholars →
-          </button>
-          <p>
-            <a href={islamQAInfoURL} target="_blank" rel="noreferrer">
-              Search IslamQA.info online ↗
-            </a>{" "}
-            <small>Opens the original website; internet required.</small>
-          </p>
-        </>
-      )}
       {!q.trim() && choice !== "Fatwa" ? (
         <>
           <p>
-            Search fatwas and council posts, Quran verses, Hadith entries and
-            sections, and Ibn Kathir and Tafheem passages offline.
+            Search Quran, Hadith, Tafsir and fatwas offline.
           </p>
           {[
             "Fasting in Ramadan",
@@ -177,7 +170,7 @@ export default function Research({
           Unable to search · Retry
         </button>
       ) : !rows.length ? (
-        <p>Try fewer keywords or a different language.</p>
+        <p role="status">No matches. Try fewer keywords or a different language.</p>
       ) : (
         <>
           <div className="digest">
@@ -258,6 +251,20 @@ export default function Research({
             </div>
           </div>
         </>
+      )}
+      {["Fatwa", "All"].includes(choice) && (
+        <div className="researchLinks">
+          <button className="directoryLink" onClick={() => browse(true)}>
+            IslamQA.org · Deoband and 266 scholars →
+          </button>
+          <p>
+            <a href={islamQAInfoURL} target="_blank" rel="noreferrer">
+              Search IslamQA.info online ↗
+            </a>
+            <br />
+            <small>Internet required.</small>
+          </p>
+        </div>
       )}
     </main>
   );

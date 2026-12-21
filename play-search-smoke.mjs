@@ -39,6 +39,7 @@ try {
     const results = page.locator('.hybridResults[data-search-mode="hybrid"]');
     const status = results.getByRole("status");
     await status.waitFor({ timeout: 60000 });
+    assert.equal(await status.evaluate((el) => getComputedStyle(el).position), "static");
     assert.ok(await results.locator(".match").count(), query);
     assert.equal((await status.innerText()).includes("Core titles"), starter);
   }
