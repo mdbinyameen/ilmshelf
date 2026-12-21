@@ -118,6 +118,7 @@ export default function Hadith() {
       ?.scrollIntoView({ block: "start" });
   }
   function move(delta) {
+    if (!direct && !(scans && !query) && !results[pos + delta]) return;
     if (scans && (!query || direct)) return turn(delta);
     if (fold(query) && /^\d+(\.\d+)?$/.test(fold(query))) {
       const next = db.exec("SELECT number FROM readings WHERE rowid=?", [
@@ -231,66 +232,73 @@ export default function Hadith() {
                   <ChevronRight />
                 </button>
               </div>
-              {scans ? (
-                <>
-                  <div
-                    className={
-                      spread ? "archivePages readingSpread" : "archivePages"
-                    }
-                    dir="rtl"
-                    {...gestures(turn, true)}
-                  >
-                    <ScanPage
-                      volume={book}
-                      page={number}
-                      key={book.id + ":" + number}
-                    />
-                    {spread && Number(number) < book.count && (
+              <div
+                className="pageSurface hadithPageSurface"
+                {...gestures(move, true)}
+              >
+                {scans ? (
+                  <>
+                    <div
+                      className={
+                        spread ? "archivePages readingSpread" : "archivePages"
+                      }
+                      dir="rtl"
+                    >
                       <ScanPage
                         volume={book}
-                        page={Number(number) + 1}
-                        key={book.id + ":" + (Number(number) + 1)}
+                        page={number}
+                        key={book.id + ":" + number}
                       />
-                    )}
-                  </div>
+                      {spread && Number(number) < book.count && (
+                        <ScanPage
+                          volume={book}
+                          page={Number(number) + 1}
+                          key={book.id + ":" + (Number(number) + 1)}
+                        />
+                      )}
+                    </div>
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      className="source"
+                      href={
+                        book.url +
+                        "/page/n" +
+                        (Number(number) - 1) +
+                        "/mode/1up"
+                      }
+                    >
+                      <BookOpen size={17} />
+                      View original scan
+                      <ArrowUpRight size={15} />
+                    </a>
+                  </>
+                ) : (
                   <a
+                    className="source"
+                    href="https://github.com/fawazahmed0/hadith-api/tree/1/editions"
                     target="_blank"
                     rel="noreferrer"
-                    className="source"
-                    href={
-                      book.url + "/page/n" + (Number(number) - 1) + "/mode/1up"
-                    }
                   >
-                    <BookOpen size={17} />
-                    View original scan
+                    Edition files
                     <ArrowUpRight size={15} />
                   </a>
-                </>
-              ) : (
-                <a
-                  className="source"
-                  href="https://github.com/fawazahmed0/hadith-api/tree/1/editions"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Edition files
-                  <ArrowUpRight size={15} />
-                </a>
-              )}
-              {arabic && (
-                <p lang="ar" dir="rtl">
-                  {arabic}
-                </p>
-              )}
-              {!scans && <Translation book={id} number={number} />}
-              {!scans &&
-                (urdu?.trim() ? (
-                  <p lang="ur" dir="rtl">
-                    {urdu}
+                )}
+                {arabic && (
+                  <p lang="ar" dir="rtl">
+                    {arabic}
                   </p>
-                ) : (
-                  <p>Urdu translation unavailable.</p>
-                ))}
+                )}
+                {!scans && <Translation book={id} number={number} />}
+                {!scans &&
+                  (urdu?.trim() ? (
+                    <p lang="ur" dir="rtl">
+                      {urdu}
+                    </p>
+                  ) : (
+                    <p>Urdu translation unavailable.</p>
+                  ))}
+              </div>
             </>
           )}
         </>

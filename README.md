@@ -15,9 +15,11 @@ Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your libra
 
 Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
 
-Choose **Quiz** or **Fact** in feed topics to study the Quran. The bundled text supplies more than 5,000 questions on verse recognition, passage continuation, surah lengths and prophet stories. Open the reference or tafsir after answering. Chapter totals use the bundled edition. Study notes use the common 86 Makki and 28 Madani classification and count six animal-themed surah titles. [Quran chapter list](https://quran.com/surahs) · [Study notes](https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4)
+Choose **Quiz** or **Fact** directly on Today to study the Quran. The bundled text supplies more than 5,000 questions on verse recognition, passage continuation, surah lengths and prophet stories. Open the reference or tafsir after answering. Chapter totals use the bundled edition. Study notes use the common 86 Makki and 28 Madani classification and count six animal-themed surah titles. [Quran chapter list](https://quran.com/surahs) · [Study notes](https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4)
 
-Open **Books → Prophets** to read ten stories with their Quran references and any installed prophetic history volumes. The optional imported books require a local build with those editions installed.
+Open **Menu → Books → Prophets** to read ten stories with their Quran references and any installed prophetic history volumes. The optional imported books require a local build with those editions installed.
+
+**Islamic history and thought** includes two historical English editions for offline reading. The texts reflect their authors’ period and perspectives. [A Moslem Seeker After God](https://www.gutenberg.org/ebooks/74846) · [Mohammedanism](https://www.gutenberg.org/ebooks/10163)
 
 ## Daily artwork
 

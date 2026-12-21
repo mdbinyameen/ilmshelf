@@ -311,6 +311,27 @@ function App() {
     if (!i) setDate(null);
     if (!page && !i) go(0);
   }
+  useEffect(() => {
+    function back(event) {
+      const dialog = document.querySelector("dialog[open]");
+      if (dialog) dialog.close();
+      else if (
+        !window.dispatchEvent(
+          new Event("nibrasReaderBack", { cancelable: true }),
+        )
+      ) {
+        event.preventDefault();
+        return;
+      } else if (verse) setVerse(null);
+      else if (open) setOpen(null);
+      else if (research) study(false);
+      else if (page || profilePage) navigate(0);
+      else return;
+      event.preventDefault();
+    }
+    window.addEventListener("nibrasBack", back);
+    return () => window.removeEventListener("nibrasBack", back);
+  }, [page, profilePage, research, verse, open]);
   function openDrawerPage(destination) {
     drawer.current.close();
     navigate(destination === "profiles" ? 0 : destination);
@@ -674,6 +695,39 @@ function App() {
                           <ArrowUpRight size={19} />
                         </button>
                       </form>
+                      {i === 0 && (
+                        <div className="feedTopics" aria-label="Feed topics">
+                          <button
+                            aria-pressed={!chosen.length}
+                            onClick={() => {
+                              extend(10);
+                              choose([]);
+                            }}
+                          >
+                            Daily mix
+                          </button>
+                          {types.map((label, i) => {
+                            const Icon = icons[i];
+                            return (
+                              <button
+                                key={i}
+                                aria-pressed={chosen.includes(i)}
+                                onClick={() => {
+                                  extend(10);
+                                  choose(
+                                    chosen.includes(i)
+                                      ? chosen.filter((x) => x !== i)
+                                      : [...chosen, i],
+                                  );
+                                }}
+                              >
+                                <Icon size={20} />
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -913,6 +967,9 @@ function App() {
             <Watch /> Watch
           </button>
         )}
+        <button onClick={() => openDrawerPage(4)}>
+          <LibraryBig /> Books
+        </button>
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
         </button>
@@ -1018,7 +1075,6 @@ function App() {
         {[
           [8, "Quran", BookOpen],
           [3, "Hadith", BookMarked],
-          [4, "Books", LibraryBig],
           [6, "Duas", HandHeart],
           [7, "Fatwas", Scale],
           [5, "Prayers", Moon],

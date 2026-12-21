@@ -26,7 +26,40 @@ self.onmessage = async ({ data: { books, query, request } }) => {
   };
   try {
     const result = await bookSearch(books, query);
-    post({ hybrid: true, done: true, ...result });
+    const term = fold(query);
+    const classics = [];
+    for (const book of books.filter((book) => book.vols[0]?.classic)) {
+      if (request !== latest) return;
+      const volume = book.vols[0];
+      const db = await volumeDb(book, volume);
+      try {
+        for (const [at, page] of db.exec("SELECT page,text FROM readings")[0]
+          .values) {
+          const match = fold(page).indexOf(term);
+          if (match < 0) continue;
+          classics.push({
+            id: book.id,
+            title: book.title,
+            vi: 0,
+            at,
+            volume: volume.name,
+            label: "Page " + at,
+            match: "Exact phrase",
+            preview: excerpt(page, match),
+          });
+          if (classics.length >= 8) break;
+        }
+      } finally {
+        db.close();
+      }
+      if (classics.length >= 8) break;
+    }
+    post({
+      hybrid: true,
+      done: true,
+      ...result,
+      results: [...classics, ...result.results],
+    });
     return;
   } catch (error) {
     console.warn("Offline hybrid book search fell back to exact text", error);

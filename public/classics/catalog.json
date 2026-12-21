@@ -1,0 +1,110 @@
+[
+  {
+    "id": "classic-74846",
+    "title": "A Moslem Seeker After God",
+    "kind": "imported",
+    "collection": "Islamic history and thought",
+    "desc": "Samuel M. Zwemer · Historical English edition",
+    "vols": [
+      {
+        "id": "classic-74846",
+        "name": "A Moslem Seeker After God",
+        "first": 1,
+        "count": 143,
+        "chapters": [
+          [
+            "Front matter",
+            1
+          ],
+          [
+            "The Eleventh Century",
+            15
+          ],
+          [
+            "Birth And Education",
+            25
+          ],
+          [
+            "Teaching, Conversion, And Retirement",
+            34
+          ],
+          [
+            "Wanderings, Later Years, And Death",
+            44
+          ],
+          [
+            "His Creed And Credulity",
+            54
+          ],
+          [
+            "His Writings",
+            61
+          ],
+          [
+            "His Ethics",
+            81
+          ],
+          [
+            "Al-Ghazali As A Mystic",
+            89
+          ],
+          [
+            "Jesus Christ In Al-Ghazali",
+            101
+          ],
+          [
+            "Footnotes",
+            129
+          ]
+        ],
+        "url": "https://www.gutenberg.org/ebooks/74846",
+        "lang": "en",
+        "classic": true
+      }
+    ]
+  },
+  {
+    "id": "classic-10163",
+    "title": "Mohammedanism",
+    "kind": "imported",
+    "collection": "Islamic history and thought",
+    "desc": "C. Snouck Hurgronje · Historical English edition",
+    "vols": [
+      {
+        "id": "classic-10163",
+        "name": "Mohammedanism",
+        "first": 1,
+        "count": 54,
+        "chapters": [
+          [
+            "Front matter",
+            1
+          ],
+          [
+            "Some Points Concerning The Origin Of Islâm",
+            10
+          ],
+          [
+            "The Religious Development Of Islâm",
+            21
+          ],
+          [
+            "The Political Development Of Islâm",
+            30
+          ],
+          [
+            "Islâm And Modern Thought",
+            38
+          ],
+          [
+            "Index",
+            46
+          ]
+        ],
+        "url": "https://www.gutenberg.org/ebooks/10163",
+        "lang": "en",
+        "classic": true
+      }
+    ]
+  }
+]

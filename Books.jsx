@@ -190,6 +190,9 @@ export default function Books({
       ...["catalog", "editions"].map((name) =>
         get("/books/" + name + ".json", ctrl.signal).then((r) => r.json()),
       ),
+      get("/classics/catalog.json", ctrl.signal)
+        .then((r) => r.json())
+        .catch(() => []),
       get("/books/kalamullah.json", ctrl.signal)
         .then((r) => r.json())
         .catch(() => []),
@@ -240,6 +243,15 @@ export default function Books({
   useEffect(() => {
     if (loc?.at) save(loc);
   }, [loc]);
+  useEffect(() => {
+    if (!book) return;
+    function back(event) {
+      event.preventDefault();
+      goBack();
+    }
+    window.addEventListener("nibrasReaderBack", back);
+    return () => window.removeEventListener("nibrasReaderBack", back);
+  });
   const focused = Boolean(book && loc?.at && (fullPage ?? wide));
   const marked = pins.some((p) => placeKey(p) === placeKey(loc || {}));
   const titles = books.filter((x) =>
@@ -317,7 +329,7 @@ export default function Books({
                   })}
                 </details>
               )}
-              <details className="prophetShelf">
+              <details className="prophetShelf" open>
                 <summary>Prophets · Books and Quran stories</summary>
                 {books
                   .filter((b) => b.collection === "Prophetic history")
@@ -357,6 +369,7 @@ export default function Books({
                     ],
                   ],
                   ...[
+                    "Islamic history and thought",
                     "Arabic grammar",
                     "Quran studies",
                     "Aqeedah",
@@ -365,7 +378,7 @@ export default function Books({
                     "Fatwas",
                   ]
                     .map((category) => [
-                      category + " · Kalamullah",
+                      category,
                       books.filter((b) => b.collection === category),
                     ])
                     .filter(([, items]) => items.length),
@@ -965,8 +978,12 @@ function Reader({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {v.onlinePages ? "Online edition" : "Source PDF"} · page {at}{" "}
-                  ↗
+                  {v.classic
+                    ? "Source edition"
+                    : v.onlinePages
+                      ? "Online edition"
+                      : "Source PDF"}{" "}
+                  · page {at} ↗
                 </a>
               </>
             ) : isQ ? (

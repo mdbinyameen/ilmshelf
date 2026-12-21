@@ -5,6 +5,8 @@ import android.content.*;
 import android.hardware.*;
 import android.os.*;
 import androidx.wear.tiles.TileService;
+import androidx.core.app.NotificationCompat;
+import androidx.wear.ongoing.OngoingActivity;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
 
@@ -77,12 +79,19 @@ public class Session extends Service  {
     }
     private Notification notification(String message) {
         int flags=PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,Counter.class),flags);
+        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,Counter.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),flags);
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Session.class).setAction("stop"),flags);
-        return new Notification.Builder(this,"count").setSmallIcon(R.drawable.nibras)
-            .setContentTitle("Nibras · "+name).setContentText(message).setContentIntent(open)
-            .setOngoing(true).setOnlyAlertOnce(true)
-            .addAction(new Notification.Action.Builder(null,"Stop",stop).build()).build();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, "count")
+                .setSmallIcon(R.drawable.nibras).setContentTitle("Nibras · " + name)
+                .setContentText(message).setContentIntent(open).setOngoing(true)
+                .setOnlyAlertOnce(true).setCategory("workout")
+                .addAction(0, "Stop", stop);
+        if (manual || pair != null && pair.bows > 0) {
+            new OngoingActivity.Builder(this, 10, builder)
+                    .setStaticIcon(R.drawable.ic_bow).setTouchIntent(open).build().apply(this);
+        }
+        return builder.build();
+
     }
     private String counts() {
         return pair.rakats+" rakats · "+pair.bows+" bows · "+pair.sujood+" sujood";
@@ -156,6 +165,7 @@ public class Session extends Service  {
     private void storeSession(String status, String phase) {
         SharedPreferences.Editor edit = Plan.store(this).edit()
                 .putString("sessionTitle", name)
+                .putBoolean("sessionManual", manual)
                 .putString("sessionPhase", phase)
                 .putString("last", name + " · " + status);
         if (pair != null) edit.putInt("sessionRakats", pair.rakats)

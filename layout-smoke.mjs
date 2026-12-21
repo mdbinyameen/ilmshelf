@@ -56,7 +56,6 @@ try {
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
     "Quran",
     "Hadith",
-    "Books",
     "Duas",
     "Fatwas",
     "Prayers",
@@ -98,6 +97,7 @@ try {
   await click("Duas");
   await p.getByText(/Knowledge · Quran/).waitFor();
   await shot("duas7");
+  await p.getByLabel("Open menu").first().click();
   await click("Books");
   await p
     .locator(".shelfGrid button:visible")

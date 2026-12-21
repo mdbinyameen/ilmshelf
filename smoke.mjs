@@ -38,7 +38,8 @@ try {
     await page.getByText("Back to ayah 94:5").click();
     const nav = (label) =>
       page.getByRole("navigation").getByText(label, { exact: true }).click();
-    await nav("Books");
+    await page.getByLabel("Open menu").first().click();
+    await page.getByRole("dialog", {name:"Nibras menu"}).getByRole("button",{name:"Books",exact:true}).click();
     await page.getByText("The Holy Quran", { exact: false }).first().click();
     await page.getByText("1. Al-Fatihah", { exact: true }).click();
     await page.getByLabel("Jump to").fill("6");
@@ -67,7 +68,8 @@ try {
     }
     await page.getByRole("button",{name:"Exit full page",exact:true}).click();
     await page.locator(".sectionBar").getByText("Today").click();
-    await nav("Books");
+    await page.getByLabel("Open menu").first().click();
+    await page.getByRole("dialog", {name:"Nibras menu"}).getByRole("button",{name:"Books",exact:true}).click();
     await page.getByText("Continue reading").waitFor();
     await page.screenshot({ path: ".tools/shelf.png" });
     await page
@@ -126,6 +128,18 @@ try {
     }
     await page.getByRole("navigation").getByText("Hadith").click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();
+    const hadithTouch = await page.context().newCDPSession(page);
+    const gesture = async (from,to) => {
+      await hadithTouch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from,y:345}]});
+      await hadithTouch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:to,y:345}]});
+      await hadithTouch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    };
+    await page.locator(".hadithPageSurface").evaluate(el=>el.scrollIntoView());
+    await gesture(90,270);
+    await page.getByText("Hadith 2", {exact:true}).waitFor();
+    await page.locator(".hadithPageSurface").evaluate(el=>el.scrollIntoView());
+    await gesture(270,90);
+    await page.getByText("Hadith 1", {exact:true}).waitFor();
     await page.locator('p[lang="ur"]').waitFor();
     await page.locator('p[lang="ar"]').waitFor();
     await page.screenshot({ path: ".tools/texts.png" });
@@ -149,6 +163,7 @@ try {
     await page.screenshot({ path: ".tools/scan.png" });
     await page.getByText("Numbered texts").click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();
+
     console.log(
       "Passed numbered Arabic/Urdu, search, scan selection and page links",
     );

@@ -39,7 +39,8 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User scheduled 20 minute prayer gesture counter using local accelerometer data"/>
         </service>
-        <activity android:name=".Counter" android:screenOrientation="portrait" android:exported="true">
+        <activity android:name=".Readings" android:exported="false"/>
+        <activity android:launchMode="singleTop" android:name=".Counter" android:screenOrientation="portrait" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

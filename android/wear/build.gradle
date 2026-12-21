@@ -6,12 +6,14 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 28
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "0.4"
+        versionCode 16
+        versionName "1.0.1"
     }
 }
 
 dependencies {
+    implementation "androidx.wear:wear-ongoing:1.1.0"
+
     implementation "com.google.android.gms:play-services-wearable:20.0.1"
     implementation "androidx.wear.tiles:tiles:1.5.0"
     implementation "androidx.wear.watchface:watchface-complications-data-source:1.2.1"

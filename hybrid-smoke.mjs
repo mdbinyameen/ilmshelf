@@ -16,8 +16,9 @@ try {
       : route.abort(),
   );
   await page.goto("http://127.0.0.1:4190");
+  await page.getByLabel("Open menu").first().click();
   await page
-    .getByRole("navigation")
+    .getByRole("dialog", {name:"Nibras menu"})
     .getByText("Books", { exact: true })
     .click();
   const input = page.getByPlaceholder("Search titles or text across books");
@@ -36,8 +37,9 @@ try {
   assert.match(await hits.first().innerText(), /2:255.*Reference/);
   await hits.first().click();
   await page.getByText(/2:255/).first().waitFor();
+  await page.getByLabel("Open menu").first().click();
   await page
-    .getByRole("navigation")
+    .getByRole("dialog", {name:"Nibras menu"})
     .getByText("Books", { exact: true })
     .click();
 

@@ -838,3 +838,42 @@
   line-height: 1.55;
   margin-top: 6px;
 }
+.hadithPageSurface {
+  min-height: 35dvh;
+  display: flow-root;
+}
+.hadithPageSurface .scanViewport:not(.enlarged) {
+  overflow-x: clip;
+}
+.feedTopics {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+.feedTopics button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 5px 9px;
+  min-height: 32px;
+  font-size: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 16px;
+}
+.feedTopics button[aria-pressed="true"] {
+  background: var(--solid);
+  color: white;
+}
+.feedTopics svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 659px) {
+  .deck .hero:has(.feedTopics) {
+    min-height: calc(var(--top) + 194px);
+  }
+}

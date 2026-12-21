@@ -29,7 +29,9 @@ public class PrayerTile extends TileService {
                 .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
                 .addContent(text("Nibras",15,0xffffdd88))
                 .addContent(text(status,28,0xffffffff))
-                .addContent(text(bows + " bows · " + sujood + " sujood",14,0xffffffff))
+                 .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+                    .addContent(metric("bow", bows, "bows"))
+                    .addContent(metric("sujood", sujood, "sujood")).build())
                 .addContent(text(time,12,0xffa9cec6))
                 .addContent(new Text.Builder().setText(Session.running ? "View counter" : "Open counter")
                     .setFontStyle(new FontStyle.Builder().setSize(sp(16)).setColor(argb(0xffb8ffdd)).build())
@@ -45,12 +47,28 @@ public class PrayerTile extends TileService {
             .addContent(column).build()).build();
         Timeline timeline = new Timeline.Builder().addTimelineEntry(new TimelineEntry.Builder()
             .setLayout(layout).build()).build();
-        return completed(new TileBuilders.Tile.Builder().setResourcesVersion("1")
+        return completed(new TileBuilders.Tile.Builder().setResourcesVersion("2")
             .setFreshnessIntervalMillis(60000).setTileTimeline(timeline).build());
     }
 
     @Override protected ListenableFuture<ResourceBuilders.Resources> onTileResourcesRequest(RequestBuilders.ResourcesRequest request) {
-        return completed(new ResourceBuilders.Resources.Builder().setVersion("1").build());
+        return completed(new ResourceBuilders.Resources.Builder().setVersion("2")
+            .addIdToImageMapping("bow", resource(R.drawable.ic_bow))
+            .addIdToImageMapping("sujood", resource(R.drawable.ic_sujood)).build());
+    }
+
+    private static ResourceBuilders.ImageResource resource(int drawable) {
+        return new ResourceBuilders.ImageResource.Builder().setAndroidResourceByResId(
+            new ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(drawable).build()).build();
+    }
+
+    private static Row metric(String icon, int count, String label) {
+        return new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+            .setModifiers(new Modifiers.Builder()
+                .setPadding(new Padding.Builder().setStart(dp(5)).setEnd(dp(5)).build())
+                .setSemantics(new Semantics.Builder().setContentDescription(count + " " + label).build()).build())
+            .addContent(new Image.Builder().setResourceId(icon).setWidth(dp(22)).setHeight(dp(22)).build())
+            .addContent(text(Integer.toString(count), 14, 0xffffffff)).build();
     }
 
     private static <T> ListenableFuture<T> completed(T value) {

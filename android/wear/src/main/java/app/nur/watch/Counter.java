@@ -17,7 +17,7 @@ public class Counter extends Activity  {
     static boolean manual;
     private Button auto, reading, stopAuto, trial;
     private LinearLayout manualRow;
-    private TextView nextTime, last, card;
+    private TextView nextTime, last;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
         if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
     };
@@ -32,7 +32,7 @@ public class Counter extends Activity  {
     private ScrollView scroll;
     private int count, type, bows, sujood;
     private long lastSample;
-    private boolean active;
+    private boolean active, liveShown;
     private Calibration calibration;
     private final Runnable watchdog = new Runnable() {
         public void run() {
@@ -80,17 +80,8 @@ public class Counter extends Activity  {
         scroll.addView(panel);
         setContentView(scroll);
 
-        reading = button(panel,"Ayah & Hadith",()->{
-            boolean show = card.getVisibility()!=View.VISIBLE;
-            card.setVisibility(show ? View.VISIBLE : View.GONE);
-            reading.setText(show ? "Back to counter" : "Ayah & Hadith");
-            for(int i=2;i<panel.getChildCount();i++) panel.getChildAt(i).setVisibility(show ? View.GONE : View.VISIBLE);
-            if (!show) refresh();
-            scroll.scrollTo(0,0);
-        });
-        card = text(panel,15);
-        card.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        card.setVisibility(View.GONE);
+        reading = button(panel, "Readings", () ->
+                startActivity(new Intent(this, Readings.class)));
         type = prefs.getInt("type", 0);
         bows = prefs.getInt("bows", 0);
         sujood = prefs.getInt("sujood", 0);
@@ -216,16 +207,10 @@ public class Counter extends Activity  {
         action.setEnabled(!Session.running);
         train.setEnabled(!Session.running);
 
-        try {
-            JSONObject data=new JSONObject(prefs.getString("reading",""));
-            card.setText(data.getString("source")+"\n\n"+data.getString("body"));
-        } catch(JSONException e) { card.setText(""); }
-        String today = Daily.read(prefs);
-        if (!today.isEmpty()) card.append((card.length() > 0 ? "\n\n" : "") + today);
-        if(card.getVisibility()==View.VISIBLE) {
-            for(int i=2;i<panel.getChildCount();i++) panel.getChildAt(i).setVisibility(View.GONE);
-        }
-        if (card.length() == 0) card.setText("Open Nibras on your paired phone to sync daily readings.");
+        boolean live = running && (prefs.getInt("sessionBows", 0) > 0 || prefs.getBoolean("sessionManual", false));
+        if (live && !liveShown) scroll.post(() -> scroll.smoothScrollTo(0, sessionPanel.getTop()));
+        liveShown = live;
+
     }
 
     private LinearLayout metricsRow(LinearLayout parent) {
