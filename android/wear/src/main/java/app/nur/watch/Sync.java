@@ -20,6 +20,9 @@ public class Sync extends WearableListenerService {
         }
         edit.apply();
         if (key.equals("plan")) Plan.schedule(c);
+        if (key.equals("daily")) {
+            androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(ReadingsTile.class);
+        }
     }
     @Override public void onDataChanged(DataEventBuffer events) {
         for (DataEvent e:events)

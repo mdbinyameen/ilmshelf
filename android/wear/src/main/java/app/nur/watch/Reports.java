@@ -22,7 +22,8 @@ final class Reports {
                     .put("start", start).put("seconds", seconds)
                     .put("name", name).put("manual", manual).put("interrupted", interrupted)
                     .put("rakats", count.rakats).put("bows", count.bows)
-                    .put("sujood", count.sujood).put("extraSujood", count.extraSujood);
+                    .put("sujood", count.sujood).put("extraSujood", count.extraSujood)
+                    .put("uncertainRakats", count.uncertainAtEnd());
             JSONArray positions = new JSONArray();
             for (double duration : count.seconds) positions.put(Math.round(duration*10)/10.0);
             report.put("positions",positions).put("samples",count.samples)

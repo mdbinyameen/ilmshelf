@@ -217,7 +217,8 @@ export default function Books({
   const wide = useSpreadWidth();
   const [fullPage, setFullPage] = useState(null);
   useEffect(() => setFullPage(null), [wide, loc?.id, !!loc?.at]);
-  const [pageColor, setPageColor] = storage("nur.pageColor", "Paper");
+  const bookColor = storage("nur.pageColor", "Paper");
+  const quranColor = storage("nur.quranPageColor", "Follow app");
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -260,11 +261,11 @@ export default function Books({
     books.find((x) => x.original === book.id || x.id === counterparts[book.id]);
   const move = (p) => {
     const { id, vi = 0, at, ayah } = p;
-    setLoc({ id, vi, at, ayah });
+    setLoc({ id, vi, at, ayah, study: p.study });
     main.current.scrollTop = 0;
   };
-  const open = (p) => {
-    stack((old) => [...old, loc]);
+  const open = (p, source = loc) => {
+    stack((old) => [...old, source]);
     move(p);
   };
   const goBack = () => {
@@ -288,6 +289,8 @@ export default function Books({
     return () => window.removeEventListener("nibrasReaderBack", back);
   });
   const focused = Boolean(book && loc?.at && (fullPage ?? wide));
+  const [pageColor, setPageColor] =
+    book?.kind === "quran" ? quranColor : bookColor;
   const marked = pins.some((p) => placeKey(p) === placeKey(loc || {}));
   const titles = books.filter((x) =>
     fold(x.title + " " + x.desc).includes(fold(query)),
@@ -308,7 +311,9 @@ export default function Books({
     <main
       ref={main}
       data-reader={book?.kind}
-      data-page-color={focused ? pageColor.toLowerCase() : undefined}
+      data-page-color={
+        focused && pageColor !== "Follow app" ? pageColor.toLowerCase() : undefined
+      }
       className={
         "library books " +
         (book ? (loc.at ? "inReader" : "inIndex") : "shelf") +
@@ -914,7 +919,7 @@ function Reader({
                 value={pageColor}
                 onChange={(e) => setPageColor(e.target.value)}
               >
-                {["Paper", "Sepia", "Night"].map((color) => (
+                {["Follow app", "Paper", "Sepia", "Night"].map((color) => (
                   <option key={color}>{color}</option>
                 ))}
               </select>
@@ -997,7 +1002,7 @@ function Reader({
         </>
       )}
       <div
-        {...(!facing ? gestures(change, rtl) : {})}
+        {...(!facing ? gestures(change, rtl, { edgeTaps: !isQ }) : {})}
         className={
           spread ? "readingSpread" : facing ? "facingPage" : "pageSurface"
         }
@@ -1082,7 +1087,20 @@ function Reader({
               </>
             ) : isQ ? (
               <>
-                <VerseStudy surah={at} ayah={ayah} arabic={data[ayah - 1][0]} />
+                <VerseStudy
+                  surah={at}
+                  ayah={ayah}
+                  arabic={data[ayah - 1][0]}
+                  key={loc.study?.word}
+                  initialWord={loc.study?.word}
+                  initialMode={loc.study?.mode}
+                  onVerse={(s, a, word, mode, from) =>
+                    open(
+                      { ...versePlace(book, s, a), study: { word, mode } },
+                      { ...loc, study: { word: from, mode } },
+                    )
+                  }
+                />
                 {["Both", "English"].includes(readingLanguage) && (
                   <>
                     <small>Saheeh International</small>

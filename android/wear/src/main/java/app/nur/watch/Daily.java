@@ -5,23 +5,25 @@ import org.json.*;
 import java.time.LocalDate;
 
 final class Daily {
-    static String read(SharedPreferences prefs) {
+    static JSONArray cards(SharedPreferences prefs) {
         String today = LocalDate.now().toString();
         try {
-            JSONArray days = new JSONArray(prefs.getString("daily","[]"));
-            for(int i=0;i<days.length();i++) {
-                JSONObject day=days.getJSONObject(i);
-                if (!today.equals(day.getString("date"))) continue;
-                JSONArray cards=day.getJSONArray("cards");
-                StringBuilder result = new StringBuilder("Today · ").append(today);
-                for(int j=0;j<cards.length();j++) {
-                    JSONObject card=cards.getJSONObject(j);
-                    result.append("\n\n").append(card.getString("label")).append(" · ")
-                        .append(card.getString("source")).append("\n").append(card.getString("body"));
-                }
-                return result.toString();
+            JSONArray days = new JSONArray(prefs.getString("daily", "[]"));
+            for (int i = 0; i < days.length(); i++) {
+                JSONObject day = days.optJSONObject(i);
+                if (day == null || !today.equals(day.optString("date"))) continue;
+                JSONArray cards = day.optJSONArray("cards");
+                if (cards != null) return cards;
             }
-        } catch(JSONException ignored) {}
-        return "";
+        } catch (JSONException ignored) { }
+        return new JSONArray();
+    }
+
+    static JSONObject card(JSONArray cards, String label) {
+        for (int i = 0; i < cards.length(); i++) {
+            JSONObject card = cards.optJSONObject(i);
+            if (card != null && label.equals(card.optString("label"))) return card;
+        }
+        return null;
     }
 }

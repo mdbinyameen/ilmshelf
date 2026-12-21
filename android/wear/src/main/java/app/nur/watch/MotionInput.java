@@ -53,7 +53,7 @@ final class MotionInput implements SensorEventListener {
         double time = event.timestamp / 1e9;
         if (event.sensor.getType() == Sensor.TYPE_PRESSURE) {
             float hPa = event.values[0];
-            if (hPa > 300 && hPa < 1100) {
+            if (hPa > 300 && hPa < 1100 && time > pressureTime) {
                 double raw = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, hPa);
                 double alpha = 1 - Math.exp(-(time-pressureTime)/.32);
                 altitude = Double.isFinite(altitude) ? altitude + alpha*(raw-altitude) : raw;

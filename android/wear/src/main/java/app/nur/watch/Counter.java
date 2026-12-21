@@ -15,12 +15,13 @@ import android.widget.*;
 public class Counter extends Activity  {
     private static final String[] KINDS = {"Fard", "Sunnah", "Nafl", "Witr"};
     static boolean manual;
-    private Button allDay, auto, reading, stopAuto, trial;
+    private Button allDay, auto, reading, stopAuto, trial, recordTrace;
+    private TextView traceStatus;
     private LinearLayout manualRow;
     private TextView nextTime, last;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
         if ("plan".equals(key)) Plan.armCurrent(this);
-        if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key)) refresh();
+        if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key) || Session.TRACE_STATUS.equals(key)) refresh();
     };
     private SensorManager manager;
     private MotionInput motion;
@@ -103,8 +104,14 @@ public class Counter extends Activity  {
         action = button(panel, "Start", () -> {
             if (active) stop("Calibration stopped");
             else if (!calibrated()) startCalibration();
-            else beginSession();
+            else beginSession(false);
         });
+        if (Session.traceAvailable(this)) {
+            recordTrace = button(panel, "Record trace", () -> {
+                if (prefs.contains("pose22") && !active && !Session.running) beginSession(true);
+            });
+            traceStatus = text(panel, 11);
+        }
         train = button(panel, "Recalibrate", this::startCalibration);
         kind = button(panel, KINDS[type], () -> {
             type = (type+1)%KINDS.length;
@@ -143,7 +150,7 @@ public class Counter extends Activity  {
             launchSession(new Intent(this, Session.class)
                     .putExtra("continuous", true).putExtra("name", "Auto"));
         });
-        text(panel, 11).setText("12-hour detection uses more battery. Stand in prayer position, then bow. One pulse confirms detection.");
+        text(panel, 11).setText("12-hour detection uses more battery. Begin in Qiyam, then perform Ruku. One pulse confirms detection.");
         trial = button(panel, "Test in 1 min", () -> {
             if (active || Session.running) return;
             boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
@@ -152,9 +159,10 @@ public class Counter extends Activity  {
             refresh();
         });
         text(panel,11).setText("Auto uses motion for 45 min at each synced prayer. Check estimates before recording.");
+        button(panel, "Tasbeeh", () -> startActivity(new Intent(this, Tasbeeh.class)));
         help = text(panel, 12);
-        help.setText("Practice first. Stand with hands in prayer position for 5s. At the first vibration bow for 6s. At the next, move into sujood for 9s. Two pulses mean ready. Check the display if calibration fails.\n\nStand and start. One bow and two sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
-        stop(calibrated() ? "Ready" : "Stand → Bow → Sujood");
+        help.setText("Follow the five calibration prompts: Qiyam, Ruku, Iʿtidal with arms down, Sujood and Jalsah. Move on each vibration. Two pulses mean ready.\n\nStart in Qiyam. One Ruku and two Sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
+        stop(calibrated() ? "Ready" : prefs.contains("pose22") ? "Recalibration required" : "Calibrate five positions");
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -171,7 +179,7 @@ public class Counter extends Activity  {
         boolean fromTile = intent.getBooleanExtra("startSession", false);
         intent.removeExtra("startSession");
         if (fromTile && !Session.running && !active) {
-            if (calibrated()) beginSession();
+            if (calibrated()) beginSession(false);
             else startCalibration();
         } else if (prefs.getBoolean("auto",false)) {
             if (!prefs.getBoolean("askedMotion",false)) permissionReady();
@@ -190,20 +198,28 @@ public class Counter extends Activity  {
         sujood = prefs.getInt("sujood",0);
         dial.setText(" " + count + " ");
         dial.setContentDescription(count + " rakats");
-        setMetric(bowTotal, bows, "bows");
+        setMetric(bowTotal, bows, "Ruku");
         setMetric(sujoodTotal, sujood, "sujood");
         boolean enabled = prefs.getBoolean("auto",false);
         JSONObject row = Plan.next(this);
         String upcoming = row==null ? "Send times from phone" : row.optString("name")+" · "+
                 android.text.format.DateFormat.format("EEE HH:mm",row.optLong("at"));
         boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
-        trial.setVisibility(enabled && Plan.allowed(this) && !Session.running && !active ? View.VISIBLE : View.GONE);
+        trial.setVisibility(calibrated() && enabled && Plan.allowed(this) && !Session.running && !active ? View.VISIBLE : View.GONE);
         trial.setText(pending ? "Cancel test" : "Test in 1 min");
         nextTime.setText(enabled && !Plan.allowed(this) ? "Access lost · turn off and re-enable" : upcoming);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         boolean running = Session.running;
         allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
-        stopAuto.setText(running && prefs.getBoolean("continuous",false) ? "Stop detection" : "Stop session");
+        if (Session.tracing) stopAuto.setText("Stop & save trace");
+        else if (running && prefs.getBoolean("continuous",false)) stopAuto.setText("Stop detection");
+        else stopAuto.setText("Stop session");
+        if (recordTrace != null) {
+            recordTrace.setVisibility(!running && !active && prefs.contains("pose22") ? View.VISIBLE : View.GONE);
+            String traceMessage = prefs.getString(Session.TRACE_STATUS, "");
+            traceStatus.setText(traceMessage);
+            traceStatus.setVisibility(!running && !active && !traceMessage.isEmpty() ? View.VISIBLE : View.GONE);
+        }
         CounterSnapshot snapshot = new CounterSnapshot(prefs, running);
         panel.setKeepScreenOn(active || snapshot.live);
         String title = prefs.getString("sessionTitle", "");
@@ -213,11 +229,13 @@ public class Counter extends Activity  {
         int detected = prefs.getInt("sessionRakats", 0);
         sessionCount.setText(Integer.toString(detected));
         sessionCount.setContentDescription(detected + " rakats");
-        setMetric(sessionBow, prefs.getInt("sessionBows", 0), "bows");
+        setMetric(sessionBow, prefs.getInt("sessionBows", 0), "Ruku");
         setMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "sujood");
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
-        sessionPhase.setText((armed ? ("Stand".equals(phase) ? "Stand in prayer position" : "Waiting for first bow") : running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : ""));
+        int uncertain = prefs.getInt("sessionUncertain",0);
+        sessionPhase.setText((armed ? (Pair.QIYAM.equals(phase) ? "Begin in Qiyam" : "Waiting for first Ruku") : running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : "")
+                + (uncertain > 0 ? " · Uncertain rakats " + uncertain : ""));
         reading.setVisibility(active ? View.GONE : View.VISIBLE);
         String result = prefs.getString("last", "");
         last.setText(result);
@@ -327,12 +345,12 @@ public class Counter extends Activity  {
     }
 
     private void updateTotals() {
-        setMetric(bowTotal, bows, "bows");
+        setMetric(bowTotal, bows, "Ruku");
         setMetric(sujoodTotal, sujood, "sujood");
         prefs.edit().putInt("bows", bows).putInt("sujood", sujood).apply();
     }
 
-    private boolean calibrated() { return prefs.contains("pose22"); }
+    private boolean calibrated() { return Session.calibrated(prefs); }
 
     private void stop(String message) {
         active = false;
@@ -342,7 +360,7 @@ public class Counter extends Activity  {
         panel.setKeepScreenOn(false);
         signal.setText(KINDS[type] + " · Off");
         status.setText(message);
-        action.setText(calibrated() ? "Start session" : "Calibrate");
+        action.setText(calibrated() ? "Start session" : prefs.contains("pose22") ? "Recalibrate" : "Calibrate");
         action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff165950));
         train.setVisibility(calibrated() ? View.VISIBLE : View.GONE);
         kind.setVisibility(View.VISIBLE);
@@ -363,6 +381,10 @@ public class Counter extends Activity  {
         panel.setKeepScreenOn(true);
         trial.setVisibility(View.GONE);
         allDay.setVisibility(View.GONE);
+        if (recordTrace != null) {
+            recordTrace.setVisibility(View.GONE);
+            traceStatus.setVisibility(View.GONE);
+        }
         sessionPanel.setVisibility(View.GONE);
         last.setVisibility(View.GONE);
         train.setVisibility(View.GONE);
@@ -376,7 +398,7 @@ public class Counter extends Activity  {
         panel.postDelayed(watchdog, 1000);
         calibration = new Calibration(lastSample/1000.0);
 
-        status.setText("Stand");
+        status.setText(Pair.QIYAM);
     }
 
     @Override protected void onPause() {
@@ -398,19 +420,25 @@ public class Counter extends Activity  {
         if (!live.contentEquals(signal.getText())) signal.setText(live);
         if (calibration != null) {
             int previous = calibration.step;
-            calibration.sample(moving ? null : v, t);
+            calibration.sample(moving ? null : v, motion.altitude(t), t);
             if (calibration.error != null) {
                 stop(calibration.error);
                 vibrate(3);
                 return;
             }
-            if (calibration.step == 3) {
+            if (calibration.complete()) {
                 SharedPreferences.Editor editor = prefs.edit();
-                for (int i=0; i<3; i++)
-                    for (int j=0; j<3; j++)
+                for (int i = 0; i < Pair.POSE_COUNT; i++) {
+                    for (int j = 0; j < 3; j++)
                         editor.putFloat("pose"+i+j, (float)calibration.poses[i][j]);
-                editor.apply();
-                stop("Ready · stand up");
+                    String heightKey = "poseHeight" + i;
+                    if (Double.isFinite(calibration.heightDrops[i]))
+                        editor.putFloat(heightKey, (float) calibration.heightDrops[i]);
+                    else editor.remove(heightKey);
+                }
+                editor.putInt(Calibration.VERSION_KEY, Calibration.VERSION).apply();
+                stop("Ready · return to Qiyam");
+                Plan.schedule(this);
                 CounterSnapshot.refresh(this);
                 vibrate(2);
                 return;
@@ -433,8 +461,9 @@ public class Counter extends Activity  {
                     android.widget.Toast.LENGTH_LONG).show();
         }
     }
-    private void beginSession() {
+    private void beginSession(boolean trace) {
         launchSession(new Intent(this, Session.class)
-                .putExtra("name", KINDS[type]).putExtra("manual", true));
+                .putExtra("name", trace ? "Motion trace" : KINDS[type]).putExtra("manual", true)
+                .putExtra(Session.TRACE_EXTRA, trace));
     }
 }

@@ -17,10 +17,10 @@ export function usePageTurn() {
   const ignoreClick = useRef(0);
   function blocked(target) {
     return target.closest(
-      "a,input,select,summary,.scanTools,.download,.scanViewport.enlarged,.zoom:has(.large),button:not(.zoom button)",
+      "a,input,select,summary,.scanTools,.download,.scanViewport.enlarged,.zoom:has(.large),button:not(.zoom button,.wordRow,.studyWord)",
     );
   }
-  return (turn, rtl) => ({
+  return (turn, rtl, { edgeTaps = true } = {}) => ({
     onTouchStart(event) {
       origin.current =
         event.touches.length === 1 && !blocked(event.target)
@@ -49,13 +49,19 @@ export function usePageTurn() {
         !window.getSelection()?.isCollapsed
       )
         return;
+      if (performance.now() < ignoreClick.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (!edgeTaps) return;
       const bounds = event.currentTarget.getBoundingClientRect();
       const fraction = (event.clientX - bounds.left) / bounds.width;
       const edge = fraction < 0.19 ? -1 : fraction > 0.81 ? 1 : 0;
-      if (!edge && performance.now() >= ignoreClick.current) return;
+      if (!edge) return;
       event.preventDefault();
       event.stopPropagation();
-      if (performance.now() >= ignoreClick.current) turn(rtl ? -edge : edge);
+      turn(rtl ? -edge : edge);
     },
   });
 }

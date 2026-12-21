@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.hardware.*;
 import android.os.*;
+import java.io.IOException;
 import androidx.wear.tiles.TileService;
 import androidx.core.app.NotificationCompat;
 import androidx.wear.ongoing.OngoingActivity;
@@ -13,6 +14,16 @@ import com.google.android.gms.wearable.Wearable;
 public class Session extends androidx.lifecycle.LifecycleService  {
     static volatile boolean running;
     private static volatile boolean scheduled;
+    static final String TRACE_EXTRA = "motionTrace";
+    static final String TRACE_STATUS = "motionTraceStatus";
+    private static final long TRACE_DURATION = 10 * 60_000L;
+
+    static boolean traceAvailable(Context context) {
+        return (context.getApplicationInfo().flags &
+                android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    static boolean tracing;
 
     static void cancelSchedule(Context context) {
         if (running && scheduled) {
@@ -26,6 +37,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private static final long DETECTION_DURATION = 12 * 60 * 60_000L;
     private int baseCount, baseBows, baseSujood;
     private Pair pair;
+    private MotionTrace trace;
     private PowerManager.WakeLock lock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastSample, startedAt, startElapsed;
@@ -44,16 +56,25 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                     RakatComplication.refresh(Session.this);
                     TileService.getUpdater(Session.this).requestUpdate(PrayerTile.class);
                 }
-                if ((pair.bows > 0 || pair.takbir) && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
+                if (!tracing && (pair.bows > 0 || pair.takbir)
+                        && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
                 handler.postDelayed(this,3000);
             }
         }
     };
-    static Pair load(SharedPreferences prefs, boolean armed) {
-        double[][] poses=new double[3][3];
-        for(int i=0;i<3;i++)
-            for(int j=0;j<3;j++) poses[i][j]=prefs.getFloat("pose"+i+j,0);
-        return new Pair(poses, armed);
+    static boolean calibrated(SharedPreferences prefs) {
+        return prefs.getInt(Calibration.VERSION_KEY, 0) == Calibration.VERSION;
+    }
+
+    private static Pair load(SharedPreferences prefs, boolean armed) {
+        int poseCount = calibrated(prefs) ? Pair.POSE_COUNT : 3;
+        double[][] poses = new double[poseCount][3];
+        double[] heightDrops = new double[poseCount];
+        for (int i = 0; i < poses.length; i++) {
+            for (int j = 0; j < 3; j++) poses[i][j] = prefs.getFloat("pose" + i + j, 0);
+            heightDrops[i] = prefs.getFloat("poseHeight" + i, Float.NaN);
+        }
+        return new Pair(poses, armed, heightDrops);
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int id) {
@@ -77,11 +98,14 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         getSystemService(NotificationManager.class).createNotificationChannel(activeChannel);
         startForeground(10,notification("Starting counter"));
         SharedPreferences prefs=Plan.store(this);
-        if((!continuous && !manual && !prefs.getBoolean("auto",false)) || !prefs.contains("pose22") || Counter.manual) {
+        boolean recordTrace = manual && !continuous && traceAvailable(this) && intent.getBooleanExtra(TRACE_EXTRA, false);
+        boolean ready = calibrated(prefs) || (recordTrace && prefs.contains("pose22"));
+        if ((!continuous && !manual && !prefs.getBoolean("auto",false)) || !ready || Counter.manual) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        pair=load(prefs, !continuous);
+        boolean scheduledSession = !manual && !continuous;
+        pair = load(prefs, scheduledSession);
         baseCount=prefs.getInt("count",0);
         baseBows=prefs.getInt("bows",0);
         baseSujood=prefs.getInt("sujood",0);
@@ -91,11 +115,22 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             stopSelf();
             return START_NOT_STICKY;
         }
+        tracing = recordTrace;
+        if (tracing) {
+            try {
+                trace = new MotionTrace(getFilesDir(), pair);
+            } catch (IOException failure) {
+                traceFailure(failure);
+                tracing = false;
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+        }
         long scheduledAt = intent.getLongExtra("scheduledAt", 0);
         if (!manual && scheduledAt > 0) prefs.edit().putLong("lastArmedAt", scheduledAt).apply();
         startedAt = System.currentTimeMillis();
         startElapsed = SystemClock.elapsedRealtime();
-        scheduled = !manual && !continuous;
+        scheduled = scheduledSession;
         running=true;
         if (scheduled) PrayerActivityListener.listen(this,true);
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
@@ -105,6 +140,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             duration = Math.max(1000, scheduledAt + Plan.LISTEN_WINDOW_MS - startedAt);
         }
         if (continuous) duration = DETECTION_DURATION;
+        if (tracing) duration = TRACE_DURATION;
         lock.acquire(duration+5000L);
         lastSample=SystemClock.elapsedRealtime();
         handler.postDelayed(check,3000);
@@ -130,7 +166,9 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         return builder.build();
     }
     private String counts() {
-        return pair.rakats+" rakats · "+pair.bows+" bows · "+pair.sujood+" sujood";
+        int uncertain = running ? pair.uncertainRakats : pair.uncertainAtEnd();
+        return pair.rakats+" rakats · "+pair.bows+" Ruku · "+pair.sujood+" sujood"
+                + (uncertain == 0 ? "" : " · " + uncertain + " uncertain");
     }
     private void report() {
         String progress = !manual && !pair.takbir && pair.bows == 0
@@ -159,10 +197,20 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         int previous=pair.bows+pair.sujood;
         int previousRakats = pair.rakats;
         int previousExtra = pair.extraSujood;
+        int previousUncertain = pair.uncertainRakats;
+        int phase = pair.phase();
         String next=pair.next();
         boolean raised = pair.takbir;
-        pair.sample(pose, orientation, moving, time, motion.altitude(time),
-                scheduled && PrayerActivityListener.recentPassive());
+        double altitude = motion.altitude(time);
+        boolean passive = scheduled && PrayerActivityListener.recentPassive();
+        pair.sample(pose, orientation, moving, time, altitude, passive);
+        if (trace != null) {
+            try {
+                trace.sample(pose, orientation, moving, time, altitude, passive, next, phase, pair);
+            } catch (IOException failure) {
+                traceFailure(failure);
+            }
+        }
         if (scheduled && !raised && pair.takbir) {
             startedAt = System.currentTimeMillis();
             startElapsed = lastSample;
@@ -173,7 +221,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             live(true);
             CounterSnapshot.refresh(this);
         }
-        if (!next.equals(pair.next()) || previous != pair.bows + pair.sujood) lastMovement = lastSample;
+        if (phase != pair.phase() || previous != pair.bows + pair.sujood
+                || previousUncertain != pair.uncertainRakats) lastMovement = lastSample;
         if (previous != pair.bows + pair.sujood) {
             // Start the prayer clock at the first bow, even near the end of the listening window.
             if (!manual && previous == 0 && pair.bows == 1) {
@@ -195,21 +244,42 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
                         new long[]{0, 160, 100, 160}, -1));
             }
-            if (manual) Plan.store(this).edit()
+            if (manual && !tracing) Plan.store(this).edit()
                     .putInt("count", baseCount + pair.rakats)
                     .putInt("bows", baseBows + pair.bows)
                     .putInt("sujood", baseSujood + pair.sujood).apply();
             report();
-            live(true);
+            if (!tracing) live(true);
             TileService.getUpdater(this).requestUpdate(PrayerTile.class);
             if (previous == 0 || pair.rakats != previousRakats) RakatComplication.refresh(this);
-        } else if (!next.equals(pair.next())) {
+        } else if (phase != pair.phase() || previousUncertain != pair.uncertainRakats) {
             report();
             TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         }
     }
+    private void traceFailure(IOException failure) {
+        android.util.Log.w("Nibras", "Could not save motion trace", failure);
+        if (trace != null) trace.discard();
+        trace = null;
+        Plan.store(this).edit().putString(TRACE_STATUS, "Trace could not be saved").apply();
+    }
+
     private void finish(String status) {
         running=false;
+        if (tracing) {
+            tracing = false;
+            if (trace != null) {
+                try {
+                    trace.save();
+                    Plan.store(this).edit().putString(TRACE_STATUS, "Trace saved on watch").apply();
+                } catch (IOException failure) {
+                    traceFailure(failure);
+                }
+                trace = null;
+            }
+            storeSession(status, "Review estimate");
+            return;
+        }
         boolean completed = status.endsWith("Review");
         storeSession(status, completed ? "Review estimate" : status);
         closeReport(SystemClock.elapsedRealtime(), !completed);
@@ -240,7 +310,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 .putString("last", name + " · " + status);
         if (pair != null) edit.putInt("sessionRakats", pair.rakats)
                 .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood)
-                .putInt("sessionExtra", pair.extraSujood);
+                .putInt("sessionExtra", pair.extraSujood)
+                .putInt("sessionUncertain", running ? pair.uncertainRakats : pair.uncertainAtEnd());
         edit.apply();
     }
 

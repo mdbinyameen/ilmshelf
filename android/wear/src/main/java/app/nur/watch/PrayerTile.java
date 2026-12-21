@@ -24,10 +24,10 @@ public class PrayerTile extends TileService {
                 + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
         CounterSnapshot state = new CounterSnapshot(prefs, Session.running);
         String heading = state.title.isEmpty() ? "Nibras" : state.title;
-        String status = state.armed ? "Awaiting bow" : state.live ? "Live" :
+        String status = state.armed ? "Awaiting Ruku" : state.live ? "Live" :
                 state.title.isEmpty() ? "Counter" : "Last count";
         boolean idle = !state.live && !state.armed;
-        String footer = idle ? (prefs.contains("pose22") ? "▶ Start prayer" : "Calibrate")
+        String footer = idle ? (Session.calibrated(prefs) ? "▶ Start prayer" : "Calibrate")
                 : time.isEmpty() ? "View session" : "Next · " + time;
         int width = request.getDeviceConfiguration().getScreenWidthDp();
         boolean compact = width > 0 && width < 200;
@@ -38,7 +38,7 @@ public class PrayerTile extends TileService {
                 .addContent(text(state.rakats + (state.rakats == 1 ? " rakat" : " rakats"),
                         compact ? 22 : 26, 0xfffff7e4))
                 .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-                    .addContent(metric("bow", state.bows, "bows"))
+                    .addContent(metric("bow", state.bows, "Ruku"))
                     .addContent(metric("sujood", state.sujood, "sujood")).build())
                 .addContent(text(footer, idle ? 13 : compact ? 10 : 11, idle ? 0xffffd888 : 0xffc0ded1))
                 .build();

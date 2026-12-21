@@ -273,3 +273,84 @@
 .verseStudy [data-rule="merge"] {
   color: light-dark(#8546aa, #e0aefb);
 }
+
+.wordStudy .wordRow {
+  width: 100%;
+  text-align: left;
+  padding: 12px 6px;
+  font-size: calc(16px * var(--scale));
+}
+.wordRow > span:last-child {
+  text-align: right;
+}
+.wordRow > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wordRow [lang="ur"] {
+  display: block;
+  font: calc(16px * var(--scale))/2.3 "Noto Nastaliq Urdu", Amiri, serif;
+}
+.wordRow[aria-expanded="true"],
+.wordDetails {
+  background: var(--soft);
+}
+.wordDetails {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 0 0 14px 14px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wordDetails [lang="ar"] {
+  font: 24px Amiri, serif;
+  color: var(--green);
+}
+.wordDetails .studyTabs,
+.verseLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.verseLinks button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 10px;
+}
+.verseStudy .studyWord {
+  display: inline;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border-radius: 6px;
+}
+.studyWord[aria-pressed="true"] {
+  background: var(--soft);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.wordStudy > div {
+  scroll-margin-top: 72px;
+}
+.morphology {
+  border-block: 1px solid var(--line);
+}
+.morphology summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--green);
+  font-weight: 600;
+}
+.morphology > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.morphology > div > b {
+  float: right;
+  margin-left: 6px;
+}
+.morphology > div > span {
+  display: block;
+}

@@ -1,0 +1,128 @@
+package app.nur.watch;
+
+import android.app.*;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.hardware.SensorManager;
+import android.media.AudioAttributes;
+import android.os.*;
+import androidx.core.app.NotificationCompat;
+import androidx.wear.ongoing.OngoingActivity;
+import androidx.wear.tiles.TileService;
+
+public class TasbeehService extends Service {
+    static final String MODE = "tasbeehAutoMode";
+    static final int OFF = 0, COUNTING = 2;
+    private static final long SESSION_MS = 60 * 60_000L, IDLE_MS = 30_000L;
+    private static final int NOTIFICATION_ID = 31;
+    private static final String CHANNEL = "tasbeeh_auto";
+    private static TasbeehService current;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable idle = this::stopSelf;
+    private final Runnable expire = this::stopSelf;
+    private final Runnable updateTile = () -> TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+    private SharedPreferences prefs;
+    private TasbeehSensors sensors;
+    private TasbeehMotion detector;
+    private PowerManager.WakeLock wakeLock;
+    private int mode;
+
+    static int mode() { return current == null ? OFF : current.mode; }
+
+    static void ignoreTouch() {
+        if (current != null) {
+            current.detector.suppressThrough(SystemClock.elapsedRealtimeNanos() / 1e9 + .42);
+        }
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null || "stop".equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (current == this) return START_NOT_STICKY;
+        prefs = Plan.store(this);
+        getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel(CHANNEL, "Tasbeeh auto-counting", NotificationManager.IMPORTANCE_LOW));
+        startForeground(NOTIFICATION_ID, notification("Counting · tap to view"));
+        TasbeehMotion.Profile profile = Tasbeeh.profile(prefs);
+        sensors = new TasbeehSensors(getSystemService(SensorManager.class), this::sample);
+        if (!profile.valid() || !sensors.start()) {
+            prefs.edit().putInt(MODE, OFF).putBoolean("tasbeehSensorError", true).apply();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        detector = new TasbeehMotion(profile);
+        detector.suppressThrough(SystemClock.elapsedRealtimeNanos() / 1e9 + .33);
+        wakeLock = getSystemService(PowerManager.class)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nibras:Tasbeeh");
+        wakeLock.acquire(SESSION_MS + 5000);
+        current = this;
+        setCounting();
+        handler.postDelayed(idle, IDLE_MS);
+        handler.postDelayed(expire, SESSION_MS);
+        return START_NOT_STICKY;
+    }
+
+    private void sample(double time, double acceleration, double rotation) {
+        if (mode == OFF) return;
+        if (Session.running || Counter.manual) {
+            detector.suppressThrough(time + .4);
+            return;
+        }
+        if (detector.sample(time, acceleration, rotation) == 0) return;
+        int count = Tasbeeh.increment(prefs);
+        if (!handler.hasCallbacks(updateTile)) handler.postDelayed(updateTile, 750);
+        if (count > 0 && count % Tasbeeh.ROUND_SIZE == 0) pulse(time, 85);
+        handler.removeCallbacks(idle);
+        handler.postDelayed(idle, IDLE_MS);
+    }
+
+    private void pulse(double time, long duration) {
+        detector.suppressThrough(time + .33);
+        Vibrator vibrator = getSystemService(Vibrator.class);
+        if (vibrator.hasVibrator()) {
+            VibrationEffect effect = VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE);
+            if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect,
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION));
+            else vibrator.vibrate(effect, new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        }
+    }
+
+    private void setCounting() {
+        mode = COUNTING;
+        prefs.edit().putInt(MODE, mode).remove("tasbeehSensorError").apply();
+        TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+    }
+
+    private Notification notification(String message) {
+        PendingIntent open = PendingIntent.getActivity(this, 31,
+                new Intent(this, Tasbeeh.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 32,
+                new Intent(this, TasbeehService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.nibras).setContentTitle("Nibras · Tasbeeh")
+                .setContentText(message).setOngoing(true).setOnlyAlertOnce(true)
+                .setContentIntent(open).addAction(0, "Stop", stop);
+        new OngoingActivity.Builder(this, NOTIFICATION_ID, builder)
+                .setStaticIcon(R.drawable.ic_ongoing).setTouchIntent(open).build().apply(this);
+        return builder.build();
+    }
+
+    @Override public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (sensors != null) sensors.stop();
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        if (current == this) {
+            current = null;
+            mode = OFF;
+            prefs.edit().putInt(MODE, OFF).apply();
+            TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+        }
+        super.onDestroy();
+    }
+}

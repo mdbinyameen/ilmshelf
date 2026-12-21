@@ -51,7 +51,8 @@ public class Plan extends BroadcastReceiver {
     }
 
     private static void arm(Context context, String name, long at) {
-        if (at == store(context).getLong("lastArmedAt", 0)) return;
+        SharedPreferences prefs = store(context);
+        if (!Session.calibrated(prefs) || at == prefs.getLong("lastArmedAt", 0)) return;
         try {
             context.startForegroundService(new Intent(context, Session.class)
                     .putExtra("name", name).putExtra("scheduledAt", at));
@@ -67,7 +68,8 @@ public class Plan extends BroadcastReceiver {
         PendingIntent old=PendingIntent.getBroadcast(c,1,intent,flags|PendingIntent.FLAG_NO_CREATE);
         if(old!=null) alarms.cancel(old);
         JSONObject next=next(c);
-        if(next==null || !store(c).getBoolean("auto",false) || !allowed(c)) return;
+        SharedPreferences prefs = store(c);
+        if (next == null || !Session.calibrated(prefs) || !prefs.getBoolean("auto",false) || !allowed(c)) return;
         long at=next.optLong("at");
         intent.putExtra("at",at).putExtra("name",next.optString("name"));
         PendingIntent pending=PendingIntent.getBroadcast(c,1,intent,flags|PendingIntent.FLAG_UPDATE_CURRENT);

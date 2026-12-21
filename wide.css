@@ -633,7 +633,7 @@
 #root:has(.fullPageReader) > :is(nav, .sectionBar) {
   display: none;
 }
-#root .books.fullPageReader {
+#root .books.fullPageReader[data-page-color] {
   --paper: #fbfaf6;
   --ink: #232321;
   --muted: #646159;
@@ -643,6 +643,8 @@
   --soft: #f1eee5;
   --solid: #373731;
   color-scheme: light;
+}
+#root .books.fullPageReader {
   background: var(--paper);
   color: var(--ink);
   padding: max(12px, var(--safe-area-inset-top, env(safe-area-inset-top)))

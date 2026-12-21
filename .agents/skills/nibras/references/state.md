@@ -1,11 +1,13 @@
-# Handoff after v1.0.2
+# Development state
 
-Last verified published release was v1.0.2, main commit f1de23e. At handoff there are substantial uncommitted changes including untracked source and content files. Check Git before assuming this is still current.
+Nibras 1.0.3 (build 22) is the baseline at commit d230ba7. The project skill ships in `.agents/skills/nibras/`.
 
-Latest local test APKs in builds/watch-session/ are Nibras-Phone-Study.apk and Nibras-WearOS-Fusion.apk. Both built and passed signature verification. Changes since release include Fold layouts, Times-first prayer navigation, 90 backgrounds, four additional hadith collections, Quran study modes, Sahih Muslim English edition, Wear OS sensor fusion, tile progress and position reports.
+Galaxy Watch 7 physical testing previously missed the fourth Sujood. Wear OS now requires five calibrated poses, uses per-user heights when available, and flags incomplete rakats when a confirmed Qiyam and Ruku resynchronize tracking. Manual and trace sessions require Qiyam first. All 900 synthetic four-rakat combinations and existing replay scenarios pass. Real normal- and fast-paced four-rakat CSVs are still needed for height and dwell tuning. See [the watch guide](../../../../watch/README.md) for trace export and replay.
 
-The user reported zero detected bows and sujood on Galaxy Watch 7 after recalibration on the prior build. The new watch build passed synthetic replays and mocked phone sync. Physical accuracy, screen-off operation, Takbir detection, battery use and tile updates remain unverified. Latest Apple packages predate these changes.
+Wear OS includes prayer, Ayah & Hadith, and Tasbeeh tiles. Tasbeeh uses 15-count rounds and a foreground service during an active auto session. The debug recorder exports labeled raw accelerometer, gyro and linear acceleration traces through ADB. The user reported zero detected prayer and Tasbeeh events on their Galaxy Watch 7. Synthetic tests passed, but actual sensor traces and the watch’s system gesture support are still pending.
 
-Replace this snapshot after the next significant change or release.
+Quran pages turn by swipe or paging buttons. Words & grammar uses public/study/word-notes.bin for Urdu, grammar and linked form/root occurrences. Quran.com supplies no separate Urdu gloss for 280 of 77,429 words. npm test and node quran-smoke.mjs passed. Android APK signature verified, physical testing pending.
 
-Release 1.0.3 packages the changes above and this skill as build 22. Check GitHub for the current publication status and simulator downloads.
+Quran full page now defaults to Follow app with a separate profile setting (nur.quranPageColor). Browser checks passed for live dark/light changes, manual Paper override, folding and unfolding. Verified builds/Nibras-Quran-DarkMode.apk.
+
+Full morphology now expands offline using the 114 regenerated study packets. Words & grammar and Tajweed links preserve the tab and exact word. npm test (15 tests) and Quran smoke checks at 360 and 768 px passed, including cross-surah Back. Verified signature and study packets in builds/Nibras-Quran-Morphology.apk. Physical testing pending.

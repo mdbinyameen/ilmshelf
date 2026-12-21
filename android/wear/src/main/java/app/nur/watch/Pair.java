@@ -2,14 +2,16 @@ package app.nur.watch;
 
 /** Wrist orientation relative to gravity. All time values are sensor seconds. */
 final class Pair {
-    static final int STAND = 0, BOW = 1, DOWN = 2;
+    static final int STAND = 0, BOW = 1, DOWN = 2, SIT = 3, ARMS_DOWN = 4;
+    static final int POSE_COUNT = 5;
+    static final String QIYAM = "Qiyam";
     // After the second sujood, wait for a distinct exit (6), then either
     // another sujood or a stand (7). A new bow requires that stand (8).
     private static final int[] EXPECT = {STAND, BOW, -1, DOWN, -1, DOWN, -1, DOWN, BOW};
     private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .22, .24};
     private static final String[] PROMPT = {
-        "Stand", "Bow", "Rise", "First sujood", "Sit", "Second sujood",
-        "Rise or sit", "Stand or sujood", "Bow"
+        QIYAM, "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood",
+        "Qiyam or Tashahhud", "Qiyam or sujood", "Ruku"
     };
 
     // Accumulate only observed intervals. Long gaps and movement are unattributed.
@@ -28,26 +30,56 @@ final class Pair {
     boolean takbir;
 
     private final double[][] poses;
-    int bows, sujood, rakats, extraSujood;
+    private final double[] heightDrops;
+    int bows, sujood, rakats, extraSujood, uncertainRakats;
+    private int matchedPose = -1;
+    private double recoverySince = -1;
+    private boolean recoveryStanding, recoveryBowing;
     private final boolean armed;
     private int phase;
     private double evidence, previous = -1, lastTransition = -1, matchedAt = -1;
     private boolean matchedPrevious;
-    private double[] firstDownOrientation;
-    private boolean needsWristReturn;
+    private double[] downTilt, downOrientation, seatedTilt;
+    private boolean wristOnlyExit;
     private int previousPose = -1;
 
-    // Equivalent to a rotation of approximately 28 degrees.
+    private static final double TILT_EXIT = .94;
+    // Quaternion similarity for a wrist rotation of approximately 28 degrees.
     private static final double WRIST_EXIT = .970;
     private static final double WRIST_RETURN = .980;
     private static final double BRIEF_GAP = .18;
 
     Pair(double[][] poses) { this(poses, false); }
 
-    Pair(double[][] poses, boolean armed) {
+    Pair(double[][] poses, boolean armed) { this(poses, armed, null); }
+
+    Pair(double[][] poses, boolean armed, double[] heightDrops) {
         this.poses = poses;
         this.armed = armed;
+        this.heightDrops = heightDrops;
         phase = armed ? 1 : 0;
+    }
+
+    int phase() { return phase; }
+    boolean armed() { return armed; }
+    double[][] calibratedPoses() { return poses; }
+    String matchedPose() {
+        switch (matchedPose) {
+            case STAND: return QIYAM;
+            case BOW: return "Ruku";
+            case DOWN: return "Sujood";
+            case SIT: return "Jalsah";
+            case ARMS_DOWN: return "Iʿtidal";
+            default: return "";
+        }
+    }
+    double altitudeDrop() { return drop; }
+    int uncertainAtEnd() { return uncertainRakats + (incomplete() ? 1 : 0); }
+
+    private boolean incomplete() { return phase >= 2 && phase <= 5; }
+    private boolean hasSeat() { return poses.length > SIT; }
+    private boolean standing(double[] v) {
+        return matchesPose(v, STAND) || (poses.length > ARMS_DOWN && matchesPose(v, ARMS_DOWN));
     }
 
     int progress() {
@@ -77,21 +109,82 @@ final class Pair {
     private boolean matches(double[] v) {
         int wanted = EXPECT[phase];
         if (wanted == -1) {
-            // A sitting wrist may resemble a bow. Only require leaving the last pose.
-            int last = EXPECT[phase-1];
-            double score = dot(v, poses[last]);
-            return score < .89 || dot(v, poses[STAND]) > score + .035
-                    || (last == DOWN && dot(v, poses[BOW]) > score + .035);
+            if (phase == 4 || phase == 6) {
+                double downSimilarity = dot(v, downTilt);
+                if (hasSeat()) return !matchesPose(v, DOWN)
+                        && (downSimilarity < TILT_EXIT
+                        || (downSimilarity < .995 && (matchesPose(v, SIT) || standing(v))));
+                return downSimilarity < TILT_EXIT;
+            }
+            double score = dot(v, poses[BOW]);
+            return (hasSeat() ? standing(v) : score < .89 || dot(v, poses[STAND]) > score + .035);
         }
-        return matchesPose(v, wanted);
+        return wanted == STAND ? standing(v) : matchesPose(v, wanted);
     }
 
     private boolean matchesPose(double[] v, int wanted) {
         double score = dot(v, poses[wanted]);
-        if (score < (wanted == STAND ? .79 : .81)) return false;
-        for (int i=0; i<poses.length; i++)
-            if (i != wanted && dot(v, poses[i]) > score + (wanted == STAND ? -.02 : .025)) return false;
+        if (score < (wanted == STAND || wanted == ARMS_DOWN ? .79 : .81)) return false;
+        if (hasSeat() && wanted == DOWN && dot(v, poses[SIT]) >= score - .01) return false;
+        if (hasSeat() && wanted == SIT && dot(v, poses[DOWN]) >= score - .01) return false;
+        for (int i = 0; i < poses.length; i++) {
+            if (i == wanted || (wanted == STAND && i == ARMS_DOWN) || (wanted == ARMS_DOWN && i == STAND)) continue;
+            if (dot(v, poses[i]) > score + (wanted == STAND || wanted == ARMS_DOWN ? -.02 : .025)) return false;
+        }
         return true;
+    }
+
+    double heightDrop(int pose) {
+        return heightDrops != null && pose < heightDrops.length ? heightDrops[pose] : Double.NaN;
+    }
+
+    private boolean nearHeight(int pose) {
+        double expected = heightDrop(pose);
+        if (!Double.isFinite(expected) || !Double.isFinite(drop)) return false;
+        double separation = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < heightDrops.length; i++) {
+            if (i == pose || !Double.isFinite(heightDrops[i])) continue;
+            separation = Math.min(separation, Math.abs(expected - heightDrops[i]));
+        }
+        return Double.isFinite(separation) && Math.abs(drop - expected) < .45 * separation;
+    }
+
+    private boolean pressureSupports(double[] v, int pose) {
+        double score = dot(v, poses[pose]);
+        if (score < .68 || !nearHeight(pose)) return false;
+        if (pose == DOWN && hasSeat()) return Double.isFinite(heightDrop(SIT))
+                && score > dot(v, poses[SIT]) + .01;
+        return score > dot(v, poses[STAND]);
+    }
+
+    private void clearRecovery() {
+        recoverySince = -1;
+        recoveryStanding = recoveryBowing = false;
+    }
+
+    private boolean recover(double[] v, boolean moving, double t) {
+        if (phase < 3 || phase > 5) {
+            clearRecovery();
+            return false;
+        }
+        if (moving || v == null) {
+            recoverySince = -1;
+            return false;
+        }
+        if (standing(v)) {
+            if (recoveryBowing) recoverySince = -1;
+            recoveryBowing = false;
+            if (recoverySince < 0) recoverySince = t;
+            if (t - recoverySince >= .35) recoveryStanding = true;
+            return false;
+        }
+        if (!recoveryStanding || !(matchesPose(v, BOW) || pressureSupports(v, BOW))) {
+            clearRecovery();
+            return false;
+        }
+        if (recoverySince < 0 || !recoveryBowing) recoverySince = t;
+        recoveryBowing = true;
+        return t - recoverySince >= .35;
     }
 
     private static double similarity(double[] a, double[] b) {
@@ -116,6 +209,7 @@ final class Pair {
     }
 
     void sample(double[] v, double[] orientation, boolean moving, double t, double altitude, boolean passive) {
+        matchedPose = -1;
         if (t <= previous) return;
         double elapsed = t - previous;
         previous = t;
@@ -125,11 +219,15 @@ final class Pair {
             stableSamples++;
             if (stableSince < 0) stableSince = t;
             int position = POSITION[phase];
-            if (position >= 0 && elapsed <= .18 && t > stableSince && (position != 0 || matchesPose(v, STAND)))
+            if (position >= 0 && elapsed <= .18 && t > stableSince && (position != 0 || standing(v)))
                 seconds[position] += elapsed;
-            if ((phase == 0 || phase == 1 || phase == 8) && matchesPose(v, STAND)
+            if ((phase == 0 || phase == 1 || phase == 8) && standing(v)
                     && Double.isFinite(altitude) && t - stableSince > .35) {
-                baseline = Double.isFinite(baseline) ? baseline + .04*(altitude-baseline) : altitude;
+                double offset = matchesPose(v, STAND) ? 0 : heightDrop(ARMS_DOWN);
+                if (Double.isFinite(offset)) {
+                    double standingHeight = altitude + offset;
+                    baseline = Double.isFinite(baseline) ? baseline + .04*(standingHeight-baseline) : standingHeight;
+                }
             }
         }
         drop = baseline-altitude;
@@ -143,59 +241,84 @@ final class Pair {
         }
         // Keep a sustained standing pose valid, but reject a later unrelated wrist tilt.
         if (!armed && phase == 1 && bows == 0) {
-            if (!moving && v != null && matchesPose(v, STAND)) lastTransition = t;
+            if (!moving && v != null && standing(v)) lastTransition = t;
             if (t - lastTransition > 8) {
                 phase = 0;
                 clearEvidence();
             }
         }
-        if (elapsed > 2 || (phase >= 2 && phase != 8 && t-lastTransition > 90)) {
+        if (elapsed > 2 || (incomplete() && t-lastTransition > 90)) {
+            if (incomplete()) uncertainRakats++;
             phase = armed && bows == 0 ? 1 : 0;
-            firstDownOrientation = null;
+            downTilt = downOrientation = seatedTilt = null;
+            wristOnlyExit = false;
+            clearRecovery();
             clearEvidence();
         }
+        if (elapsed > BRIEF_GAP) clearRecovery();
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
-        // Once standing is confirmed, a missed bow must never trigger an extra sujood alert.
-        // Sitting may resemble a bow. After an unpaired descent, require a fresh stand.
-        if (phase == 8 && !moving && v != null && matchesPose(v, DOWN)) {
-            phase = 0;
+        if (recover(v, moving, t)) {
+            uncertainRakats++;
+            bows++;
+            phase = 2;
+            lastTransition = t;
+            matchedPose = BOW;
+            System.arraycopy(seconds, 0, lastConfirmed, 0, seconds.length);
+            clearRecovery();
             clearEvidence();
             return;
         }
-        int alternative = phase == 7 ? STAND : -1;
-        int found = v != null && alternative >= 0 && matchesPose(v, alternative)
-                ? alternative : EXPECT[phase];
-        boolean match = v != null && (found != EXPECT[phase] || matches(v));
-        // Pressure is supporting evidence only. Device height and arm positions vary.
-        if (!moving && v != null && Double.isFinite(drop)) {
-            if (found == BOW && drop >= .3 && drop <= .6 && dot(v, poses[BOW]) > .68
-                    && dot(v,poses[BOW]) > dot(v,poses[STAND])) match = true;
-            if ((phase == 3 || phase == 5) && drop >= .9 && Math.abs(v[2]) > .72
-                    && dot(v,poses[DOWN]) > .6) match = true;
-            if (phase == 2 && Math.abs(drop)<.22 && matchesPose(v,STAND)) match = true;
-            if (phase == 4 && drop >= .3 && drop <= .7 && !matchesPose(v,DOWN)) match = true;
+
+        // Once standing is confirmed, a missed bow must never trigger an extra sujood alert.
+        // Sitting may resemble a bow. After an unpaired descent, require a fresh stand.
+        int found = EXPECT[phase];
+        if (v != null) {
+            if (phase == 7 && standing(v)) found = STAND;
+            if (phase == 8 && matchesPose(v, DOWN)) found = DOWN;
         }
-        double wrist = similarity(firstDownOrientation, orientation);
-        boolean rotationOnlySit = (phase == 4 || phase == 6) && !match && wrist < WRIST_EXIT;
-        if ((phase == 5 || phase >= 7 && found == DOWN) &&
-                needsWristReturn && !(wrist >= WRIST_RETURN)) match = false;
+        boolean match = v != null && (found != EXPECT[phase] || matches(v));
+        boolean pressureAssistedDown = false;
+        if (!match && !moving && v != null && (found == BOW || found == DOWN)
+                && pressureSupports(v, found)) {
+            match = true;
+            pressureAssistedDown = found == DOWN;
+        }
+        double wrist = similarity(downOrientation, orientation);
+        boolean leavingSujood = phase == 4 || phase == 6;
+        boolean rotationOnlySit = leavingSujood && v != null && !match && wrist < WRIST_EXIT;
+        if (match && found == DOWN && (phase == 5 || phase == 7)) {
+            // A seated tilt can still match the broad calibrated sujood range.
+            boolean leftSeat = hasSeat() && matchesPose(v, DOWN) && !matchesPose(v, SIT)
+                    && dot(v, seatedTilt) < .995;
+            match = leftSeat || dot(v, seatedTilt) < TILT_EXIT
+                    || (wristOnlyExit && wrist >= WRIST_RETURN);
+        }
         // A brief interruption freezes the window. It contributes zero dwell time.
         if (moving || (!match && !rotationOnlySit)) {
             matchedPrevious = false;
             return;
+        }
+        matchedPose = found;
+        if (found == STAND || found < 0) {
+            if (matchesPose(v, STAND)) matchedPose = STAND;
+            else if (poses.length > ARMS_DOWN && matchesPose(v, ARMS_DOWN)) matchedPose = ARMS_DOWN;
+            else if (rotationOnlySit || (hasSeat() && matchesPose(v, SIT))) matchedPose = SIT;
         }
         if (found != previousPose) clearEvidence();
         previousPose = found;
         if (matchedPrevious) evidence += Math.min(elapsed, .10);
         matchedAt = t;
         matchedPrevious = true;
-        double hold = HOLD[phase];
-        if (Double.isFinite(drop)) {
-            if (phase == 3 || phase == 5) hold = 2;
-            if (phase == 4) hold = 1.5;
-        }
+        double hold = pressureAssistedDown ? .65 : phase == 8 && found == DOWN ? HOLD[3] : HOLD[phase];
         if (evidence + 1e-6 < hold) return;
+
+        if (phase == 8 && found == DOWN) {
+            uncertainRakats++;
+            phase = 0;
+            clearEvidence();
+            return;
+        }
 
         // Attribute the confirmation dwell to the pose just entered.
         int from = POSITION[phase];
@@ -208,11 +331,19 @@ final class Pair {
         System.arraycopy(seconds,0,lastConfirmed,0,seconds.length);
         clearEvidence();
         lastTransition = t;
+        clearRecovery();
+        if (found == DOWN) {
+            downTilt = v;
+            downOrientation = orientation;
+        }
+        if (leavingSujood) {
+            seatedTilt = v;
+            wristOnlyExit = rotationOnlySit;
+        }
         if (phase >= 7) {
             if (found == DOWN) {
                 extraSujood++;
                 sujood++;
-                firstDownOrientation = orientation;
                 phase = 6;
             } else if (found == BOW) {
                 bows++;
@@ -223,11 +354,7 @@ final class Pair {
             return;
         }
         if (phase == 1) bows++;
-        if (phase == 3 || phase == 5) {
-            sujood++;
-            firstDownOrientation = orientation;
-        }
-        if (phase == 4 || phase == 6) needsWristReturn = rotationOnlySit;
+        if (phase == 3 || phase == 5) sujood++;
         if (phase == 5) rakats++;
         phase++;
     }

@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.time.LocalDate;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONException;
@@ -26,28 +25,17 @@ public class Readings extends Activity {
 
     private void showReadings(LinearLayout panel) {
         android.content.SharedPreferences prefs = Plan.store(this);
-        String ayah = "", hadith = "";
-        try {
-            JSONArray days = new JSONArray(prefs.getString("daily", "[]"));
-            for (int i = 0; i < days.length(); i++) {
-                JSONObject day = days.getJSONObject(i);
-                if (!LocalDate.now().toString().equals(day.optString("date"))) continue;
-                JSONArray cards = day.getJSONArray("cards");
-                for (int j = 0; j < cards.length(); j++) {
-                    JSONObject card = cards.getJSONObject(j);
-                    String body = card.optString("source") + "\n" + card.optString("body");
-                    if ("Ayah".equals(card.optString("label"))) ayah = body;
-                    if ("Hadith summary".equals(card.optString("label"))) hadith = body;
-                }
-                break;
-            }
-        } catch (JSONException ignored) {}
-        section(panel, "Daily ayah", ayah);
-        section(panel, "Daily hadith", hadith);
+        JSONArray cards = Daily.cards(prefs);
+        section(panel, "Daily ayah", body(Daily.card(cards, "Ayah")));
+        section(panel, "Daily hadith", body(Daily.card(cards, "Hadith summary")));
         try {
             JSONObject sent = new JSONObject(prefs.getString("reading", ""));
             section(panel, "From your phone", sent.optString("source") + "\n" + sent.optString("body"));
         } catch (JSONException ignored) {}
+    }
+
+    private static String body(JSONObject reading) {
+        return reading == null ? "" : reading.optString("source") + "\n" + reading.optString("body");
     }
 
     private void section(LinearLayout panel, String title, String body) {
