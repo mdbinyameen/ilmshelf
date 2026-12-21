@@ -89,13 +89,19 @@ function useLocal(key, initial) {
   );
   return [v, set];
 }
-const islamicDate = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+import { hijriDate } from "./hijri.js";
 function App() {
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 660px)").matches,
+  );
+  useEffect(() => {
+    const media = matchMedia("(min-width: 660px)");
+    const resize = () => setWide(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const [mode, setMode] = useLocal("appearance", "System");
+  const [awayFromTop, setAwayFromTop] = useState(false);
   const [limit, extend] = useState(10);
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
@@ -222,9 +228,14 @@ function App() {
       : chosen.length
         ? chooseFeed(selected, limit, verses, extras, chosen, studyPool)
         : feed(selected, limit, verses, studyPool);
+  const feedKey = iso(selected) + open?.id + chosen.join(",");
+  useEffect(
+    () => setAwayFromTop(false),
+    [feedKey, page, profilePage, research, verse],
+  );
   const illustrations = deckScenes(cards);
   const events = anniversaries(selected);
-  const hijri = islamicDate.format(selected);
+  const hijri = hijriDate(selected);
   const openDate = () => sheet.current.showModal();
   function changeDate(value) {
     if (!value) return;
@@ -233,6 +244,7 @@ function App() {
   }
   function grow(e) {
     const el = e.currentTarget;
+    setAwayFromTop(el.scrollTop > 100);
     if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 3)
       extend((n) => n + 10);
   }
@@ -329,6 +341,7 @@ function App() {
       else if (open) setOpen(null);
       else if (research) study(false);
       else if (page || profilePage) navigate(0);
+      else if (deck.current?.scrollTop > 0) go(0);
       else return;
       event.preventDefault();
     }
@@ -396,6 +409,88 @@ function App() {
   }
   return (
     <>
+      {onHome && (
+        <div className="feedBar">
+          <header>
+            {" "}
+            <div className="brand">
+              <button
+                aria-label="Open menu"
+                onClick={() => drawer.current.showModal()}
+              >
+                <Menu size={20} />
+              </button>
+              <button
+                className="homeReturn"
+                aria-label="Back to first card"
+                onClick={() => go(0)}
+              >
+                {awayFromTop ? (
+                  <>
+                    <ChevronsUp size={18} /> Top
+                  </>
+                ) : (
+                  <>
+                    <img src="/lantern.png" alt="" /> Nibras
+                  </>
+                )}
+              </button>
+            </div>{" "}
+            <button
+              className="date"
+              aria-label={
+                "Hijri calendar and history · " +
+                short(selected) +
+                " · " +
+                hijri
+              }
+              onClick={openDate}
+            >
+              <CalendarDays size={17} />
+              <span>
+                {short(selected)}
+                <small>{hijri}</small>
+              </span>
+              {events.length > 0 && (
+                <b aria-label={events.length + " historical events"}>
+                  {events.length}
+                </b>
+              )}
+            </button>
+          </header>
+          <div className="feedTopics" aria-label="Feed topics">
+            <button
+              aria-pressed={!chosen.length}
+              onClick={() => {
+                extend(10);
+                choose([]);
+              }}
+            >
+              <Layers size={20} /> Mix
+            </button>
+            {types.slice(0, 6).map((label, i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={i}
+                  aria-pressed={chosen.includes(i)}
+                  onClick={() => {
+                    extend(10);
+                    choose(
+                      chosen.includes(i)
+                        ? chosen.filter((x) => x !== i)
+                        : [...chosen, i],
+                    );
+                  }}
+                >
+                  <Icon size={20} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {!onHome && (
         <div className="sectionBar">
           <button
@@ -609,12 +704,7 @@ function App() {
           )}
         </main>
       ) : (
-        <main
-          className="deck"
-          onScroll={grow}
-          ref={deck}
-          key={iso(selected) + open?.id + chosen.join("")}
-        >
+        <main className="deck" onScroll={grow} ref={deck} key={feedKey}>
           {cards.map((c, i) => {
             let Icon = icons[c.type],
               kept = saved.includes(c.id),
@@ -633,48 +723,14 @@ function App() {
                     "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
                   }}
                 >
-                  <header>
-                    {open ? (
+                  {open && (
+                    <header>
                       <button onClick={() => setOpen(null)}>
                         <ArrowLeft />
                         Back
                       </button>
-                    ) : (
-                      <div className="brand">
-                        <button
-                          aria-label="Open menu"
-                          onClick={() => drawer.current.showModal()}
-                        >
-                          <Menu size={20} />
-                        </button>
-                        <img src="/lantern.png" alt="" />
-                        Nibras
-                      </div>
-                    )}
-                    {!open && (
-                      <button
-                        className="date"
-                        aria-label={
-                          "Hijri calendar and history · " +
-                          short(selected) +
-                          " · " +
-                          hijri
-                        }
-                        onClick={openDate}
-                      >
-                        <CalendarDays size={17} />
-                        <span>
-                          {short(selected)}
-                          <small>{hijri}</small>
-                        </span>
-                        {events.length > 0 && (
-                          <b aria-label={events.length + " historical events"}>
-                            {events.length}
-                          </b>
-                        )}
-                      </button>
-                    )}
-                  </header>
+                    </header>
+                  )}
                   {!open && (
                     <div className="homeTools">
                       {i === 0 && (
@@ -720,39 +776,6 @@ function App() {
                           <ArrowUpRight size={19} />
                         </button>
                       </form>
-                      {i === 0 && (
-                        <div className="feedTopics" aria-label="Feed topics">
-                          <button
-                            aria-pressed={!chosen.length}
-                            onClick={() => {
-                              extend(10);
-                              choose([]);
-                            }}
-                          >
-                            <Layers size={20} /> Mix
-                          </button>
-                          {types.slice(0, 6).map((label, i) => {
-                            const Icon = icons[i];
-                            return (
-                              <button
-                                key={i}
-                                aria-pressed={chosen.includes(i)}
-                                onClick={() => {
-                                  extend(10);
-                                  choose(
-                                    chosen.includes(i)
-                                      ? chosen.filter((x) => x !== i)
-                                      : [...chosen, i],
-                                  );
-                                }}
-                              >
-                                <Icon size={20} />
-                                {label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
@@ -841,7 +864,7 @@ function App() {
                       </>
                     )}
                     {(c.ur || translations[c.id]) && (
-                      <details className="parallel">
+                      <details className="parallel" open={wide}>
                         <summary>
                           {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
                         </summary>
@@ -989,7 +1012,7 @@ function App() {
         </button>
         {hasWear && (
           <button onClick={() => openDrawerPage(9)}>
-            <Watch /> Watch
+            <Watch size={19} /> Watch
           </button>
         )}
         <button onClick={() => openDrawerPage(4)}>

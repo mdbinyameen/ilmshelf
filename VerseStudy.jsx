@@ -191,8 +191,8 @@ function Locations({ notes, root, form, surah, ayah, word, mode, onVerse }) {
 function Morphology({ tags, analysis }) {
   const kinds = { PREFIX: "Prefix", STEM: "Stem", SUFFIX: "Suffix" };
   return (
-    <details className="morphology">
-      <summary>Full morphology</summary>
+    <div className="morphology">
+      <h4>Full morphology</h4>
       {analysis.map(([text, kind, lemma, features], i) => (
         <div key={i}>
           <b lang="ar" dir="rtl">
@@ -214,7 +214,7 @@ function Morphology({ tags, analysis }) {
           )}
         </div>
       ))}
-    </details>
+    </div>
   );
 }
 

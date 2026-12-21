@@ -337,8 +337,8 @@
 .morphology {
   border-block: 1px solid var(--line);
 }
-.morphology summary {
-  cursor: pointer;
+.morphology h4 {
+  margin: 0;
   padding: 12px 0;
   color: var(--green);
   font-weight: 600;

@@ -1148,3 +1148,161 @@
 .books[data-reader="quran"] .readingLeaf .prose p[lang="en"] {
   font-size: calc(17px * var(--scale));
 }
+
+/* The feed scrolls independently of its navigation. */
+.feedBar {
+  background: #092f38;
+  color: #fff;
+  padding: calc(var(--top) + 5px) 3% 8px;
+  z-index: 2;
+}
+.feedBar header {
+  max-width: 1080px;
+  margin: auto;
+  padding: 0;
+}
+.feedBar .homeReturn {
+  font: inherit;
+}
+.feedBar .feedTopics {
+  max-width: 1080px;
+  margin: 5px auto 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.feedBar .feedTopics button {
+  min-height: 46px;
+  border-radius: 12px;
+  padding: 3px 0;
+  gap: 3px;
+}
+.feedBar .feedTopics button:first-child {
+  grid-column: auto;
+  flex-direction: column;
+}
+.feedBar + .deck .hero {
+  display: flex;
+  align-items: center;
+}
+.feedBar + .deck .hero:has(.welcome) {
+  min-height: 0;
+  height: auto;
+}
+.feedBar + .deck .homeTools {
+  padding: 26px 3px 38px;
+}
+.feedBar + .deck .hero:has(.welcome) .homeTools {
+  padding-top: clamp(24px, 6dvh, 68px);
+}
+.feedBar + .deck .hero:not(:has(.welcome)) {
+  height: clamp(130px, 24dvh, 260px);
+  min-height: 0;
+}
+@media (min-width: 660px) {
+  .feedBar .feedTopics button,
+  .feedBar .feedTopics button:first-child {
+    flex-direction: row;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .feedBar + .deck {
+    --fold: 40%;
+  }
+  .feedBar + .deck article .hero:is(:has(.welcome), :not(:has(.welcome))) {
+    height: 100%;
+    justify-content: center;
+    padding-inline: 1.5%;
+  }
+  .feedBar + .deck .homeTools {
+    margin: auto;
+  }
+  .feedBar + .deck article:has(.welcome) {
+    min-height: max(100%, 330px);
+  }
+  .deck .parallel {
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+  .deck .parallel p {
+    margin: 6px 0;
+    font-size: 18px;
+  }
+  .feedBar + .deck article > section {
+    padding-top: 12px;
+  }
+}
+#root .homeDrawer > button svg {
+  width: 20px;
+  height: 20px;
+  color: var(--green);
+}
+#root .watchPage :is(h1, h2, .panel > b) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+}
+#root .watchPage h2 {
+  font-size: 20px;
+}
+#root .watchPage .panel {
+  padding: 14px;
+  margin: 12px auto;
+  border-radius: 16px;
+}
+.watchPage .panel button {
+  margin-top: 6px;
+  border-radius: 12px;
+  background: var(--soft);
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.watchPage .watchReports strong {
+  display: block;
+  font: 600 16px/1.5 "DM Sans", sans-serif;
+  margin-block: 8px;
+}
+.watchPage .watchReports :is(h3,p) {
+  margin: 5px 0;
+}
+@media (min-width: 660px) {
+  #root .watchPage {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap: 18px;
+    align-content: start;
+    align-items: start;
+  }
+  .watchPage h1 {grid-column: 1/-1}
+  #root .watchPage .panel {width:100%}
+  .watchPage .watchReports {grid-column:2;grid-row:2/4}
+}
+.qiblaDial {
+  width: 148px;
+  height: 148px;
+  margin: 4px auto 15px;
+  border: 2px solid var(--line);
+  background: radial-gradient(circle, var(--soft) 47%, transparent 48%);
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--green);
+}
+.qiblaDial span {
+  position: absolute;
+  inset: 5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+#root .feedBar .date {
+  flex: 0 1 auto;
+  border-radius: 10px;
+  margin-left: auto;
+}
+.feedBar .homeReturn:has(svg) {
+  font: 600 15px "DM Sans", sans-serif;
+  color: #ffe4ac;
+}

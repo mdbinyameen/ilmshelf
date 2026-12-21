@@ -1,3 +1,4 @@
+import { hijriDate, hijriParts } from "./hijri.js";
 import { daily } from "./content.js";
 import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
@@ -7,6 +8,12 @@ import { Geolocation } from "@capacitor/geolocation";
 import { Motion } from "@capacitor/motion";
 import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
+  BookOpen,
+  Quote,
+  Watch,
+  CalendarClock,
+  Send,
+  Trash2,
   Navigation,
   MapPin,
   Minus,
@@ -54,7 +61,9 @@ export function WatchSettings({ config }) {
   }
   return (
     <div className="panel">
-      <b>Galaxy Watch · Wear OS</b>
+      <b>
+        <CalendarClock size={18} /> Galaxy Watch · Wear OS
+      </b>
       <p>
         Send 30 days of prayer times to paired Nibras watches. Coordinates stay
         here. Send again after travelling or changing prayer settings.
@@ -69,17 +78,18 @@ export function WatchSettings({ config }) {
           ))}
         </select>
       </label>
-      <button onClick={() => send(false)}>Send times to watch</button>
-      <button onClick={() => send(true)}>Clear watch schedule</button>
+      <button onClick={() => send(false)}>
+        <Send size={16} />
+        Send times to watch
+      </button>
+      <button onClick={() => send(true)}>
+        <Trash2 size={16} />
+        Clear watch schedule
+      </button>
       <small role="status">{message}</small>
     </div>
   );
 }
-const hijri = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 const short = (d) =>
   d?.getTime()
     ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -96,7 +106,7 @@ export function publishWidget(config) {
     const date = shift(now, i);
     const [ayah, hadith] = daily(date);
     days[day(date)] = {
-      hijri: hijri.format(date),
+      hijri: hijriDate(date),
       ayah: ayah.source + " · " + ayah.text,
       hadith: hadith.source + " · " + hadith.text,
     };
@@ -112,15 +122,18 @@ export function publishWidget(config) {
 export function WatchPage({ send }) {
   const config = JSON.parse(localStorage.getItem(scoped("prayers"))) || {};
   return (
-    <main className="prayers">
-      <h1>Watch</h1>
+    <main className="prayers watchPage">
+      <h1>
+        <Watch /> Watch
+      </h1>
       <section className="panel">
         <h2>Send a reading</h2>
         {daily(new Date())
           .slice(0, 2)
           .map((card, i) => (
             <button key={card.id} onClick={() => send(card)}>
-              Send today’s {i ? "hadith" : "ayah"}
+              {i ? <Quote size={18} /> : <BookOpen size={18} />} Send today’s{" "}
+              {i ? "hadith" : "ayah"}
             </button>
           ))}
       </section>
@@ -370,8 +383,7 @@ export function Calendar({ date, change, logs }) {
     const first = shift(adjacent, 1 - num(adjacent));
     change(first);
   };
-  const num = (d) =>
-    Number(hijri.formatToParts(d).find((p) => p.type === "day").value);
+  const num = (d) => hijriParts(d).day;
   const start = shift(date, 1 - num(date));
   return (
     <div className="panel">
@@ -379,7 +391,7 @@ export function Calendar({ date, change, logs }) {
         <button aria-label="Previous month" onClick={() => delta(-1)}>
           <ChevronLeft />
         </button>
-        {hijri.format(date)}
+        {hijriDate(date)}
         <button aria-label="Next month" onClick={() => delta(1)}>
           <ChevronRight />
         </button>
@@ -398,9 +410,7 @@ export function Calendar({ date, change, logs }) {
               key={i}
               style={{ gridColumnStart: i ? undefined : start.getDay() + 1 }}
               aria-pressed={day(d) === day(date)}
-              aria-label={
-                hijri.format(d) + " · " + d.toLocaleDateString("en-GB")
-              }
+              aria-label={hijriDate(d) + " · " + d.toLocaleDateString("en-GB")}
               onClick={() => change(d)}
             >
               {num(d)}
@@ -451,6 +461,140 @@ export function Duas() {
     </>
   );
 }
+function QiblaCompass({ coords, bearing }) {
+  const [heading, setHeading] = useState(null);
+  const [permission, setPermission] = useState(
+    typeof window.DeviceOrientationEvent?.requestPermission === "function" &&
+      !hasWear,
+  );
+  const [hint, setHint] = useState("");
+  async function enable() {
+    try {
+      if (
+        (await window.DeviceOrientationEvent.requestPermission()) === "granted"
+      ) {
+        setPermission(false);
+        setHint("");
+        return;
+      }
+    } catch {}
+    setHint("Allow motion access in Settings to use the compass.");
+  }
+  useEffect(() => {
+    if (permission) return;
+    let active = true,
+      listener,
+      timeout,
+      last;
+    function update(angle) {
+      if (!active) return;
+      clearTimeout(timeout);
+      if (!Number.isFinite(angle)) {
+        last = undefined;
+        setHeading(null);
+        setHint("Hold the phone flat and move away from magnets.");
+        return;
+      }
+      last =
+        last === undefined
+          ? angle
+          : last + 0.35 * (((angle - last + 540) % 360) - 180);
+      last = (last + 360) % 360;
+      setHint("");
+      setHeading(last);
+      timeout = setTimeout(() => {
+        last = undefined;
+        setHeading(null);
+      }, 3000);
+    }
+    function orient(event) {
+      const offset = screen.orientation?.angle ?? window.orientation ?? 0;
+      if (Number.isFinite(event.webkitCompassHeading)) {
+        update(
+          event.webkitCompassAccuracy < 0
+            ? null
+            : event.webkitCompassHeading + offset,
+        );
+      } else if (event.absolute && Number.isFinite(event.alpha))
+        update(360 - event.alpha + offset);
+    }
+    function visibility() {
+      if (document.hidden) {
+        clearTimeout(timeout);
+        last = undefined;
+        setHeading(null);
+      }
+      if (hasWear && listener) {
+        Native.compass({
+          on: !document.hidden,
+          lat: coords[0],
+          lon: coords[1],
+        }).catch(() => {
+          if (active) setHeading(null);
+        });
+      }
+    }
+    if (hasWear) {
+      Native.addListener("heading", (data) => update(data.heading))
+        .then((handle) => {
+          if (!active) return handle.remove();
+          listener = handle;
+          visibility();
+        })
+        .catch(() => {});
+    } else {
+      window.addEventListener("deviceorientationabsolute", orient);
+      window.addEventListener("deviceorientation", orient);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("deviceorientationabsolute", orient);
+      window.removeEventListener("deviceorientation", orient);
+      if (listener) {
+        listener.remove();
+        Native.compass({ on: false }).catch(() => {});
+      }
+    };
+  }, [permission, coords[0], coords[1]]);
+  const turn = ((bearing - (heading ?? 0) + 540) % 360) - 180;
+  return (
+    <div className="panel counter qiblaCompass">
+      <div className="qiblaDial">
+        <span style={{ transform: "rotate(" + -(heading ?? 0) + "deg)" }}>
+          N
+        </span>
+        <Navigation
+          size={56}
+          style={{ transform: "rotate(" + (turn - 45) + "deg)" }}
+        />
+      </div>
+      <h2>{bearing.toFixed(1)}° from true north</h2>
+      {permission && (
+        <button className="action" onClick={enable}>
+          Enable compass
+        </button>
+      )}
+      <p>
+        {heading === null
+          ? "Align the top of your phone with true north to use the fixed arrow."
+          : Math.abs(turn) <= 4
+            ? "Facing Qibla"
+            : "Turn " +
+              Math.round(Math.abs(turn)) +
+              "° " +
+              (turn > 0 ? "right" : "left")}
+      </p>
+      {hint && <small>{hint}</small>}
+      {!hasWear && heading !== null && (
+        <small>Approximate device compass heading</small>
+      )}
+    </div>
+  );
+}
+
 function Nearby({ coords, bearing }) {
   const [results, set] = useState(null);
   async function find(alternate = false) {
@@ -488,17 +632,7 @@ function Nearby({ coords, bearing }) {
   }
   return (
     <>
-      <div className="panel counter">
-        <Navigation
-          size={56}
-          style={{ transform: "rotate(" + (bearing - 45) + "deg)" }}
-        />
-        <h2>{bearing.toFixed(1)}° from true north</h2>
-        <p>
-          Qibla · Align the top of your phone with true north. This arrow is
-          fixed.
-        </p>
-      </div>
+      <QiblaCompass coords={coords} bearing={bearing} />
       <div className="panel">
         <b>Nearest mosques</b>
         <p>
@@ -611,7 +745,7 @@ export default function Prayer({ initial = "Times" }) {
                 year: "numeric",
               })}
               <small>
-                {hijri.format(date)}
+                {hijriDate(date)}
                 {picked ? " · Reset" : ""}
               </small>
             </button>

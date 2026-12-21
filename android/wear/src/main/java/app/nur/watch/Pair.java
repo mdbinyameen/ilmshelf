@@ -29,7 +29,64 @@ final class Pair {
     private double[] stationary;
     boolean takbir;
 
-    private final double[][] poses;
+    private final double[][] originalPoses;
+    private double[][] poses;
+    private double[] highPose, pendingBow;
+    private double highAltitude, bowAltitude, openingSince = -1, pendingAt = -1;
+    private double[] openingPose;
+    private boolean relativeBow;
+    private final boolean allowOpeningRecovery;
+    private double learnedDownAltitude = Double.NaN;
+
+    // Confirm an out-of-order opening only after a separate, sustained descent.
+    private boolean opening(double[] v, double altitude, boolean moving, double t, double elapsed) {
+        if (!allowOpeningRecovery || armed || bows != 0 || !hasSeat() || phase > 1) return false;
+        if (elapsed > 2 || (pendingBow != null && t - pendingAt > 12)) {
+            pendingBow = highPose = null;
+            openingSince = -1;
+        }
+        if (moving || v == null || elapsed > BRIEF_GAP) { openingSince = -1; return false; }
+        if (openingSince < 0 || dot(v, openingPose) < .985) {
+            openingSince = t;
+            openingPose = v;
+            return false;
+        }
+        if (t - openingSince < .65) return false;
+        if (pendingBow != null) {
+            boolean lower = relativeBow && bowAltitude - altitude > .40 * heightDrop(DOWN)
+                    && highAltitude - altitude > .8 * heightDrop(DOWN)
+                    && dot(v,pendingBow) < .88;
+            if (lower || (!relativeBow && matchesPose(v, DOWN))) {
+                if (lower) {
+                    poses = new double[][]{highPose, pendingBow, v};
+                    learnedDownAltitude = altitude;
+                }
+                bows++;
+                sujood++;
+                downTilt = v;
+                matchedPose = DOWN;
+                phase = 4;
+                lastTransition = t;
+                clearEvidence();
+                return true;
+            }
+        }
+        if (phase != 0) return false;
+        if (pendingBow == null && Double.isFinite(altitude) && (highPose == null || altitude >= highAltitude)) {
+            highPose = v;
+            highAltitude = altitude;
+        }
+        double descent = (highAltitude - altitude) / heightDrop(DOWN);
+        boolean lowerBow = highPose != null && heightDrop(DOWN) > 0
+                && descent > .25 && descent < .75 && dot(highPose,v) < .8;
+        if (pendingBow == null && (matchesPose(v,BOW) || lowerBow)) {
+            relativeBow = lowerBow && !matchesPose(v,BOW);
+            pendingBow = v;
+            pendingAt = t;
+            bowAltitude = altitude;
+        }
+        return false;
+    }
     private final double[] heightDrops;
     int bows, sujood, rakats, extraSujood, uncertainRakats;
     private int matchedPose = -1;
@@ -54,6 +111,12 @@ final class Pair {
     Pair(double[][] poses, boolean armed) { this(poses, armed, null); }
 
     Pair(double[][] poses, boolean armed, double[] heightDrops) {
+        this(poses, armed, heightDrops, true);
+    }
+
+    Pair(double[][] poses, boolean armed, double[] heightDrops, boolean allowOpeningRecovery) {
+        this.allowOpeningRecovery = allowOpeningRecovery;
+        this.originalPoses = poses;
         this.poses = poses;
         this.armed = armed;
         this.heightDrops = heightDrops;
@@ -62,7 +125,7 @@ final class Pair {
 
     int phase() { return phase; }
     boolean armed() { return armed; }
-    double[][] calibratedPoses() { return poses; }
+    double[][] calibratedPoses() { return originalPoses; }
     String matchedPose() {
         switch (matchedPose) {
             case STAND: return QIYAM;
@@ -258,6 +321,10 @@ final class Pair {
         if (elapsed > BRIEF_GAP) clearRecovery();
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
+        if (opening(v, altitude, moving, t, elapsed)) {
+            downOrientation = orientation;
+            return;
+        }
         if (recover(v, moving, t)) {
             uncertainRakats++;
             bows++;
@@ -284,6 +351,14 @@ final class Pair {
             match = true;
             pressureAssistedDown = found == DOWN;
         }
+        boolean learned = Double.isFinite(learnedDownAltitude);
+        if (learned && v != null && found == DOWN) {
+            match = match && (!Double.isFinite(altitude) || Math.abs(altitude - learnedDownAltitude) < .35)
+                    && dot(v, phase == 5 || phase == 7 ? downTilt : poses[DOWN]) > .985;
+        }
+        if (learned && v != null && (phase == 4 || phase == 6)) {
+            match = dot(v, downTilt) < .979;
+        }
         double wrist = similarity(downOrientation, orientation);
         boolean leavingSujood = phase == 4 || phase == 6;
         boolean rotationOnlySit = leavingSujood && v != null && !match && wrist < WRIST_EXIT;
@@ -291,7 +366,7 @@ final class Pair {
             // A seated tilt can still match the broad calibrated sujood range.
             boolean leftSeat = hasSeat() && matchesPose(v, DOWN) && !matchesPose(v, SIT)
                     && dot(v, seatedTilt) < .995;
-            match = leftSeat || dot(v, seatedTilt) < TILT_EXIT
+            match = (learned && dot(v,seatedTilt) < .985) || leftSeat || dot(v, seatedTilt) < TILT_EXIT
                     || (wristOnlyExit && wrist >= WRIST_RETURN);
         }
         // A brief interruption freezes the window. It contributes zero dwell time.
@@ -311,6 +386,7 @@ final class Pair {
         matchedAt = t;
         matchedPrevious = true;
         double hold = pressureAssistedDown ? .65 : phase == 8 && found == DOWN ? HOLD[3] : HOLD[phase];
+        if (learned && (found == DOWN || leavingSujood)) hold = Math.max(.45, hold);
         if (evidence + 1e-6 < hold) return;
 
         if (phase == 8 && found == DOWN) {

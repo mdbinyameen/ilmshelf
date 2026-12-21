@@ -17,11 +17,11 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.5</string>
+	<string>1.0.6</string>
 	<key>CFBundleVersion</key>
-	<string>24</string>
+	<string>25</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Nibras uses your wrist angle on this watch to estimate rakats during a session.</string>
+	<string>Nibras uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

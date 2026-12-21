@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Activity, RefreshCw } from "lucide-react";
 const positions = [
   "Qiyam · standing",
   "Ruku · bowing",
@@ -47,9 +48,14 @@ export default function WatchReports({ bridge }) {
 
   return (
     <section className="panel watchReports">
-      <h2>Watch reports</h2>
+      <h2>
+        <Activity size={19} /> Watch reports
+      </h2>
       <p>Review estimated counts from the watch paired with this phone.</p>
-      <button onClick={sync}>Refresh reports</button>
+      <button onClick={sync}>
+        <RefreshCw size={16} />
+        Refresh reports
+      </button>
       {status && <p role="status">{status}</p>}
       {!reports.length && (
         <p>Finished sessions from your paired watch will appear here.</p>
@@ -77,7 +83,7 @@ export default function WatchReports({ bridge }) {
               {seconds % 60}s
             </p>
             <strong>
-              {rakats} rakats · {bows} bows · {sujood} sujood
+              {rakats} rakats · {bows} Ruku · {sujood} sujood
             </strong>
             {Array.isArray(durations) && (
               <details>

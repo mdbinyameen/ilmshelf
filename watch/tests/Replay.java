@@ -199,6 +199,26 @@ class Replay {
             else missedStep();
             return;
         }
+        p = new Pair(new double[][]{stand,bow,down,sitting(30),armsDown});
+        pose(bow,30);
+        assert p.bows == 0 : "Isolated Ruku must remain provisional";
+        pose(armsDown,25); pose(down,30); pose(sitting(30),25); pose(down,30);
+        assert p.bows == 1 && p.sujood == 2 && p.rakats == 1 : "Missed opening Qiyam";
+        double[][] missed = {stand,bow,down,sitting(30),armsDown};
+        double[] heights = {0,.4,1.1,.8,.2};
+        double[] high = {0,0,-1}, low = {-.6,-.6,.529};
+        for (boolean manual : new boolean[]{false,true}) {
+            p = new Pair(missed,false,heights,manual);
+            holdAt(high,100,100);
+            holdAt(new double[]{-1,0,0},99.5,100);
+            assert p.bows == 0;
+            holdAt(low,98.7,100);
+            holdAt(new double[]{-.4,-.5,.768},98.7,65);
+            holdAt(low,98.7,100);
+            assert p.rakats == (manual ? 1 : 0);
+            assert p.calibratedPoses() == missed;
+        }
+        t = 0;
         Calibration cal = new Calibration(0);
         double[][] posture = {stand, bow, down, sitting(15), armsDown};
         double[] altitudes = {42, 41.18, 40.48, 40.9, 41.7};

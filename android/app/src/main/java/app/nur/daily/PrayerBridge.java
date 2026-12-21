@@ -52,6 +52,49 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
                 }).addOnFailureListener(error -> call.reject("Watch report sync unavailable", error));
     }
 
+    private SensorEventListener compassListener;
+    private void stopCompass() {
+        if (compassListener != null) {
+            getContext().getSystemService(SensorManager.class).unregisterListener(compassListener);
+            compassListener = null;
+        }
+    }
+
+    @PluginMethod public void compass(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            stopCompass();
+            if (!call.getBoolean("on", false)) { call.resolve(); return; }
+            SensorManager manager = getContext().getSystemService(SensorManager.class);
+            Sensor sensor = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (sensor == null) sensor = manager.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+            float correction = new GeomagneticField(call.getDouble("lat", 0.0).floatValue(),
+                    call.getDouble("lon", 0.0).floatValue(), 0, System.currentTimeMillis()).getDeclination();
+            compassListener = new SensorEventListener() {
+                final float[] matrix = new float[9];
+                long last;
+                @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+                @Override public void onSensorChanged(SensorEvent event) {
+                    if (event.timestamp - last < 80000000L) return;
+                    last = event.timestamp;
+                    SensorManager.getRotationMatrixFromVector(matrix, event.values);
+                    JSObject reading = new JSObject();
+                    if (event.accuracy > SensorManager.SENSOR_STATUS_UNRELIABLE && matrix[8] > .65) {
+                        double angle = Math.toDegrees(Math.atan2(matrix[1], matrix[4]));
+                        int rotation = getActivity().getWindowManager().getDefaultDisplay().getRotation();
+                        reading.put("heading", (angle + correction + rotation * 90 + 360) % 360);
+                    }
+                    notifyListeners("heading", reading);
+                }
+            };
+            if (sensor == null || !manager.registerListener(compassListener, sensor, SensorManager.SENSOR_DELAY_UI)) {
+                compassListener = null;
+                call.reject("Compass unavailable");
+                return;
+            }
+            call.resolve();
+        });
+    }
+
     private SensorManager sensors;
     private void stopMotion() {
         if (sensors != null) sensors.unregisterListener(this);
@@ -77,8 +120,8 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
         notifyListeners("accel", sample);
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-    @Override protected void handleOnPause() { stopMotion(); }
-    @Override protected void handleOnDestroy() { stopMotion(); }
+    @Override protected void handleOnPause() { stopMotion(); stopCompass(); }
+    @Override protected void handleOnDestroy() { stopMotion(); stopCompass(); }
 
     @PluginMethod public void livePrayer(PluginCall call) {
         call.resolve(LivePrayer.read(getContext()));

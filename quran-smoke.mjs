@@ -97,7 +97,7 @@ try {
     assert.ok(
       await verse.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
-    await verse.getByText("Full morphology").tap();
+    await verse.getByText("Full morphology").waitFor();
     await verse.getByText("Prefix · Article").waitFor();
     await verse.getByText("Stem · Adjective").waitFor();
     const crossChapter = verse

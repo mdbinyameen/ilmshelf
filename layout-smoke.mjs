@@ -23,9 +23,16 @@ try {
   await p.getByLabel("Next month").click();
   assert.ok((await p.locator(".month button").count()) >= 29);
   await p.getByLabel("Choose deck date").fill("2026-12-20");
+  await p.locator(".hijriPanel .line").filter({hasText: /Rajab 1448 AH/}).waitFor();
   await shot("calendar7");
   await click("Close");
   await shot("fold7");
+  await p.locator(".deck .parallel[open]").first().waitFor({state:"attached"});
+  await p.locator(".deck article").nth(2).evaluate(el => el.scrollIntoView());
+  assert.ok(await p.locator(".deck").evaluate(el => el.scrollTop > 0));
+  assert.ok(await p.locator(".feedTopics").evaluate(el => el.getBoundingClientRect().top >= 0));
+  await click("Back to first card");
+  await p.waitForFunction(() => document.querySelector(".deck").scrollTop === 0);
   for (const [width, height] of [
     [320, 568],
     [360, 780],

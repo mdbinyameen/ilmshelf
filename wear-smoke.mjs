@@ -92,7 +92,7 @@ try {
   assert.equal(rows[3].payload, "[]");
   await p.getByText(/Time by position/).click();
   await p.getByText("Ruku · bowing").waitFor();
-  const report = p.getByText("2 rakats · 2 bows · 4 sujood");
+  const report = p.getByText("2 rakats · 2 Ruku · 4 sujood");
   await report.waitFor();
   await p.getByRole("button", { name: "Refresh reports" }).click();
   assert.equal(await report.count(), 1);

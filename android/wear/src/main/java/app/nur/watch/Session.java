@@ -78,7 +78,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         return prefs.getInt(Calibration.VERSION_KEY, 0) == Calibration.VERSION;
     }
 
-    private static Pair load(SharedPreferences prefs, boolean armed) {
+    private Pair load(SharedPreferences prefs, boolean armed) {
         int poseCount = calibrated(prefs) ? Pair.POSE_COUNT : 3;
         double[][] poses = new double[poseCount][3];
         double[] heightDrops = new double[poseCount];
@@ -86,7 +86,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             for (int j = 0; j < 3; j++) poses[i][j] = prefs.getFloat("pose" + i + j, 0);
             heightDrops[i] = prefs.getFloat("poseHeight" + i, Float.NaN);
         }
-        return new Pair(poses, armed, heightDrops);
+        return new Pair(poses, armed, heightDrops, manual);
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int id) {

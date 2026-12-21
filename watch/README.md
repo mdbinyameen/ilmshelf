@@ -79,12 +79,14 @@ javac -d builds/watch android/wear/src/main/java/app/nur/watch/{Pair,MotionTrace
 java -cp builds/watch app.nur.watch.TraceReplay prayer-trace.csv
 ```
 
+In a manually started Wear OS session, a missed opening Qiyam can be recovered from a sustained Ruku followed by a distinct Sujood. If the wrist angles differ from calibration, the counter can use two successive height drops and changes in tilt to estimate the poses for this session. Check the result against your actual count.
+
 ## Apple Watch practice
 
-1. Wear the watch snugly. Tap Calibrate and get into sujood. Hold the normal hand position until the vibration at eight seconds. Repeat if the app reports an unstable pose. Recalibrate after switching wrists.
-2. Stand, select Fard, Sunnah, Nafl or Witr, reset any previous count and tap Start.
-3. A stable wrist angle near the recorded pose for 0.8 seconds registers one prostration. Move away from that angle for at least 0.45 seconds between poses. Two entries within 30 seconds count as one estimated rakat.
-4. Stop, review the estimate and use + or − to correct it. Reset before the next set. The watch cannot distinguish identical angles in other actions, including resting hands during sitting. A gap in readings can drop a partial pair. Use the estimate only as a practice aid.
+1. Calibrate again after updating. Hold Ruku for eight seconds, then move to Sujood on the first vibration and hold until the next vibration.
+2. Start before Ruku. The counter looks for Ruku and two separate Sujood even if the opening Qiyam was missed. Review the estimate with + and −.
+3. Open **Tasbeeh** for manual counting or calibrate ten finger taps. Choose **Start auto now** or **Listen for double pinch**. Automatic counting pauses after two minutes of inactivity. Leaving the Tasbeeh screen ends motion tracking.
+4. Select 33, 34 or 100 per round. Your total persists across size changes. Confirm Reset to clear it.
 
 ## Synthetic motion tests
 

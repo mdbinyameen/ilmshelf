@@ -8,3 +8,27 @@ pose(1,6);pose(0,40)
 for i in 1...4 {pose(0.5,60);pose(1,44);pose(0,23);pose(0.99,48);pose(0,48);precondition(n==i)}
 pose(1,60);pose(0,650);pose(1,60);precondition(n==4)
 print("watchOS motion replay passed")
+
+var sequence = PrayerSequence(bow: SIMD3(0,1,0), down: Pair(target: SIMD3(0,0,1)))
+var completed = 0
+for _ in 1...3 {
+    for vector in [SIMD3<Double>(0,1,0), SIMD3(1,0,0), SIMD3(0,0,1), SIMD3(1,0,0), SIMD3(0,0,1)] {
+        for _ in 0..<28 {
+            t += 0.05
+            if sequence.sample(vector,t) { completed += 1 }
+        }
+    }
+}
+precondition(sequence.bows == 3 && sequence.sujood == 6 && completed == 3)
+var pulse = TapPulse(threshold: 0.2, maximum: 2)
+var hits = 0
+for i in 0...150 {
+    let value = [40,41,60,80,120].contains(i) ? 0.5 : 0.0
+    if pulse.sample(value, rotation: i == 80 ? 3 : 0, time: Double(i)/50) != nil {
+        hits += 1
+        let started = pulse.doublePinch(Double(i)/50)
+        precondition(started == (hits == 2))
+    }
+}
+precondition(hits == 3)
+print("Prayer sequence and Tasbeeh pulse tests passed")

@@ -51,8 +51,24 @@ try {
   await p.getByLabel("Longitude").fill("-0.12");
   await click("Use coordinates");
   await p.getByText(/Sunrise/).waitFor();
+  await p.evaluate(() =>
+    Object.defineProperty(DeviceOrientationEvent, "requestPermission", {
+      value: async () => "granted",
+    }),
+  );
   await click("Qibla");
+  await click("Enable compass");
+  await p.getByText("Enable compass").waitFor({ state: "detached" });
   await p.getByText(/119.*true north/).waitFor();
+  await p.evaluate(() =>
+    window.dispatchEvent(
+      new DeviceOrientationEvent("deviceorientationabsolute", {
+        absolute: true,
+        alpha: (241 + screen.orientation.angle) % 360,
+      }),
+    ),
+  );
+  await p.getByText("Facing Qibla").waitFor();
   await p.route("https://overpass-api.de/**", (r) =>
     r.fulfill({
       json: {
