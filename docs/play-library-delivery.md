@@ -1,0 +1,20 @@
+# Play Store library delivery
+
+The Play variant ships a small base and three Google Play fast-follow asset packs. The regular Capacitor build, Android sideload APK, and iOS build continue to use the existing bundled asset layout. This is a Play AAB change, not a <500 MB standalone APK or a reduction in the full installed library.
+
+| Available from the base | Downloaded by Play after install |
+| --- | --- |
+| Quran verse text and study, Hadith, Tafsir, collections/search metadata, Fatwas research, daily deck, quizzes and prayer features | Printed English and Urdu Quran pages, book volumes and the hybrid book-search index/model |
+
+The app can be opened before all packs arrive. The download indicator reports availability and provides retry or confirmation where required. Fast-follow content needs connectivity once, or again after an update or eviction. After download, the app reads it locally. The full collection still needs its normal storage space.
+
+## Build and verify
+
+1. Prepare the app's reviewed local content tree. Keep original source files, archives, credentials and generated data outside git. If using an already-built local research tree, run `python3 tools/research_packets.py migrate public/research`, then `python3 tools/research_packets.py verify public/research`. For fresh builds the importer already excludes the copied IslamQA.info corpus.
+2. Run `npm ci`, `npm test`, `npm run build` and `npx cap sync android`. A clean checkout needs separately prepared library assets, as documented in the repository README.
+3. From `android/`, run `./gradlew -PnibrasPlayDelivery=true :app:verifyPlayBundle` with the project Android SDK/JDK. The check verifies the layout and bytes of all staged files and fails if the uncompressed base module reaches 500,000,000 bytes. The AAB contains the base plus all packs. Google Play reports the actual device download size.
+4. Before copying an AAB to Play, clear or license every remaining edition, configure Play signing outside the repository, and increase the version code if the existing code has already been used. This branch addresses the bundled IslamQA.info copy; it does not grant rights to other material.
+
+## Before a public rollout
+
+Use a Play internal-test install on a phone for the delivery and update checks (ordinary sideloading does not exercise Play's delivery). Start without the packs and verify the base still works; complete the asset download, switch to airplane mode, then open an English scan, Urdu scan, a book and a hybrid-search result. Restart the app, verify the same assets still open, and test interrupted Wi-Fi, retry, update with a saved bookmark, and storage recovery. In Fatwas, verify the IslamQA.info link opens the original site and that this source has no copied entries in local results. Do not treat a successful AAB build or simulator test as proof of Play delivery.

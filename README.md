@@ -149,3 +149,7 @@ Open **Books** and search for a phrase, passage or reference such as `2:255`. Yo
 The search files are built from the local book catalog with `tools/hybrid-index.py`. Install NumPy and `tokenizers==0.21.4` in the Python environment and place `model.safetensors` and `tokenizer.json` from [MinishLab's multilingual Potion model](https://huggingface.co/minishlab/potion-multilingual-128M) in `library/hybrid`. Run the script from the project root. Its generated files belong in `public/hybrid` and are bundled by the mobile build. Older installations without the generated index use the original book text search.
 
 Embedding model attribution goes to MinishLab and contributors. Nibras uses the first 96 dimensions of the MIT-licensed model and stores quantized vectors. Exact verse and hadith lookups remain available without model inference.
+
+## Google Play library delivery
+
+See [Play Store library delivery](docs/play-library-delivery.md) for the smaller Play base install, offline packs, and release checks. The GitHub sideload builds still include the full library.
