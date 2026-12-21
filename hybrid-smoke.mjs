@@ -37,6 +37,7 @@ try {
   assert.match(await hits.first().innerText(), /2:255.*Reference/);
   await hits.first().click();
   await page.getByText(/2:255/).first().waitFor();
+  await page.getByRole("button", { name: "Exit full page" }).click();
   await page.getByLabel("Open menu").first().click();
   await page
     .getByRole("dialog", {name:"IlmShelf menu"})

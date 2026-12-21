@@ -134,6 +134,7 @@ function Results({ books, query, open }) {
         ))}
         <small role="status">
           {last.results.length ? "Search complete" : "No text matches"}
+          {last.starter && " · Core titles. More titles after the library download."}
           {!last.semantic && last.results.length === 0 && " · Keyword search"}
         </small>
       </div>

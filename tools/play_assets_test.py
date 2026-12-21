@@ -7,6 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 import play_assets as delivery
 import research_packets as research
+from play_search import MODEL_FILES, read_packet, write_packet
 
 
 class PlayAssetsTest(unittest.TestCase):
@@ -26,12 +27,23 @@ class PlayAssetsTest(unittest.TestCase):
             "public/books/title/page.jpg": b"scan",
             "public/hadith/catalog.json": b"hadith",
             "public/tafsir/catalog.json": b"tafsir",
-            "public/hybrid/index.json": b"index",
+
         }
         for path, body in self.source.items():
             file = assets / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(body)
+        hybrid = assets / "public/hybrid"
+        hybrid.mkdir()
+        metadata = dict(books=["quran", "other"], count=2, dim=1, block=2, shards=1)
+        (hybrid / "index.json").write_text(json.dumps(metadata))
+        (hybrid / "passages.i8").write_bytes(b"\x01\x02")
+        (hybrid / "lengths.u16").write_bytes(b"\x04\x00\x05\x00")
+        write_packet(hybrid, "locations.bin", [[0, 0, 1], [1, 0, 2]])
+        write_packet(hybrid, "text-0.bin", ["first", "second"])
+        write_packet(hybrid, "terms-0.bin", {"both": [0, 1, 1, 2], "extra": [1, 1]})
+        for name in MODEL_FILES:
+            (hybrid / name).write_bytes(b"model file")
         self.research = assets / "public/research"
         self.research.mkdir()
         daily, _ = research.write_packets(self.research, [
@@ -60,11 +72,23 @@ class PlayAssetsTest(unittest.TestCase):
             self.assertEqual(archive.read("base/assets/public/quran/verses.json"), b"digital")
             self.assertEqual(archive.read("quran_pages/assets/quran/ur/1048.webp"), b"urdu image")
             self.assertEqual(archive.read("book_library/assets/books/title/page.jpg"), b"scan")
-            self.assertEqual(archive.read("hybrid_search/assets/hybrid/index.json"), b"index")
+            full = json.loads(archive.read("hybrid_search/assets/hybrid/index.json"))
+            self.assertEqual(full["books"], ["quran", "other"])
+            self.assertEqual(full["modelRoot"], "/hybrid-starter/")
+            self.assertNotIn("hybrid_search/assets/hybrid/tokens.i8", archive.namelist())
+            self.assertIn("base/assets/public/hybrid-starter/tokens.i8", archive.namelist())
             sizes = json.loads(archive.read("base/assets/play-library-sizes.json"))
             self.assertEqual(sizes["book_library"], len(b"book") + len(b"scan"))
             self.assertIn("base/assets/public/research/source-policy.bin", archive.namelist())
         delivery.verify(self.aab, self.android)
+
+    def test_starter_only_contains_the_selected_passages(self):
+        self.archive()
+        starter = self.android / "app/build/nibras-play/base-assets/public/hybrid-starter"
+        self.assertEqual(json.loads((starter / "index.json").read_text())["count"], 1)
+        self.assertEqual(read_packet(starter, "text-0.bin"), ["first"])
+        self.assertEqual(read_packet(starter, "terms-0.bin"), {"both": [0, 1]})
+        self.assertEqual((starter / "passages.i8").read_bytes(), b"\x01")
 
     def test_rejects_duplicate_payload_or_size_regression(self):
         self.archive(bad=True)

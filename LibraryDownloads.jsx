@@ -85,7 +85,7 @@ export default function LibraryDownloads() {
           {state.active ? "Downloading the full library" : "Full library not downloaded"}{details}
         </strong>
         <small>
-          {message || `Books, printed Quran pages and enhanced search work offline after the download. ${state.ready}/${state.count} packs ready.`}
+          {message || `Core titles already have enhanced search. The download adds more searchable titles, books and printed Quran pages. ${state.ready}/${state.count} packs ready.`}
         </small>
       </div>
       {(state.confirm || !state.active) &&

@@ -8,6 +8,7 @@ import shutil
 from zipfile import ZipFile
 
 from research_packets import verify as verify_research
+import play_search
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
@@ -58,6 +59,11 @@ def stage(android=ANDROID):
     for target in [base, *destinations.values()]:
         if target.exists():
             shutil.rmtree(target)
+    def record(target, module, archive_path):
+        with target.open("rb") as stream:
+            entries[archive_path] = sha(stream)
+        totals[module] += target.stat().st_size
+
     for original in sorted(source.rglob("*")):
         if original.is_symlink():
             raise ValueError(f"Unexpected symbolic link: {original}")
@@ -65,14 +71,24 @@ def stage(android=ANDROID):
             continue
         path = original.relative_to(source).as_posix()
         pack = split_pack(path)
+        if pack == "hybrid_search" and original.name in play_search.MODEL_FILES:
+            continue
         # Asset packs use the original same-origin path without the Capacitor 'public/' prefix.
         target = destinations[pack] / path.removeprefix("public/") if pack else base / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(original, target)
+        if path == "public/hybrid/index.json":
+            metadata = json.loads(original.read_text())
+            metadata["modelRoot"] = play_search.STARTER_PATH
+            target.write_text(json.dumps(metadata))
+        else:
+            shutil.copyfile(original, target)
         archive_path = f"{pack}/assets/{path.removeprefix('public/')}" if pack else f"base/assets/{path}"
-        with target.open("rb") as stream:
-            entries[archive_path] = sha(stream)
-        totals[pack or "base"] += target.stat().st_size
+        record(target, pack or "base", archive_path)
+
+    starter = base / "public/hybrid-starter"
+    play_search.build(source / "public/hybrid", starter)
+    for asset in sorted(starter.iterdir()):
+        record(asset, "base", "base/assets/" + asset.relative_to(base).as_posix())
     # When Play is unreachable the app can still disclose approximate size before retry.
     # These are uncompressed content bytes, not the network transfer size.
     size_file = base / "play-library-sizes.json"
