@@ -58,6 +58,7 @@ import {
   syncWatch,
 } from "./Prayer.jsx";
 import Research from "./Research.jsx";
+import LibraryDownloads from "./LibraryDownloads.jsx";
 
 import links from "./tafsir-links.json";
 const Prayer = React.lazy(() => import("./Prayer.jsx"));
@@ -510,6 +511,7 @@ function App() {
           </button>
         </div>
       )}
+      <LibraryDownloads />
       {profilePage ? (
         <main className="library profilesPage">
           <h1>Profiles</h1>

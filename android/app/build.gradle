@@ -1,9 +1,33 @@
 apply plugin: 'com.android.application'
 
+def playDelivery = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true'
+def playStageRoot = layout.buildDirectory.dir('nibras-play/base-assets')
+if (playDelivery) {
+    def stagePlayAssets = tasks.register('stagePlayAssets', Exec) {
+        workingDir rootProject.projectDir.parentFile
+        commandLine 'python3', 'tools/play_assets.py', 'stage'
+    }
+    tasks.named('preBuild').configure { dependsOn stagePlayAssets }
+    ['quran_pages', 'book_library', 'hybrid_search'].each { name ->
+        // Asset-pack manifest/merge tasks may run separately from app preBuild.
+        project(":${name}").tasks.configureEach {
+            if (it.name != 'clean') it.dependsOn stagePlayAssets
+        }
+    }
+}
+
 android {
     namespace = "app.nur.daily"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig = true
+    }
+    if (playDelivery) {
+        assetPacks = [':quran_pages', ':book_library', ':hybrid_search']
+        sourceSets.main.assets.setSrcDirs([playStageRoot.get().asFile])
+    }
     defaultConfig {
+        buildConfigField 'boolean', 'NIBRAS_PLAY_DELIVERY', playDelivery.toString()
         applicationId "app.nur.daily"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -55,4 +79,13 @@ try {
 
 dependencies {
     implementation "com.google.android.gms:play-services-wearable:20.0.1"
+    implementation "com.google.android.play:asset-delivery:2.3.0"
+}
+
+if (playDelivery) {
+    tasks.register('verifyPlayBundle', Exec) {
+        dependsOn 'bundleRelease'
+        workingDir rootProject.projectDir.parentFile
+        commandLine 'python3', 'tools/play_assets.py', 'verify', layout.buildDirectory.file('outputs/bundle/release/app-release.aab').get().asFile
+    }
 }

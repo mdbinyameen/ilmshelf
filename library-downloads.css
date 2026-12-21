@@ -1,0 +1,17 @@
+.libraryDownloads {
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  gap: 12px;
+  font-size: 13px;
+}
+.libraryDownloads small { display: block; }
+.libraryDownloads button {
+  color: var(--green);
+  font-weight: 600;
+  flex-shrink: 0;
+}

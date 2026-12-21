@@ -6,7 +6,11 @@ public class MainActivity extends BridgeActivity {
     @Override public void onCreate(android.os.Bundle state) {
         registerPlugin(PrayerBridge.class);
         registerPlugin(ScanReader.class);
+        if (BuildConfig.NIBRAS_PLAY_DELIVERY) registerPlugin(LibraryPacks.class);
         super.onCreate(state);
+        if (BuildConfig.NIBRAS_PLAY_DELIVERY) {
+            getBridge().setWebViewClient(new LibraryPackClient(getBridge()));
+        }
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 getBridge().getWebView().evaluateJavascript(
