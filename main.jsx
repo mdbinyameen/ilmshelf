@@ -51,6 +51,7 @@ import {
 } from "./content.js";
 import "./style.css";
 import "./wide.css";
+import "./today.css";
 import {
   WatchPage,
   publishWidget,
@@ -263,10 +264,12 @@ function App() {
   }
   function go(i) {
     const scroller = deck.current;
-    const card = scroller?.children[i];
-    if (!card) return;
+    const start = scroller?.firstElementChild;
+    const target =
+      i === undefined ? start : scroller?.querySelectorAll(":scope > article")[i];
+    if (!start || !target) return;
     scroller.scrollTo({
-      top: i === 0 ? 0 : card.offsetTop - scroller.firstElementChild.offsetTop,
+      top: target.offsetTop - start.offsetTop,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
@@ -300,11 +303,16 @@ function App() {
         (e.target === document.body || e.target === deck.current)
       ) {
         e.preventDefault();
-        const top = deck.current.getBoundingClientRect().top;
-        const index = Array.from(deck.current.children).findIndex(
-          (el) => el.getBoundingClientRect().bottom > top + 1,
+        const scroller = deck.current;
+        const inset = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+        const top = scroller.getBoundingClientRect().top + inset;
+        const cards = Array.from(scroller.querySelectorAll(":scope > article"));
+        const index = cards.findIndex(
+          (card) => card.getBoundingClientRect().bottom > top + 1,
         );
-        go(index + (e.key === "ArrowUp" ? -1 : 1));
+        if (index < 0) return;
+        if (e.key === "ArrowUp") go(index === 0 ? undefined : index - 1);
+        else go(cards[index].getBoundingClientRect().top > top + 1 ? index : index + 1);
       }
     };
     window.addEventListener("keydown", key);
@@ -342,7 +350,7 @@ function App() {
     setQuery("");
     setFilter(-1);
     if (!i) setDate(null);
-    if (!page && !i) go(0);
+    if (!page && !i) go();
   }
   useEffect(() => {
     function back(event) {
@@ -359,7 +367,7 @@ function App() {
       else if (open) setOpen(null);
       else if (research) study(false);
       else if (page || profilePage) navigate(0);
-      else if (deck.current?.scrollTop > 0) go(0);
+      else if (deck.current?.scrollTop > 0) go();
       else return;
       event.preventDefault();
     }
@@ -425,46 +433,54 @@ function App() {
       if (!/cancel|abort/i.test(e.message)) toast("Sharing unavailable");
     }
   }
-  const welcome = (
-    <div className="homeTools">
-      <div className="welcome">
-        <div>
+  const homeIntro = (
+    <div className="todayIntro">
+      <div className="todayGreeting">
+        <div className="todayMotif" aria-hidden="true"><span /></div>
+        <h1>
           Assalamu alaikum
-          {readerName && readerName !== "Me" ? ", " + readerName : ""}
-        </div>
-        <span>
-          {
-            [
-              "May you find a little peace in these words.",
-              "May your reading bring you closer to Allah.",
-              "Take a quiet moment to remember Allah.",
-              "May Allah bring ease to your heart.",
-            ][Math.abs(dayNumber(selected)) % 4]
-          }
-        </span>
+          {readerName && readerName !== "Me" && (
+            <>, <bdi>{readerName}</bdi></>
+          )}
+        </h1>
+        <p>Daily readings and your Islamic library</p>
       </div>
-      <form
-        className="homeSearch"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSubmittedSearch(
-            String(new FormData(e.currentTarget).get("question")).trim(),
-          );
-          study("all");
-        }}
-      >
-        <Search size={19} />
-        <input
-          type="search"
-          dir="auto"
-          aria-label="Smart search query"
-          placeholder="Search the library"
-          name="question"
-        />
-        <button type="submit" aria-label="Smart search">
-          <ArrowUpRight size={19} />
-        </button>
-      </form>
+      <div className="todayTools">
+        <form
+          className="homeSearch"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSubmittedSearch(
+              String(new FormData(e.currentTarget).get("question")).trim(),
+            );
+            study("all");
+          }}
+        >
+          <Search size={18} />
+          <input
+            type="search"
+            dir="auto"
+            aria-label="Smart search query"
+            placeholder="Search the library"
+            name="question"
+          />
+          <button type="submit" aria-label="Smart search">
+            <ArrowUpRight size={21} />
+          </button>
+        </form>
+        <div className="coverLinks" role="group" aria-label="Library shortcuts">
+          <button onClick={() => navigate(4)}>
+            <LibraryBig size={18} /> Books
+          </button>
+          <button onClick={() => navigate(2)}>
+            <Bookmark size={18} /> Saved
+          </button>
+          <button onClick={() => navigate(1)}>
+            <Compass size={18} /> Explore
+          </button>
+        </div>
+      </div>
     </div>
   );
   return (
@@ -472,7 +488,6 @@ function App() {
       {onHome && (
         <div className="feedBar">
           <header>
-            {" "}
             <div className="brand">
               <button
                 aria-label="Open menu"
@@ -484,19 +499,16 @@ function App() {
               <button
                 className="homeReturn"
                 aria-label="Back to first card"
-                onClick={() => go(0)}
+                onClick={() => go()}
               >
                 {awayFromTop ? (
-                  <>
-                    <ChevronsUp size={18} /> Top
-                  </>
+                  <ChevronsUp size={22} />
                 ) : (
-                  <>
-                    <img src="/lantern.png" alt="" /> IlmShelf
-                  </>
+                  <img src="/lantern.png" alt="" />
                 )}
+                IlmShelf
               </button>
-            </div>{" "}
+            </div>
             <button
               className="date"
               aria-haspopup="dialog"
@@ -520,16 +532,16 @@ function App() {
               )}
             </button>
           </header>
-          <div className="feedTopics" aria-label="Feed topics">
+          <div className="feedTopics" role="group" aria-label="Feed topics">
             <button
               aria-pressed={!chosen.length}
               onClick={() => {
                 extend(10);
                 choose([]);
-                go(0);
+                go();
               }}
             >
-              <Layers size={20} /> Mix
+              <Layers size={17} /> Mix
             </button>
             {types.slice(0, 6).map((label, i) => {
               const Icon = icons[i];
@@ -546,7 +558,7 @@ function App() {
                     );
                   }}
                 >
-                  <Icon size={20} />
+                  <Icon size={17} />
                   {label}
                 </button>
               );
@@ -773,27 +785,7 @@ function App() {
         </main>
       ) : (
         <div className={onHome ? "todayLayout" : "singleReading"}>
-          {onHome && wide && (
-            <aside
-              className="todayCover"
-              style={{
-                "--scene": "url(/scenes/" + illustrations[0] + ".webp)",
-              }}
-            >
-              {welcome}
-              <div className="coverLinks">
-                <button onClick={() => navigate(4)}>
-                  <LibraryBig size={19} /> Books
-                </button>
-                <button onClick={() => navigate(2)}>
-                  <Bookmark size={19} /> Saved
-                </button>
-                <button onClick={() => navigate(1)}>
-                  <Compass size={19} /> Explore
-                </button>
-              </div>
-            </aside>
-          )}
+          {onHome && wide && <aside className="todayCover">{homeIntro}</aside>}
           <main
             className="deck"
             aria-label={onHome ? "Today’s readings" : undefined}
@@ -802,6 +794,7 @@ function App() {
             ref={deck}
             key={feedKey}
           >
+            {onHome && !wide && homeIntro}
             {cards.map((c, i) => {
               let Icon = icons[c.type],
                 kept = saved.includes(c.id),
@@ -814,22 +807,23 @@ function App() {
                   className={"t" + c.type}
                   aria-label={types[c.type]}
                 >
-                  <div
-                    className="hero"
-                    style={{
-                      "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
-                    }}
-                  >
-                    {open && (
-                      <header>
-                        <button onClick={() => setOpen(null)}>
-                          <ArrowLeft />
-                          Back
-                        </button>
-                      </header>
-                    )}
-                    {!open && i === 0 && !wide && welcome}
-                  </div>
+                  {!onHome && (
+                    <div
+                      className="hero"
+                      style={{
+                        "--scene": "url(/scenes/" + illustrations[i] + ".webp)",
+                      }}
+                    >
+                      {open && (
+                        <header>
+                          <button onClick={() => setOpen(null)}>
+                            <ArrowLeft />
+                            Back
+                          </button>
+                        </header>
+                      )}
+                    </div>
+                  )}
                   <section>
                     <div className="reading">
                       <div className="category">
@@ -853,7 +847,9 @@ function App() {
                           >
                             {c.ar}
                           </div>
-                          <div className="ornament">✧</div>
+                          {onHome ? <span className="verseDivider" aria-hidden="true" /> : (
+                            <div className="ornament" aria-hidden="true">✧</div>
+                          )}
                           <h2 className="meaning">{c.text}</h2>
                           {c.excerpt && <small>Verse excerpt</small>}
                         </>

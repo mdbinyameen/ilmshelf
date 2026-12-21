@@ -59,6 +59,12 @@ try {
     );
     await p.waitForFunction(() => Boolean(document.querySelector(".todayCover")) === (innerWidth >= 660));
     assert.equal(await p.locator(".homeSearch").count(), 1);
+    assert.equal(await p.locator(".todayLayout .hero").count(), 0);
+    const links = p.getByRole("group", { name: "Library shortcuts" });
+    assert.deepEqual(
+      (await links.getByRole("button").allTextContents()).map((label) => label.trim()),
+      ["Books", "Saved", "Explore"],
+    );
     assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "none");
     if (width >= 660) {
       const cover = await p.locator(".todayCover").boundingBox();
@@ -68,7 +74,19 @@ try {
       assert.ok(shortcuts.y + shortcuts.height <= cover.y + cover.height);
       assert.ok(Math.abs(cover.x + cover.width + card.x - width) <= 1);
     }
-    if (width === 360) await shot("phone7");
+    if (width === 360) {
+      await shot("phone7");
+      const deck = p.locator(".deck");
+      await deck.focus();
+      await deck.press("ArrowDown");
+      await p.waitForFunction(() => {
+        const deck = document.querySelector(".deck");
+        const first = deck.querySelector("article");
+        return Math.abs(deck.scrollTop - first.offsetTop + deck.firstElementChild.offsetTop) < 2;
+      });
+      await click("Back to first card");
+      await p.waitForFunction(() => document.querySelector(".deck").scrollTop === 0);
+    }
     if (width === 390 || width === 660) {
       await p.emulateMedia({colorScheme: "dark"});
       await p.waitForSelector('html[data-theme="Dark"]');
