@@ -637,7 +637,7 @@ function Nearby({ coords, bearing }) {
         <b>Nearest mosques</b>
         <p>
           Search sends your location rounded to two decimal places to
-          overpass-api.de. Results use © OpenStreetMap contributors, ODbL.
+          the selected mapping service. Results use © OpenStreetMap contributors, ODbL.
           Distances are straight-line estimates.
         </p>
         <button

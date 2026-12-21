@@ -155,3 +155,5 @@ Embedding model attribution goes to MinishLab and contributors. IlmShelf uses th
 ## Google Play library delivery
 
 See [Play Store library delivery](docs/play-library-delivery.md) for the smaller Play base install, offline packs, and release checks. The GitHub sideload builds still include the full library.
+
+See the [Google Play submission checklist](docs/play-submission.md) for content clearance, signing, disclosures, and test tracks.

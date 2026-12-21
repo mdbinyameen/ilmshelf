@@ -47,9 +47,7 @@ def release():
         parser.error("--notes-file must point to a nonempty file")
     if run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
-    if run("git", "remote", "get-url", "origin", capture=True) not in {
-        f"https://github.com/{REPO}.git", "https://github.com/mdbinyameen/nibras.git"
-    }:
+    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")

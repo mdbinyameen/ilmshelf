@@ -18,6 +18,7 @@ import {
   HandHeart,
   Bookmark,
   CalendarDays,
+  Shield,
   Share2,
   ArrowUpRight,
   ChevronRight,
@@ -1027,6 +1028,9 @@ function App() {
         </button>
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
+        </button>
+        <button onClick={() => window.location.assign("./privacy.html")}>
+          <Shield /> Privacy policy
         </button>
       </dialog>
       <dialog

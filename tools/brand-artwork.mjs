@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-// public/mark.svg is the sole source of the IlmShelf glyph.
+// The supplied artwork is used for app icons. The vector remains for small monochrome surfaces and splash screens.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const path = (...parts) => join(root, ...parts);
 const bg = "#082F38";
+const sourceIcon = path("artwork/ilmshelf-icon.jpg");
 const mark = await readFile(path("public/mark.svg"), "utf8");
 const shapes = [...mark.matchAll(/<path d="([^"]+)" fill="([^"]+)"\/>/g)];
 assert.ok(shapes.length && shapes.length === (mark.match(/<path\b/g) ?? []).length,
@@ -19,7 +20,7 @@ const svg = (parts) => Buffer.from(
 );
 function background(shape) {
   if (shape === "circle") return `<circle cx="50" cy="50" r="50" fill="${bg}"/>`;
-  if (shape === "square") return `<path d="M0 0H100V100H0Z" fill="${bg}"/>`;
+  if (shape === "square" || shape === "listing") return `<path d="M0 0H100V100H0Z" fill="${bg}"/>`;
   return "";
 }
 function artwork(shape, scale) {
@@ -31,9 +32,16 @@ async function render(file, size, shape = "square", scale = 0.96) {
   generated.push(file);
   const transparent = shape !== "square";
   if (!check) {
-    let png = sharp(artwork(shape, scale), { density: 720 })
-      .resize(size, size);
-    if (!transparent) png = png.removeAlpha();
+    const splash = file.includes("splash") || file.includes("Splash.imageset");
+    let png = splash
+      ? sharp(artwork(shape, scale), { density: 720 }).resize(size, size)
+      : sharp(sourceIcon).rotate().resize(size, size);
+    if (!splash && shape === "circle") {
+      const mask = Buffer.from(`<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="#fff"/></svg>`);
+      png = png.ensureAlpha().composite([{ input: mask, blend: "dest-in" }]);
+    }
+    if (transparent) png = png.ensureAlpha();
+    else png = png.removeAlpha();
     await png.png().toFile(path(file));
   }
   const { width, height, hasAlpha, format } = await sharp(path(file)).metadata();
@@ -58,6 +66,24 @@ ${content}
   if (check) assert.equal(await readFile(path(file), "utf8"), xml, file);
   else await writeFile(path(file), xml);
 }
+
+await mkdir(path("docs/play-listing"), { recursive: true });
+await render("docs/play-listing/ilmshelf-icon.png", 512, "listing", 0.9);
+assert.ok((await stat(path("docs/play-listing/ilmshelf-icon.png"))).size <= 1024 * 1024);
+const featureGraphic = path("docs/play-listing/ilmshelf-feature.png");
+if (!check) {
+  const art = await sharp(sourceIcon).rotate().resize(500, 500).png().toBuffer();
+  const title = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500">
+    <rect width="1024" height="500" fill="#0d1720"/>
+    <text x="76" y="240" fill="#f0dbac" font-family="Georgia, serif" font-size="79">IlmShelf</text>
+    <path d="M80 275h340" stroke="#b49a64"/>
+    <text x="80" y="327" fill="#e5e1d4" font-family="sans-serif" font-size="27">Quran, Hadith and prayer tools</text>
+  </svg>`);
+  const graphic = await sharp(title).composite([{ input: art, left: 524, top: 0 }]).png().toBuffer();
+  await sharp(graphic).removeAlpha().png().toFile(featureGraphic);
+}
+const feature = await sharp(featureGraphic).metadata();
+assert.deepEqual([feature.width, feature.height, feature.hasAlpha], [1024, 500, false]);
 
 await render("public/lantern.png", 256, "circle");
 await render("public/apple-touch-icon.png", 180);

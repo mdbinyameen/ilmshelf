@@ -15,20 +15,40 @@ export default function LibraryDownloads() {
   useEffect(() => {
     if (!Capacitor.isPluginAvailable("LibraryPacks")) return;
     let stopped = false;
+    let pending = false;
     let timer;
     async function poll() {
+      if (stopped || pending || document.hidden) return;
+      clearTimeout(timer);
+      pending = true;
+      let needsPoll = true;
       try {
         const result = await packs.status();
-        if (!stopped) {
-          if (result.ready < result.count) wasIncomplete.current = true;
-          setState(result);
+        if (stopped) return;
+        needsPoll = result.ready < result.count;
+        if (needsPoll) {
+          wasIncomplete.current = true;
+          setDismissed(false);
         }
-        if (result.ready === result.count) return;
-      } catch { /* Retry on the next poll; the core is usable regardless. */ }
-      if (!stopped) timer = setTimeout(poll, 3000);
+        setState(result);
+      } catch {
+        // Keep the core usable if Play cannot report a status.
+      } finally {
+        pending = false;
+        if (!stopped && needsPoll && !document.hidden) timer = setTimeout(poll, 3000);
+      }
+    }
+    function onVisibility() {
+      if (document.hidden) clearTimeout(timer);
+      else poll();
     }
     poll();
-    return () => { stopped = true; clearTimeout(timer); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   if (!state) return null;

@@ -1,6 +1,14 @@
 apply plugin: 'com.android.application'
 
 def playDelivery = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true'
+def uploadSigning = ['ILMSHELF_UPLOAD_KEYSTORE', 'ILMSHELF_UPLOAD_STORE_PASSWORD',
+    'ILMSHELF_UPLOAD_KEY_ALIAS', 'ILMSHELF_UPLOAD_KEY_PASSWORD'].collectEntries { name ->
+    [(name): providers.environmentVariable(name).orNull]
+}
+def signPlay = playDelivery && uploadSigning.values().any { it }
+if (signPlay && !uploadSigning.values().every { it }) {
+    throw new GradleException('Set all four ILMSHELF_UPLOAD_* variables to sign the Play bundle.')
+}
 def playStageRoot = layout.buildDirectory.dir('nibras-play/base-assets')
 if (playDelivery) {
     def stagePlayAssets = tasks.register('stagePlayAssets', Exec) {
@@ -40,8 +48,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (signPlay) {
+        signingConfigs {
+            playUpload {
+                storeFile file(uploadSigning.ILMSHELF_UPLOAD_KEYSTORE)
+                storePassword uploadSigning.ILMSHELF_UPLOAD_STORE_PASSWORD
+                keyAlias uploadSigning.ILMSHELF_UPLOAD_KEY_ALIAS
+                keyPassword uploadSigning.ILMSHELF_UPLOAD_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signPlay) signingConfig signingConfigs.playUpload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

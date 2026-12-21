@@ -12,6 +12,9 @@ try {
   await desktop.goto("http://127.0.0.1:4185/");
   await desktop.getByRole("button", { name: "Open menu" }).waitFor();
   assert.equal(await desktop.getByRole("complementary", { name: "Library download" }).count(), 0);
+  await desktop.getByRole("button", { name: "Open menu" }).click();
+  await desktop.getByRole("button", { name: "Privacy policy" }).click();
+  await desktop.getByRole("heading", { name: "IlmShelf Privacy Policy" }).waitFor();
   await desktop.close();
 
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -39,6 +42,11 @@ try {
   await page.getByText("Full library ready offline").waitFor();
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   assert.equal(await page.getByText("Full library ready offline").count(), 0);
+  await page.evaluate(() => {
+    window.packState = { ...window.packState, ready: 2, total: 90_000_000 };
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByRole("button", { name: "Retry", exact: true }).waitFor();
   console.log("Library downloads smoke passed: web fallback, retry, download progress and completed state.");
 } finally {
   if (browser) await browser.close();

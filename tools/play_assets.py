@@ -7,6 +7,8 @@ from pathlib import Path
 import shutil
 from zipfile import ZipFile
 
+from research_packets import verify as verify_research
+
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
 PACKS = ("quran_pages", "book_library", "hybrid_search")
@@ -49,6 +51,7 @@ def stage(android=ANDROID):
     missing = [path for path in required if not (source / path).is_file()]
     if missing:
         raise ValueError(f"Missing library assets after cap sync: {', '.join(missing)}")
+    verify_research(source / "public/research")
     entries = {}
     totals = dict.fromkeys(("base", *PACKS), 0)
     manifest.unlink(missing_ok=True)

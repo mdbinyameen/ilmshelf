@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 import play_assets as delivery
+import research_packets as research
 
 
 class PlayAssetsTest(unittest.TestCase):
@@ -31,6 +32,13 @@ class PlayAssetsTest(unittest.TestCase):
             file = assets / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(body)
+        self.research = assets / "public/research"
+        self.research.mkdir()
+        daily, _ = research.write_packets(self.research, [
+            ["Fatwa", "Fixture", "A synthetic test entry", "Body", "", "https://example.org"]
+        ])
+        research.pack(self.research, "daily.bin", [[], daily])
+        research.pack(self.research, "source-policy.bin", research.SCHEMA)
         self.aab = self.android / "app-release.aab"
 
     def archive(self, bad=False):
@@ -55,7 +63,7 @@ class PlayAssetsTest(unittest.TestCase):
             self.assertEqual(archive.read("hybrid_search/assets/hybrid/index.json"), b"index")
             sizes = json.loads(archive.read("base/assets/play-library-sizes.json"))
             self.assertEqual(sizes["book_library"], len(b"book") + len(b"scan"))
-            self.assertEqual(len(archive.namelist()), len(self.source) + 1)
+            self.assertIn("base/assets/public/research/source-policy.bin", archive.namelist())
         delivery.verify(self.aab, self.android)
 
     def test_rejects_duplicate_payload_or_size_regression(self):
@@ -65,6 +73,13 @@ class PlayAssetsTest(unittest.TestCase):
         self.archive()
         with patch.object(delivery, "BUDGET", 1), self.assertRaisesRegex(ValueError, "budget"):
             delivery.verify(self.aab, self.android)
+
+    def test_rejects_excluded_research_with_a_current_policy_marker(self):
+        research.pack(self.research, "0.bin", [
+            ["Fatwa", "IslamQA.info", "Fixture", "Synthetic answer", "", "https://islamqa.info/en"]
+        ])
+        with self.assertRaisesRegex(ValueError, "Excluded provider"):
+            delivery.stage(self.android)
 
     def test_clears_stale_staging(self):
         self.archive()

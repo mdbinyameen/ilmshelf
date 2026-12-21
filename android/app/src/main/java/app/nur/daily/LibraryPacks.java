@@ -5,6 +5,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.play.core.assetpacks.AssetPackLocation;
 import com.google.android.play.core.assetpacks.AssetPackManager;
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory;
 import com.google.android.play.core.assetpacks.AssetPackState;
@@ -21,6 +22,11 @@ import org.json.JSONObject;
 public class LibraryPacks extends Plugin {
     private AssetPackManager manager() {
         return AssetPackManagerFactory.getInstance(getContext());
+    }
+
+    private static boolean available(AssetPackManager manager, String pack) {
+        AssetPackLocation location = manager.getPackLocation(pack);
+        return location != null && location.assetsPath() != null;
     }
 
     private JSONObject sizes() {
@@ -40,7 +46,7 @@ public class LibraryPacks extends Plugin {
         boolean estimate = false;
         JSONObject packagedSizes = sizes();
         for (String pack : LibraryPackClient.PACKS) {
-            if (manager.getPackLocation(pack) != null) {
+            if (available(manager, pack)) {
                 ready++;
                 continue;
             }
@@ -73,7 +79,7 @@ public class LibraryPacks extends Plugin {
         AssetPackManager manager = manager();
         List<String> missing = new ArrayList<>();
         for (String pack : LibraryPackClient.PACKS) {
-            if (manager.getPackLocation(pack) == null) missing.add(pack);
+            if (!available(manager, pack)) missing.add(pack);
         }
         if (missing.isEmpty()) {
             call.resolve();
