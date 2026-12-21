@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build, verify, commit, push, and publish a Nibras GitHub release."""
+"""Build, verify, commit, push, and publish an IlmShelf GitHub release."""
 import argparse
 import hashlib
 import json
@@ -10,8 +10,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "mdbinyameen/nibras"
-ASSETS = ("Nibras-debug.apk", "Nibras-WearOS.apk", "Nibras-iOS-Simulator.zip", "Nibras-watchOS-Simulator.zip")
+REPO = "mdbinyameen/ilmshelf"
+ASSETS = ("IlmShelf-debug.apk", "IlmShelf-WearOS.apk", "IlmShelf-iOS-Simulator.zip", "IlmShelf-watchOS-Simulator.zip")
 
 
 def run(*args, cwd=ROOT, capture=False):
@@ -47,7 +47,7 @@ def release():
         parser.error("--notes-file must point to a nonempty file")
     if run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
-    if run("git", "remote", "get-url", "origin", capture=True) != "https://github.com/mdbinyameen/nibras.git":
+    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")
@@ -123,10 +123,10 @@ def release():
     if not staged:
         raise RuntimeError("No changes to commit")
     print("Staged files:", *staged, sep="\n")
-    run("git", "commit", "-m", f"Release Nibras {args.version}")
+    run("git", "commit", "-m", f"Release IlmShelf {args.version}")
     commit = run("git", "rev-parse", "HEAD", capture=True)
     run("git", "push", "origin", "main")
-    run("gh", "release", "create", tag, *map(lambda name: str(output / name), ASSETS), str(sums), "--repo", REPO, "--target", commit, "--title", f"Nibras Islamic Learning {args.version}", "--notes-file", str(notes), "--draft")
+    run("gh", "release", "create", tag, *map(lambda name: str(output / name), ASSETS), str(sums), "--repo", REPO, "--target", commit, "--title", f"IlmShelf {args.version}", "--notes-file", str(notes), "--draft")
     data = json.loads(run("gh", "release", "view", tag, "--repo", REPO, "--json", "isDraft,targetCommitish,assets", capture=True))
     remote = {a["name"]: a for a in data["assets"]}
     for name in (*ASSETS, "SHA256SUMS"):

@@ -15,10 +15,10 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Nibras Islamic Learning
+        CFBundleDisplayName: IlmShelf
         CFBundleShortVersionString: "1.0.6"
         CFBundleVersion: "25"
         WKApplication: true
         WKWatchOnly: true
-        NSMotionUsageDescription: Nibras uses wrist motion to estimate rakats and count Tasbeeh taps during a session.
+        NSMotionUsageDescription: IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.
         WKBackgroundModes: [mindfulness]

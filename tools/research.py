@@ -1,6 +1,7 @@
 """Build a local SQLite reference library and a compact offline mobile index."""
 
-import collections, csv, gzip, json, re, sqlite3, subprocess, unicodedata
+import gzip, json, sqlite3, subprocess
+from research_packets import pack, write_packets
 from pathlib import Path
 
 root = Path("library/research")
@@ -18,9 +19,6 @@ def fetch(url):
     return path
 
 
-english = fetch(
-    "https://huggingface.co/datasets/kingkaung/english_islamqainfo/resolve/main/english_islamqainfo.csv"
-)
 arabic = fetch(
     "https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db/resolve/main/dar-alifta-org-ar-fatwa-29112026.jsonl"
 )
@@ -56,22 +54,6 @@ from directory import british, directory
 directory()
 for row in british():
     add("Fatwa", *row)
-seen = set()
-for r in csv.DictReader(english.open()):
-    key = r["original_id"]
-    if key in seen:
-        continue
-    seen.add(key)
-    assert r["article_url"].startswith("https://islamqa.info/")
-    question = re.sub(r"^Question\s*", "", r["question"].strip())
-    add(
-        "Fatwa",
-        "IslamQA.info · " + key,
-        r["title"],
-        r["answer"].strip(),
-        question,
-        r["article_url"],
-    )
 for line in arabic.open():
     r = json.loads(line)
     add(
@@ -154,71 +136,8 @@ print(
 
 
 # Postings point into small gzip packets, so the phone never opens the full database.
-def terms(text):
-    s = unicodedata.normalize("NFKD", text).lower()
-    s = re.sub("[\u0640\u064b-\u065f\u0670\u200b-\u200f]", "", s)
-    return set(
-        re.findall(
-            "[a-z0-9\u0621-\u06ff]+", s.translate(str.maketrans("ٱيىكه", "اییکہ"))
-        )
-    )
-
-
-def pack(path, data):
-    (out / path).write_bytes(
-        gzip.compress(
-            json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(),
-            compresslevel=4,
-            mtime=0,
-        )
-    )
-
-
-index = collections.defaultdict(list)
-chunk = []
-bounds = {}
-for id, category, source, title, body, info, url in db.execute(
-    "SELECT * FROM records ORDER BY id"
-):
-    key = id - 1
-    bounds.setdefault(category, [key, key])[1] = key
-    for word in terms(source + " " + title + " " + body + " " + info):
-        if len(word) > 1 or word.isdigit():
-            index[word].append(key)
-    chunk.append([category, source, title, body, info, url])
-    if len(chunk) == 64:
-        pack(f"{key // 64}.bin", chunk)
-        chunk = []
-if chunk:
-    pack(f"{key // 64}.bin", chunk)
-for word, ids in index.items():
-    for i in range(len(ids) - 1, 0, -1):
-        ids[i] -= ids[i - 1]
-print(bounds)
-pack(
-    "institutions.bin",
-    {
-        key: list(
-            db.execute(
-                "select min(id)-1,max(id)-1 from records where category='Fatwa' and source like ?",
-                (key + "%",),
-            ).fetchone()
-        )
-        for key in [
-            "London Fatwa Council",
-            "British Fatwa Council",
-            "Dar al-Ifta Egypt",
-            "IslamQA.info",
-        ]
-    },
+daily, removed = write_packets(
+    out, db.execute("SELECT category,source,title,body,info,url FROM records ORDER BY id")
 )
-
-buckets = [{} for _ in range(128)]
-for word, ids in index.items():
-    n = 0
-    for c in word:
-        n = (n * 31 + ord(c)) % 128
-    buckets[n][word] = ids
-for i, bucket in enumerate(buckets):
-    pack(f"i{i}.bin", bucket)
-pack("bounds.bin", bounds)
+assert not removed, "Unexpected IslamQA.info records in generated SQLite database"
+pack(out, "daily-sources.bin", daily)

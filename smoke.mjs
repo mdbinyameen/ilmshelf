@@ -39,7 +39,7 @@ try {
     const nav = (label) =>
       page.getByRole("navigation").getByText(label, { exact: true }).click();
     await page.getByLabel("Open menu").first().click();
-    await page.getByRole("dialog", {name:"Nibras menu"}).getByRole("button",{name:"Books",exact:true}).click();
+    await page.getByRole("dialog", {name:"IlmShelf menu"}).getByRole("button",{name:"Books",exact:true}).click();
     await page.getByText("The Holy Quran", { exact: false }).first().click();
     await page.getByText("1. Al-Fatihah", { exact: true }).click();
     await page.getByLabel("Jump to").fill("6");
@@ -69,7 +69,7 @@ try {
     await page.getByRole("button",{name:"Exit full page",exact:true}).click();
     await page.locator(".sectionBar").getByText("Today").click();
     await page.getByLabel("Open menu").first().click();
-    await page.getByRole("dialog", {name:"Nibras menu"}).getByRole("button",{name:"Books",exact:true}).click();
+    await page.getByRole("dialog", {name:"IlmShelf menu"}).getByRole("button",{name:"Books",exact:true}).click();
     await page.getByText("Continue reading").waitFor();
     await page.screenshot({ path: ".tools/shelf.png" });
     await page
@@ -116,7 +116,7 @@ try {
       await page.setViewportSize({ width, height });
       await find(".t4").scrollIntoViewIfNeeded();
       const brand = find(".t4 .brand");
-      assert.equal(await brand.innerText(), "Nibras");
+      assert.equal(await brand.innerText(), "IlmShelf");
       const box = await brand.boundingBox();
       const date = await find(".t4 .date").boundingBox();
       assert.ok(box.x + box.width <= date.x && date.x + date.width <= width);

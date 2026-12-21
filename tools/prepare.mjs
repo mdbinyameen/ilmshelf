@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 for (const name of ["hadith", "tafsir"]) {
   const folder = "public/" + name + "/";
   const catalog = folder + "catalog.json";
@@ -30,4 +31,19 @@ for (const name of [
 ]) {
   if (!existsSync("public/" + name))
     throw Error("Missing " + name + ". Run npm run library before building.");
+}
+
+// Reject old generated libraries rather than silently packaging copied answers.
+const publicDir = process.env.NIBRAS_PUBLIC_DIR || "public";
+const sourcePolicy = publicDir + "/research/source-policy.bin";
+const policy = existsSync(sourcePolicy)
+  ? JSON.parse(gunzipSync(readFileSync(sourcePolicy)))
+  : null;
+if (policy?.version !== 2 || policy?.islamqaInfo !== "external-link-only") {
+  console.error(
+    "Stale research library. Run python3 tools/research_packets.py migrate " +
+      publicDir +
+      "/research, or rebuild the library.",
+  );
+  process.exit(1);
 }

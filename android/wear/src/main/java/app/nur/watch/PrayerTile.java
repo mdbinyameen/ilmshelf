@@ -23,7 +23,7 @@ public class PrayerTile extends TileService {
         String time = next == null ? "" : next.optString("name") + " · "
                 + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
         CounterSnapshot state = new CounterSnapshot(prefs, Session.running);
-        String heading = state.title.isEmpty() ? "Nibras" : state.title;
+        String heading = state.title.isEmpty() ? "IlmShelf" : state.title;
         String status = state.armed ? "Awaiting Ruku" : state.live ? "Live" :
                 state.title.isEmpty() ? "Counter" : "Last count";
         boolean idle = !state.live && !state.armed;
@@ -92,7 +92,7 @@ public class PrayerTile extends TileService {
     private static <T> ListenableFuture<T> completed(T value) {
         return CallbackToFutureAdapter.getFuture(completer -> {
             completer.set(value);
-            return "Nibras tile";
+            return "IlmShelf tile";
         });
     }
 

@@ -1,5 +1,6 @@
 import { unpack } from "./library-data";
 import { fold } from "./database";
+import { isExternalOnlyResearchSource } from "./research-sources";
 
 const synonyms = [
   "pray praying prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
@@ -110,11 +111,14 @@ self.onmessage = async ({
     const groups = terms.map(
       (t) => synonyms.find((list) => list.includes(t)) || [t],
     );
+    const policy = await read("source-policy");
+    if (policy.version !== 2 || policy.islamqaInfo !== "external-link-only")
+      throw Error("Stale research corpus");
     const bounds = { ...(await read("bounds")) };
     const scores = new Map();
     if (browseFatwas || institution) {
       if (institution) bounds.Fatwa = (await read("institutions"))[institution];
-      if (!query.trim())
+      if (!query.trim() && bounds.Fatwa)
         for (let id = bounds.Fatwa[0]; id <= bounds.Fatwa[1]; id++)
           scores.set(id, { id, hits: 0, rank: 0 });
     }
@@ -145,6 +149,7 @@ self.onmessage = async ({
     const results = [];
     for (const key of ["Quran", "Hadith", "Tafsir", "Fatwa"]) {
       if ((browseFatwas || institution) && key !== "Fatwa") continue;
+      if (!bounds[key]) continue;
       const [start, end] = bounds[key];
       const candidates = [...scores.values()]
         .filter(
@@ -162,6 +167,7 @@ self.onmessage = async ({
         if (request !== latest) return;
         if (row[0] !== key) throw Error("Index mismatch");
         const [, source, title, body, info, url] = row;
+        if (isExternalOnlyResearchSource(source, url)) continue;
         const heading = new Set(words(title));
         rows.push({
           id: item.id,

@@ -45,6 +45,25 @@ try {
   await click("Today");
   await click("Fatwas");
   await p.locator(".sources h3").waitFor();
+  assert.equal(
+    await p
+      .getByRole("link", { name: /Search IslamQA.info online/ })
+      .getAttribute("href"),
+    "https://islamqa.info/en",
+  );
+  assert.equal(
+    await p
+      .getByLabel("Fatwa source")
+      .getByRole("option", { name: "IslamQA.info" })
+      .count(),
+    0,
+  );
+  assert.ok(
+    await p
+      .getByLabel("Fatwa source")
+      .getByRole("option", { name: "British Fatwa Council" })
+      .count(),
+  );
   await shot("fatwa");
   await click("Today");
   await click("Open menu");

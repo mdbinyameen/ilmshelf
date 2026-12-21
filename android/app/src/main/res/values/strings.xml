@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nibras Islamic Learning</string>
-    <string name="title_activity_main">Nibras Islamic Learning</string>
+    <string name="app_name">IlmShelf</string>
+    <string name="title_activity_main">IlmShelf</string>
     <string name="package_name">app.nur.daily</string>
     <string name="custom_url_scheme">app.nur.daily</string>
 </resources>

@@ -61,7 +61,7 @@ abstract class NibrasTile extends TileService {
     private static <T> ListenableFuture<T> completed(T value) {
         return CallbackToFutureAdapter.getFuture(completer -> {
             completer.set(value);
-            return "Nibras tile";
+            return "IlmShelf tile";
         });
     }
 }

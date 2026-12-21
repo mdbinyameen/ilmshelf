@@ -1,5 +1,4 @@
 import sharp from "sharp";
-import fs from "node:fs";
 let seed = 71;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
@@ -177,37 +176,5 @@ for (let i = 0; i < data.length; i += 3) {
 await sharp(data, { raw: info })
   .webp({ quality: 92 })
   .toFile("public/dusk.webp");
-const emblem =
-  path("M68 12A41 41 0 1 0 90 65A35 35 0 0 1 68 12", gold) +
-  group(69, 36, 1.4, star);
-fs.writeFileSync("public/mark.svg", svg(100, 100, emblem));
-const make = (size, scale, file, bg = ink) =>
-  sharp(
-    svg(
-      100,
-      100,
-      rect(0, 0, 100, 100, bg) +
-        group(50 - 50 * scale, 50 - 50 * scale, scale, emblem),
-    ),
-    { density: 2000 },
-  )
-    .resize(size)
-    .png()
-    .toFile(file);
-let ios = "ios/App/App/Assets.xcassets/",
-  res = "android/app/src/main/res/";
-await make(1024, 0.76, ios + "AppIcon.appiconset/AppIcon-512@2x.png");
-for (let f of fs.readdirSync(ios + "Splash.imageset"))
-  if (f.endsWith("png")) await make(2732, 0.11, ios + "Splash.imageset/" + f);
-for (let d of fs.readdirSync(res)) {
-  if (d.startsWith("mipmap-") && !d.includes("anydpi")) {
-    let n = [48, 72, 96, 144, 192][
-      ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"].indexOf(d.slice(7))
-    ];
-    for (let name of ["ic_launcher", "ic_launcher_round"])
-      await make(n, 0.74, res + d + "/" + name + ".png");
-    await make(n * 2.25, 0.5, res + d + "/ic_launcher_foreground.png", "none");
-  }
-  if (fs.existsSync(res + d + "/splash.png"))
-    await make(1080, 0.18, res + d + "/splash.png");
-}
+// Launcher and launch-screen resources use the shared IlmShelf glyph.
+await import("./tools/brand-artwork.mjs");

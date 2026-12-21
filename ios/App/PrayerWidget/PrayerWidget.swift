@@ -3,9 +3,9 @@ import WidgetKit
 
 struct Record: TimelineEntry {
     let date: Date
-    var title = "Nibras"
+    var title = "IlmShelf"
     var text = "No rakats logged"
-    var ayah = "Open Nibras to refresh"
+    var ayah = "Open IlmShelf to refresh"
     var hadith = ""
 }
 
@@ -59,7 +59,7 @@ struct PrayerView: View {
 @main struct PrayerWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind:"NibrasPrayer",provider:Provider()) { PrayerView(entry:$0) }
-            .configurationDisplayName("Nibras")
+            .configurationDisplayName("IlmShelf")
             .description("Daily ayah, hadith, Hijri date and prayer totals.")
             .supportedFamilies([.systemMedium,.systemLarge])
     }

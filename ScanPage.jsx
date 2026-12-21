@@ -71,7 +71,7 @@ export default function ScanPage({ volume, page, preview }) {
       )}
       {status === "downloading" && (
         <p aria-live="polite">
-          Downloading the original volume… Keep Nibras open.
+          Downloading the original volume… Keep IlmShelf open.
         </p>
       )}
       {status === "browser" && !src && (

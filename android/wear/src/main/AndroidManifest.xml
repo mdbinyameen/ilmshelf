@@ -11,28 +11,28 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35"/>
-    <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="Nibras Islamic Learning" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+    <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="IlmShelf" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <service android:name=".PrayerTile" android:exported="true"
-            android:label="Nibras prayer" android:icon="@drawable/nibras"
+            android:label="IlmShelf prayer" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER"/></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview"/>
         </service>
         <service android:name=".ReadingsTile" android:exported="true"
-            android:label="Nibras · Ayah &amp; Hadith" android:icon="@drawable/nibras"
+            android:label="IlmShelf · Ayah &amp; Hadith" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/readings_tile_preview" />
         </service>
         <service android:name=".TasbeehTile" android:exported="true"
-            android:label="Nibras · Tasbeeh" android:icon="@drawable/nibras"
+            android:label="IlmShelf · Tasbeeh" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tasbeeh_tile_preview" />
         </service>
         <service android:name=".RakatComplication" android:exported="true"
-            android:label="Nibras rakats" android:icon="@drawable/nibras"
+            android:label="IlmShelf rakats" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"/></intent-filter>
             <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT"/>

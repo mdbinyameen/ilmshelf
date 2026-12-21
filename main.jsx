@@ -1,3 +1,4 @@
+import { isExternalOnlyResearchSource } from "./research-sources";
 import { studyCards } from "./quran-study.js";
 import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
@@ -17,6 +18,7 @@ import {
   HandHeart,
   Bookmark,
   CalendarDays,
+  Shield,
   Share2,
   ArrowUpRight,
   ChevronRight,
@@ -57,6 +59,7 @@ import {
   syncWatch,
 } from "./Prayer.jsx";
 import Research from "./Research.jsx";
+import LibraryDownloads from "./LibraryDownloads.jsx";
 
 import links from "./tafsir-links.json";
 const Prayer = React.lazy(() => import("./Prayer.jsx"));
@@ -161,15 +164,19 @@ function App() {
         translate(map);
         extra([
           duaCards(rows),
-          fatwas.map(([id, source, title, url]) => ({
-            id: "fatwa-" + id,
-            record: id,
-            source,
-            title,
-            url,
-            text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
-            type: 6,
-          })),
+          fatwas
+            .filter(
+              ([, source, , url]) => !isExternalOnlyResearchSource(source, url),
+            )
+            .map(([id, source, title, url]) => ({
+              id: "fatwa-source:" + url,
+              record: id,
+              source,
+              title,
+              url,
+              text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
+              type: 6,
+            })),
         ]);
       })
       .catch(() =>
@@ -431,7 +438,7 @@ function App() {
                   </>
                 ) : (
                   <>
-                    <img src="/lantern.png" alt="" /> Nibras
+                    <img src="/lantern.png" alt="" /> IlmShelf
                   </>
                 )}
               </button>
@@ -505,6 +512,7 @@ function App() {
           </button>
         </div>
       )}
+      <LibraryDownloads />
       {profilePage ? (
         <main className="library profilesPage">
           <h1>Profiles</h1>
@@ -977,7 +985,7 @@ function App() {
       <dialog
         ref={drawer}
         className="homeDrawer"
-        aria-label="Nibras menu"
+        aria-label="IlmShelf menu"
         onClick={(e) => {
           if (
             e.target === drawer.current &&
@@ -988,7 +996,7 @@ function App() {
       >
         <div className="drawerHead">
           <img src="/lantern.png" alt="" />
-          Nibras
+          IlmShelf
           <button
             aria-label="Close menu"
             onClick={() => drawer.current.close()}
@@ -1020,6 +1028,9 @@ function App() {
         </button>
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
+        </button>
+        <button onClick={() => window.location.assign("./privacy.html")}>
+          <Shield /> Privacy policy
         </button>
       </dialog>
       <dialog

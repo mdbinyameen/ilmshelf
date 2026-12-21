@@ -9,7 +9,8 @@ import {
   termBucket,
 } from "./hybrid-ranking.js";
 
-const ROOT = "/hybrid/";
+const FULL = "/hybrid/";
+const STARTER = "/hybrid-starter/";
 const cache = new Map();
 function cached(key, load) {
   if (!cache.has(key)) {
@@ -24,38 +25,52 @@ function cached(key, load) {
   }
   return cache.get(key);
 }
-async function binary(file) {
-  return (await get(ROOT + file)).arrayBuffer();
+async function binary(root, file) {
+  return (await get(root + file)).arrayBuffer();
 }
-function packet(file) {
-  return cached(file, async () =>
-    JSON.parse(strFromU8(gunzipSync(new Uint8Array(await binary(file))))),
+function packet(root, file) {
+  return cached(root + file, async () =>
+    JSON.parse(strFromU8(gunzipSync(new Uint8Array(await binary(root, file))))),
   );
 }
-let indexPromise;
-function index() {
-  return (indexPromise ??= Promise.all([
-    get(ROOT + "index.json").then((r) => r.json()),
-    packet("locations.bin"),
-    binary("lengths.u16").then((b) => new Uint16Array(b)),
-  ]).catch((error) => {
-    indexPromise = undefined;
-    throw error;
-  }));
+const indexes = new Map();
+const models = new Map();
+const passages = new Map();
+
+function loadOnce(entries, key, load) {
+  if (!entries.has(key)) {
+    entries.set(key, load().catch((error) => {
+      entries.delete(key);
+      throw error;
+    }));
+  }
+  return entries.get(key);
 }
-let semanticPromise;
-function semanticIndex() {
-  return (semanticPromise ??= Promise.all([
-    get(ROOT + "tokenizer.json")
-      .then((r) => r.json())
-      .then((t) => new Tokenizer(t, {})),
-    binary("tokens.i8").then((b) => new Int8Array(b)),
-    binary("scales.f32").then((b) => new Float32Array(b)),
-    binary("passages.i8").then((b) => new Int8Array(b)),
-  ]).catch((error) => {
-    semanticPromise = undefined;
-    throw error;
-  }));
+
+function index(root) {
+  return loadOnce(indexes, root, async () => {
+    // Check the manifest first so a pending pack costs only one request.
+    const meta = await get(root + "index.json").then((r) => r.json());
+    const [locations, lengths] = await Promise.all([
+      packet(root, "locations.bin"),
+      binary(root, "lengths.u16").then((b) => new Uint16Array(b)),
+    ]);
+    return [meta, locations, lengths];
+  });
+}
+
+async function semanticIndex(root, modelRoot) {
+  const [model, vectors] = await Promise.all([
+    loadOnce(models, modelRoot, () => Promise.all([
+      get(modelRoot + "tokenizer.json")
+        .then((r) => r.json())
+        .then((t) => new Tokenizer(t, {})),
+      binary(modelRoot, "tokens.i8").then((b) => new Int8Array(b)),
+      binary(modelRoot, "scales.f32").then((b) => new Float32Array(b)),
+    ])),
+    loadOnce(passages, root, () => binary(root, "passages.i8").then((b) => new Int8Array(b))),
+  ]);
+  return [...model, vectors];
 }
 
 function getVector(query, tokenizer, table, scales, dimension) {
@@ -104,7 +119,19 @@ function best(scores, limit = 85) {
   return heap.sort((a, b) => b.score - a.score);
 }
 export async function bookSearch(books, query) {
-  const [meta, locations, lengths] = await index();
+  try {
+    return await searchIndex(FULL, books, query);
+  } catch (fullError) {
+    try {
+      return { ...await searchIndex(STARTER, books, query), starter: true };
+    } catch {
+      throw fullError;
+    }
+  }
+}
+
+async function searchIndex(root, books, query) {
+  const [meta, locations, lengths] = await index(root);
   const catalog = new Map(books.map((book) => [book.id, book]));
   const allowedBooks = meta.books.map((id) => catalog.has(id));
   const allowed = (id) => allowedBooks[locations[id][0]];
@@ -114,6 +141,7 @@ export async function bookSearch(books, query) {
   const terms = await Promise.all(
     queryTerms.map(async (token) => {
       const shard = await packet(
+        root,
         "terms-" + termBucket(token, meta.shards) + ".bin",
       );
       return Object.hasOwn(shard, token) ? shard[token] : [];
@@ -159,7 +187,7 @@ export async function bookSearch(books, query) {
   let related = [],
     semantic = false;
   if (!exact.length) {
-    const model = await semanticIndex().catch(() => null);
+    const model = await semanticIndex(root, meta.modelRoot === STARTER ? STARTER : root).catch(() => null);
     if (model && model[3].length === meta.count * meta.dim) {
       const [tokenizer, table, scales, vectors] = model;
       const queryVector = getVector(query, tokenizer, table, scales, meta.dim);
@@ -198,7 +226,7 @@ export async function bookSearch(books, query) {
       const [b, vi, at, ayah, label, scanned] = locations[id];
       const book = catalog.get(meta.books[b]);
       const text = (
-        await packet("text-" + Math.floor(id / meta.block) + ".bin")
+        await packet(root, "text-" + Math.floor(id / meta.block) + ".bin")
       )[id % meta.block];
       const volume = book.vols[vi];
       const normalized = fold(text);

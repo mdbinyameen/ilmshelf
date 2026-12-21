@@ -2,6 +2,7 @@ import { Parallel } from "./Learning";
 import Directory from "./Directory.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
+import { islamQAInfoURL } from "./research-sources";
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
 export default function Research({
@@ -107,28 +108,34 @@ export default function Research({
             page(0);
           }}
         >
-          <option value="">All sources · 21,956 posts</option>
+          <option value="">All offline sources</option>
           {[
             "British Fatwa Council",
             "London Fatwa Council",
             "Dar al-Ifta Egypt",
-            "IslamQA.info",
           ].map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
       )}
       {["Fatwa", "All"].includes(choice) && (
-        <button className="directoryLink" onClick={() => browse(true)}>
-          IslamQA.org · Deoband and 266 scholars →
-        </button>
+        <>
+          <button className="directoryLink" onClick={() => browse(true)}>
+            IslamQA.org · Deoband and 266 scholars →
+          </button>
+          <p>
+            <a href={islamQAInfoURL} target="_blank" rel="noreferrer">
+              Search IslamQA.info online ↗
+            </a>{" "}
+            <small>Opens the original website; internet required.</small>
+          </p>
+        </>
       )}
       {!q.trim() && choice !== "Fatwa" ? (
         <>
           <p>
-            Search 21,956 fatwas and council posts, 6,236 ayahs, 45,174 Hadith
-            entries and sections, and 8,139 Ibn Kathir and Tafheem passages
-            offline.
+            Search fatwas and council posts, Quran verses, Hadith entries and
+            sections, and Ibn Kathir and Tafheem passages offline.
           </p>
           {[
             "Fasting in Ramadan",
@@ -147,8 +154,6 @@ export default function Research({
             <br />
             UK · London Fatwa Council (6 answers)
             <br />
-            English · IslamQA.info (15,303)
-            <br />
             Arabic · Dar al-Ifta Egypt (6,197)
           </p>
           <small>
@@ -156,14 +161,6 @@ export default function Research({
             disagree. For personal rulings, ask a qualified scholar.
           </small>
           <p className="credits">
-            <a href="https://huggingface.co/datasets/kingkaung/english_islamqainfo">
-              English collection · kingkaung
-            </a>{" "}
-            ·{" "}
-            <a href="https://creativecommons.org/licenses/by-nc/4.0/">
-              CC BY-NC 4.0
-            </a>
-            <br />
             <a href="https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db">
               Arabic collection · Absurd-Moo
             </a>

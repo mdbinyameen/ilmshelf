@@ -1,3 +1,4 @@
+import { isExternalOnlyResearchSource } from "./research-sources";
 import React, { useEffect, useState } from "react";
 import { digital, unpack } from "./library-data";
 export const prayers = [
@@ -163,7 +164,7 @@ export function Translation({ book, number, verse, urdu, jump }) {
   const value = entry?.key === key ? entry.value : "Loading…";
   const rendering = book === "muslim" && !value && muslimIntro[number];
   const label = rendering
-    ? "English summary from Urdu · Nibras"
+    ? "English summary from Urdu · IlmShelf"
     : verse
       ? urdu
         ? "Tafheem · Urdu · " + verse
@@ -212,7 +213,14 @@ export function Answer({ id }) {
       onToggle={(e) => {
         if (e.currentTarget.open && !row)
           unpack("/research/" + Math.floor(id / 64) + ".bin")
-            .then((batch) => set(batch[id % 64]))
+            .then((batch) => {
+              const answer = batch[id % 64];
+              set(
+                answer && !isExternalOnlyResearchSource(answer[1], answer[5])
+                  ? answer
+                  : false,
+              );
+            })
             .catch(() => set(false));
       }}
     >
