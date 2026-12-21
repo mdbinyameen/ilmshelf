@@ -18,17 +18,19 @@ The Wear OS build requires API 30 or newer and Physical activity permission. Bui
 
 Add **Nibras prayer** from the Wear OS tile picker, or edit a compatible watch face and select **Nibras rakats** for a short-text complication slot. Both open the counter. The tile includes bow, sujood and rakat totals. Wear OS controls tile refresh timing. An active session uses a Wear OS ongoing activity to stay visible in ambient mode and provide a shortcut from the watch face.
 
-Two more tiles are available in the Wear OS tile picker. **Nibras · Ayah & Hadith** previews the day's synced readings and opens the full text. **Nibras · Tasbeeh** shows progress in the current 15-count round and completed rounds. Open it for +1, −1, Pause auto, and Reset. The watch gives one haptic at the end of each round.
+Two more tiles are available in the Wear OS tile picker. **Nibras · Ayah & Hadith** previews the day's synced readings and opens the full text. **Nibras · Tasbeeh** shows progress in the selected round (33 by default, or 34 or 100). Changing round size preserves the total. The tile shows current progress and completed rounds. Open it for +1, −1, Pause auto, and Reset. The watch gives one haptic at the end of each round.
 
 ### Automatic Tasbeeh
 
 1. Wear the watch on the wrist of the hand you count with. Open **Tasbeeh → Calibrate taps**. Rest your wrist, then make ten normal thumb-to-finger taps when prompted. Leave about half a second between practice taps. Calibration does not change your saved Tasbeeh total.
-2. Tap **Listen for double pinch** and allow notifications if prompted. Keep Tasbeeh visible and pinch your thumb to your index finger twice. The start gesture is excluded. **Start auto now** bypasses the gesture if it fails. Automatic counting can continue once the screen dims and stops after 30 seconds without a recognized tap. **Pause auto** stops it sooner.
+2. Tap **Listen for double pinch** and allow notifications if prompted. Keep Tasbeeh visible and pinch your thumb to your index finger twice. The start gesture is excluded. **Start auto now** bypasses the gesture if it fails. Automatic counting can continue once the screen dims and pauses with two vibrations and displays **Auto paused** after two minutes without a recognized tap. **Pause auto** stops it sooner.
+Starting Tasbeeh ends a listening prayer session. After a detected Takbir or Ruku the watch asks before saving and ending the prayer. A scheduled prayer during auto counting offers **Keep Tasbeeh** and **Switch to prayer**. Reset takes effect only after confirmation.
+
 3. The existing calibration learns from linear acceleration and gyroscope at a requested 50 Hz. The detector checks each pulse against your calibration and rejects large motion. Automatic accuracy on Galaxy Watch 7 requires a physical validation trace.
 
 #### Record Tasbeeh motion
 
-In a debug build, open **Tasbeeh → Record motion** and select a recording type. Record three full 15-count rounds in separate **slow**, **normal**, and **fast** recordings. Press **Mark each count** with the opposite hand at each thumb contact, without moving the watch wrist to meet the screen. Record a **pinches** trace with a single pinch and separate double pinches, marking each contact. Record **walking**, **typing**, and **drinking** with no markers. Tap **Stop & save** after each recording. Each type has its own CSV. The sensor trace is kept on the watch and requests 100 Hz raw accelerometer, gyroscope and optional linear acceleration.
+In a debug build, open **Tasbeeh → Record motion** and select a recording type. Record three 15-contact diagnostic samples in separate **slow**, **normal**, and **fast** recordings. Press **Mark each count** with the opposite hand at each thumb contact, without moving the watch wrist to meet the screen. Record a **pinches** trace with a single pinch and separate double pinches, marking each contact. Record **walking**, **typing**, and **drinking** with no markers. Tap **Stop & save** after each recording. Each type has its own CSV. The sensor trace is kept on the watch and requests 100 Hz raw accelerometer, gyroscope and optional linear acceleration.
 
 ```sh
 adb -s WATCH_SERIAL exec-out run-as app.nur.daily cat files/tasbeeh-normal.csv > tasbeeh-normal.csv

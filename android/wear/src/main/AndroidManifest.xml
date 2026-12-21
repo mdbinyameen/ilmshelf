@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35"/>
-    <application android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="Nibras Islamic Learning" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+    <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="Nibras Islamic Learning" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <service android:name=".PrayerTile" android:exported="true"
             android:label="Nibras prayer" android:icon="@drawable/nibras"

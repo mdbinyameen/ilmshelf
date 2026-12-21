@@ -11,8 +11,8 @@ public class TasbeehTile extends NibrasTile {
     @Override protected ListenableFuture<TileBuilders.Tile> onTileRequest(RequestBuilders.TileRequest request) {
         android.content.SharedPreferences prefs = Plan.store(this);
         int count = Tasbeeh.count(prefs);
-        int step = Tasbeeh.roundCount(count);
-        float progress = 360f * step / Tasbeeh.ROUND_SIZE;
+        int step = TasbeehRules.step(count, Tasbeeh.size(prefs));
+        float progress = 360f * step / Tasbeeh.size(prefs);
         Arc.Builder ring = new Arc.Builder().setAnchorType(ARC_ANCHOR_START)
                 .addContent(new ArcLine.Builder().setLength(degrees(360)).setThickness(dp(4))
                         .setColor(argb(SURFACE)).build());
@@ -28,8 +28,8 @@ public class TasbeehTile extends NibrasTile {
                 : count == 0 ? "Start counting" : "Continue counting";
         face.addContent(centeredColumn()
                 .addContent(text("Tasbeeh", 15, GOLD, 1)).addContent(gap(4))
-                .addContent(text(step + " / " + Tasbeeh.ROUND_SIZE, 29, CREAM, 1))
-                .addContent(text(Tasbeeh.roundLabel(count), 13, MINT, 1)).addContent(gap(8))
+                .addContent(text(step + " / " + Tasbeeh.size(prefs), 29, CREAM, 1))
+                .addContent(text(Tasbeeh.roundLabel(count, Tasbeeh.size(prefs)), 13, MINT, 1)).addContent(gap(8))
                 .addContent(text(action, 12, GOLD, 1))
                 .build());
         return tile("tasbeeh", Tasbeeh.class, face, 0);

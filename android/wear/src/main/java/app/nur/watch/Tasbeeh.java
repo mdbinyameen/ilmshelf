@@ -24,7 +24,9 @@ import androidx.wear.tiles.TileService;
 
 public class Tasbeeh extends Activity {
     private static final String COUNT = "tasbeehCount";
-    static final int ROUND_SIZE = 15;
+    static int size(SharedPreferences prefs) {
+        return TasbeehRules.size(prefs.getInt("tasbeehRound", 33));
+    }
     private SharedPreferences prefs;
     private Button countButton, undo, reset, startNow;
     private static final String THRESHOLD = "tasbeehTapThreshold", MAXIMUM = "tasbeehTapMaximum";
@@ -59,12 +61,9 @@ public class Tasbeeh extends Activity {
         return prefs.getInt(COUNT, 0);
     }
 
-    static int roundCount(int total) {
-        return total == 0 ? 0 : (total - 1) % ROUND_SIZE + 1;
-    }
 
-    static String roundLabel(int total) {
-        int rounds = total / ROUND_SIZE;
+    static String roundLabel(int total, int size) {
+        int rounds = total / size;
         return rounds + (rounds == 1 ? " round" : " rounds");
     }
 
@@ -85,7 +84,7 @@ public class Tasbeeh extends Activity {
         countButton = button(panel, "", 76, () -> {
             int count = increment(prefs);
             refreshTile();
-            if (count > 0 && count % ROUND_SIZE == 0)
+            if (count > 0 && count % size(prefs) == 0)
                 countButton.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         });
         countButton.setTextSize(28);
@@ -103,12 +102,19 @@ public class Tasbeeh extends Activity {
             button(panel, "Record motion", 48,
                     () -> startActivity(new Intent(this, TasbeehRecorder.class)));
         }
+        button(panel, "Round size", 48, () -> new AlertDialog.Builder(this)
+                .setTitle("Counts per round").setItems(new String[]{"33", "34", "100"}, (dialog, index) -> {
+                    prefs.edit().putInt("tasbeehRound", new int[]{33, 34, 100}[index]).apply();
+                    refreshTile();
+                }).show());
         reset = button(panel, "Reset", 48, () -> {
-            stopListening();
-            stopService(new Intent(this, TasbeehService.class));
             new AlertDialog.Builder(this).setMessage("Reset the Tasbeeh count?")
                     .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Reset", (dialog, which) -> setCount(0)).show();
+                    .setPositiveButton("Reset", (dialog, which) -> {
+                        stopListening();
+                        stopService(new Intent(this, TasbeehService.class));
+                        setCount(0);
+                    }).show();
         });
         refresh();
     }
@@ -200,11 +206,27 @@ public class Tasbeeh extends Activity {
             refresh();
             return;
         }
+        if (Session.detected()) {
+            new AlertDialog.Builder(this).setMessage("End prayer session and start Tasbeeh?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("End and start", (dialog, which) -> {
+                        Session.endForTasbeeh();
+                        launchCounting();
+                    }).show();
+            return;
+        }
+        Session.endForTasbeeh();
+        launchCounting();
+    }
+
+    private void launchCounting() {
         calibrationStatus = "";
         prefs.edit().remove("tasbeehSensorError").apply();
         try {
+            TasbeehService.starting = true;
             startForegroundService(new Intent(this, TasbeehService.class));
         } catch (IllegalStateException | SecurityException unavailable) {
+            TasbeehService.starting = false;
             calibrationStatus = "Auto unavailable · tap to count";
             refresh();
         }
@@ -276,9 +298,9 @@ public class Tasbeeh extends Activity {
 
     private void refresh() {
         int count = count(prefs);
-        countButton.setText(roundCount(count) + " / " + ROUND_SIZE + "   +1");
-        countButton.setContentDescription(roundCount(count) + " of 15. Tap to add one.");
-        progress.setText(roundLabel(count));
+        countButton.setText(TasbeehRules.step(count, size(prefs)) + " / " + size(prefs) + "   +1");
+        countButton.setContentDescription(TasbeehRules.step(count, size(prefs)) + " of " + size(prefs) + ". Tap to add one.");
+        progress.setText(roundLabel(count, size(prefs)));
         int mode = TasbeehService.mode();
         boolean calibrated = profile(prefs).valid();
         boolean practicing = calibration != null;
@@ -292,6 +314,7 @@ public class Tasbeeh extends Activity {
         countButton.setEnabled(!practicing);
         if (gestureSensors != null) autoStatus.setText("Pinch thumb and index twice");
         else if (mode == TasbeehService.COUNTING) autoStatus.setText("Auto counting");
+        else if (prefs.getBoolean("tasbeehPaused", false)) autoStatus.setText("Auto paused");
         else if (!calibrationStatus.isEmpty()) autoStatus.setText(calibrationStatus);
         else if (prefs.getBoolean("tasbeehSensorError", false)) autoStatus.setText("Auto unavailable · tap to count");
         else autoStatus.setText(calibrated ? "Manual · tap the count" : "Wear on your counting wrist to calibrate");

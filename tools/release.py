@@ -59,17 +59,20 @@ def release():
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
     old_version = re.search(r'versionName "([^"]+)"', (ROOT / "android/app/build.gradle").read_text()).group(1)
     old_code = int(re.search(r"versionCode (\d+)", (ROOT / "android/app/build.gradle").read_text()).group(1))
-    code = old_code + 1
+    wear_code = int(re.search(r"versionCode (\d+)", (ROOT / "android/wear/build.gradle").read_text()).group(1))
+    next_phone = max(old_code, wear_code) + 1
+    apple_code = int(re.search(r"CURRENT_PROJECT_VERSION = (\d+)", (ROOT / "ios/App/App.xcodeproj/project.pbxproj").read_text()).group(1))
+    code = apple_code + 1
     for module in ("app", "wear"):
         path = f"android/{module}/build.gradle"
         replace(path, f'versionName "{old_version}"', f'versionName "{args.version}"')
-        replace(path, f"versionCode {old_code}", f"versionCode {code}")
+        replace(path, f"versionCode {old_code if module == 'app' else wear_code}", f"versionCode {next_phone if module == 'app' else next_phone + 1}")
     replace("ios/App/App.xcodeproj/project.pbxproj", f"MARKETING_VERSION = {old_version};", f"MARKETING_VERSION = {args.version};")
-    replace("ios/App/App.xcodeproj/project.pbxproj", f"CURRENT_PROJECT_VERSION = {old_code};", f"CURRENT_PROJECT_VERSION = {code};")
+    replace("ios/App/App.xcodeproj/project.pbxproj", f"CURRENT_PROJECT_VERSION = {apple_code};", f"CURRENT_PROJECT_VERSION = {code};")
     replace("watch/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
-    replace("watch/Info.plist", f"<string>{old_code}</string>", f"<string>{code}</string>")
+    replace("watch/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
     replace("watch/project.yml", f'CFBundleShortVersionString: "{old_version}"', f'CFBundleShortVersionString: "{args.version}"')
-    replace("watch/project.yml", f'CFBundleVersion: "{old_code}"', f'CFBundleVersion: "{code}"')
+    replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
     output = ROOT / "builds" / tag
     output.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -85,8 +88,8 @@ def release():
     run("npx", "cap", "copy", "ios")
     run("node", "quran-smoke.mjs")
     run("node", "layout-smoke.mjs")
-    run("javac", "-d", str(output), *[str(p) for p in (ROOT / "android/wear/src/main/java/app/nur/watch").glob("*.java") if p.name in ("Pair.java", "Calibration.java", "MotionTrace.java", "TasbeehMotion.java")], *map(str, (ROOT / "watch/tests").glob("*.java")))
-    for test in ("Replay", "TasbeehReplay"):
+    run("javac", "-d", str(output), *[str(p) for p in (ROOT / "android/wear/src/main/java/app/nur/watch").glob("*.java") if p.name in ("Pair.java", "Calibration.java", "MotionTrace.java", "TasbeehMotion.java", "TasbeehRules.java")], *map(str, (ROOT / "watch/tests").glob("*.java")))
+    for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest"):
         run("java", "-ea", "-cp", str(output), f"app.nur.watch.{test}")
     subprocess.run(["./gradlew", "--offline", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
     for module, name in (("app", ASSETS[0]), ("wear", ASSETS[1])):

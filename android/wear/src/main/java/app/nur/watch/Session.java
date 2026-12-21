@@ -13,6 +13,18 @@ import com.google.android.gms.wearable.Wearable;
 
 public class Session extends androidx.lifecycle.LifecycleService  {
     static volatile boolean running;
+    private static Session active;
+    static boolean detected() {
+        return running && TasbeehRules.detected(active.pair.takbir, active.pair.bows);
+    }
+    static void endForTasbeeh() {
+        if (!running) return;
+        active.forceReport = detected();
+        active.finish("Ended for Tasbeeh");
+        active.handler.removeCallbacksAndMessages(null);
+        active.stopSelf();
+    }
+    private boolean forceReport;
     private static volatile boolean scheduled;
     static final String TRACE_EXTRA = "motionTrace";
     static final String TRACE_STATUS = "motionTraceStatus";
@@ -104,6 +116,30 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if ("choosePrayer".equals(intent.getAction()) && System.currentTimeMillis()
+                >= intent.getLongExtra("scheduledAt", 0) + Plan.LISTEN_WINDOW_MS) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (TasbeehService.starting || TasbeehService.mode() == TasbeehService.COUNTING) {
+            if (!manual && !continuous && !"choosePrayer".equals(intent.getAction())) {
+                Intent choice = new Intent(intent).setAction("choosePrayer");
+                PendingIntent start = PendingIntent.getForegroundService(this, 42, choice,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                PendingIntent keep = PendingIntent.getBroadcast(this, 42,
+                        new Intent(this, Plan.class).setAction("keepTasbeeh"), PendingIntent.FLAG_IMMUTABLE);
+                getSystemService(NotificationManager.class).notify(42,
+                        new NotificationCompat.Builder(this, "prayer_live").setSmallIcon(R.drawable.nibras)
+                        .setContentTitle(name).setContentText("Keep counting or switch to prayer")
+                        .addAction(0, "Keep Tasbeeh", keep).setAutoCancel(true).setContentIntent(start).addAction(0, "Switch to prayer", start)
+                        .setTimeoutAfter(Math.max(1, intent.getLongExtra("scheduledAt", 0)
+                                + Plan.LISTEN_WINDOW_MS - System.currentTimeMillis())).build());
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            TasbeehService.yieldToPrayer();
+        }
+        getSystemService(NotificationManager.class).cancel(42);
         boolean scheduledSession = !manual && !continuous;
         pair = load(prefs, scheduledSession);
         baseCount=prefs.getInt("count",0);
@@ -131,6 +167,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         startedAt = System.currentTimeMillis();
         startElapsed = SystemClock.elapsedRealtime();
         scheduled = scheduledSession;
+        active=this;
         running=true;
         if (scheduled) PrayerActivityListener.listen(this,true);
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
@@ -277,6 +314,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 }
                 trace = null;
             }
+            if (forceReport) closeReport(SystemClock.elapsedRealtime(), true);
             storeSession(status, "Review estimate");
             return;
         }
@@ -287,7 +325,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private void closeReport(long endElapsed, boolean interrupted) {
         if (startedAt > 0 && pair != null && (pair.bows > 0 || manual || pair.takbir)) {
             live(false);
-            if (!continuous || pair.sujood > 0) {
+            if (forceReport || !continuous || pair.sujood > 0) {
                 if (continuous && endElapsed-lastMovement > 120000) {
                     endElapsed = lastMovement;
                     pair.restoreAtLastMovement();
@@ -324,6 +362,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         handler.removeCallbacksAndMessages(null);
         if(lock!=null && lock.isHeld())lock.release();
+        if (active == this) active = null;
         super.onDestroy();
     }
 }

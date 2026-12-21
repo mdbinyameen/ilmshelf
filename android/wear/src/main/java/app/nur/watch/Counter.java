@@ -377,6 +377,7 @@ public class Counter extends Activity  {
             return;
         }
         active = true;
+        TasbeehService.yieldToPrayer();
         manual = true;
         panel.setKeepScreenOn(true);
         trial.setVisibility(View.GONE);

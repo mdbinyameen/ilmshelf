@@ -80,6 +80,10 @@ public class Plan extends BroadcastReceiver {
         }
     }
     @Override public void onReceive(Context c,Intent intent) {
+        if ("keepTasbeeh".equals(intent.getAction())) {
+            c.getSystemService(NotificationManager.class).cancel(42);
+            return;
+        }
         if (START.equals(intent.getAction()) && "Test".equals(intent.getStringExtra("name")))
             store(c).edit().remove("trial").apply();
         if(START.equals(intent.getAction()) && allowed(c) && store(c).getBoolean("auto",false)

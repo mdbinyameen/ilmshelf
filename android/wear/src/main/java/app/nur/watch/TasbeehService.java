@@ -13,12 +13,13 @@ import androidx.wear.tiles.TileService;
 public class TasbeehService extends Service {
     static final String MODE = "tasbeehAutoMode";
     static final int OFF = 0, COUNTING = 2;
-    private static final long SESSION_MS = 60 * 60_000L, IDLE_MS = 30_000L;
+    private static final long SESSION_MS = 60 * 60_000L;
     private static final int NOTIFICATION_ID = 31;
     private static final String CHANNEL = "tasbeeh_auto";
     private static TasbeehService current;
+    static boolean starting;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable idle = this::stopSelf;
+    private final Runnable idle = this::pauseIdle;
     private final Runnable expire = this::stopSelf;
     private final Runnable updateTile = () -> TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
     private SharedPreferences prefs;
@@ -38,6 +39,7 @@ public class TasbeehService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        starting = false;
         if (intent == null || "stop".equals(intent.getAction())) {
             stopSelf();
             return START_NOT_STICKY;
@@ -49,7 +51,7 @@ public class TasbeehService extends Service {
         startForeground(NOTIFICATION_ID, notification("Counting · tap to view"));
         TasbeehMotion.Profile profile = Tasbeeh.profile(prefs);
         sensors = new TasbeehSensors(getSystemService(SensorManager.class), this::sample);
-        if (!profile.valid() || !sensors.start()) {
+        if (Session.running || Counter.manual || !profile.valid() || !sensors.start()) {
             prefs.edit().putInt(MODE, OFF).putBoolean("tasbeehSensorError", true).apply();
             stopSelf();
             return START_NOT_STICKY;
@@ -61,23 +63,20 @@ public class TasbeehService extends Service {
         wakeLock.acquire(SESSION_MS + 5000);
         current = this;
         setCounting();
-        handler.postDelayed(idle, IDLE_MS);
+        handler.postDelayed(idle, TasbeehRules.IDLE_MS);
         handler.postDelayed(expire, SESSION_MS);
         return START_NOT_STICKY;
     }
 
     private void sample(double time, double acceleration, double rotation) {
         if (mode == OFF) return;
-        if (Session.running || Counter.manual) {
-            detector.suppressThrough(time + .4);
-            return;
-        }
+
         if (detector.sample(time, acceleration, rotation) == 0) return;
         int count = Tasbeeh.increment(prefs);
         if (!handler.hasCallbacks(updateTile)) handler.postDelayed(updateTile, 750);
-        if (count > 0 && count % Tasbeeh.ROUND_SIZE == 0) pulse(time, 85);
+        if (count > 0 && count % Tasbeeh.size(prefs) == 0) pulse(time, 85);
         handler.removeCallbacks(idle);
-        handler.postDelayed(idle, IDLE_MS);
+        handler.postDelayed(idle, TasbeehRules.IDLE_MS);
     }
 
     private void pulse(double time, long duration) {
@@ -92,9 +91,24 @@ public class TasbeehService extends Service {
         }
     }
 
+    static void yieldToPrayer() {
+        if (current != null) {
+            current.mode = OFF;
+            current.prefs.edit().putInt(MODE, OFF).apply();
+            current.stopSelf();
+        }
+    }
+
+    private void pauseIdle() {
+        mode = OFF;
+        prefs.edit().putBoolean("tasbeehPaused", true).putInt(MODE, OFF).apply();
+        getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[]{0, 90, 100, 90}, -1));
+        stopSelf();
+    }
+
     private void setCounting() {
         mode = COUNTING;
-        prefs.edit().putInt(MODE, mode).remove("tasbeehSensorError").apply();
+        prefs.edit().putInt(MODE, mode).remove("tasbeehPaused").remove("tasbeehSensorError").apply();
         TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
     }
 
