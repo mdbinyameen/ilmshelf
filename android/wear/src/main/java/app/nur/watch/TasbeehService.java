@@ -119,7 +119,7 @@ public class TasbeehService extends Service {
         PendingIntent stop = PendingIntent.getService(this, 32,
                 new Intent(this, TasbeehService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.nibras).setContentTitle("IlmShelf · Tasbeeh")
+                .setSmallIcon(R.drawable.ilmshelf_notification).setContentTitle("IlmShelf · Tasbeeh")
                 .setContentText(message).setOngoing(true).setOnlyAlertOnce(true)
                 .setContentIntent(open).addAction(0, "Stop", stop);
         new OngoingActivity.Builder(this, NOTIFICATION_ID, builder)

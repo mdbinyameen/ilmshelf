@@ -129,7 +129,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 PendingIntent keep = PendingIntent.getBroadcast(this, 42,
                         new Intent(this, Plan.class).setAction("keepTasbeeh"), PendingIntent.FLAG_IMMUTABLE);
                 getSystemService(NotificationManager.class).notify(42,
-                        new NotificationCompat.Builder(this, "prayer_live").setSmallIcon(R.drawable.nibras)
+                        new NotificationCompat.Builder(this, "prayer_live").setSmallIcon(R.drawable.ilmshelf_notification)
                         .setContentTitle(name).setContentText("Keep counting or switch to prayer")
                         .addAction(0, "Keep Tasbeeh", keep).setAutoCancel(true).setContentIntent(start).addAction(0, "Switch to prayer", start)
                         .setTimeoutAfter(Math.max(1, intent.getLongExtra("scheduledAt", 0)
@@ -192,7 +192,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Session.class).setAction("stop"),flags);
         boolean tracking = manual || running && (pair.takbir || pair.bows > 0);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, tracking ? "prayer_live" : "count")
-                .setSmallIcon(R.drawable.nibras).setContentTitle("IlmShelf · " + name)
+                .setSmallIcon(R.drawable.ilmshelf_notification).setContentTitle("IlmShelf · " + name)
                 .setContentText(message).setContentIntent(open).setOngoing(true)
                 .setOnlyAlertOnce(true).setCategory("workout")
                 .addAction(0, "Stop", stop);
