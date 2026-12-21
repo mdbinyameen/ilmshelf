@@ -1,3 +1,4 @@
+import { isExternalOnlyResearchSource } from "./research-sources";
 import { studyCards } from "./quran-study.js";
 import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
@@ -161,15 +162,19 @@ function App() {
         translate(map);
         extra([
           duaCards(rows),
-          fatwas.map(([id, source, title, url]) => ({
-            id: "fatwa-" + id,
-            record: id,
-            source,
-            title,
-            url,
-            text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
-            type: 6,
-          })),
+          fatwas
+            .filter(
+              ([, source, , url]) => !isExternalOnlyResearchSource(source, url),
+            )
+            .map(([id, source, title, url]) => ({
+              id: "fatwa-" + id,
+              record: id,
+              source,
+              title,
+              url,
+              text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
+              type: 6,
+            })),
         ]);
       })
       .catch(() =>

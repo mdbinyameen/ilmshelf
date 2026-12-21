@@ -1,6 +1,7 @@
 """Derive small bilingual reading packets from the local research sources."""
 import gzip, json, sqlite3
 from pathlib import Path
+from research_packets import SCHEMA, read, verify
 
 def pack(name, rows):
     Path('public/research/'+name+'.bin').write_bytes(gzip.compress(
@@ -28,8 +29,10 @@ for n,ur,ar in db2.execute("select number,urdu,arabic from readings"):
     if n in invocations and english.get(n) and ar and ur: duas.append([n,ar,english[n],ur])
     if n in '6114 1 6018 5027 13 69 2989 6011 6464 2363 10 6094 8'.split(): cards[n]=ur
 pack('invocations',duas)
-# Index titles for ranking without unpacking thousands of long answers on every query.
-titles=list(db.execute("select id-1,source,title,url from records where category='Fatwa' and source like 'IslamQA.info%'"))
-pack('headings',[[i,t] for i,t in db.execute("select id-1,title from records where category='Fatwa'")])
-pack('daily',[cards,[r for r in titles if 28<len(r[2])<130][:500]])
+# The research generator rebuilt headings and sanitized the source rows.
+out = Path("public/research")
+pack('daily', [cards, read(out, 'daily-sources.bin')])
+(out / 'daily-sources.bin').unlink()
+pack('source-policy', SCHEMA)
+verify(out)
 print(len(duas),len(cards))
