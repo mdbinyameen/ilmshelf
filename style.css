@@ -262,7 +262,7 @@ nav button[aria-current] svg {
   fill: #d4e7dc;
   stroke-width: 2.1;
 }
-[role="status"] {
+.appToast:not(:empty) {
   position: absolute;
   z-index: 3;
   bottom: calc(95px + var(--bottom));
@@ -727,7 +727,7 @@ html[data-theme="Dark"] {
   .ornament {
     color: var(--gold);
   }
-  [role="status"] {
+  .appToast:not(:empty) {
     color: var(--paper);
   }
   .books h3 {
