@@ -2,6 +2,7 @@
 import collections
 import gzip
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
@@ -110,7 +111,11 @@ def migrate(out):
         raise ValueError("No source research packets found")
     cards, _ = read(out, "daily.bin")
     rows = (row for path in packets for row in read(out, path.name))
-    with TemporaryDirectory(prefix=".research-migrate-", dir=out.parent) as tmp:
+    # Keep in-progress packets out of the Vite public directory.
+    parent = out.resolve().parent
+    public_dir = Path(os.environ.get("NIBRAS_PUBLIC_DIR", "public")).resolve()
+    staging_parent = parent.parent if parent == public_dir or parent.name == "public" else parent
+    with TemporaryDirectory(prefix=".research-migrate-", dir=staging_parent) as tmp:
         staged = Path(tmp)
         daily, removed = write_packets(staged, rows)
         pack(staged, "daily.bin", [cards, daily])

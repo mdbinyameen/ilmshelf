@@ -167,7 +167,7 @@ function App() {
               ([, source, , url]) => !isExternalOnlyResearchSource(source, url),
             )
             .map(([id, source, title, url]) => ({
-              id: "fatwa-" + id,
+              id: "fatwa-source:" + url,
               record: id,
               source,
               title,
