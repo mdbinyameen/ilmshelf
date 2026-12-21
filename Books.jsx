@@ -339,7 +339,7 @@ export default function Books({
         </p>
       ) : !book ? (
         <>
-          <h1>Books</h1>
+          <h1>IlmShelf Library</h1>
           <Filter
             value={query}
             set={setQuery}

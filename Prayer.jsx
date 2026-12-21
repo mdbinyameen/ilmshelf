@@ -65,7 +65,7 @@ export function WatchSettings({ config }) {
         <CalendarClock size={18} /> Galaxy Watch · Wear OS
       </b>
       <p>
-        Send 30 days of prayer times to paired Nibras watches. Coordinates stay
+        Send 30 days of prayer times to paired IlmShelf watches. Coordinates stay
         here. Send again after travelling or changing prayer settings.
       </p>
       <label>
@@ -112,7 +112,7 @@ export function publishWidget(config) {
     };
   }
   Native.publish({
-    title: "Nibras",
+    title: "IlmShelf",
     day: today,
     text: summary(config?.logs?.[today] || []),
     days: JSON.stringify(days),
@@ -613,7 +613,7 @@ function Nearby({ coords, bearing }) {
         ? (
             await CapacitorHttp.get({
               url,
-              headers: { "User-Agent": "Nibras/1.0 (app.nur.daily)" },
+              headers: { "User-Agent": "IlmShelf/1.0 (app.nur.daily)" },
               responseType: "json",
               readTimeout: 30000,
             })

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Nibras Islamic Learning</string>
+	<string>IlmShelf</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>25</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Nibras uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
+	<string>IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

@@ -19,7 +19,7 @@ public class ReadingsTile extends NibrasTile {
         Column.Builder content = centeredColumn().setWidth(dp(width))
                 .addContent(text("Daily readings", 14, GOLD, 1)).addContent(gap(6));
         if (ayah == null && hadith == null) {
-            content.addContent(text("Open Nibras on your phone to sync", 13, MINT, 3));
+            content.addContent(text("Open IlmShelf on your phone to sync", 13, MINT, 3));
         } else {
             if (ayah != null) content.addContent(card("Ayah", ayah));
             if (ayah != null && hadith != null) content.addContent(gap(5));

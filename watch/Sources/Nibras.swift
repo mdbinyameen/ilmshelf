@@ -111,7 +111,7 @@ final class Session: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegat
                     }
                 }
                 .navigationDestination(isPresented: $showTasbeeh) { TasbeehView() }
-                Text("NIBRAS  ·  " + kind).font(.caption2).foregroundStyle(.mint)
+                Text("ILMSHELF  ·  " + kind).font(.caption2).foregroundStyle(.mint)
                 HStack {
                     Button("−") { s.count = max(0,s.count-1) }
                     Text("\(s.count)").font(.system(size:44,weight:.semibold,design:.rounded)).monospacedDigit().fixedSize()

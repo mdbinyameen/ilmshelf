@@ -47,7 +47,7 @@ public class Readings extends Activity {
         panel.addView(heading);
         TextView content = new TextView(this);
         content.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        content.setText(body.isEmpty() ? "Open Nibras on your phone to sync." : body);
+        content.setText(body.isEmpty() ? "Open IlmShelf on your phone to sync." : body);
         panel.addView(content);
     }
 }

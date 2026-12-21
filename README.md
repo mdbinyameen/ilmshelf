@@ -1,15 +1,17 @@
-# Nibras Islamic Learning (نِبْرَاس)
+# IlmShelf
 
-![Nibras open book and guiding light](public/lantern.png)
+![IlmShelf app icon](public/lantern.png)
 
-Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your library offline, study the stories of the prophets, practise quizzes and track prayers. The Android and iPhone apps use React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
+**Your offline Islamic library.** Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your library offline, study the stories of the prophets, practise quizzes and track prayers. The Android and iPhone apps use React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nibras/releases)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/ilmshelf/releases)
 
 - Android phone and Wear OS APKs are debug signed.
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
+
+The app was previously called Nibras. Existing package identifiers, local storage, and watch pairing paths are unchanged by the rebrand. Old tagged releases retain their original names.
 
 ## Today
 
@@ -33,7 +35,7 @@ Open Prayers to start a counter, check times or find the Qibla. Duas has its own
 
 Select a prayer and type before starting. Use the manual buttons or try motion counting with the phone upright in a fitted chest pocket. Keep the app open. Check and correct the estimated total before saving. Save each type separately. Automatic detection is experimental and has only been tested with simulated motion.
 
-Add Nibras from the system widget gallery for a Hijri date, daily ayah, hadith summary and prayer totals. Open the app to refresh the next 30 days of readings. Android also shows the latest active Wear OS count. Widget updates depend on the operating system.
+Add IlmShelf from the system widget gallery for a Hijri date, daily ayah, hadith summary and prayer totals. Open the app to refresh the next 30 days of readings. Android also shows the latest active Wear OS count. Widget updates depend on the operating system.
 
 Set your location in **Prayers → Times** for automatic prayer selection. On Android, open **Menu → Watch** to send readings, sync prayer times and review reports. **Prayers → Count** displays an active watch session. Use phone motion counting when the watch is unavailable.
 
@@ -144,11 +146,11 @@ To populate the optional collection, run `.tools/ocr/bin/python tools/kalamullah
 
 ## Offline hybrid book search
 
-Open **Books** and search for a phrase, passage or reference such as `2:255`. You can also open book results from Smart search. Nibras combines BM25 with compact multilingual passage embeddings. Each result opens its source page, verse or hadith. Scan-derived text is labelled. The search does not generate answers.
+Open **Books** and search for a phrase, passage or reference such as `2:255`. You can also open book results from Smart search. IlmShelf combines BM25 with compact multilingual passage embeddings. Each result opens its source page, verse or hadith. Scan-derived text is labelled. The search does not generate answers.
 
 The search files are built from the local book catalog with `tools/hybrid-index.py`. Install NumPy and `tokenizers==0.21.4` in the Python environment and place `model.safetensors` and `tokenizer.json` from [MinishLab's multilingual Potion model](https://huggingface.co/minishlab/potion-multilingual-128M) in `library/hybrid`. Run the script from the project root. Its generated files belong in `public/hybrid` and are bundled by the mobile build. Older installations without the generated index use the original book text search.
 
-Embedding model attribution goes to MinishLab and contributors. Nibras uses the first 96 dimensions of the MIT-licensed model and stores quantized vectors. Exact verse and hadith lookups remain available without model inference.
+Embedding model attribution goes to MinishLab and contributors. IlmShelf uses the first 96 dimensions of the MIT-licensed model and stores quantized vectors. Exact verse and hadith lookups remain available without model inference.
 
 ## Google Play library delivery
 

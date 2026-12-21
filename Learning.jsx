@@ -164,7 +164,7 @@ export function Translation({ book, number, verse, urdu, jump }) {
   const value = entry?.key === key ? entry.value : "Loading…";
   const rendering = book === "muslim" && !value && muslimIntro[number];
   const label = rendering
-    ? "English summary from Urdu · Nibras"
+    ? "English summary from Urdu · IlmShelf"
     : verse
       ? urdu
         ? "Tafheem · Urdu · " + verse

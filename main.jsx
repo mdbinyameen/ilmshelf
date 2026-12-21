@@ -437,7 +437,7 @@ function App() {
                   </>
                 ) : (
                   <>
-                    <img src="/lantern.png" alt="" /> Nibras
+                    <img src="/lantern.png" alt="" /> IlmShelf
                   </>
                 )}
               </button>
@@ -984,7 +984,7 @@ function App() {
       <dialog
         ref={drawer}
         className="homeDrawer"
-        aria-label="Nibras menu"
+        aria-label="IlmShelf menu"
         onClick={(e) => {
           if (
             e.target === drawer.current &&
@@ -995,7 +995,7 @@ function App() {
       >
         <div className="drawerHead">
           <img src="/lantern.png" alt="" />
-          Nibras
+          IlmShelf
           <button
             aria-label="Close menu"
             onClick={() => drawer.current.close()}

@@ -192,7 +192,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Session.class).setAction("stop"),flags);
         boolean tracking = manual || running && (pair.takbir || pair.bows > 0);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, tracking ? "prayer_live" : "count")
-                .setSmallIcon(R.drawable.nibras).setContentTitle("Nibras · " + name)
+                .setSmallIcon(R.drawable.nibras).setContentTitle("IlmShelf · " + name)
                 .setContentText(message).setContentIntent(open).setOngoing(true)
                 .setOnlyAlertOnce(true).setCategory("workout")
                 .addAction(0, "Stop", stop);
