@@ -24,7 +24,9 @@ public class Counter extends Activity  {
     private SensorManager manager;
     private MotionInput motion;
     private SharedPreferences prefs;
-    private TextView dial, status, totals, signal, help;
+    private TextView dial, status, signal, help, bowTotal, sujoodTotal;
+    private LinearLayout totals, sessionPanel;
+    private TextView sessionHeading, sessionCount, sessionBow, sessionSujood, sessionPhase;
     private Button action, train, reset, kind;
     private LinearLayout panel;
     private ScrollView scroll;
@@ -72,6 +74,7 @@ public class Counter extends Activity  {
         panel = new LinearLayout(this);
         panel.setGravity(Gravity.CENTER_HORIZONTAL);
         panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(0xff0b2527);
         int gap = getResources().getConfiguration().screenWidthDp/8;
         panel.setPadding(dp(gap), dp(20), dp(gap), dp(40));
         scroll.addView(panel);
@@ -89,7 +92,9 @@ public class Counter extends Activity  {
         dial = text(row, 30);
         setCount(prefs.getInt("count", 0));
         button(row, "+", () -> setCount(count+1)).setContentDescription("Add rakat");
-        totals = text(panel, 12);
+        totals = metricsRow(panel);
+        bowTotal = movementMetric(totals, R.drawable.ic_bow);
+        sujoodTotal = movementMetric(totals, R.drawable.ic_sujood);
         updateTotals();
         status = text(panel, 12);
         action = button(panel, "Start", () -> {
@@ -110,7 +115,20 @@ public class Counter extends Activity  {
             setCount(0);
             stop("Ready");
         });
-        stopAuto = button(panel, "Stop counting", () -> stopService(new Intent(this,Session.class)));
+        sessionPanel = new LinearLayout(this);
+        sessionPanel.setOrientation(LinearLayout.VERTICAL);
+        sessionPanel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.addView(sessionPanel, new LinearLayout.LayoutParams(-1, -2));
+        sessionHeading = text(sessionPanel, 12);
+        sessionCount = text(sessionPanel, 46);
+        sessionCount.setTextColor(0xffffd888);
+        text(sessionPanel, 12).setText("RAKATS");
+        LinearLayout liveTotals = metricsRow(sessionPanel);
+        sessionBow = movementMetric(liveTotals, R.drawable.ic_bow);
+        sessionSujood = movementMetric(liveTotals, R.drawable.ic_sujood);
+        sessionPhase = text(sessionPanel, 12);
+        stopAuto = button(panel, "Stop session", () -> stopService(new Intent(this,Session.class)));
+        stopAuto.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff63372f));
         last = text(panel,13);
         nextTime = text(panel,12);
         auto = button(panel,"Auto",this::toggle);
@@ -139,6 +157,7 @@ public class Counter extends Activity  {
         prefs.registerOnSharedPreferenceChangeListener(changed);
         refresh();
         Plan.schedule(this);
+        Reports.sync(this);
         Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
             try { for(DataItem item:items) Sync.read(this,item); }
             finally { items.release(); }
@@ -151,7 +170,8 @@ public class Counter extends Activity  {
         sujood = prefs.getInt("sujood",0);
         dial.setText(" " + count + " ");
         dial.setContentDescription(count + " rakats");
-        totals.setText(bows + " bows  ·  " + sujood + " sujood");
+        setMetric(bowTotal, bows, "bows");
+        setMetric(sujoodTotal, sujood, "sujood");
         boolean enabled = prefs.getBoolean("auto",false);
         JSONObject row = Plan.next(this);
         String upcoming = row==null ? "Send times from phone" : row.optString("name")+" · "+
@@ -161,13 +181,28 @@ public class Counter extends Activity  {
         trial.setText(pending ? "Cancel test" : "Test in 1 min");
         nextTime.setText(enabled && !Plan.allowed(this) ? "Access lost · turn off and re-enable" : upcoming);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
-        String result = prefs.getString("last","");
-        last.setText(result.isEmpty()?"":(Session.running?"Live · ":"Last session · ")+result);
-        last.setVisibility(result.isEmpty()?View.GONE:View.VISIBLE);
-        stopAuto.setVisibility(Session.running?View.VISIBLE:View.GONE);
+        boolean running = Session.running;
+        String title = prefs.getString("sessionTitle", "");
+        sessionPanel.setVisibility(!active && !title.isEmpty() ? View.VISIBLE : View.GONE);
+        sessionHeading.setText((running ? "LIVE · " : "LAST SESSION · ") + title);
+        int detected = prefs.getInt("sessionRakats", 0);
+        sessionCount.setText(Integer.toString(detected));
+        sessionCount.setContentDescription(detected + " rakats");
+        setMetric(sessionBow, prefs.getInt("sessionBows", 0), "bows");
+        setMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "sujood");
+        String phase = prefs.getString("sessionPhase", "");
+        sessionPhase.setText(running ? "Next · " + phase : phase);
+        String result = prefs.getString("last", "");
+        last.setText(result);
+        last.setVisibility(title.isEmpty() && !result.isEmpty() && !active ? View.VISIBLE : View.GONE);
+        stopAuto.setVisibility(running ? View.VISIBLE : View.GONE);
         int visibility = Session.running ? View.GONE : View.VISIBLE;
         for (View view : new View[]{manualRow,signal,totals,action,status}) view.setVisibility(visibility);
-        if (!active) {
+        if (running) {
+            train.setVisibility(View.GONE);
+            kind.setVisibility(View.GONE);
+            reset.setVisibility(View.GONE);
+        } else if (!active) {
             train.setVisibility(calibrated()?visibility:View.GONE);
             reset.setVisibility(visibility);
             kind.setVisibility(visibility);
@@ -182,6 +217,27 @@ public class Counter extends Activity  {
         String today = Daily.read(prefs);
         if (!today.isEmpty()) card.append((card.length() > 0 ? "\n\n" : "") + today);
         if (card.length() == 0) card.setText("Open Nibras on your paired phone to sync daily readings.");
+    }
+
+    private LinearLayout metricsRow(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(0, dp(5), 0, dp(6));
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return row;
+    }
+
+    private TextView movementMetric(LinearLayout row, int icon) {
+        TextView metric = text(row, 15);
+        metric.setPadding(dp(8), 0, dp(8), 0);
+        metric.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        metric.setCompoundDrawablePadding(dp(5));
+        return metric;
+    }
+
+    private static void setMetric(TextView metric, int value, String label) {
+        metric.setText(Integer.toString(value));
+        metric.setContentDescription(value + " " + label);
     }
 
     private void toggle() {
@@ -222,7 +278,8 @@ public class Counter extends Activity  {
     }
 
     private void updateTotals() {
-        totals.setText(bows + " bows  ·  " + sujood + " sujood");
+        setMetric(bowTotal, bows, "bows");
+        setMetric(sujoodTotal, sujood, "sujood");
         prefs.edit().putInt("bows", bows).putInt("sujood", sujood).apply();
     }
 
@@ -236,7 +293,8 @@ public class Counter extends Activity  {
         panel.setKeepScreenOn(false);
         signal.setText(KINDS[type] + " · Off");
         status.setText(message);
-        action.setText(calibrated() ? "Start" : "Calibrate");
+        action.setText(calibrated() ? "Start session" : "Calibrate");
+        action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff165950));
         train.setVisibility(calibrated() ? View.VISIBLE : View.GONE);
         kind.setVisibility(View.VISIBLE);
         reset.setVisibility(View.VISIBLE);
@@ -255,6 +313,8 @@ public class Counter extends Activity  {
         manual = true;
         panel.setKeepScreenOn(true);
         trial.setVisibility(View.GONE);
+        sessionPanel.setVisibility(View.GONE);
+        last.setVisibility(View.GONE);
         train.setVisibility(View.GONE);
         reset.setVisibility(View.GONE);
         kind.setVisibility(View.GONE);
@@ -281,14 +341,14 @@ public class Counter extends Activity  {
         getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(times,-1));
     }
 
-    private void sample(double[] v, double t) {
+    private void sample(double[] v, double[] orientation, boolean moving, double t) {
         if (!active) return;
         lastSample = SystemClock.elapsedRealtime();
         String live = KINDS[type] + " · Live";
         if (!live.contentEquals(signal.getText())) signal.setText(live);
         if (calibration != null) {
             int previous = calibration.step;
-            calibration.sample(v,t);
+            calibration.sample(moving ? null : v, t);
             if (calibration.error != null) {
                 stop(calibration.error);
                 vibrate(3);

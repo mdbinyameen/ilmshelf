@@ -50,6 +50,14 @@ try {
     await page.getByText("Back", { exact: true }).click();
     await page.getByText("Irfan-ul-Quran").click();
     await page.locator(".zoom img").evaluate((img) => img.decode());
+    await page.setViewportSize({width:768,height:840});
+    await page.getByRole("button",{name:"Full page",exact:true}).click();
+    const scannedPages = page.locator(".readingSpread .zoom img");
+    await scannedPages.nth(1).waitFor();
+    await scannedPages.nth(1).evaluate(img=>img.decode());
+    assert.deepEqual(await scannedPages.evaluateAll(imgs=>imgs.map(i=>i.alt)), ["Original PDF page 6","Original PDF page 7"]);
+    await page.screenshot({path:".tools/full-page-scan.png"});
+    await page.getByRole("button",{name:"Exit full page",exact:true}).click();
     await page.locator(".sectionBar").getByText("Today").click();
     await nav("Books");
     await page.getByText("Continue reading").waitFor();

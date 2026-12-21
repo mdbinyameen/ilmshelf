@@ -1,3 +1,4 @@
+import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
 import { prayers, Invocations } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
@@ -468,7 +469,13 @@ export default function Prayer({ initial = "Count" }) {
       <div className="prMenu">
         <h1>Prayers</h1>
         <div className="prtabs">
-          {["Count", "Times", "Qibla", "Widget"].map((t) => (
+          {[
+            "Count",
+            "Times",
+            "Qibla",
+            ...(hasWear ? ["Watch"] : []),
+            "Widget",
+          ].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
@@ -477,7 +484,7 @@ export default function Prayer({ initial = "Count" }) {
       </div>
       <div className="prContent">
         {error && <p>{error}</p>}
-        {!["Widget", "Qibla"].includes(tab) && (
+        {!["Widget", "Qibla", "Watch"].includes(tab) && (
           <div className="line dates">
             <button
               aria-label="Previous day"
@@ -627,6 +634,7 @@ export default function Prayer({ initial = "Count" }) {
           </div>
         )}
 
+        {tab === "Watch" && hasWear && <WatchReports bridge={Native} />}
         {tab === "Widget" && (
           <div className="panel">
             <b>Home screen widget</b>

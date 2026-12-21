@@ -12,7 +12,15 @@ final class Pair {
     private final double[][] poses;
     int bows, sujood, rakats;
     private int phase;
-    private double since = -1, previous = -1, lastTransition = -1;
+    private double evidence, previous = -1, lastTransition = -1, matchedAt = -1;
+    private boolean matchedPrevious;
+    private double[] firstDownOrientation;
+    private boolean needsWristReturn;
+
+    // Equivalent to a rotation of approximately 28 degrees.
+    private static final double WRIST_EXIT = .970;
+    private static final double WRIST_RETURN = .980;
+    private static final double BRIEF_GAP = .18;
 
     Pair(double[][] poses) { this.poses = poses; }
 
@@ -51,24 +59,56 @@ final class Pair {
         return true;
     }
 
+    private static double similarity(double[] a, double[] b) {
+        if (a == null || b == null) return Double.NaN;
+        // q and -q represent the same orientation.
+        return Math.abs(a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3]);
+    }
+
+    private void clearEvidence() {
+        evidence = 0;
+        matchedAt = -1;
+        matchedPrevious = false;
+    }
+
     void sample(double[] v, double t) {
+        sample(v, null, false, t);
+    }
+
+    void sample(double[] v, double[] orientation, boolean moving, double t) {
         if (t <= previous) return;
-        if (t-previous > .45) since = -1;
-        if (t-previous > 2 || (phase >= 2 && t-lastTransition > 90)) {
-            phase = 0;
-            since = -1;
-        }
+        double elapsed = t - previous;
         previous = t;
-        if (v == null || !matches(v)) { since = -1; return; }
-        if (since < 0) since = t;
-        if (t-since < HOLD[phase]) return;
-        since = -1;
+        if (elapsed > 2 || (phase >= 2 && t-lastTransition > 90)) {
+            phase = 0;
+            firstDownOrientation = null;
+        }
+        if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
+
+        boolean match = v != null && matches(v);
+        double wrist = similarity(firstDownOrientation, orientation);
+        boolean rotationOnlySit = phase == 4 && !match && wrist < WRIST_EXIT;
+        if (phase == 5 && needsWristReturn && !(wrist >= WRIST_RETURN)) match = false;
+        // A brief interruption freezes the window. It contributes zero dwell time.
+        if (moving || (!match && !rotationOnlySit)) {
+            matchedPrevious = false;
+            return;
+        }
+        if (matchedPrevious) evidence += Math.min(elapsed, .10);
+        matchedAt = t;
+        matchedPrevious = true;
+        if (evidence < HOLD[phase]) return;
+
+        clearEvidence();
         lastTransition = t;
         if (phase == 1) bows++;
+        if (phase == 3) firstDownOrientation = orientation;
+        if (phase == 4) needsWristReturn = rotationOnlySit;
         if (phase == 3 || phase == 5) sujood++;
         if (++phase == EXPECT.length) {
             rakats++;
             phase = 0;
+            firstDownOrientation = null;
         }
     }
 }

@@ -97,6 +97,7 @@ function App() {
   );
   const [profileName, setProfileName] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
+  const [bookQuery, setBookQuery] = useState("");
   const drawer = useRef();
   useEffect(() => sessionStorage.removeItem("toProfiles"), []);
   function useProfile(id, name) {
@@ -286,6 +287,7 @@ function App() {
   function navigate(i) {
     study(i === 7 ? "fatwas" : false);
     setSubmittedSearch("");
+    setBookQuery("");
     profilesOpen(false);
     if (i === 4 || i === 8) resetShelf((x) => x + 1);
     setVerse(null);
@@ -428,6 +430,10 @@ function App() {
           query={submittedSearch}
           back={page === 1 ? "Explore" : null}
           exit={() => study(false)}
+          openBooks={(question) => {
+            navigate(4);
+            setBookQuery(question);
+          }}
         />
       ) : page === 6 ? (
         <main className="prayers duasPage">
@@ -463,6 +469,7 @@ function App() {
         >
           <Books
             reference={verse}
+            initialQuery={bookQuery}
             quranIndex={page === 8}
             key={verse || "shelf" + shelfKey}
             back={() => (page === 8 ? navigate(4) : setVerse(null))}

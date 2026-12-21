@@ -1,0 +1,43 @@
+package app.nur.watch;
+
+import android.app.PendingIntent;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.RemoteException;
+import androidx.wear.watchface.complications.data.*;
+import androidx.wear.watchface.complications.datasource.*;
+
+public class RakatComplication extends ComplicationDataSourceService {
+    static void refresh(Context context) {
+        ComplicationDataSourceUpdateRequester.create(context,
+                new ComponentName(context, RakatComplication.class)).requestUpdateAll();
+    }
+
+    @Override public void onComplicationRequest(ComplicationRequest request,
+                                                ComplicationRequestListener listener) {
+        SharedPreferences prefs = Plan.store(this);
+        int count = prefs.getInt("sessionRakats", prefs.getInt("count", 0));
+        try {
+            listener.onComplicationData(request.getComplicationType() == ComplicationType.SHORT_TEXT
+                    ? data(count, Session.running, true) : null);
+        } catch (RemoteException error) {
+            android.util.Log.w("Nibras", "Could not update watch face", error);
+        }
+    }
+
+    @Override public ComplicationData getPreviewData(ComplicationType type) {
+        return type == ComplicationType.SHORT_TEXT ? data(2, false, false) : null;
+    }
+
+    private ShortTextComplicationData data(int count, boolean active, boolean tappable) {
+        ShortTextComplicationData.Builder builder = new ShortTextComplicationData.Builder(
+                new PlainComplicationText.Builder(Integer.toString(count)).build(),
+                new PlainComplicationText.Builder(count + " estimated rakats").build());
+        builder.setTitle(new PlainComplicationText.Builder(active ? "Live" : "Rakats").build());
+        if (tappable) builder.setTapAction(PendingIntent.getActivity(this, 2,
+                new Intent(this, Counter.class), PendingIntent.FLAG_IMMUTABLE));
+        return builder.build();
+    }
+}

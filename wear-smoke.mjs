@@ -19,7 +19,7 @@ try {
       PluginHeaders: [
         {
           name: "PrayerBridge",
-          methods: ["publish", "sendWatch"].map((name) => ({
+          methods: ["publish", "sendWatch", "watchReports"].map((name) => ({
             name,
             rtype: "promise",
           })),
@@ -27,6 +27,20 @@ try {
       ],
       nativePromise: async (plugin, name, data) => {
         if (name === "sendWatch") window.sent.push(data);
+        if (name === "watchReports") {
+          const report = {
+            id: "test-session",
+            name: "Asr",
+            start: Date.now() - 600000,
+            seconds: 150,
+            rakats: 2,
+            bows: 2,
+            sujood: 4,
+            manual: false,
+            interrupted: false,
+          };
+          return { reports: [report, report] };
+        }
       },
     };
   });
@@ -53,7 +67,18 @@ try {
   assert.ok(JSON.parse(rows[1].payload).body.includes("Hadith summary"));
   assert.ok(JSON.parse(rows[2].payload).length > 140);
   assert.equal(rows[3].payload, "[]");
-  console.log("Passed phone UI to mock Wear bridge");
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
+  const report = p.getByText("2 rakats · 2 bows · 4 sujood");
+  await report.waitFor();
+  await p.getByRole("button", { name: "Refresh reports" }).click();
+  assert.equal(await report.count(), 1);
+  await p.reload();
+  await p.getByRole("button", { name: "Prayers", exact: true }).click();
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
+  await report.waitFor();
+  console.log(
+    "Passed paired phone flow, report retrieval, deduplication and persistence with a mock watch",
+  );
 } finally {
   await browser.close();
   server.httpServer.close();

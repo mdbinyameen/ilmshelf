@@ -15,7 +15,7 @@ public class Session extends Service  {
     private Pair pair;
     private PowerManager.WakeLock lock;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private long lastSample;
+    private long lastSample, startedAt, startElapsed;
     private final Runnable check = new Runnable() {
         public void run() {
             if(SystemClock.elapsedRealtime()-lastSample>5000) {
@@ -54,6 +54,8 @@ public class Session extends Service  {
             stopSelf();
             return START_NOT_STICKY;
         }
+        startedAt = System.currentTimeMillis();
+        startElapsed = SystemClock.elapsedRealtime();
         running=true;
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
@@ -63,6 +65,7 @@ public class Session extends Service  {
         handler.postDelayed(check,3000);
         handler.postDelayed(()->stopSelf(),duration);
         report();
+        RakatComplication.refresh(this);
         return START_NOT_STICKY;
     }
     private Notification notification(String message) {
@@ -79,31 +82,50 @@ public class Session extends Service  {
     }
     private void report() {
         String progress=counts()+" · Next "+pair.next();
-        Plan.store(this).edit().putString("last",name+" · "+progress).apply();
+        storeSession(progress, pair.next());
         getSystemService(NotificationManager.class).notify(10,notification(progress));
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
     }
-    private void sample(double[] pose,double time) {
+    private void sample(double[] pose, double[] orientation, boolean moving, double time) {
         if(!running) return;
         lastSample=SystemClock.elapsedRealtime();
         int previous=pair.bows+pair.sujood;
+        int previousRakats = pair.rakats;
         String next=pair.next();
-        pair.sample(pose,time);
+        pair.sample(pose, orientation, moving, time);
         if (previous != pair.bows + pair.sujood) {
             if (manual) Plan.store(this).edit()
                     .putInt("count", baseCount + pair.rakats)
                     .putInt("bows", baseBows + pair.bows)
                     .putInt("sujood", baseSujood + pair.sujood).apply();
             report();
+            if (pair.rakats != previousRakats) RakatComplication.refresh(this);
         } else if (!next.equals(pair.next())) report();
     }
     private void finish(String status) {
         running=false;
-        Plan.store(this).edit().putString("last",name+" · "+status).apply();
+        boolean completed = status.endsWith("Review");
+        storeSession(status, completed ? "Review estimate" : status);
+        if (startedAt > 0) {
+            Reports.record(this, startedAt, (SystemClock.elapsedRealtime() - startElapsed) / 1000,
+                    name, pair, manual, !completed);
+            startedAt = 0;
+        }
     }
+    private void storeSession(String status, String phase) {
+        SharedPreferences.Editor edit = Plan.store(this).edit()
+                .putString("sessionTitle", name)
+                .putString("sessionPhase", phase)
+                .putString("last", name + " · " + status);
+        if (pair != null) edit.putInt("sessionRakats", pair.rakats)
+                .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood);
+        edit.apply();
+    }
+
     @Override public void onDestroy() {
         if(running) finish(counts()+" · Review");
         if(motion!=null)motion.stop();
+        RakatComplication.refresh(this);
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         handler.removeCallbacksAndMessages(null);
         if(lock!=null && lock.isHeld())lock.release();

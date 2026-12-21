@@ -30,6 +30,7 @@
     "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/noto-nastaliq-urdu": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.2",
+    "@huggingface/tokenizers": "0.2.0",
     "adhan": "^4.4.6",
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",

@@ -6,6 +6,35 @@ class Replay {
     static void pose(double[] v,int n){
         for(int i=0;i<n;i++) p.sample(v,t+=.05);
     }
+    static void window(double[] v, double[] orientation, int n, boolean noise) {
+        for (int i = 0; i < n; i++) {
+            p.sample(v, orientation, noise && i % 6 == 4, t += .04);
+        }
+    }
+
+    static void variableMotion(double[][] poses) {
+        p = new Pair(poses);
+        double[] downOrientation = {1, 0, 0, 0};
+        double[] seatedOrientation = {Math.cos(Math.PI/9), 0, 0, Math.sin(Math.PI/9)};
+        for (int i = 1; i <= 2; i++) {
+            window(stand, null, 16, false);
+            window(bow, null, 16, true);
+            window(stand, null, 10, false);
+            window(down, downOrientation, 17, true);
+            // A held prostration cannot complete a pair by itself.
+            window(down, downOrientation, 30, false);
+            assert p.rakats == i - 1 && p.sujood == 2*i - 1;
+            // Wrist rotation can distinguish sitting even if downward tilt looks the same.
+            window(down, seatedOrientation, 12, false);
+            window(down, seatedOrientation, 20, false);
+            assert p.rakats == i - 1 && p.sujood == 2*i - 1;
+            // Quaternion sign can change without changing the physical orientation.
+            window(down, new double[]{-1, 0, 0, 0}, 17, true);
+            assert p.rakats == i && p.bows == i && p.sujood == 2*i;
+        }
+        System.out.println("Passed intermittent movement noise and same-tilt sitting replay");
+    }
+
     public static void main(String[] args){
         Calibration cal=new Calibration(0);
         while(cal.step<3 && t<22){
@@ -30,5 +59,6 @@ class Replay {
         t+=5;pose(down,80);
         assert p.rakats==2;
         System.out.println("Held pose, brief motion and dropped signal passed");
+        variableMotion(cal.poses);
     }
 }

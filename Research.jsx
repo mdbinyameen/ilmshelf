@@ -9,6 +9,7 @@ export default function Research({
   initial = "All",
   back = "Explore",
   query = "",
+  openBooks,
 }) {
   const [directory, browse] = useState(false),
     [institution, select] = useState("");
@@ -74,6 +75,11 @@ export default function Research({
           onChange={(e) => search(e.target.value)}
         />
       </label>
+      {openBooks && q.trim() && (
+        <button className="start" onClick={() => openBooks(q.trim())}>
+          Search book pages offline
+        </button>
+      )}
       <div className="filters">
         {["All", "Quran", "Hadith", "Tafsir", "Fatwa"].map((x) => (
           <button

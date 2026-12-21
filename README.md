@@ -4,7 +4,7 @@ A daily Islamic learning deck for Android and iOS using React, Vite and Capacito
 
 ## Downloads
 
-[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.11)
+[Get the test builds from GitHub Releases](https://github.com/mdbinyameen/nur-daily/releases/tag/v1.0.0-beta.12)
 
 - Android phone and Wear OS APKs are debug signed.
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
@@ -121,3 +121,17 @@ Duas includes full Quran verses containing supplications and related passages, p
 [Watch setup and calibration](watch/README.md) covers both watch apps. Phone auto count uses native accelerometers and learns the upright orientation at startup. Keep the phone fixed against the torso with the app open. All counts are experimental. Review them before saving.
 
 Run npm test, npm run build and node learning-smoke.mjs for the core logic and new browsing flows. Run node prayer-smoke.mjs to replay synthetic web motion and check profile switching. Device motion requires physical testing.
+
+## Kalamullah offline books
+
+Open Books and use the Kalamullah shelves or the existing full-text search. Results open the matching PDF page's extracted text. Each volume links to its source edition. Scanned pages without usable text remain listed with their source link.
+
+To populate the optional collection, run `.tools/ocr/bin/python tools/kalamullah.py` in an environment with PyMuPDF installed. Re-run with `--index-only` to index the cached downloads. The importer saves the original files and coverage report under `library/kalamullah`, generates a local SQLite full-text index, and writes the mobile book catalog and compressed page data under `public/books`.
+
+## Offline hybrid book search
+
+Open **Books** and search for a phrase, passage or reference such as `2:255`. You can also open book results from Smart search. Nibras combines BM25 with compact multilingual passage embeddings. Each result opens its source page, verse or hadith. Scan-derived text is labelled. The search does not generate answers.
+
+The search files are built from the local book catalog with `tools/hybrid-index.py`. Install NumPy and `tokenizers==0.21.4` in the Python environment and place `model.safetensors` and `tokenizer.json` from [MinishLab's multilingual Potion model](https://huggingface.co/minishlab/potion-multilingual-128M) in `library/hybrid`. Run the script from the project root. Its generated files belong in `public/hybrid` and are bundled by the mobile build. Older installations without the generated index use the original book text search.
+
+Embedding model attribution goes to MinishLab and contributors. Nibras uses the first 96 dimensions of the MIT-licensed model and stores quantized vectors. Exact verse and hadith lookups remain available without model inference.

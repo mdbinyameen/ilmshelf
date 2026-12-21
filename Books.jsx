@@ -9,6 +9,8 @@ import {
   Bookmark,
   ArrowLeft,
   LibraryBig,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 import { get, fold } from "./database";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
@@ -47,23 +49,60 @@ function Filter({ value, set, placeholder }) {
 }
 function Results({ books, query, open }) {
   const [data, set] = useState([]);
+  const worker = useRef(null);
+  const serial = useRef(0);
   useEffect(() => {
-    if (!fold(query)) return;
-    let worker;
-    const timer = setTimeout(() => {
-      worker = new Worker(new URL("./search-worker.js", import.meta.url), {
-        type: "module",
-      });
-      worker.onmessage = ({ data }) => set((old) => [...old, data]);
-      worker.onerror = () => set((old) => [...old, { error: true }]);
-      worker.postMessage({ books, query });
-    }, 350);
-    return () => {
-      clearTimeout(timer);
-      worker?.terminate();
+    const instance = new Worker(
+      new URL("./search-worker.js", import.meta.url),
+      { type: "module" },
+    );
+    worker.current = instance;
+    instance.onmessage = ({ data }) => {
+      if (data.request === serial.current)
+        set((previous) => [...previous, data]);
     };
+    instance.onerror = () => set([{ error: true }]);
+    return () => instance.terminate();
+  }, []);
+  useEffect(() => {
+    const request = ++serial.current;
+    set([]);
+    if (!fold(query)) return;
+    const timer = setTimeout(
+      () => worker.current?.postMessage({ books, query, request }),
+      350,
+    );
+    return () => clearTimeout(timer);
   }, [query, books]);
   const last = data.at(-1);
+  if (last?.hybrid)
+    return (
+      <div
+        className="hybridResults"
+        data-search-mode={last.semantic ? "hybrid" : "keyword"}
+      >
+        {last.results.map((hit) => (
+          <button
+            type="button"
+            className="match"
+            key={[hit.id, hit.vi, hit.at, hit.ayah].join("/")}
+            onClick={() => open(hit)}
+          >
+            <b dir="auto">{hit.title}</b>
+            <small dir="auto">
+              {[hit.volume, hit.label, hit.match, hit.scanned && "Scan text"]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+            <span dir="auto">{hit.preview}</span>
+          </button>
+        ))}
+        <small role="status">
+          {last.results.length ? "Search complete" : "No text matches"}
+          {!last.semantic && last.results.length === 0 && " · Keyword search"}
+        </small>
+      </div>
+    );
   return (
     <div>
       {data
@@ -124,23 +163,33 @@ function descr(book, loc) {
     : v.name + " · " + (book.kind === "numbered" ? "Entry " : "Page ") + loc.at;
 }
 const placeKey = (x) => [x.id, x.vi, x.at, x.ayah].join("/");
-export default function Books({ reference, back, quranIndex = false }) {
+export default function Books({
+  reference,
+  back,
+  quranIndex = false,
+  initialQuery = "",
+}) {
   const [books, setBooks] = useState([]),
     [loc, setLoc] = useState(quranIndex ? { id: "quran", vi: 0 } : null),
-    [query, setQuery] = useState(""),
+    [query, setQuery] = useState(initialQuery),
     [last, save] = storage("nur.reading", null),
     [pins, pin] = storage("nur.pages", []),
     [err, error] = useState(false),
     [history, stack] = useState([]);
   const main = useRef();
+  const [fullPage, setFullPage] = storage("nur.fullPage", false);
+  const [pageColor, setPageColor] = storage("nur.pageColor", "Paper");
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
-    Promise.all(
-      ["catalog", "editions"].map((name) =>
+    Promise.all([
+      ...["catalog", "editions"].map((name) =>
         get("/books/" + name + ".json", ctrl.signal).then((r) => r.json()),
       ),
-    )
+      get("/books/kalamullah.json", ctrl.signal)
+        .then((r) => r.json())
+        .catch(() => []),
+    ])
       .then((parts) => parts.flat())
       .then((list) => {
         setBooks(list);
@@ -187,6 +236,7 @@ export default function Books({ reference, back, quranIndex = false }) {
   useEffect(() => {
     if (loc?.at) save(loc);
   }, [loc]);
+  const focused = Boolean(book && loc?.at && fullPage);
   const marked = pins.some((p) => placeKey(p) === placeKey(loc || {}));
   const titles = books.filter((x) =>
     fold(x.title + " " + x.desc).includes(fold(query)),
@@ -206,8 +256,11 @@ export default function Books({ reference, back, quranIndex = false }) {
   return (
     <main
       ref={main}
+      data-page-color={focused ? pageColor.toLowerCase() : undefined}
       className={
-        "library books " + (book ? (loc.at ? "inReader" : "inIndex") : "shelf")
+        "library books " +
+        (book ? (loc.at ? "inReader" : "inIndex") : "shelf") +
+        (focused ? " fullPageReader" : "")
       }
     >
       {err ? (
@@ -238,7 +291,7 @@ export default function Books({ reference, back, quranIndex = false }) {
           {query.trim() && (
             <>
               {titles.map((b) => row(b, { id: b.id }, b.desc))}
-              <Results key={query} books={books} query={query} open={open} />
+              <Results books={books} query={query} open={open} />
             </>
           )}
           {!query.trim() && (
@@ -264,7 +317,10 @@ export default function Books({ reference, back, quranIndex = false }) {
                 {[
                   ["Quran & tafsir", [books[0], books[3], books[24]]],
                   ["Hadith · Arabic, English and Urdu", books.slice(6, 12)],
-                  ["Hadith · Arabic texts", books.slice(25)],
+                  [
+                    "Hadith · Arabic texts",
+                    books.slice(25).filter((b) => !b.collection),
+                  ],
                   [
                     "Original print editions",
                     [
@@ -275,8 +331,25 @@ export default function Books({ reference, back, quranIndex = false }) {
                       ...books.slice(12, 24),
                     ],
                   ],
+                  ...[
+                    "Arabic grammar",
+                    "Quran studies",
+                    "Prophetic history",
+                    "Aqeedah",
+                    "Tajweed",
+                    "Hadith studies",
+                    "Fatwas",
+                  ]
+                    .map((category) => [
+                      category +
+                        (category === "Prophetic history"
+                          ? " · Islamic Bulletin"
+                          : " · Kalamullah"),
+                      books.filter((b) => b.collection === category),
+                    ])
+                    .filter(([, items]) => items.length),
                 ].map(([title, items], idx) =>
-                  idx === 3 ? (
+                  idx >= 3 ? (
                     <details key={title}>
                       <summary>
                         {title} · {items.length}
@@ -310,6 +383,13 @@ export default function Books({ reference, back, quranIndex = false }) {
                 <button onClick={() => open({ id: book.id, vi: loc.vi })}>
                   <LibraryBig size={18} />
                   Index
+                </button>
+                <button
+                  aria-pressed={focused}
+                  onClick={() => setFullPage(!focused)}
+                >
+                  {focused ? <Minimize size={18} /> : <Maximize size={18} />}
+                  {focused ? "Exit full page" : "Full page"}
                 </button>
                 <button
                   aria-label="Bookmark reading"
@@ -357,7 +437,7 @@ export default function Books({ reference, back, quranIndex = false }) {
               </a>
             </small>
           )}
-          {loc.at && (
+          {loc.at && !focused && (
             <aside className="readerIndex">
               <Index
                 book={book}
@@ -368,7 +448,19 @@ export default function Books({ reference, back, quranIndex = false }) {
             </aside>
           )}
           {loc.at ? (
-            <Reader key={placeKey(loc)} {...{ book, books, loc, open, move }} />
+            <Reader
+              key={placeKey(loc)}
+              {...{
+                book,
+                books,
+                loc,
+                open,
+                move,
+                focused,
+                pageColor,
+                setPageColor,
+              }}
+            />
           ) : (
             <Index {...{ book, loc, move, open }} />
           )}
@@ -440,9 +532,7 @@ function Index({ book, loc, move, open }) {
           <ChevronRight size={16} />
         </button>
       ))}
-      {query.trim() && (
-        <Results key={query} books={list} query={query} open={open} />
-      )}
+      {query.trim() && <Results books={list} query={query} open={open} />}
     </>
   );
 }
@@ -480,7 +570,18 @@ function Paragraphs({ text }) {
     );
   });
 }
-function Reader({ book, books, loc, open, move }) {
+function Reader({
+  book,
+  books,
+  loc,
+  open,
+  move,
+  focused,
+  pageColor,
+  setPageColor,
+  facing = false,
+  displaySettings,
+}) {
   const { vi, at, ayah } = loc,
     v = book.vols[vi],
     kind = book.kind;
@@ -489,6 +590,20 @@ function Reader({ book, books, loc, open, move }) {
     [size, resize] = storage("nur.size", 1),
     [lang, choose] = storage("nur.language", "Both");
   const [zoom, setZoom] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 660px)").matches,
+  );
+  useEffect(() => {
+    if (!focused || facing) return;
+    const media = matchMedia("(min-width: 660px)");
+    const update = () => setWide(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [focused, facing]);
+  const readingSize = displaySettings?.size ?? size;
+  const readingLanguage = displaySettings?.lang ?? lang;
   useEffect(() => {
     const ctrl = new AbortController();
     async function load() {
@@ -499,9 +614,11 @@ function Reader({ book, books, loc, open, move }) {
       if (!db) return;
       try {
         return db.exec(
-          kind === "tafsir"
-            ? "SELECT page,text,ocr FROM readings WHERE page=?"
-            : "SELECT number,urdu,arabic FROM readings WHERE rowid=?",
+          kind === "imported"
+            ? "SELECT page,text,method FROM readings WHERE page=?"
+            : kind === "tafsir"
+              ? "SELECT page,text,ocr FROM readings WHERE page=?"
+              : "SELECT number,urdu,arabic FROM readings WHERE rowid=?",
           [at],
         )[0].values[0];
       } finally {
@@ -533,27 +650,41 @@ function Reader({ book, books, loc, open, move }) {
     if (n >= min && n <= max)
       move(verse ? versePlace(book, at, n) : { ...loc, at: n });
   };
+  const spread = focused && wide && !facing;
+  const index = isD ? data.indexOf(group) : number - min;
+  const pageCount = isD ? data.length : max - min + 1;
+  const location = (i) => {
+    const n = isD ? data[i].first : min + i;
+    return verse ? versePlace(book, at, n) : { ...loc, at: n };
+  };
+  const second = spread && index + 1 < pageCount ? location(index + 1) : null;
   const change = (delta) => {
-    const next = group
-      ? delta === 1
-        ? group.last + 1
-        : group.first - 1
-      : number + delta;
-    if (next >= min && next <= max) return goto(next);
+    const next = index + delta * (spread ? 2 : 1);
+    if (delta < 0 && index > 0) return move(location(Math.max(0, next)));
+    if (next >= 0 && next < pageCount) return move(location(next));
     if (verse) {
       const n = at + delta;
-      if (n >= 1 && n <= 114)
-        quran().then((q) =>
-          move(versePlace(book, n, delta === 1 ? 1 : q[n - 1].length)),
-        );
+      if (n < 1 || n > 114) return;
+      if (delta > 0) return move(versePlace(book, n, 1));
+      const dataForSurah = isD ? digital(n) : quran().then((q) => q[n - 1]);
+      dataForSurah.then((prev) => {
+        const last = prev.length - 1;
+        const i = spread ? last - (last % 2) : last;
+        move(versePlace(book, n, isD ? prev[i].first : i + 1));
+      });
     } else {
       const nv = book.vols[vi + delta];
-      if (nv)
+      if (nv) {
+        const first = nv.first || 1;
         move({
           id: book.id,
           vi: vi + delta,
-          at: delta === 1 ? nv.first || 1 : nv.count,
+          at:
+            delta > 0
+              ? first
+              : nv.count - (spread ? (nv.count - first) % 2 : 0),
         });
+      }
     }
   };
   const toc = v.chapters[chapterAt(v, at)];
@@ -617,8 +748,9 @@ function Reader({ book, books, loc, open, move }) {
         aria-label="Next"
         disabled={
           verse
-            ? at === 114 && (group ? group.last : ayah) === max
-            : vi === book.vols.length - 1 && at === max
+            ? at === 114 && index + (second ? 2 : 1) >= pageCount
+            : vi === book.vols.length - 1 &&
+              index + (second ? 2 : 1) >= pageCount
         }
         onClick={() => change(1)}
       >
@@ -629,235 +761,359 @@ function Reader({ book, books, loc, open, move }) {
   const details = () => open({ id: "printed", vi: 9, at: 6472 });
   return (
     <>
-      <small>
-        {verse
-          ? isD
-            ? "Digital edition · " + v.name
-            : "Uthmani Arabic · Quran.com"
-          : numbered
-            ? toc[0]
-            : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
-      </small>
-      {pager}
-      <div className="bookTools">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const n = fold(e.currentTarget.elements.jump.value);
-            if (book.original === "tafheem") {
-              const [surah, a] = n.includes(":")
-                ? n.split(":").map(Number)
-                : [parseInt(toc[0]), Number(n)];
-              const idx = v.chapters.findIndex((c) => parseInt(c[0]) === surah);
-              if (idx >= 0 && Number.isInteger(a) && a > 0) {
-                const target = v.chapters[idx][1] + a - 1;
-                if (target < (v.chapters[idx + 1]?.[1] ?? max + 1))
-                  return goto(target);
-              }
-            } else if (numbered) {
-              const db = await volumeDb(book, v);
-              try {
-                const row = db.exec(
-                  "SELECT rowid FROM readings WHERE number=?",
-                  [n],
-                )[0]?.values[0][0];
-                if (row) return goto(row);
-              } finally {
-                db.close();
-              }
-            } else if (Number.isInteger(+n) && +n >= min && +n <= max)
-              return goto(+n);
-            alert(
-              "No matching " +
-                (verse ? "ayah" : numbered ? leaf || "hadith" : "page") +
-                " in this selection.",
-            );
-          }}
-        >
-          <input
-            name="jump"
-            aria-label="Jump to"
-            placeholder={verse ? "Ayah" : numbered ? leaf || "Hadith" : "Page"}
-            inputMode={book.original === "tafheem" ? "text" : "decimal"}
-            required
-          />
-          <button>Go</button>
-        </form>
-        {isQ ? (
-          <select
-            aria-label="Translations"
-            value={lang}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {["Both", "English", "Urdu", "Arabic only"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        ) : (
-          kind !== "facsimile" && (
-            <>
-              <button onClick={() => resize(Math.max(0.85, size - 0.1))}>
-                A−
-              </button>
-              <button onClick={() => resize(Math.min(1.6, size + 0.1))}>
-                A+
-              </button>
-            </>
-          )
-        )}
-      </div>
-      <div
-        className={"prose " + (numbered ? "typeset" : "")}
-        style={{ "--scale": size }}
-      >
-        {isQ ? (
-          <>
-            <p dir="rtl" lang="ar">
-              {data[ayah - 1][0]}
-            </p>
-            {["Both", "English"].includes(lang) && (
-              <>
-                <small>Saheeh International</small>
-                <p lang="en">{data[ayah - 1][1]}</p>
-              </>
-            )}
-            {["Both", "Urdu"].includes(lang) && (
-              <>
-                <small>Muhammad Junagarhi</small>
-                <p lang="ur" dir="rtl">
-                  {data[ayah - 1][2]}
-                </p>
-              </>
-            )}
+      {!facing && (
+        <>
+          <small>
+            {verse
+              ? isD
+                ? "Digital edition · " + v.name
+                : "Uthmani Arabic · Quran.com"
+              : numbered
+                ? toc[0]
+                : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
+          </small>
+          {pager}
+          {focused && (
             <button
-              className="start"
-              onClick={() =>
-                open(
-                  versePlace(
-                    books.find((x) => x.id === "ibn"),
-                    at,
-                    ayah,
-                  ),
-                )
-              }
+              className="readerSettings"
+              aria-expanded={showTools}
+              onClick={() => setShowTools(!showTools)}
             >
-              Read tafsir <ChevronRight size={16} />
+              Reading settings
             </button>
-            <h3>Original editions · surah opening</h3>
-            {books.slice(1, 3).map((b) => (
-              <button
-                key={b.id}
-                className="chapter"
-                onClick={() =>
-                  open({ id: b.id, vi: 0, at: b.vols[0].chapters[at - 1][1] })
-                }
+          )}
+          <div className="bookTools" hidden={focused && !showTools}>
+            {focused && (
+              <select
+                aria-label="Page color"
+                value={pageColor}
+                onChange={(e) => setPageColor(e.target.value)}
               >
-                {b.title}
-                <ChevronRight size={16} />
-              </button>
-            ))}
-          </>
-        ) : isD ? (
-          <>
-            <small>
-              Verse groups follow the digital edition. Printed notes and wording
-              may differ.
+                {["Paper", "Sepia", "Night"].map((color) => (
+                  <option key={color}>{color}</option>
+                ))}
+              </select>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const n = fold(e.currentTarget.elements.jump.value);
+                if (book.original === "tafheem") {
+                  const [surah, a] = n.includes(":")
+                    ? n.split(":").map(Number)
+                    : [parseInt(toc[0]), Number(n)];
+                  const idx = v.chapters.findIndex(
+                    (c) => parseInt(c[0]) === surah,
+                  );
+                  if (idx >= 0 && Number.isInteger(a) && a > 0) {
+                    const target = v.chapters[idx][1] + a - 1;
+                    if (target < (v.chapters[idx + 1]?.[1] ?? max + 1))
+                      return goto(target);
+                  }
+                } else if (numbered) {
+                  const db = await volumeDb(book, v);
+                  try {
+                    const row = db.exec(
+                      "SELECT rowid FROM readings WHERE number=?",
+                      [n],
+                    )[0]?.values[0][0];
+                    if (row) return goto(row);
+                  } finally {
+                    db.close();
+                  }
+                } else if (Number.isInteger(+n) && +n >= min && +n <= max)
+                  return goto(+n);
+                alert(
+                  "No matching " +
+                    (verse ? "ayah" : numbered ? leaf || "hadith" : "page") +
+                    " in this selection.",
+                );
+              }}
+            >
+              <input
+                name="jump"
+                aria-label="Jump to"
+                placeholder={
+                  verse ? "Ayah" : numbered ? leaf || "Hadith" : "Page"
+                }
+                inputMode={book.original === "tafheem" ? "text" : "decimal"}
+                required
+              />
+              <button>Go</button>
+            </form>
+            {isQ ? (
+              <select
+                aria-label="Translations"
+                value={lang}
+                onChange={(e) => choose(e.target.value)}
+              >
+                {["Both", "English", "Urdu", "Arabic only"].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            ) : null}
+            {kind !== "facsimile" && !scan && (focused || !isQ) && (
+              <>
+                <button
+                  aria-label="Smaller text"
+                  onClick={() => resize(Math.max(0.85, size - 0.1))}
+                >
+                  A−
+                </button>
+                <button
+                  aria-label="Larger text"
+                  onClick={() => resize(Math.min(1.6, size + 0.1))}
+                >
+                  A+
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+      <div
+        className={spread ? "readingSpread" : undefined}
+        dir={spread ? (v.lang === "en" && !isQ ? "ltr" : "rtl") : undefined}
+      >
+        <div className={spread || facing ? "readingLeaf" : undefined} dir="ltr">
+          {(spread || facing) && (
+            <small className="leafNumber">
+              {verse
+                ? at + ":" + digitalTitle
+                : numbered
+                  ? book.original === "tafheem"
+                    ? data[1].split(/\s/)[0]
+                    : data[0]
+                  : "Page " + at}
             </small>
-            {at === 94 && [5, 6].includes(ayah) && (
-              <button className="start" onClick={details}>
-                Printed page 526 · transcription
-              </button>
-            )}
-            <Translation verse={at + ":" + ayah} urdu />
-            <Paragraphs
-              text={
-                at === 94 && [5, 6].includes(ayah)
-                  ? group.text.slice(
-                      group.text.indexOf("Ease after Difficulty"),
-                    )
-                  : group.text
-              }
-            />
-            {at === 94 && [5, 6].includes(ayah) && (
-              <button className="start" onClick={() => goto(1)}>
-                Read from the start of this surah
-              </button>
-            )}
-          </>
-        ) : kind === "facsimile" ? (
-          <>
-            <small>Tap to zoom. Numbering follows this edition.</small>
-            {img}
-          </>
-        ) : numbered ? (
-          <>
-            {data[2] &&
-              data[2].split(/\n\n+/).map((text, i) => (
-                <p key={i} lang="ar" dir="rtl">
-                  {text}
-                </p>
-              ))}
-            {!book.original && <Translation book={v.id} number={data[0]} />}
-            {book.original === "tafheem" && (
-              <Translation verse={data[1].split(/\s/)[0]} />
-            )}
-            {data[1]
-              ? (book.original === "tafheem"
-                  ? data[1].replace(/^\d+:\d+\s*/, "")
-                  : data[1]
-                )
-                  .split(/\n\n+/)
-                  .map((text, i) => (
-                    <p key={i} lang="ur" dir="rtl">
-                      {text}
+          )}
+          <div
+            className={"prose " + (numbered ? "typeset" : "")}
+            style={{ "--scale": readingSize }}
+          >
+            {kind === "imported" ? (
+              <>
+                {v.onlinePages && (
+                  <p>
+                    Offline chapter index. Open the online edition to read the
+                    page.
+                  </p>
+                )}
+                {(v.poster || v.scanPath) && (
+                  <div className="zoom">
+                    <button
+                      aria-label="Zoom scanned page"
+                      onClick={() => setZoom(!zoom)}
+                    >
+                      <img
+                        src={v.poster || v.scanPath + "/" + at + ".jpg"}
+                        alt={book.title}
+                        className={zoom ? "large" : ""}
+                      />
+                    </button>
+                  </div>
+                )}
+                {data[2] === "ocr" && (
+                  <small>
+                    OCR transcription · Check against the original scan
+                  </small>
+                )}
+                {data[1] ? (
+                  data[1].split(/\n\s*\n/).map((part, i) => (
+                    <p
+                      dir="auto"
+                      key={i}
+                      lang={
+                        /[\u0600-\u06ff]/.test(part) && !/[a-zA-Z]/.test(part)
+                          ? "ar"
+                          : undefined
+                      }
+                    >
+                      {part}
                     </p>
                   ))
-              : !book.original && <small>Urdu unavailable</small>}
-          </>
-        ) : scan ? (
-          <>
-            {corrected ? (
+                ) : v.poster || v.scanPath || v.onlinePages ? null : (
+                  <p>
+                    This page has no searchable text. Open the source PDF to
+                    view it.
+                  </p>
+                )}
+                <a
+                  className="source"
+                  href={v.onlinePages ? v.onlinePages + at + "/" : v.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {v.onlinePages ? "Online edition" : "Source PDF"} · page {at}{" "}
+                  ↗
+                </a>
+              </>
+            ) : isQ ? (
               <>
-                <Paragraphs text={page6472} />
+                <p dir="rtl" lang="ar">
+                  {data[ayah - 1][0]}
+                </p>
+                {["Both", "English"].includes(readingLanguage) && (
+                  <>
+                    <small>Saheeh International</small>
+                    <p lang="en">{data[ayah - 1][1]}</p>
+                  </>
+                )}
+                {["Both", "Urdu"].includes(readingLanguage) && (
+                  <>
+                    <small>Muhammad Junagarhi</small>
+                    <p lang="ur" dir="rtl">
+                      {data[ayah - 1][2]}
+                    </p>
+                  </>
+                )}
+                <button
+                  className="start"
+                  onClick={() =>
+                    open(
+                      versePlace(
+                        books.find((x) => x.id === "ibn"),
+                        at,
+                        ayah,
+                      ),
+                    )
+                  }
+                >
+                  Read tafsir <ChevronRight size={16} />
+                </button>
+                <h3>Original editions · surah opening</h3>
+                {books.slice(1, 3).map((b) => (
+                  <button
+                    key={b.id}
+                    className="chapter"
+                    onClick={() =>
+                      open({
+                        id: b.id,
+                        vi: 0,
+                        at: b.vols[0].chapters[at - 1][1],
+                      })
+                    }
+                  >
+                    {b.title}
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </>
+            ) : isD ? (
+              <>
+                <small>
+                  Verse groups follow the digital edition. Printed notes and
+                  wording may differ.
+                </small>
+                {at === 94 && [5, 6].includes(ayah) && (
+                  <button className="start" onClick={details}>
+                    Printed page 526 · transcription
+                  </button>
+                )}
+                <Translation verse={at + ":" + ayah} urdu />
+                <Paragraphs
+                  text={
+                    at === 94 && [5, 6].includes(ayah)
+                      ? group.text.slice(
+                          group.text.indexOf("Ease after Difficulty"),
+                        )
+                      : group.text
+                  }
+                />
+                {at === 94 && [5, 6].includes(ayah) && (
+                  <button className="start" onClick={() => goto(1)}>
+                    Read from the start of this surah
+                  </button>
+                )}
+              </>
+            ) : kind === "facsimile" ? (
+              <>
+                <small>Tap to zoom. Numbering follows this edition.</small>
                 {img}
               </>
-            ) : (
+            ) : numbered ? (
               <>
-                {v.lang === "en" ? (
-                  img
-                ) : (
-                  <ScanPage
-                    key={v.id + ":" + at}
-                    volume={v}
-                    page={at}
-                    preview={photo}
-                  />
-                )}
-                {v.lang === "en" && data[1] && (
-                  <details>
-                    <summary>Unverified OCR · may contain errors</summary>
-                    <p
-                      lang={v.lang || "ur"}
-                      dir={v.lang === "en" ? "ltr" : "rtl"}
-                    >
-                      {data[1]}
+                {data[2] &&
+                  data[2].split(/\n\n+/).map((text, i) => (
+                    <p key={i} lang="ar" dir="rtl">
+                      {text}
                     </p>
-                  </details>
+                  ))}
+                {!book.original && <Translation book={v.id} number={data[0]} />}
+                {book.original === "tafheem" && (
+                  <Translation verse={data[1].split(/\s/)[0]} />
                 )}
+                {data[1]
+                  ? (book.original === "tafheem"
+                      ? data[1].replace(/^\d+:\d+\s*/, "")
+                      : data[1]
+                    )
+                      .split(/\n\n+/)
+                      .map((text, i) => (
+                        <p key={i} lang="ur" dir="rtl">
+                          {text}
+                        </p>
+                      ))
+                  : !book.original && <small>Urdu unavailable</small>}
               </>
-            )}
-            <a
-              className="source"
-              href={sourceURL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Original archive scan ↗
-            </a>
-          </>
-        ) : null}
+            ) : scan ? (
+              <>
+                {corrected ? (
+                  <>
+                    <Paragraphs text={page6472} />
+                    {img}
+                  </>
+                ) : (
+                  <>
+                    {v.lang === "en" ? (
+                      img
+                    ) : (
+                      <ScanPage
+                        key={v.id + ":" + at}
+                        volume={v}
+                        page={at}
+                        preview={photo}
+                      />
+                    )}
+                    {v.lang === "en" && data[1] && (
+                      <details>
+                        <summary>Unverified OCR · may contain errors</summary>
+                        <p
+                          lang={v.lang || "ur"}
+                          dir={v.lang === "en" ? "ltr" : "rtl"}
+                        >
+                          {data[1]}
+                        </p>
+                      </details>
+                    )}
+                  </>
+                )}
+                <a
+                  className="source"
+                  href={sourceURL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Original archive scan ↗
+                </a>
+              </>
+            ) : null}
+          </div>
+        </div>
+        {second && (
+          <Reader
+            key={placeKey(second)}
+            book={book}
+            books={books}
+            loc={second}
+            open={open}
+            move={move}
+            facing
+            displaySettings={{ size, lang }}
+          />
+        )}
       </div>
-      {pager}
+      {!facing && pager}
     </>
   );
 }

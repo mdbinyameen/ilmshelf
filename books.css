@@ -169,3 +169,11 @@
 .books .zoom img.large {
   width: 1000px;
 }
+.hybridResults .match {
+  padding: 14px 0;
+  text-align: start;
+  gap: 4px;
+}
+.hybridResults .match small {
+  color: var(--muted);
+}

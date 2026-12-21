@@ -4,6 +4,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import android.view.WindowManager;
 import android.hardware.*;
 import com.google.android.gms.wearable.PutDataMapRequest;
+import com.google.android.gms.wearable.DataItem;
+import com.google.android.gms.wearable.DataMapItem;
+import org.json.JSONArray;
+import org.json.JSONException;
 import com.google.android.gms.wearable.Wearable;
 
 @CapacitorPlugin(name="PrayerBridge")
@@ -23,6 +27,31 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
             .addOnSuccessListener(item -> call.resolve())
             .addOnFailureListener(error -> call.reject("Wear OS sync unavailable", error));
     }
+    @PluginMethod public void watchReports(PluginCall call) {
+        Wearable.getDataClient(getContext()).getDataItems()
+                .addOnSuccessListener(items -> {
+                    JSArray reports = new JSArray();
+                    try {
+                        for (DataItem item : items) {
+                            if (!"/nibras/reports".equals(item.getUri().getPath())) continue;
+                            String payload = DataMapItem.fromDataItem(item).getDataMap().getString("payload");
+                            if (payload == null) continue;
+                            try {
+                                JSONArray batch = new JSONArray(payload);
+                                for (int i = 0; i < batch.length(); i++) reports.put(batch.getJSONObject(i));
+                            } catch (JSONException malformed) {
+                                android.util.Log.w("Nibras", "Skipped a malformed watch report", malformed);
+                            }
+                        }
+                    } finally {
+                        items.release();
+                    }
+                    JSObject result = new JSObject();
+                    result.put("reports", reports);
+                    call.resolve(result);
+                }).addOnFailureListener(error -> call.reject("Watch report sync unavailable", error));
+    }
+
     private SensorManager sensors;
     private void stopMotion() {
         if (sensors != null) sensors.unregisterListener(this);

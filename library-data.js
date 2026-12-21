@@ -10,7 +10,15 @@ export const quran = (signal) =>
   get("/quran/verses.json", signal).then((r) => r.json());
 export const volumeDb = (book, v, s) =>
   loadBook(
-    "/" + (book.kind === "tafsir" ? "tafsir" : "hadith") + "/" + v.id + ".bin",
+    "/" +
+      (book.kind === "imported"
+        ? "books"
+        : book.kind === "tafsir"
+          ? "tafsir"
+          : "hadith") +
+      "/" +
+      v.id +
+      ".bin",
     s,
   );
-export {versePlace} from "./verse-place.js";
+export { versePlace } from "./verse-place.js";

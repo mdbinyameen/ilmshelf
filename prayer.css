@@ -141,3 +141,15 @@
 .prayers .month button[aria-pressed="true"] small {
   color: inherit;
 }
+.prayers .watchReports {
+  display: block;
+  margin: 0;
+  text-align: start;
+}
+.watchReports article {
+  min-height: auto;
+  display: block;
+  background: transparent;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}

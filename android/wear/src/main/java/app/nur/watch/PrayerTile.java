@@ -21,13 +21,8 @@ public class PrayerTile extends TileService {
         JSONObject next = Plan.next(this);
         String time = next == null ? "" : next.optString("name") + " · "
                 + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
-        String status = Session.running ? "Counting" : prefs.getInt("count",0) + " rakats";
-        if (Session.running) {
-            String last = prefs.getString("last","");
-            int begin = last.indexOf(" · ");
-            int end = last.indexOf(" · ",begin + 3);
-            if (begin >= 0 && end > begin) status = last.substring(begin + 3,end);
-        }
+        int count = prefs.getInt("sessionRakats", prefs.getInt("count",0));
+        String status = count + " rakats";
         Column column = new Column.Builder()
                 .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
                 .addContent(text("Nibras",15,0xffffdd88))

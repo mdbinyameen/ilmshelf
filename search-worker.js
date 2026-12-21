@@ -6,6 +6,7 @@ import {
   versePlace,
 } from "./library-data.js";
 import { fold } from "./database.js";
+import { bookSearch } from "./hybrid-search.js";
 // Match normalized text but display the original script and diacritics.
 function excerpt(text, pos) {
   let lo = 0,
@@ -17,10 +18,24 @@ function excerpt(text, pos) {
   }
   return text.slice(Math.max(0, lo - 30), lo + 86).trim();
 }
-self.onmessage = async ({ data: { books, query } }) => {
+let latest;
+self.onmessage = async ({ data: { books, query, request } }) => {
+  latest = request;
+  const post = (data) => {
+    if (request === latest) self.postMessage({ ...data, request });
+  };
+  try {
+    const result = await bookSearch(books, query);
+    post({ hybrid: true, done: true, ...result });
+    return;
+  } catch (error) {
+    console.warn("Offline hybrid book search fell back to exact text", error);
+    // Pre-existing local installs can still search the individual book files.
+  }
   const q = fold(query);
   try {
     for (const book of books) {
+      if (request !== latest) return;
       let hits = [],
         total = 0;
       function check(text, label, vi, at, ayah) {
@@ -67,7 +82,7 @@ self.onmessage = async ({ data: { books, query } }) => {
           const db = await volumeDb(book, v);
           try {
             const stmt = db.prepare(
-              book.kind === "tafsir"
+              ["tafsir", "imported"].includes(book.kind)
                 ? "SELECT page,page,text,null FROM readings"
                 : "SELECT rowid,number,urdu,arabic FROM readings",
             );
@@ -95,10 +110,10 @@ self.onmessage = async ({ data: { books, query } }) => {
             db.close();
           }
         }
-      self.postMessage({ title: book.title, total, hits });
+      post({ title: book.title, total, hits });
     }
-    self.postMessage({ done: true });
+    post({ done: true });
   } catch (e) {
-    self.postMessage({ error: String(e) });
+    post({ error: String(e) });
   }
 };
