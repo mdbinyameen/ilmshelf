@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "mdbinyameen/ilmshelf"
@@ -86,8 +87,8 @@ def release():
     output.mkdir(parents=True, exist_ok=True)
     run("npm", "test")
     run("npm", "run", "build")
-    run("npx", "cap", "copy", "android")
-    run("npx", "cap", "copy", "ios")
+    run("npx", "cap", "sync", "android")
+    run("npx", "cap", "sync", "ios")
     run("node", "prayer-reliability-smoke.mjs")
     run("node", "quran-smoke.mjs")
     run("node", "layout-smoke.mjs")
@@ -98,6 +99,14 @@ def release():
     for module, name in (("app", ASSETS[0]), ("wear", ASSETS[1])):
         source = ROOT / f"android/{module}/build/outputs/apk/debug/{module}-debug.apk"
         (output / name).write_bytes(source.read_bytes())
+    with ZipFile(output / ASSETS[0]) as phone_apk:
+        entries = json.loads(phone_apk.read("assets/capacitor.plugins.json"))
+    required_plugins = {
+        "@capacitor/filesystem", "@capacitor/local-notifications", "@capacitor/preferences",
+    }
+    missing_plugins = required_plugins - {entry["pkg"] for entry in entries}
+    if missing_plugins:
+        raise RuntimeError(f"Missing native plugins in the phone APK: {', '.join(sorted(missing_plugins))}")
     signer = ROOT / ".tools/sdk/build-tools/36.0.0/apksigner"
     certificates = []
     for name in ASSETS[:2]:
