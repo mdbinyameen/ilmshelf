@@ -1,37 +1,27 @@
 package app.nur.watch;
 
-import androidx.wear.protolayout.LayoutElementBuilders.*;
-import androidx.wear.tiles.*;
+import androidx.wear.protolayout.LayoutElementBuilders.Box;
+import androidx.wear.tiles.RequestBuilders;
+import androidx.wear.tiles.TileBuilders;
 import com.google.common.util.concurrent.ListenableFuture;
-import static androidx.wear.protolayout.ColorBuilders.argb;
-import static androidx.wear.protolayout.DimensionBuilders.*;
-import static androidx.wear.protolayout.LayoutElementBuilders.*;
 
 public class TasbeehTile extends NibrasTile {
     @Override protected ListenableFuture<TileBuilders.Tile> onTileRequest(RequestBuilders.TileRequest request) {
         android.content.SharedPreferences prefs = Plan.store(this);
         int count = Tasbeeh.count(prefs);
-        int step = TasbeehRules.step(count, Tasbeeh.size(prefs));
-        float progress = 360f * step / Tasbeeh.size(prefs);
-        Arc.Builder ring = new Arc.Builder().setAnchorType(ARC_ANCHOR_START)
-                .addContent(new ArcLine.Builder().setLength(degrees(360)).setThickness(dp(4))
-                        .setColor(argb(SURFACE)).build());
-        Box.Builder face = new Box.Builder()
-                .addContent(ring.build());
-        if (progress > 0) {
-            face.addContent(new Arc.Builder().setAnchorType(ARC_ANCHOR_START)
-                    .addContent(new ArcLine.Builder().setLength(degrees(progress)).setThickness(dp(4))
-                            .setColor(argb(GOLD)).build()).build());
-        }
-        int mode = TasbeehService.mode();
-        String action = mode == TasbeehService.COUNTING ? "Auto counting"
-                : count == 0 ? "Start counting" : "Continue counting";
+        int target = Tasbeeh.size(prefs);
+        int step = TasbeehRules.step(count, target);
+        boolean counting = TasbeehService.mode() == TasbeehService.COUNTING;
+        Box.Builder face = face(INK).addContent(arc(0, 360, TRACK, 5));
+        if (step > 0) face.addContent(arc(0, 360f * step / target, COPPER, 5));
         face.addContent(centeredColumn()
-                .addContent(text("Tasbeeh", 15, GOLD, 1)).addContent(gap(4))
-                .addContent(text(step + " / " + Tasbeeh.size(prefs), 29, CREAM, 1))
-                .addContent(text(Tasbeeh.roundLabel(count, Tasbeeh.size(prefs)), 13, MINT, 1)).addContent(gap(8))
-                .addContent(text(action, 12, GOLD, 1))
+                .addContent(text(counting ? "Tasbeeh · Auto" : "Tasbeeh", 14, BRASS, 1))
+                .addContent(text(Integer.toString(step), faceWidth(request) < 200 ? 38 : 44, CREAM, 1))
+                .addContent(text("of " + target + " · " + Tasbeeh.roundLabel(count, target), 11, MUTED, 1))
+                .addContent(gap(2))
+                .addContent(action("tasbeeh", counting ? "View count"
+                        : count == 0 ? "Start counting" : "Continue counting", activity(Tasbeeh.class), 132, true))
                 .build());
-        return tile("tasbeeh", Tasbeeh.class, face, 0);
+        return tile(face, 0);
     }
 }

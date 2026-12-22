@@ -212,6 +212,56 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+#root .books.inReader[data-reader="quran"] {
+  scroll-padding-block-start: 106px;
+}
+#root .books.inReader[data-reader="quran"]:not(.fullPageReader) {
+  padding-block-start: 5px;
+}
+.quranToolbar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding: 0 0 7px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+#root .quranToolbar .bookbar {
+  position: static;
+  box-shadow: none;
+  border-bottom: 0;
+}
+.quranToolbar .studyTabs {
+  max-width: 440px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+}
+.quranToolbar .studyTabs button {
+  padding-inline: 8px;
+}
+.ayahActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 0 6px;
+}
+.ayahActions button {
+  gap: 5px;
+  min-width: 44px;
+  padding-inline: 9px;
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.ayahActions button[aria-pressed="true"] {
+  background: var(--soft);
+}
+.ayahActions svg {
+  color: inherit;
+}
 .verseStudy {
   margin-bottom: 20px;
 }

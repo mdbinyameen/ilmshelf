@@ -880,9 +880,20 @@
   padding-block: 12px;
   border-bottom: 1px solid var(--line);
 }
-.prayerPage .timeList .line b:last-child {
+.prayerPage .timeList time {
+  margin-inline-start: auto;
   color: var(--green);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.prayerPage .timeList > .nextPrayer {
+  padding-inline: 10px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.nextPrayerLabel {
+  color: var(--green);
+  font-weight: 600;
 }
 .prayerPage .timeList p {
   margin: 5px 0 0;

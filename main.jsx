@@ -64,6 +64,7 @@ import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 
 import links from "./tafsir-links.json";
+import surahNames from "./tools/surah-names.json";
 const Prayer = React.lazy(() => import("./Prayer.jsx"));
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
@@ -188,6 +189,9 @@ function App() {
 
   const [shelfKey, resetShelf] = useState(0);
   const [verse, setVerse] = useState(null);
+  const [readingPlace, setReadingPlace] = useState(null);
+  const [lastReading, setLastReading] = useLocal("nur.reading", null);
+  const [readingBookmarks, setReadingBookmarks] = useLocal("nur.pages", []);
   const [now, setNow] = useState(new Date()),
     [date, setDate] = useState(null),
     [page, setPage] = useState(0),
@@ -219,6 +223,8 @@ function App() {
             .map((card, type) => ({
               label: ["Ayah", "Hadith summary", "Fact"][type],
               source: card.source,
+              arabic: card.ar,
+              text: card.text,
               body: [card.title, card.ar, card.text, translations[card.id]]
                 .filter(Boolean)
                 .join("\n"),
@@ -240,7 +246,7 @@ function App() {
   const feedKey = iso(selected) + open?.id + chosen.join(",");
   useEffect(
     () => setAwayFromTop(false),
-    [feedKey, page, profilePage, research, verse],
+    [feedKey, page, profilePage, research, verse, readingPlace],
   );
   const illustrations = deckScenes(cards);
   const events = anniversaries(selected);
@@ -345,6 +351,7 @@ function App() {
     profilesOpen(false);
     if (i === 4 || i === 8) resetShelf((x) => x + 1);
     setVerse(null);
+    setReadingPlace(null);
     setOpen(null);
     setPage(i === 7 ? 0 : i);
     setQuery("");
@@ -363,8 +370,10 @@ function App() {
       ) {
         event.preventDefault();
         return;
-      } else if (verse) setVerse(null);
-      else if (open) setOpen(null);
+      } else if (verse || readingPlace) {
+        setVerse(null);
+        setReadingPlace(null);
+      } else if (open) setOpen(null);
       else if (research) study(false);
       else if (page || profilePage) navigate(0);
       else if (deck.current?.scrollTop > 0) go();
@@ -373,13 +382,23 @@ function App() {
     }
     window.addEventListener("nibrasBack", back);
     return () => window.removeEventListener("nibrasBack", back);
-  }, [page, profilePage, research, verse, open]);
+  }, [page, profilePage, research, verse, readingPlace, open]);
   function openDrawerPage(destination) {
     drawer.current.close();
     navigate(destination === "profiles" ? 0 : destination);
     if (destination === "profiles") profilesOpen(true);
   }
-  const onHome = !page && !open && !verse && !research && !profilePage;
+  const onHome = !page && !open && !verse && !readingPlace && !research && !profilePage;
+  const readingLabel = (place) => place.id === "quran"
+    ? surahNames[place.at - 1] + " · Ayah " + place.ayah
+    : place.title || "Last opened page";
+  const savedAyahs = readingBookmarks.filter((place) => place.id === "quran");
+  const shownAyahs = (filter === -1 || filter === 0) && page === 2
+    ? savedAyahs.filter((place) =>
+        (readingLabel(place) + " " + place.at + ":" + place.ayah)
+          .toLowerCase().includes(query.trim().toLowerCase()),
+      )
+    : [];
   const currentTab = profilePage
     ? null
     : research
@@ -390,7 +409,9 @@ function App() {
         ? verse.startsWith("quran/")
           ? 8
           : 4
-        : page;
+        : readingPlace
+          ? readingPlace.id === "quran" ? 8 : 4
+          : page;
   async function sendReading(c) {
     try {
       await syncWatch("reading", {
@@ -409,8 +430,19 @@ function App() {
       toast("Watch sync unavailable");
     }
   }
-  async function share(c) {
-    let text = [
+  async function shareText(text) {
+    try {
+      if ((await Share.canShare()).value) await Share.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        toast("Copied to clipboard");
+      }
+    } catch (error) {
+      if (!/cancel|abort/i.test(error.message)) toast("Sharing unavailable");
+    }
+  }
+  function share(c) {
+    const text = [
       c.type === 4 ? c.title : c.ar || summary(c),
       c.excerpt ? "Verse excerpt" : "",
       c.type === 4 ? c.choices.join(" / ") : c.text,
@@ -423,29 +455,21 @@ function App() {
     ]
       .filter(Boolean)
       .join("\n");
-    try {
-      if ((await Share.canShare()).value) await Share.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        toast("Copied to clipboard");
-      }
-    } catch (e) {
-      if (!/cancel|abort/i.test(e.message)) toast("Sharing unavailable");
-    }
+    return shareText(text);
   }
   const homeIntro = (
     <div className="todayIntro">
-      <div className="todayGreeting">
-        <div className="todayMotif" aria-hidden="true"><span /></div>
-        <h1>
-          Assalamu alaikum
-          {readerName && readerName !== "Me" && (
-            <>, <bdi>{readerName}</bdi></>
-          )}
-        </h1>
-        <p>Daily readings and your Islamic library</p>
-      </div>
-      <div className="todayTools">
+      <div className="todayWelcome">
+        <div className="welcomeArch" aria-hidden="true" />
+        <div className="todayGreeting">
+          <h1>
+            Assalamu alaikum
+            {readerName && readerName !== "Me" && (
+              <>, <bdi>{readerName}</bdi></>
+            )}
+          </h1>
+          <p>A quiet moment to read and reflect.</p>
+        </div>
         <form
           className="homeSearch"
           role="search"
@@ -457,7 +481,7 @@ function App() {
             study("all");
           }}
         >
-          <Search size={18} />
+          <Search size={17} />
           <input
             type="search"
             dir="auto"
@@ -466,20 +490,33 @@ function App() {
             name="question"
           />
           <button type="submit" aria-label="Smart search">
-            <ArrowUpRight size={21} />
+            <ArrowUpRight size={18} />
           </button>
         </form>
-        <div className="coverLinks" role="group" aria-label="Library shortcuts">
-          <button onClick={() => navigate(4)}>
-            <LibraryBig size={18} /> Books
-          </button>
-          <button onClick={() => navigate(2)}>
-            <Bookmark size={18} /> Saved
-          </button>
-          <button onClick={() => navigate(1)}>
-            <Compass size={18} /> Explore
-          </button>
-        </div>
+      </div>
+      {lastReading && (
+        <button
+          className="continueReading"
+          onClick={() => setReadingPlace(lastReading)}
+        >
+          <BookMarked size={18} />
+          <span>
+            <strong>Continue reading</strong>
+            <small>{readingLabel(lastReading)}</small>
+          </span>
+          <ChevronRight size={16} />
+        </button>
+      )}
+      <div className="coverLinks" role="group" aria-label="Library shortcuts">
+        <button onClick={() => navigate(4)}>
+          Books <BookOpen size={31} aria-hidden="true" />
+        </button>
+        <button onClick={() => navigate(2)}>
+          Saved <Bookmark size={31} aria-hidden="true" />
+        </button>
+        <button onClick={() => navigate(1)}>
+          Explore <Compass size={33} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
@@ -692,7 +729,7 @@ function App() {
         >
           <Prayer />
         </React.Suspense>
-      ) : page === 4 || page === 8 || verse ? (
+      ) : page === 4 || page === 8 || verse || readingPlace ? (
         <React.Suspense
           fallback={
             <main className="library placeholder">Opening tafsir…</main>
@@ -700,10 +737,20 @@ function App() {
         >
           <Books
             reference={verse}
+            initialPlace={readingPlace}
             initialQuery={bookQuery}
             quranIndex={page === 8}
-            key={verse || "shelf" + shelfKey}
-            back={() => (page === 8 ? navigate(4) : setVerse(null))}
+            key={verse || (readingPlace ? "resumedReading" : "shelf" + shelfKey)}
+            last={lastReading}
+            save={setLastReading}
+            pins={readingBookmarks}
+            pin={setReadingBookmarks}
+            shareText={shareText}
+            back={() => {
+              if (readingPlace) setReadingPlace(null);
+              else if (page === 8) navigate(4);
+              else setVerse(null);
+            }}
           />
         </React.Suspense>
       ) : page === 3 ? (
@@ -749,6 +796,22 @@ function App() {
               </button>
             ))}
           </div>
+          {shownAyahs.length > 0 && (
+            <div className="savedAyahs">
+              <h2>Bookmarked ayahs</h2>
+              {shownAyahs.map((place) => (
+                <button
+                  key={place.at + ":" + place.ayah}
+                  className="item"
+                  onClick={() => setReadingPlace(place)}
+                >
+                  <Bookmark size={19} />
+                  <span>{readingLabel(place)}</span>
+                  <ChevronRight size={16} />
+                </button>
+              ))}
+            </div>
+          )}
           {list.map((c) => {
             return (
               <button key={c.id} className="item" onClick={() => setOpen(c)}>
@@ -769,16 +832,16 @@ function App() {
               </button>
             );
           })}
-          {!list.length && (
+          {!list.length && !shownAyahs.length && (
             <div className="empty">
               <Bookmark />
               <h2>
-                {page === 2 && !saved.length
+                {page === 2 && !saved.length && !savedAyahs.length
                   ? "Save a card for later"
                   : "No matching cards"}
               </h2>
-              {page === 2 && !saved.length
-                ? "Tap the bookmark on any card to keep it here."
+              {page === 2 && !saved.length && !savedAyahs.length
+                ? "Bookmark a card or an ayah to keep it here."
                 : "Try another search or category."}
             </div>
           )}
@@ -801,6 +864,14 @@ function App() {
                 answerKey = c.id + "-" + iso(selected),
                 picked = answers[answerKey],
                 quiz = c.type === 4;
+              const verseSource = c.type === 0 && (
+                <button
+                  className="source"
+                  onClick={() => setVerse("quran/" + c.source.split(" · ")[1])}
+                >
+                  {c.source} <ChevronRight size={15} />
+                </button>
+              );
               return (
                 <article
                   key={c.id + "-" + i}
@@ -826,15 +897,18 @@ function App() {
                   )}
                   <section>
                     <div className="reading">
-                      <div className="category">
-                        <Icon size={18} />
-                        {c.review
-                          ? "Review · " + types[c.type]
-                          : open || (i >= 5 && c.type !== 3)
-                            ? types[c.type]
-                            : c.fallback
-                              ? "From Islamic history"
-                              : labels[c.type]}
+                      <div className="readingLabel">
+                        <div className="category">
+                          <Icon size={17} />
+                          {c.review
+                            ? "Review · " + types[c.type]
+                            : open || (i >= 5 && c.type !== 3)
+                              ? types[c.type]
+                              : c.fallback
+                                ? "From Islamic history"
+                                : labels[c.type]}
+                        </div>
+                        {onHome && !c.ref && verseSource}
                       </div>
                       {c.type === 0 ? (
                         <>
@@ -847,7 +921,9 @@ function App() {
                           >
                             {c.ar}
                           </div>
-                          {onHome ? <span className="verseDivider" aria-hidden="true" /> : (
+                          {onHome ? (
+                            <span className="verseDivider" aria-hidden="true" />
+                          ) : (
                             <div className="ornament" aria-hidden="true">✧</div>
                           )}
                           <h2 className="meaning">{c.text}</h2>
@@ -928,15 +1004,7 @@ function App() {
                           {c.source} <ChevronRight size={15} />
                         </button>
                       ) : c.type === 0 ? (
-                        <button
-                          className="source"
-                          onClick={() =>
-                            setVerse("quran/" + c.source.split(" · ")[1])
-                          }
-                        >
-                          {c.source}
-                          <ChevronRight size={15} />
-                        </button>
+                        !onHome && verseSource
                       ) : (
                         (!quiz || picked) && (
                           <a

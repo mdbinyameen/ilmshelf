@@ -28,7 +28,7 @@ public class Counter extends Activity  {
     private SharedPreferences prefs;
     private TextView dial, status, signal, help, bowTotal, sujoodTotal;
     private LinearLayout totals, sessionPanel;
-    private TextView sessionHeading, sessionCount, sessionBow, sessionSujood, sessionPhase;
+    private TextView sessionHeading, sessionCount, sessionQiyam, sessionBow, sessionSujood, sessionSitting, sessionPhase;
     private Button action, train, reset, kind;
     private LinearLayout panel;
     private ScrollView scroll;
@@ -134,8 +134,10 @@ public class Counter extends Activity  {
         sessionCount.setTextColor(0xffffd888);
         text(sessionPanel, 12).setText("RAKATS");
         LinearLayout liveTotals = metricsRow(sessionPanel);
-        sessionBow = movementMetric(liveTotals, R.drawable.ic_bow);
-        sessionSujood = movementMetric(liveTotals, R.drawable.ic_sujood);
+        sessionQiyam = positionMetric(liveTotals, R.drawable.ic_qiyam);
+        sessionBow = positionMetric(liveTotals, R.drawable.ic_bow);
+        sessionSujood = positionMetric(liveTotals, R.drawable.ic_sujood);
+        sessionSitting = positionMetric(liveTotals, R.drawable.ic_sitting);
         sessionPhase = text(sessionPanel, 12);
         stopAuto = button(panel, "Stop session", () -> stopService(new Intent(this,Session.class)));
         stopAuto.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff63372f));
@@ -229,8 +231,10 @@ public class Counter extends Activity  {
         int detected = prefs.getInt("sessionRakats", 0);
         sessionCount.setText(Integer.toString(detected));
         sessionCount.setContentDescription(detected + " rakats");
-        setMetric(sessionBow, prefs.getInt("sessionBows", 0), "Ruku");
-        setMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "sujood");
+        setPositionMetric(sessionQiyam, prefs.getInt("sessionQiyam", -1), "Qiyam");
+        setPositionMetric(sessionBow, prefs.getInt("sessionBows", 0), "Ruku");
+        setPositionMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "Sujood");
+        setPositionMetric(sessionSitting, prefs.getInt("sessionSitting", -1), "Sitting");
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
@@ -275,6 +279,19 @@ public class Counter extends Activity  {
         metric.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
         metric.setCompoundDrawablePadding(dp(5));
         return metric;
+    }
+
+    private TextView positionMetric(LinearLayout row, int icon) {
+        TextView metric = text(row, 11);
+        metric.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        metric.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
+        metric.setCompoundDrawablePadding(dp(3));
+        return metric;
+    }
+
+    private static void setPositionMetric(TextView metric, int count, String name) {
+        metric.setText((count < 0 ? "—" : Integer.toString(count)) + "\n" + name);
+        metric.setContentDescription(count < 0 ? name + " unavailable" : count + " detected " + name);
     }
 
     private static void setMetric(TextView metric, int value, String label) {

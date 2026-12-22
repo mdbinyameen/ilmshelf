@@ -19,9 +19,13 @@ public class Sync extends WearableListenerService {
             Session.cancelSchedule(c);
         }
         edit.apply();
-        if (key.equals("plan")) Plan.schedule(c);
+        if (key.equals("plan")) {
+            Plan.schedule(c);
+            androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTile.class);
+        }
         if (key.equals("daily")) {
             androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(ReadingsTile.class);
+            androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(FactTile.class);
         }
     }
     @Override public void onDataChanged(DataEventBuffer events) {

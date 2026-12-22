@@ -20,7 +20,7 @@
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview"/>
         </service>
         <service android:name=".ReadingsTile" android:exported="true"
-            android:label="IlmShelf · Ayah &amp; Hadith" android:icon="@drawable/nibras"
+            android:label="IlmShelf · Daily ayah" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/readings_tile_preview" />
@@ -30,6 +30,18 @@
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tasbeeh_tile_preview" />
+        </service>
+        <service android:name=".FactTile" android:exported="true"
+            android:label="IlmShelf · Today’s fact" android:icon="@drawable/nibras"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/fact_tile_preview" />
+        </service>
+        <service android:name=".ShortcutsTile" android:exported="true"
+            android:label="IlmShelf · Shortcuts" android:icon="@drawable/nibras"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/shortcuts_tile_preview" />
         </service>
         <service android:name=".RakatComplication" android:exported="true"
             android:label="IlmShelf rakats" android:icon="@drawable/nibras"

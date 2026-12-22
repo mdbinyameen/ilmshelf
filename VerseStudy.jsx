@@ -382,9 +382,8 @@ export default function VerseStudy({
   arabic,
   onVerse,
   initialWord,
-  initialMode,
+  mode,
 }) {
-  const [mode, choose] = useState(initialMode || "Read");
   const [data, set] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -399,13 +398,6 @@ export default function VerseStudy({
     data?.surah === surah ? data.rows?.[ayah - 1] || [] : [];
   return (
     <div className="verseStudy">
-      <div className="studyTabs">
-        {["Read", "Tajweed", "Words & grammar"].map((m) => (
-          <button key={m} aria-pressed={mode === m} onClick={() => choose(m)}>
-            {m}
-          </button>
-        ))}
-      </div>
       {(mode === "Read" || !words.length) && (
         <p dir="rtl" lang="ar">
           {arabic}

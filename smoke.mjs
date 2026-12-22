@@ -46,7 +46,7 @@ try {
     await page.getByText("Go", { exact: true }).click();
     await page.getByText(/Guide us to the straight path/).waitFor();
     await page.screenshot({ path: ".tools/qreading.png" });
-    await page.getByLabel("Bookmark reading").click();
+    await page.getByLabel("Bookmark ayah 1:6", { exact: true }).click();
     await page.getByText("Maulawi Sher Ali").click();
     await page.locator(".zoom img").evaluate((img) => img.decode());
     await page.getByText("Back", { exact: true }).click();
@@ -88,9 +88,12 @@ try {
     await find('[aria-label="Save card"]').click();
     await page.getByLabel("Open menu").first().click();
     await page.locator(".homeDrawer").getByText("Saved", { exact: true }).click();
-    await find(".item").click();
+    await find(".library > .item").click();
     await find('[aria-label="Remove bookmark"]').click();
-    await page.getByText("Back").click();
+    await page.getByText("Back", { exact: true }).click();
+    await page.getByRole("button", { name: "Al-Fatihah · Ayah 6", exact: true }).click();
+    await page.getByRole("button", { name: "Bookmark ayah 1:6", exact: true }).click();
+    await page.getByText("Back", { exact: true }).click();
     await page.getByText("Save a card for later").waitFor();
     await page.getByLabel("Open menu").first().click();
     await page.locator(".homeDrawer").getByText("Explore").click();

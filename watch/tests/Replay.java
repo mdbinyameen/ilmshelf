@@ -64,6 +64,27 @@ class Replay {
         System.out.println("Passed intermittent movement noise and same-tilt sitting replay");
     }
 
+    static void positionTotals() {
+        double[] sit = {-1, 0, 0};
+        double[][] poses = {stand, bow, down, sit};
+        p = new Pair(poses);
+        pose(stand, 100);
+        assert p.qiyam == 1 : "A held Qiyam should count once";
+        pose(bow, 20);
+        pose(stand, 20);
+        assert p.qiyam == 1 && p.bows == 1 : "Iʿtidal is separate from Qiyam";
+        pose(down, 20);
+        pose(sit, 25);
+        assert p.sujood == 1 && p.sitting == 1 && p.rakats == 0;
+        pose(down, 20);
+        pose(sit, 25);
+        pose(stand, 35);
+        assert p.qiyam == 2 && p.sujood == 2 && p.sitting == 2 && p.rakats == 1;
+        p = new Pair(poses, true);
+        pose(stand, 40);
+        assert p.qiyam == 1 && p.bows == 0 : "An armed session can observe its opening Qiyam";
+    }
+
     static void heldSujood(double[][] calibration) {
         p = new Pair(calibration);
         pose(stand,30); pose(bow,20); pose(stand,20);
@@ -194,6 +215,7 @@ class Replay {
     }
 
     public static void main(String[] args){
+        positionTotals();
         if (args.length > 0) {
             if ("sweep".equals(args[0])) sweep();
             else missedStep();
