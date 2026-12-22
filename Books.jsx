@@ -1,3 +1,5 @@
+import ReportReading from "./ReportReading.jsx";
+import { setStorage } from "./app-storage.js";
 import VerseStudy from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { stories } from "./quran-study.js";
@@ -185,7 +187,7 @@ function storage(key, fallback) {
     (next) => {
       set(next);
       try {
-        localStorage.setItem(scoped(key), JSON.stringify(next));
+        setStorage(scoped(key), JSON.stringify(next)).catch(() => {});
       } catch {
         window.dispatchEvent(new Event("ilmshelfStorageError"));
       }
@@ -1339,6 +1341,10 @@ function Reader({
                 </a>
               </>
             ) : null}
+            <ReportReading
+              reference={isQ ? "Quran " + at + ":" + ayah : book.title + " · " + v.id + " · " + at}
+              source={isQ ? "https://quran.com/" + at + "/" + ayah : v.url || sourceURL}
+            />
           </div>
         </div>
         {second && (

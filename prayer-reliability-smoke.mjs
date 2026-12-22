@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
+import { decryptBackup } from "./backup-encryption.js";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 const url = "http://127.0.0.1:" + server.httpServer.address().port;
@@ -61,24 +62,46 @@ try {
   assert.equal(await phone.locator(".dial strong").first().innerText(), "0");
   await click("Open menu");
   await click("Profiles");
+  const passphrase = "IlmShelf test passphrase";
+  await phone.getByLabel("Backup passphrase").fill(passphrase);
   const download = phone.waitForEvent("download");
-  await click("Export backup");
+  await click("Export encrypted backup");
   const backup = await download;
   const { readFile } = await import("node:fs/promises");
   const text = await readFile(await backup.path(), "utf8");
-  assert.match(text, /"Fajr"/);
-  assert.doesNotMatch(text, /"coords"/);
+  assert.doesNotMatch(text, /"Fajr"/);
+  const decoded = await decryptBackup(JSON.parse(text), passphrase);
+  assert.match(decoded, /"Fajr"/);
+  assert.doesNotMatch(decoded, /"coords"/);
   await phone.evaluate(() => localStorage.removeItem("prayers"));
   await click("Restore backup");
   await phone.getByLabel("Or paste your backup").fill(text);
+  await phone.getByLabel("Backup passphrase").fill("an incorrect passphrase");
+  await click("Restore from text");
+  await phone.getByText(/Could not unlock this backup/).waitFor();
+  await phone.getByLabel("Backup passphrase").fill(passphrase);
   phone.once("dialog", (dialog) => dialog.accept());
   await click("Restore from text");
   await phone.waitForFunction(
     () =>
-      Object.values(JSON.parse(localStorage.getItem("prayers")).logs).flat()
+      Object.values(JSON.parse(localStorage.getItem("prayers"))?.logs || {}).flat()
         .length === 2,
   );
   await phone.close();
+
+  const recovery = await browser.newPage();
+  const failBooks = (route) => route.abort();
+  await recovery.route("**/assets/Books-*.js", failBooks);
+  await recovery.goto(url);
+  await recovery.getByRole("button", { name: "Quran", exact: true }).click();
+  await recovery.getByRole("heading", { name: "IlmShelf couldn’t open this screen" }).waitFor();
+  await recovery.getByRole("button", { name: "Return to Today" }).click();
+  await recovery.getByRole("heading", { name: /Assalamu alaikum/ }).waitFor();
+  await recovery.unroute("**/assets/Books-*.js", failBooks);
+  await recovery.reload();
+  await recovery.getByRole("button", { name: "Quran", exact: true }).click();
+  await recovery.getByRole("heading", { name: "IlmShelf couldn’t open this screen" }).waitFor({ state: "hidden" });
+  await recovery.close();
 
   const polar = await browser.newPage({
     viewport: { width: 390, height: 844 },

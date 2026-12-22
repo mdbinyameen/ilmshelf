@@ -1,3 +1,8 @@
+import AppMenu from "./AppMenu.jsx";
+import CalendarSheet from "./CalendarSheet.jsx";
+import ReportReading from "./ReportReading.jsx";
+import TodayIntro from "./TodayIntro.jsx";
+import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
 import { isExternalOnlyResearchSource } from "./research-sources";
 import { studyCards } from "./quran-study.js";
 import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
@@ -5,22 +10,22 @@ import { duaCards, Invocations, Answer } from "./Learning";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
-import { scoped, profiles, active } from "./profiles.js";
+import { scoped, profiles, active, initializeActiveProfile } from "./profiles.js";
 import { readProfilePreference, readPrayers } from "./preferences.js";
-import ProfileData from "./ProfileData.jsx";
+import Profiles from "./Profiles.jsx";
+import AppRecovery, { Recovery } from "./AppRecovery.jsx";
+import { initializeStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
   Layers,
   Watch,
-  CircleUserRound,
   Scale,
   Moon,
   HandHeart,
   Bookmark,
   CalendarDays,
-  Shield,
   Share2,
   ArrowUpRight,
   ChevronRight,
@@ -29,7 +34,6 @@ import {
   BookOpen,
   BookMarked,
   LibraryBig,
-  Compass,
   Lightbulb,
   Landmark,
   Quote,
@@ -58,7 +62,6 @@ import "./today.css";
 import {
   WatchPage,
   publishWidget,
-  Calendar,
   Duas,
   hasWear,
   syncWatch,
@@ -96,7 +99,9 @@ function useLocal(key, initial) {
   useEffect(() => {
     if (v === initialValue.current) return;
     try {
-      localStorage.setItem(scoped(key), JSON.stringify(v));
+      setStorage(scoped(key), JSON.stringify(v)).catch(() => {
+        if (initialValue.current === v) initialValue.current = undefined;
+      });
       initialValue.current = v;
     } catch {
       window.dispatchEvent(new Event("ilmshelfStorageError"));
@@ -126,19 +131,26 @@ function App() {
   const chosen = storedTopics.filter((t) => t >= 0 && t < 6);
   const readerName = profiles()[active];
   const [profilePage, profilesOpen] = useState(
-    () => sessionStorage.getItem("toProfiles") === "1",
+    () => {
+      try { return sessionStorage.getItem("toProfiles") === "1"; } catch { return false; }
+    },
   );
-  const [profileName, setProfileName] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [bookQuery, setBookQuery] = useState("");
   const drawer = useRef();
-  useEffect(() => sessionStorage.removeItem("toProfiles"), []);
-  function useProfile(id, name) {
+  useEffect(() => {
+    try { sessionStorage.removeItem("toProfiles"); } catch {}
+  }, []);
+  function returnToProfiles() {
+    try { sessionStorage.setItem("toProfiles", "1"); } catch {}
+    location.reload();
+  }
+  async function switchProfile(id, name) {
     try {
-      if (name) localStorage.setItem("profiles", JSON.stringify({ ...profiles(), [id]: name }));
-      localStorage.setItem("activeProfile", id);
-      sessionStorage.setItem("toProfiles", "1");
-      location.reload();
+      const changes = { activeProfile: id };
+      if (name) changes.profiles = JSON.stringify({ ...profiles(), [id]: name });
+      await writeStorage(changes);
+      returnToProfiles();
     } catch {
       toast("Could not switch profiles. Check device storage.");
     }
@@ -147,6 +159,18 @@ function App() {
   const [translations, translate] = useState({});
   const [invocations, showInvocations] = useState(false);
   const [research, study] = useState(false);
+  useEffect(() => {
+    if (!supportsPrayerReminders) return;
+    function refresh() {
+      if (document.visibilityState !== "visible") return;
+      refreshPrayerReminders(() => readPrayers(scoped)).catch(() => {
+        toast("Could not refresh phone prayer reminders.");
+      });
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, []);
   const logs = readPrayers(scoped).logs;
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -472,67 +496,13 @@ function App() {
     return shareText(text);
   }
   const homeIntro = (
-    <div className="todayIntro">
-      <div className="todayWelcome">
-        <div className="welcomeArch" aria-hidden="true" />
-        <div className="todayGreeting">
-          <h1>
-            Assalamu alaikum
-            {readerName && readerName !== "Me" && (
-              <>, <bdi>{readerName}</bdi></>
-            )}
-          </h1>
-          <p>A quiet moment to read and reflect.</p>
-        </div>
-        <form
-          className="homeSearch"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSubmittedSearch(
-              String(new FormData(e.currentTarget).get("question")).trim(),
-            );
-            study("all");
-          }}
-        >
-          <Search size={17} />
-          <input
-            type="search"
-            dir="auto"
-            aria-label="Smart search query"
-            placeholder="Search the library"
-            name="question"
-          />
-          <button type="submit" aria-label="Smart search">
-            <ArrowUpRight size={18} />
-          </button>
-        </form>
-      </div>
-      {lastReading && (
-        <button
-          className="continueReading"
-          onClick={() => setReadingPlace(lastReading)}
-        >
-          <BookMarked size={18} />
-          <span>
-            <strong>Continue reading</strong>
-            <small>{readingLabel(lastReading)}</small>
-          </span>
-          <ChevronRight size={16} />
-        </button>
-      )}
-      <div className="coverLinks" role="group" aria-label="Library shortcuts">
-        <button onClick={() => navigate(4)}>
-          Books <BookOpen size={31} aria-hidden="true" />
-        </button>
-        <button onClick={() => navigate(2)}>
-          Saved <Bookmark size={31} aria-hidden="true" />
-        </button>
-        <button onClick={() => navigate(1)}>
-          Explore <Compass size={33} aria-hidden="true" />
-        </button>
-      </div>
-    </div>
+    <TodayIntro
+      readerName={readerName}
+      search={(question) => { setSubmittedSearch(question); study("all"); }}
+      lastReading={lastReading && readingLabel(lastReading)}
+      continueReading={() => setReadingPlace(lastReading)}
+      navigate={navigate}
+    />
   );
   return (
     <>
@@ -633,75 +603,9 @@ function App() {
         </div>
       )}
       {page !== 10 && <LibraryDownloads />}
+      <AppRecovery key={JSON.stringify([page, profilePage, research, verse, readingPlace?.id, open?.id])} home={() => navigate(0)}>
       {profilePage ? (
-        <main className="library profilesPage">
-          <h1>Profiles</h1>
-          <section>
-            <h2>Who’s reading?</h2>
-            <div className="people">
-              {Object.entries(profiles()).map(([id, name]) => (
-                <button
-                  key={id}
-                  disabled={id === active}
-                  onClick={() => useProfile(id)}
-                >
-                  <span className="initial">{Array.from(name)[0]}</span>
-                  <span dir="auto">{name}</span>
-                  {id === active && (
-                    <small>
-                      <Check size={15} /> Current
-                    </small>
-                  )}
-                </button>
-              ))}
-            </div>
-            <h2>Manage profiles</h2>
-            <label className="search">
-              <CircleUserRound size={20} />
-              <input
-                aria-label="Profile name"
-                placeholder="Enter a name"
-                value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
-                maxLength={20}
-              />
-            </label>
-            <div className="profileActions">
-              {["Add profile", "Rename profile"].map((label, i) => (
-                <button
-                  key={label}
-                  disabled={
-                    !profileName.trim() ||
-                    Object.values(profiles()).includes(profileName.trim())
-                  }
-                  onClick={() =>
-                    useProfile(
-                      i ? active : crypto.randomUUID(),
-                      profileName.trim(),
-                    )
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </section>
-          <ProfileData onRestore={() => useProfile(active)} />
-          <section>
-            <h2>Theme</h2>
-            <div className="themes">
-              {["System", "Light", "Dark"].map((m) => (
-                <button
-                  key={m}
-                  aria-pressed={m === mode}
-                  onClick={() => setMode(m)}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </section>
-        </main>
+        <Profiles mode={mode} setMode={setMode} useProfile={switchProfile} onRestore={returnToProfiles} />
       ) : research ? (
         <Research
           key={String(research)}
@@ -1053,6 +957,7 @@ function App() {
                           Read tafsir and context <ChevronRight size={16} />
                         </button>
                       )}
+                      {(!quiz || picked) && <ReportReading reference={c.source || c.title || c.id} source={c.url} />}
                       {c.credit && (
                         <small>
                           Wikipedia contributors ·{" "}
@@ -1107,131 +1012,23 @@ function App() {
           </main>
         </div>
       )}
-      <dialog
-        ref={drawer}
-        className="homeDrawer"
-        aria-label="IlmShelf menu"
-        onClick={(e) => {
-          if (
-            e.target === drawer.current &&
-            e.clientX >= drawer.current.getBoundingClientRect().right
-          )
-            drawer.current.close();
-        }}
-      >
-        <div className="drawerHead">
-          <img src="/lantern.png" alt="" />
-          IlmShelf
-          <button
-            aria-label="Close menu"
-            onClick={() => drawer.current.close()}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <button
-          aria-label="Profiles"
-          className="drawerProfile"
-          onClick={() => openDrawerPage("profiles")}
-        >
-          <CircleUserRound />
-          <span>
-            Profiles<small>{profiles()[active]}</small>
-          </span>
-          <ChevronRight size={17} />
-        </button>
-        <button onClick={() => openDrawerPage(1)}>
-          <Compass /> Explore
-        </button>
-        {hasWear && (
-          <button onClick={() => openDrawerPage(9)}>
-            <Watch size={19} /> Watch
-          </button>
-        )}
-        <button onClick={() => openDrawerPage(4)}>
-          <LibraryBig /> Books
-        </button>
-        <button onClick={() => openDrawerPage(2)}>
-          <Bookmark /> Saved
-        </button>
-        {Capacitor.isPluginAvailable("LibraryPacks") && (
-          <button onClick={() => openDrawerPage(10)}>
-            <LibraryBig /> Library downloads
-          </button>
-        )}
-        <button onClick={() => window.location.assign("./privacy.html")}>
-          <Shield /> Privacy policy
-        </button>
-      </dialog>
-      <dialog
-        ref={sheet}
-        className="daySheet"
-        aria-labelledby="dayTitle"
-        onClick={(e) => {
-          if (e.target === sheet.current) sheet.current.close();
-        }}
-      >
-        <div>
-          <div className="sheetHead">
-            <h2 id="dayTitle">Hijri calendar</h2>
-            <button aria-label="Close" onClick={() => sheet.current.close()}>
-              <X />
-            </button>
-          </div>
-          <div className="chooseDate">
-            <input
-              aria-label="Choose deck date"
-              type="date"
-              value={iso(selected)}
-              onChange={(e) => changeDate(e.target.value)}
-            />
-            <button
-              onClick={() => {
-                setDate(null);
-                extend(10);
-              }}
-            >
-              Today
-            </button>
-          </div>
-          <div className="prayers hijriPanel">
-            <Calendar
-              date={selected}
-              change={(d) => {
-                setDate(d);
-                extend(10);
-              }}
-              logs={logs}
-            />
-          </div>{" "}
-          <h3>
-            On this day · {fmt(selected, { day: "numeric", month: "long" })}
-          </h3>
-          {events.length ? (
-            events.map((c) => (
-              <div key={c.id} className="event">
-                <b>
-                  {c.year} {c.title}
-                </b>
-                <p>{c.text}</p>
-                <a href={c.url} target="_blank" rel="noreferrer">
-                  {c.source} ↗
-                </a>
-                {c.credit && (
-                  <small>
-                    Wikipedia contributors ·{" "}
-                    <a href="https://creativecommons.org/licenses/by-sa/4.0/">
-                      CC BY-SA 4.0
-                    </a>
-                  </small>
-                )}
-              </div>
-            ))
-          ) : (
-            <p>No recorded events for this date in the library.</p>
-          )}
-        </div>
-      </dialog>
+      </AppRecovery>
+      <AppMenu
+        drawer={drawer}
+        readerName={readerName}
+        hasWear={hasWear}
+        downloads={Capacitor.isPluginAvailable("LibraryPacks")}
+        openDrawerPage={openDrawerPage}
+      />
+      <CalendarSheet
+        sheet={sheet}
+        selected={selected}
+        selectedISO={iso(selected)}
+        changeDate={changeDate}
+        selectDate={(date) => { setDate(date); extend(10); }}
+        logs={logs}
+        events={events}
+      />
       <nav aria-label="Main sections">
         {[
           [8, "Quran", BookOpen],
@@ -1254,4 +1051,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const root = createRoot(document.getElementById("root"));
+initializeStorage().then(() => {
+  initializeActiveProfile();
+  root.render(<AppRecovery><App /></AppRecovery>);
+}).catch(() => root.render(<Recovery />));

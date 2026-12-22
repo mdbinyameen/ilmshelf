@@ -884,7 +884,8 @@ html[data-theme="Dark"] {
   }
 }
 
-.profilesPage section textarea {
+.profilesPage section textarea,
+.profilesPage input[type="password"] {
   display: block;
   width: 100%;
   padding: 8px;
@@ -894,4 +895,15 @@ html[data-theme="Dark"] {
   font: inherit;
   color: var(--ink);
   background: var(--field);
+}
+
+.readingCorrection {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.appRecovery {
+  margin-block-start: max(32px, env(safe-area-inset-top));
 }

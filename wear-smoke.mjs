@@ -17,6 +17,7 @@ try {
     window.sent = [];
     window.Capacitor = {
       PluginHeaders: [
+        { name: "Preferences", methods: ["get", "set"].map((name) => ({ name, rtype: "promise" })) },
         {
           name: "PrayerBridge",
           methods: ["publish", "sendWatch", "watchReports", "livePrayer"].map(
@@ -28,6 +29,11 @@ try {
         },
       ],
       nativePromise: async (plugin, name, data) => {
+        if (plugin === "Preferences") {
+          if (name === "get") return { value: localStorage.getItem(data.key) };
+          localStorage.setItem(data.key, data.value);
+          return;
+        }
         if (name === "livePrayer") return window.live || {};
         if (name === "sendWatch") window.sent.push(data);
         if (name === "watchReports") {

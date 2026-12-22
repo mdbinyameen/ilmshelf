@@ -38,15 +38,15 @@ function cache(key, value) {
 }
 async function documentAt(url) {
   if (!url.startsWith(home)) throw Error();
-  const html = Capacitor.isNativePlatform()
-    ? (
-        await CapacitorHttp.get({
-          url,
-          responseType: "text",
-          readTimeout: 20000,
-        })
-      ).data
-    : await (await fetch(url)).text();
+  const native = Capacitor.isNativePlatform();
+  const response = native
+    ? await CapacitorHttp.get({ url, responseType: "text", readTimeout: 20000 })
+    : await fetch(url, { credentials: "omit" });
+  if (response.status < 200 || response.status >= 300 ||
+      (response.url && !response.url.startsWith(home))) throw Error();
+  const html = native ? response.data : await response.text();
+  if (typeof html !== "string") throw Error();
+  // Extract only text and validated links from this detached, inert fragment.
   const template = document.createElement("template");
   template.innerHTML = html;
   return template.content;
@@ -58,7 +58,7 @@ function Answer({ url, label, title }) {
     notice("Opening…");
     try {
       const saved = await cache(url).catch(() => null);
-      if (saved) {
+      if (typeof saved === "string" && saved) {
         set(saved);
         notice("Saved offline");
         return;
@@ -115,7 +115,7 @@ function Scholar({ row: [slug, title, count] }) {
     set("Opening…");
     try {
       const saved = await cache(url).catch(() => null);
-      if (saved) {
+      if (Array.isArray(saved) && saved.every(([link, label]) => link?.startsWith(home) && typeof label === "string")) {
         set(saved);
         return;
       }

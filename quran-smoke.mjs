@@ -49,6 +49,10 @@ try {
     await p.waitForFunction(() => window.sharedAyah);
     assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/1/" + ayah + "$"));
     assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
+    if (width === 360) {
+      const report = p.getByRole("link", { name: /Report a mistake/ }).first();
+      assert.match(new URL(await report.getAttribute("href")).searchParams.get("body"), /Quran 1:1/);
+    }
     const reader = p.locator(".fullPageReader");
     const settings = p.getByLabel("Page color");
     async function checkTheme(theme) {

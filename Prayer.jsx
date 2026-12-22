@@ -1,3 +1,6 @@
+import PrayerReminderSettings from "./PrayerReminderSettings.jsx";
+import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
+import { setStorage } from "./app-storage.js";
 import { hijriDate, hijriParts } from "./hijri.js";
 import { daily } from "./content.js";
 import WatchReports from "./WatchReports.jsx";
@@ -70,6 +73,15 @@ export function WatchSettings({ config }) {
         Send 30 days of prayer times to paired IlmShelf watches. Coordinates stay
         here. Send again after travelling or changing prayer settings.
       </p>
+      <details>
+        <summary>Auto-start setup</summary>
+        <ol>
+          <li>Install IlmShelf on your paired Wear OS watch and open the prayer counter.</li>
+          <li>On the watch, select Calibrate and follow the five-position practice.</li>
+          <li>Set your location in Prayers → Times, then choose a delay and send the schedule below.</li>
+          <li>On the watch, turn on Auto and follow any permission prompts. Confirm the next prayer and time on the watch before relying on auto-start.</li>
+        </ol>
+      </details>
       <label>
         Start delay{" "}
         <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
@@ -690,6 +702,13 @@ export default function Prayer({ initial = "Times" }) {
     );
   const latest = useRef(config);
   const locationRequest = useRef(0);
+  const reminderSettings = JSON.stringify([config.coords, config.method, config.hanafi]);
+  useEffect(() => {
+    if (!supportsPrayerReminders || !latest.current.reminders) return;
+    refreshPrayerReminders(() => readPrayers(scoped)).catch(() => {
+      E("Could not refresh prayer reminders. Try again in Phone reminders.");
+    });
+  }, [reminderSettings]);
   useEffect(() => () => { locationRequest.current++; }, []);
   const date = picked || now,
     key = day(date),
@@ -697,18 +716,24 @@ export default function Prayer({ initial = "Times" }) {
     { logs, coords } = config,
     rows = logs[key] || [],
     people = profiles();
-  const update = (change) => {
+  const update = (change, wait = false) => {
     const current = latest.current;
     const next = { ...current, ...(typeof change === "function" ? change(current) : change) };
+    let saved;
     try {
-      localStorage.setItem(scoped("prayers"), JSON.stringify(next));
+      saved = setStorage(scoped("prayers"), JSON.stringify(next));
+      saved.catch(() => {
+        latest.current = readPrayers(scoped);
+        set(latest.current);
+        E("Could not save changes. Free up storage and try again.");
+      });
     } catch {
       E("Could not save changes. Free up storage and try again.");
       return false;
     }
     latest.current = next;
     set(next);
-    return true;
+    return wait ? saved.then(() => true, () => false) : true;
   };
   const savePrayer = (entry, clearDraft = false) => update((current) => {
     const records = current.logs[key] || [];
@@ -897,6 +922,11 @@ export default function Prayer({ initial = "Times" }) {
                 Hanafi Asr time
               </label>
             </div>
+            <PrayerReminderSettings
+              enabled={!!config.reminders}
+              hasLocation={complete || schedule(config, now).times?.some(validPrayerTime)}
+              update={(change) => update(change, true)}
+            />
           </>
         )}
         {tab === "Qibla" && coords && (
