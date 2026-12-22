@@ -13,6 +13,7 @@ public class LivePrayer extends WearableListenerService {
         result.put("active", prefs.getBoolean("active",false));
         result.put("start", prefs.getLong("start",0));
         result.put("name", prefs.getString("name",""));
+        result.put("prayer", prefs.getString("prayer",""));
         for (String key : new String[]{"bows","sujood","rakats","extraSujood"})
             result.put(key, prefs.getInt(key,0));
         return result;
@@ -29,6 +30,7 @@ public class LivePrayer extends WearableListenerService {
             var editor = prefs.edit().putLong("updated",updated)
                     .putLong("start",data.getLong("start"))
                     .putString("name",data.getString("name"))
+                    .putString("prayer",data.getString("prayer"))
                     .putBoolean("active",data.getBoolean("active"));
             for (String key : new String[]{"bows","sujood","rakats","extraSujood"})
                 editor.putInt(key,data.getInt(key));

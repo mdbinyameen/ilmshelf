@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { quran } from "./library-data";
 import { scoped, active, profiles } from "./profiles";
+import { readPrayers } from "./preferences.js";
 import {
   day,
   pocketDetector,
@@ -31,6 +32,7 @@ import {
   types,
   summary,
   schedule,
+  validPrayerTime,
   nearest,
 } from "./prayer";
 import "./prayer.css";
@@ -120,7 +122,7 @@ export function publishWidget(config) {
 }
 
 export function WatchPage({ send }) {
-  const config = JSON.parse(localStorage.getItem(scoped("prayers"))) || {};
+  const config = readPrayers(scoped);
   return (
     <main className="prayers watchPage">
       <h1>
@@ -143,11 +145,15 @@ export function WatchPage({ send }) {
   );
 }
 
-function Counter({ save, suggested, today, rows }) {
-  const [selected, N] = useState(""),
-    [type, T] = useState(types[0]),
-    [count, C] = useState(0),
-    [running, R] = useState(false),
+function Counter({ save, saveDraft, draft, suggested, today, rows }) {
+  const { selected = "", type = types[0], count = 0 } = draft;
+  const N = (selected) => saveDraft((current) => ({ ...current, selected }));
+  const T = (type) => saveDraft((current) => ({ ...current, type }));
+  const C = (count) => saveDraft((current) => ({
+    ...current, selected: current.selected || name,
+    count: typeof count === "function" ? count(current.count || 0) : count,
+  }));
+  const [running, R] = useState(false),
     [status, S] = useState(""),
     [watch, setWatch] = useState(null),
     [motions, setMotions] = useState({ bows: 0, sujood: 0 });
@@ -286,13 +292,13 @@ function Counter({ save, suggested, today, rows }) {
                 rows.some((r) => r.watchStart === watch.start) || !watch.rakats
               }
               onClick={() => {
-                save({
-                  name: names.includes(watch.name) ? watch.name : name,
+                const saved = save({
+                  name: names.includes(watch.prayer) ? watch.prayer : names.includes(watch.name) ? watch.name : name,
                   type: types.includes(watch.name) ? watch.name : type,
                   count: watch.rakats,
                   watchStart: watch.start,
                 });
-                setWatch(null);
+                if (saved) setWatch(null);
               }}
             >
               Save {watch.rakats}{" "}
@@ -325,7 +331,7 @@ function Counter({ save, suggested, today, rows }) {
       </div>
       {!suggested && today && (
         <small>
-          Set your location in Times to select the prayer automatically.
+          Choose a prayer manually when automatic selection is unavailable.
         </small>
       )}
       {(running || motions.bows > 0) && (
@@ -360,15 +366,21 @@ function Counter({ save, suggested, today, rows }) {
         className={!running && count ? "action" : ""}
         disabled={running || !count}
         onClick={() => {
-          save({ name, type, count });
-          C(0);
-          if (suggested) N("");
+          if (!save({ name, type, count }, true)) return;
           setMotions({ bows: 0, sujood: 0 });
           S("Saved " + count + " " + type);
         }}
       >
         Save {count} {type}
       </button>
+      {count > 0 && !running && (
+        <button onClick={() => {
+          if (!window.confirm("Discard this unfinished count?")) return;
+          saveDraft(() => null);
+          setMotions({ bows: 0, sujood: 0 });
+          S("");
+        }}>Discard unfinished count</button>
+      )}
       <small>
         Keep the app open in a fitted chest pocket. Stand still for one second
         after starting to calibrate. Each bow followed by two prostrations adds
@@ -674,23 +686,50 @@ export default function Prayer({ initial = "Times" }) {
     [picked, pick] = useState(null),
     [error, E] = useState(""),
     [config, set] = useState(
-      () => JSON.parse(localStorage.getItem(scoped("prayers"))) || { logs: {} },
+      () => readPrayers(scoped),
     );
+  const latest = useRef(config);
+  const locationRequest = useRef(0);
+  useEffect(() => () => { locationRequest.current++; }, []);
   const date = picked || now,
     key = day(date),
     today = day(now),
     { logs, coords } = config,
     rows = logs[key] || [],
     people = profiles();
-  const update = (x) => {
-    const next = { ...config, ...x };
-    localStorage.setItem(scoped("prayers"), JSON.stringify(next));
+  const update = (change) => {
+    const current = latest.current;
+    const next = { ...current, ...(typeof change === "function" ? change(current) : change) };
+    try {
+      localStorage.setItem(scoped("prayers"), JSON.stringify(next));
+    } catch {
+      E("Could not save changes. Free up storage and try again.");
+      return false;
+    }
+    latest.current = next;
     set(next);
+    return true;
   };
-  const record = (items) => update({ logs: { ...logs, [key]: items } });
+  const savePrayer = (entry, clearDraft = false) => update((current) => {
+    const records = current.logs[key] || [];
+    const logs = entry.watchStart && records.some((row) => row.watchStart === entry.watchStart)
+      ? current.logs
+      : { ...current.logs, [key]: [...records, entry] };
+    const drafts = { ...current.drafts };
+    if (clearDraft) delete drafts[key];
+    return { logs, drafts };
+  });
+  const saveDraft = (change) => update((current) => {
+    const drafts = { ...current.drafts };
+    const draft = change(drafts[key] || {});
+    if (draft) drafts[key] = draft;
+    else delete drafts[key];
+    return { drafts };
+  });
   const { times, bearing, sunrise } = schedule(config, date);
-  const nextPrayer = key === today && times ? times.findIndex((time) => time > now) : -1;
-  const tomorrowFajr = key === today && times && nextPrayer === -1
+  const complete = Boolean(times?.every(validPrayerTime));
+  const nextPrayer = key === today && complete ? times.findIndex((time) => time > now) : -1;
+  const tomorrowFajr = key === today && complete && nextPrayer === -1
     ? schedule(config, shift(now, 1)).times?.[0]
     : null;
   useEffect(() => {
@@ -698,7 +737,7 @@ export default function Prayer({ initial = "Times" }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => publishWidget(config), [config, today]);
-  const suggested = times
+  const suggested = complete
     ? names[
         times.reduce(
           (latest, time, i) => (time <= now ? i : latest),
@@ -707,14 +746,16 @@ export default function Prayer({ initial = "Times" }) {
       ]
     : "";
   async function locate() {
+    const request = ++locationRequest.current;
     E("Finding location…");
     try {
       const { coords: c } = await Geolocation.getCurrentPosition({
         timeout: 18000,
       });
-      update({ coords: [c.latitude, c.longitude].map((x) => +x.toFixed(4)) });
-      E("");
+      if (request !== locationRequest.current) return;
+      if (update({ coords: [c.latitude, c.longitude].map((x) => +x.toFixed(4)) })) E("");
     } catch {
+      if (request !== locationRequest.current) return;
       E(
         "Location unavailable. Enter coordinates below or allow location access.",
       );
@@ -768,7 +809,9 @@ export default function Prayer({ initial = "Times" }) {
               today={key === today}
               suggested={key === today ? suggested : ""}
               rows={rows}
-              save={(r) => record([...rows, r])}
+              draft={config.drafts?.[key] || {}}
+              saveDraft={saveDraft}
+              save={savePrayer}
             />
           ))}
         {tab === "Count" && (
@@ -777,7 +820,9 @@ export default function Prayer({ initial = "Times" }) {
             {rows.map((r, i) => (
               <div key={i} className="line">
                 {r.name} · {r.count} {r.type}
-                <button onClick={() => record(rows.filter((_, j) => j !== i))}>
+                <button onClick={() => update((current) => ({
+                  logs: { ...current.logs, [key]: (current.logs[key] || []).filter((_, j) => j !== i) },
+                }))}>
                   Remove
                 </button>
               </div>
@@ -793,18 +838,23 @@ export default function Prayer({ initial = "Times" }) {
                   Device time zone ·{" "}
                   {Intl.DateTimeFormat().resolvedOptions().timeZone}
                 </small>
+                {!complete && (
+                  <p>Some prayer times are unavailable here. Check your local mosque’s timetable.</p>
+                )}
                 {names.map((n, i) => (
                   <div key={n} className={i === nextPrayer ? "nextPrayer" : undefined}>
                     <div className="line">
                       <b>{n}</b>
                       {i === nextPrayer && <small className="nextPrayerLabel">Next prayer</small>}
-                      <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
+                      {validPrayerTime(times[i])
+                        ? <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
+                        : <span>Unavailable</span>}
                     </div>
                     {i === 0 && <small>Sunrise {short(sunrise)}</small>}
                     <p>{guide[i]}</p>
                   </div>
                 ))}
-                {tomorrowFajr && (
+                {validPrayerTime(tomorrowFajr) && (
                   <div className="line nextPrayer">
                     <b>Fajr tomorrow</b>
                     <small className="nextPrayerLabel">Next prayer</small>
@@ -856,6 +906,10 @@ export default function Prayer({ initial = "Times" }) {
           <div className="panel">
             <b>Location · {coords?.join(", ") || "Choose a place"}</b>
             <p>Stored on this device. Update when travelling.</p>
+            {coords && <button onClick={() => {
+              locationRequest.current++;
+              if (update({ coords: null })) E("");
+            }}>Remove saved location</button>}
             <button className="action" onClick={locate}>
               <MapPin size={18} />
               Use current location
@@ -864,12 +918,12 @@ export default function Prayer({ initial = "Times" }) {
               key={String(coords)}
               onSubmit={(e) => {
                 e.preventDefault();
-                update({
+                locationRequest.current++;
+                if (update({
                   coords: ["lat", "lon"].map(
                     (n) => +e.target.elements[n].value,
                   ),
-                });
-                E("");
+                })) E("");
               }}
             >
               <div className="line">

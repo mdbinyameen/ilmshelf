@@ -21,13 +21,17 @@ try {
   // Drive the real Capacitor JS interface but simulate Play status.
   await page.addInitScript(() => {
     window.androidBridge = {};
-    window.packState = { count: 3, ready: 0, total: 0, estimate: true, active: false, confirm: false };
+    window.packState = { count: 3, ready: 0, total: 0, estimate: true, active: false, confirm: false,
+      packs: [{ id: "quran_pages", installed: true, bytes: 316_000_000 }] };
     window.packCalls = [];
     window.Capacitor = {
-      PluginHeaders: [{ name: "LibraryPacks", methods: ["status", "retry", "confirm"].map((name) => ({ name, rtype: "promise" })) }],
-      nativePromise: async (plugin, request) => {
+      PluginHeaders: [{ name: "LibraryPacks", methods: ["status", "retry", "confirm", "remove"].map((name) => ({ name, rtype: "promise" })) }],
+      nativePromise: async (plugin, request, options) => {
         if (plugin !== "LibraryPacks") return {};
         window.packCalls.push(request);
+        if (request === "remove" && options.pack === "quran_pages") {
+          window.packState.packs[0].installed = false;
+        }
         if (request === "retry") window.packState = { ...window.packState, active: true, total: 90_000_000 };
         return window.packState;
       },
@@ -54,6 +58,12 @@ try {
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.getByRole("button", { name: "Retry", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Open menu", exact: true }).click();
+  await page.getByRole("button", { name: "Library downloads", exact: true }).click();
+  await page.getByText("Available offline · about 316 MB of content").waitFor();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove Printed Quran pages", exact: true }).click();
+  await page.getByRole("button", { name: "Download Printed Quran pages", exact: true }).waitFor();
   console.log("Library downloads smoke passed: web fallback, retry, download progress and completed state.");
 } finally {
   if (browser) await browser.close();

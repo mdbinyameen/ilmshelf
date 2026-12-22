@@ -299,6 +299,7 @@ public class Counter extends Activity  {
         metric.setContentDescription(value + " " + label);
     }
 
+    private android.app.AlertDialog prayerPicker;
     private Intent pendingSession;
     private boolean permissionReady() {
         if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
@@ -480,8 +481,22 @@ public class Counter extends Activity  {
         }
     }
     private void beginSession(boolean trace) {
-        launchSession(new Intent(this, Session.class)
-                .putExtra("name", trace ? "Motion trace" : KINDS[type]).putExtra("manual", true)
-                .putExtra(Session.TRACE_EXTRA, trace));
+        if (trace) {
+            launchSession(new Intent(this, Session.class).putExtra("name", "Motion trace")
+                    .putExtra("manual", true).putExtra(Session.TRACE_EXTRA, true));
+            return;
+        }
+        if (prayerPicker != null && prayerPicker.isShowing()) return;
+        String[] choices = java.util.Arrays.copyOf(Reports.PRAYERS, Reports.PRAYERS.length + 1);
+        choices[Reports.PRAYERS.length] = "Other prayer";
+        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Choose prayer")
+                .setItems(choices, (dialog, selected) -> {
+                    Intent session = new Intent(this, Session.class)
+                            .putExtra("name", KINDS[type]).putExtra("manual", true);
+                    if (selected < Reports.PRAYERS.length) {
+                        session.putExtra("prayer", Reports.PRAYERS[selected]);
+                    }
+                    launchSession(session);
+                }).setNegativeButton("Cancel", null).show();
     }
 }

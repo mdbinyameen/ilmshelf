@@ -883,3 +883,15 @@ html[data-theme="Dark"] {
     }
   }
 }
+
+.profilesPage section textarea {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-block: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+}

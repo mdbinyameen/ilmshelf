@@ -1,0 +1,33 @@
+name: IlmShelf checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run test:core
+      - run: python3 -m unittest discover -s tools -p '*_test.py'
+      - run: npx playwright install --with-deps chromium
+      # The prayer UI does not need the private/generated book library.
+      - run: npx vite build
+      - run: node prayer-reliability-smoke.mjs
+      - name: Wear OS motion replay
+        run: |
+          classes="$(mktemp -d)"
+          javac -d "$classes" android/wear/src/main/java/app/nur/watch/{Pair,Calibration}.java watch/tests/Replay.java
+          java -ea -cp "$classes" app.nur.watch.Replay

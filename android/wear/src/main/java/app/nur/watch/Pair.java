@@ -334,7 +334,7 @@ final class Pair {
         if (elapsed > BRIEF_GAP) clearRecovery();
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
-        if (armed && phase == 1 && !countedQiyam && !moving && v != null && standing(v)) {
+        if (armed && takbir && phase == 1 && !countedQiyam && !moving && v != null && standing(v)) {
             if (qiyamSince < 0 || elapsed > BRIEF_GAP) qiyamSince = t;
             if (t - qiyamSince >= HOLD[0]) confirmQiyam();
         } else {

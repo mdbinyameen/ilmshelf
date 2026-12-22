@@ -47,11 +47,11 @@ For iPhone signing, configure both App and PrayerWidget with the same team and r
 
 ## Run locally
 
-Use Node 22 or later. On a new checkout, run `npm ci` and then `npm run library` once before building. See the requirements below. Run `npm run dev` for browser development. Use `npm test` for content and calendar checks. Run `npx playwright install chromium` once if needed, then `npm run smoke` for browser interaction tests. The screenshots go in .tools.
+Use Node 22.12 or later. Run `npm run test:core` to check the app before generating the library. The full `npm test` run verifies generated content as well. On a new checkout, run `npm ci` and then `npm run library` once before building. See the requirements below. Run `npm run dev` for browser development. Use `npm test` for content and calendar checks. Run `npx playwright install chromium` once if needed, then `npm run smoke` for browser interaction tests. The screenshots go in .tools.
 
 ## Release from this Mac
 
-Write release notes in a Markdown file, then run `tools/release.sh 1.0.5 --notes-file /absolute/path/to/notes.md` from any directory. The script bumps Android and Apple versions, runs tests, builds all four apps, verifies signatures and ZIPs, commits and pushes `main`, uploads a GitHub draft, checks all five asset hashes, and publishes it. It requires the local Android and Xcode toolchains, `gh auth login`, and the prepared offline library. Use the next unused version. If a step fails, inspect the printed error and current Git status before retrying. The script leaves a GitHub draft unpublished when upload verification fails.
+Start from a clean, synchronized `main` and save the release notes outside the checkout. The release command commits the five native version files. To build and publish, run `tools/release.sh 1.0.5 --notes-file /absolute/path/to/notes.md` from any directory. The script bumps Android and Apple versions, runs tests, builds all four apps, verifies signatures and ZIPs, commits and pushes `main`, uploads a GitHub draft, checks all five asset hashes, and publishes it. It requires the local Android and Xcode toolchains, `gh auth login`, and the prepared offline library. Use the next unused version. If a step fails, inspect the printed error and current Git status before retrying. The script leaves a GitHub draft unpublished when upload verification fails.
 
 Run `npm run sync` after changing web code, data or artwork. This compiles the frontend and copies the bundled files into both native projects. The checked-in assets can be regenerated using `node artwork.mjs`.
 

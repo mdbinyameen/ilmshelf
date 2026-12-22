@@ -133,7 +133,7 @@ function findLocations(notes, field, value) {
   return { count, locations };
 }
 
-function Locations({ notes, root, form, surah, ayah, word, mode, onVerse }) {
+function Locations({ notes, root, form, surah, ayah, word, onVerse }) {
   const [related, setRelated] = useState(false);
   const [limit, setLimit] = useState(8);
   const { count, locations } = React.useMemo(
@@ -174,7 +174,7 @@ function Locations({ notes, root, form, surah, ayah, word, mode, onVerse }) {
             <button
               key={[s, a, position].join(":")}
               disabled={s === surah && a === ayah && word === position}
-              onClick={() => onVerse(s, a, position, mode, word)}
+              onClick={() => onVerse(s, a, position, word)}
             >
               {s}:{a}:{position}
             </button>
@@ -247,9 +247,9 @@ function WordStudy({
   const [notes, setNotes] = useState(null);
   const [selected, select] = useState(initialWord ? initialWord - 1 : null);
   const selectedRow = React.useRef(null);
-  function visit(s, a, position, mode, from) {
+  function visit(s, a, position, from) {
     if (surah === s && ayah === a) select(position - 1);
-    else onVerse(s, a, position, mode, from);
+    else onVerse(s, a, position, from);
   }
   useEffect(() => {
     if (selected === null || notes === null) return;
@@ -363,7 +363,7 @@ function WordStudy({
                     <Locations
                       word={i + 1}
                       onVerse={visit}
-                      {...{ notes, root, form, surah, ayah, mode }}
+                      {...{ notes, root, form, surah, ayah }}
                     />
                   )}
                 </div>

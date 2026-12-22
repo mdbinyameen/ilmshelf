@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { tajweedWords } from "./tajweed-words.js";
 
-test("all study words have morphology and Tajweed preserves every character and rule", () => {
+const generatedAssets = { skip: process.env.ILMSHELF_CORE_TESTS === "1" && "Requires the generated library" };
+test("all study words have morphology and Tajweed preserves every character and rule", generatedAssets, () => {
   let count = 0;
   for (let s = 1; s <= 114; s++) {
     const rows = JSON.parse(gunzipSync(readFileSync(`public/study/${s}.bin`)));

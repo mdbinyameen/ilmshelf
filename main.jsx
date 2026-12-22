@@ -6,6 +6,8 @@ import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
 import { scoped, profiles, active } from "./profiles.js";
+import { readProfilePreference, readPrayers } from "./preferences.js";
+import ProfileData from "./ProfileData.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -38,6 +40,7 @@ import {
   Search,
 } from "lucide-react";
 import { Share } from "@capacitor/share";
+import { Capacitor } from "@capacitor/core";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/source-serif-4/latin-400.css";
@@ -87,12 +90,18 @@ const summary = (c) => (c.type === 3 ? eventDate(c) : c.title || c.source);
 const iso = (d) => new Date(dayNumber(d) * 86400000).toISOString().slice(0, 10);
 function useLocal(key, initial) {
   const [v, set] = useState(
-    () => JSON.parse(localStorage.getItem(scoped(key))) ?? initial,
+    () => readProfilePreference(scoped, key, initial),
   );
-  useEffect(
-    () => localStorage.setItem(scoped(key), JSON.stringify(v)),
-    [key, v],
-  );
+  const initialValue = useRef(v);
+  useEffect(() => {
+    if (v === initialValue.current) return;
+    try {
+      localStorage.setItem(scoped(key), JSON.stringify(v));
+      initialValue.current = v;
+    } catch {
+      window.dispatchEvent(new Event("ilmshelfStorageError"));
+    }
+  }, [key, v]);
   return [v, set];
 }
 import { hijriDate } from "./hijri.js";
@@ -125,20 +134,20 @@ function App() {
   const drawer = useRef();
   useEffect(() => sessionStorage.removeItem("toProfiles"), []);
   function useProfile(id, name) {
-    if (name)
-      localStorage.setItem(
-        "profiles",
-        JSON.stringify({ ...profiles(), [id]: name }),
-      );
-    localStorage.setItem("activeProfile", id);
-    sessionStorage.setItem("toProfiles", "1");
-    location.reload();
+    try {
+      if (name) localStorage.setItem("profiles", JSON.stringify({ ...profiles(), [id]: name }));
+      localStorage.setItem("activeProfile", id);
+      sessionStorage.setItem("toProfiles", "1");
+      location.reload();
+    } catch {
+      toast("Could not switch profiles. Check device storage.");
+    }
   }
   const [extras, extra] = useState([[], []]);
   const [translations, translate] = useState({});
   const [invocations, showInvocations] = useState(false);
   const [research, study] = useState(false);
-  const logs = JSON.parse(localStorage.getItem(scoped("prayers")))?.logs || {};
+  const logs = readPrayers(scoped).logs;
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const update = () => {
@@ -204,7 +213,12 @@ function App() {
     timer = useRef(),
     deck = useRef();
   useEffect(() => {
-    publishWidget(JSON.parse(localStorage.getItem(scoped("prayers"))));
+    const notify = () => toast("Could not save changes. Check device storage.");
+    window.addEventListener("ilmshelfStorageError", notify);
+    return () => window.removeEventListener("ilmshelfStorageError", notify);
+  }, []);
+  useEffect(() => {
+    publishWidget(readPrayers(scoped));
     if (!hasWear) return;
     const send = () => {
       if (document.hidden) return;
@@ -618,7 +632,7 @@ function App() {
           </button>
         </div>
       )}
-      <LibraryDownloads />
+      {page !== 10 && <LibraryDownloads />}
       {profilePage ? (
         <main className="library profilesPage">
           <h1>Profiles</h1>
@@ -672,6 +686,7 @@ function App() {
               ))}
             </div>
           </section>
+          <ProfileData onRestore={() => useProfile(active)} />
           <section>
             <h2>Theme</h2>
             <div className="themes">
@@ -700,6 +715,8 @@ function App() {
             setBookQuery(question);
           }}
         />
+      ) : page === 10 ? (
+        <LibraryDownloads manage />
       ) : page === 9 ? (
         <WatchPage send={sendReading} />
       ) : page === 6 ? (
@@ -1137,6 +1154,11 @@ function App() {
         <button onClick={() => openDrawerPage(2)}>
           <Bookmark /> Saved
         </button>
+        {Capacitor.isPluginAvailable("LibraryPacks") && (
+          <button onClick={() => openDrawerPage(10)}>
+            <LibraryBig /> Library downloads
+          </button>
+        )}
         <button onClick={() => window.location.assign("./privacy.html")}>
           <Shield /> Privacy policy
         </button>

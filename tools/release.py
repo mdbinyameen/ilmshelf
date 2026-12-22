@@ -45,6 +45,8 @@ def release():
     notes = args.notes_file.resolve()
     if not notes.is_file() or not notes.read_text().strip():
         parser.error("--notes-file must point to a nonempty file")
+    if run("git", "status", "--porcelain", "--untracked-files=all", capture=True):
+        raise RuntimeError("Commit or move pending files before preparing a release.")
     if run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
     if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
@@ -63,6 +65,13 @@ def release():
     next_phone = max(old_code, wear_code) + 1
     apple_code = int(re.search(r"CURRENT_PROJECT_VERSION = (\d+)", (ROOT / "ios/App/App.xcodeproj/project.pbxproj").read_text()).group(1))
     code = apple_code + 1
+    env = os.environ.copy()
+    env["JAVA_HOME"] = str(ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home")
+    env["ANDROID_HOME"] = str(ROOT / ".tools/sdk")
+    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
+    os.environ.update(env)
+    for program in ("gh", "npm", "npx", "xcodebuild", "codesign", "ditto", "swiftc"):
+        run("which", program)
     for module in ("app", "wear"):
         path = f"android/{module}/build.gradle"
         replace(path, f'versionName "{old_version}"', f'versionName "{args.version}"')
@@ -75,17 +84,11 @@ def release():
     replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
     output = ROOT / "builds" / tag
     output.mkdir(parents=True, exist_ok=True)
-    env = os.environ.copy()
-    env["JAVA_HOME"] = str(ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home")
-    env["ANDROID_HOME"] = str(ROOT / ".tools/sdk")
-    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
-    os.environ.update(env)
-    for program in ("gh", "npm", "npx", "xcodebuild", "codesign", "ditto", "swiftc"):
-        run("which", program)
     run("npm", "test")
     run("npm", "run", "build")
     run("npx", "cap", "copy", "android")
     run("npx", "cap", "copy", "ios")
+    run("node", "prayer-reliability-smoke.mjs")
     run("node", "quran-smoke.mjs")
     run("node", "layout-smoke.mjs")
     run("javac", "-d", str(output), *[str(p) for p in (ROOT / "android/wear/src/main/java/app/nur/watch").glob("*.java") if p.name in ("Pair.java", "Calibration.java", "MotionTrace.java", "TasbeehMotion.java", "TasbeehRules.java")], *map(str, (ROOT / "watch/tests").glob("*.java")))
@@ -114,15 +117,23 @@ def release():
         run("unzip", "-tq", str(output / name))
     sums = output / "SHA256SUMS"
     sums.write_text("".join(f"{sha256(output / name)}  {name}\n" for name in ASSETS))
-    run("git", "add", "-A")
-    staged = run("git", "diff", "--cached", "--name-only", capture=True).splitlines()
-    forbidden = re.compile(r"(^builds/|^library/|\.env$|\.(jks|keystore|csv)$|(^|/)\.tools/)")
-    if any(forbidden.search(path) for path in staged):
-        raise RuntimeError("Staged files include generated or private data. Review git status and unstage them.")
+    release_paths = {
+        "android/app/build.gradle",
+        "android/wear/build.gradle",
+        "ios/App/App.xcodeproj/project.pbxproj",
+        "watch/Info.plist",
+        "watch/project.yml",
+    }
+    if run("git", "diff", "--cached", "--name-only", capture=True):
+        raise RuntimeError("The index changed during the build. Review the staged files.")
+    if run("git", "ls-files", "--others", "--exclude-standard", capture=True):
+        raise RuntimeError("New untracked files appeared during the build. Review the working tree.")
+    changed = set(run("git", "diff", "--name-only", capture=True).splitlines())
+    if changed != release_paths:
+        raise RuntimeError(f"Unexpected worktree changes after the build: {sorted(changed ^ release_paths)}")
+    run("git", "add", "--", *sorted(release_paths))
     run("git", "diff", "--cached", "--check")
-    if not staged:
-        raise RuntimeError("No changes to commit")
-    print("Staged files:", *staged, sep="\n")
+    print("Staged files:", *sorted(release_paths), sep="\n")
     run("git", "commit", "-m", f"Release IlmShelf {args.version}")
     commit = run("git", "rev-parse", "HEAD", capture=True)
     run("git", "push", "origin", "main")

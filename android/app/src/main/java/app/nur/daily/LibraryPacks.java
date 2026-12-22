@@ -16,6 +16,7 @@ import java.util.List;
 import java.io.InputStream;
 import java.util.Scanner;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 
 @CapacitorPlugin(name = "LibraryPacks")
@@ -45,27 +46,34 @@ public class LibraryPacks extends Plugin {
         long total = 0;
         boolean estimate = false;
         JSONObject packagedSizes = sizes();
+        JSONArray details = new JSONArray();
         for (String pack : LibraryPackClient.PACKS) {
-            if (available(manager, pack)) {
+            boolean installed = available(manager, pack);
+            AssetPackState info = report == null ? null : report.packStates().get(pack);
+            int status = info == null ? AssetPackStatus.UNKNOWN : info.status();
+            boolean downloading = status == AssetPackStatus.PENDING || status == AssetPackStatus.DOWNLOADING
+                    || status == AssetPackStatus.TRANSFERRING;
+            boolean awaitingConfirmation = status == AssetPackStatus.WAITING_FOR_WIFI
+                    || status == AssetPackStatus.REQUIRES_USER_CONFIRMATION;
+            details.put(new JSObject().put("id", pack).put("installed", installed)
+                    .put("bytes", packagedSizes.optLong(pack)).put("downloading", downloading)
+                    .put("confirm", awaitingConfirmation));
+            if (installed) {
                 ready++;
                 continue;
             }
-            AssetPackState info = report == null ? null : report.packStates().get(pack);
             if (info == null || info.totalBytesToDownload() <= 0) {
                 total += packagedSizes.optLong(pack);
                 estimate = true;
             } else {
                 total += info.totalBytesToDownload();
             }
-            if (info == null) continue;
-            int status = info.status();
-            active = active || status == AssetPackStatus.PENDING || status == AssetPackStatus.DOWNLOADING
-                || status == AssetPackStatus.TRANSFERRING;
-            confirm = confirm || status == AssetPackStatus.WAITING_FOR_WIFI
-                || status == AssetPackStatus.REQUIRES_USER_CONFIRMATION;
+            active = active || downloading;
+            confirm = confirm || awaitingConfirmation;
         }
         return new JSObject().put("ready", ready).put("count", LibraryPackClient.PACKS.size())
-            .put("active", active).put("confirm", confirm).put("total", total).put("estimate", estimate);
+            .put("active", active).put("confirm", confirm).put("total", total).put("estimate", estimate)
+            .put("packs", details);
     }
 
     @PluginMethod public void status(PluginCall call) {
@@ -77,9 +85,14 @@ public class LibraryPacks extends Plugin {
 
     @PluginMethod public void retry(PluginCall call) {
         AssetPackManager manager = manager();
+        String requested = call.getString("pack");
+        if (requested != null && !LibraryPackClient.PACKS.contains(requested)) {
+            call.reject("Unknown library download");
+            return;
+        }
         List<String> missing = new ArrayList<>();
         for (String pack : LibraryPackClient.PACKS) {
-            if (!available(manager, pack)) missing.add(pack);
+            if ((requested == null || pack.equals(requested)) && !available(manager, pack)) missing.add(pack);
         }
         if (missing.isEmpty()) {
             call.resolve();
@@ -87,6 +100,16 @@ public class LibraryPacks extends Plugin {
         }
         manager.fetch(missing).addOnSuccessListener(result -> call.resolve())
             .addOnFailureListener(error -> call.reject("Google Play could not start the library download"));
+    }
+
+    @PluginMethod public void remove(PluginCall call) {
+        String pack = call.getString("pack");
+        if (pack == null || !LibraryPackClient.PACKS.contains(pack)) {
+            call.reject("Unknown library download");
+            return;
+        }
+        manager().removePack(pack).addOnSuccessListener(result -> call.resolve())
+            .addOnFailureListener(error -> call.reject("Google Play could not remove this download"));
     }
 
     @PluginMethod public void confirm(PluginCall call) {
