@@ -125,7 +125,10 @@ def release():
         ("ios/App/App.xcodeproj", "App", "iphonesimulator", "iOS", ASSETS[2]),
     ):
         derived = output / f"derived-{sdk}"
-        run("xcodebuild", "-project", project, "-scheme", scheme, "-configuration", "Debug", "-sdk", sdk, "-destination", f"generic/platform={platform} Simulator", "-derivedDataPath", str(derived), "build")
+        # The iOS scheme embeds a watchOS app. Let Xcode choose each target's SDK.
+        run("xcodebuild", "-project", project, "-scheme", scheme, "-configuration", "Debug",
+            "-destination", f"generic/platform={platform} Simulator",
+            "-derivedDataPath", str(derived), "build")
         app = derived / "Build/Products" / f"Debug-{sdk}" / f"{scheme}.app"
         run("codesign", "--verify", "--deep", "--strict", str(app))
         run("ditto", "-c", "-k", "--keepParent", str(app), str(output / name))
