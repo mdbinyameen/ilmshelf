@@ -4,7 +4,7 @@ The Play variant ships a small base and three Google Play fast-follow asset pack
 
 | Available from the base | Downloaded by Play after install |
 | --- | --- |
-| Quran verse text and study, Hadith, Tafsir, collections/search metadata, Fatwas research, daily deck, quizzes, prayer features, and enhanced search for core Quran, Tafsir and numbered Hadith editions | Printed English and Urdu Quran pages, book volumes and the full hybrid book-search index |
+| Quran verse text and study, Hadith, Tafsir, collections/search metadata, Fatwas research, daily deck, quizzes, prayer features, and enhanced search for core Quran, Tafsir and numbered Hadith editions | Printed Urdu Quran pages, book volumes and the full hybrid book-search index |
 
 Enhanced search is usable before any packs arrive. The full index shares the model already bundled with the starter index. Searches expand to the full catalog once Play delivers the index. Some source pages still need their book or printed-page pack. The app can be opened before all packs arrive. The download indicator reports availability and provides retry or confirmation where required. Fast-follow content needs connectivity once, or again after an update or eviction. After download, the app reads it locally. The full collection still needs its normal storage space.
 
@@ -17,4 +17,4 @@ Enhanced search is usable before any packs arrive. The full index shares the mod
 
 ## Before a public rollout
 
-Use a Play internal-test install on a phone for the delivery and update checks (ordinary sideloading does not exercise Play's delivery). Start without the packs and verify the base still works; complete the asset download, switch to airplane mode, then open an English scan, Urdu scan, a book and a hybrid-search result. Restart the app, verify the same assets still open, and test interrupted Wi-Fi, retry, update with a saved bookmark, and storage recovery. In Fatwas, verify the IslamQA.info link opens the original site and that this source has no copied entries in local results. Do not treat a successful AAB build or simulator test as proof of Play delivery.
+Use a Play internal-test install on a phone for the delivery and update checks (ordinary sideloading does not exercise Play's delivery). Start without the packs and verify the base still works; complete the asset download, switch to airplane mode, then open a printed Urdu Quran page, a book and a hybrid-search result. Restart the app, verify the same assets still open, and test interrupted Wi-Fi, retry, update with a saved bookmark, and storage recovery. In Fatwas, verify the IslamQA.info link opens the original site and that this source has no copied entries in local results. Do not treat a successful AAB build or simulator test as proof of Play delivery.

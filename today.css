@@ -107,9 +107,14 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   background: var(--today-ground);
 }
 @media (width < 660px) {
-  .feedTopics button svg {
-    display: none;
+  .feedTopics button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 46px;
+    line-height: 1.15;
   }
+  .feedTopics button::before { inset-block: 2px; }
+  .feedTopics button svg { width: 16px; height: 16px; }
 }
 
 .todayLayout {
@@ -610,4 +615,91 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   .feedBar {
     padding-inline: 8px;
   }
+}
+
+/* The feed keeps the current card in view and lets longer readings grow. */
+.todayLayout .deck {
+  scroll-snap-type: y mandatory;
+}
+.todayLayout .deck > article {
+  min-block-size: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: clip;
+}
+.todayLayout .deck > article > section {
+  padding-inline: clamp(13px, 3.5vw, 34px);
+}
+.todayLayout .deck .reading {
+  margin-block: auto;
+  padding-block: clamp(12px, 2.5dvh, 28px);
+}
+.todayLayout .readingLabel {
+  margin-block-end: clamp(7px, 2.3dvh, 26px);
+}
+.todayLayout .meaningCredit {
+  display: block;
+  margin-block-start: 8px;
+  color: var(--today-muted);
+}
+.todayLayout .deck > .t0 {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--today-tint) 55%, transparent), transparent 63%),
+    var(--today-verse);
+}
+.todayLayout .deck > .t5 {
+  background: color-mix(in srgb, var(--today-ground) 42%, var(--today-paper));
+}
+.todayLayout .deck > .t4 {
+  background: color-mix(in srgb, var(--today-tint) 45%, var(--today-paper));
+}
+.todayLayout .deck > article > section { background: transparent; }
+.todayLayout footer {
+  justify-content: center;
+  gap: clamp(4px, 2vw, 12px);
+}
+.todayLayout footer .next { flex: 1; }
+.todayLayout footer button:not(.next) { flex: 0 0 auto; }
+.todayShortcutsButton {
+  min-width: 44px;
+  margin-inline-start: auto;
+  color: var(--today-action);
+}
+.todayShortcuts {
+  width: min(100% - 22px, 460px);
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 24px);
+  padding: 0;
+  color: var(--today-ink);
+  background: var(--today-ground);
+  border: 1px solid var(--today-edge);
+  border-radius: 19px;
+  --today-inset: 10px;
+}
+.todayShortcuts::backdrop { background: #10272ac2; }
+.shortcutsPanel { position: relative; padding: 10px; }
+.closeShortcuts {
+  position: absolute;
+  top: 12px;
+  right: 13px;
+  z-index: 2;
+  width: 44px;
+  color: #fff5e3;
+}
+.todayShortcuts .todayWelcome { padding-top: 44px; }
+
+@media (width < 660px) {
+  .feedBar header { gap: 2px; }
+  .feedBar .brand { gap: 3px; font-size: 20px; }
+  .feedBar .homeReturn { gap: 4px; }
+  .feedBar .homeReturn img { width: 20px; }
+  #root .feedBar .date { gap: 3px; padding-inline: 3px; font-size: 11px; }
+  .feedBar .date svg { display: none; }
+}
+
+@media (width < 660px) {
+  #root .feedBar .brand { min-width: 0; flex: 1; }
+  #root .feedBar .homeReturn { font-size: 20px; white-space: nowrap; }
+  #root .feedBar .date { max-width: 126px; }
+  #root .feedBar .date span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #root .feedBar .date b { flex: none; }
 }

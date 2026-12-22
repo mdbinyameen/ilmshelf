@@ -50,22 +50,25 @@ try {
         () => document.querySelector(".deck").scrollWidth <= innerWidth + 1,
       ),
     );
-    assert.ok(
-      await p.evaluate(
-        () =>
-          document.querySelector("header").scrollWidth <=
-          document.querySelector("header").clientWidth + 1,
-      ),
-    );
     await p.waitForFunction(() => Boolean(document.querySelector(".todayCover")) === (innerWidth >= 660));
+    const topics = p.getByRole("group", { name: "Feed topics" });
+    for (const topic of ["Ayah", "Fact", "Quiz"]) {
+      await topics.getByRole("button", { name: topic, exact: true }).locator("svg").waitFor();
+    }
+    const header = await p.locator(".feedBar header").evaluate((el) => ({
+      width: el.clientWidth, scrollWidth: el.scrollWidth,
+    }));
+    assert.ok(header.scrollWidth <= header.width + 1, JSON.stringify({ width, height, header }));
     assert.equal(await p.locator(".homeSearch").count(), 1);
     assert.equal(await p.locator(".todayLayout .hero").count(), 0);
+    if (width < 660) await click("Search and library shortcuts");
     const links = p.getByRole("group", { name: "Library shortcuts" });
     assert.deepEqual(
       (await links.getByRole("button").allTextContents()).map((label) => label.trim()),
       ["Books", "Saved", "Explore"],
     );
-    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "none");
+    if (width < 660) await click("Close shortcuts");
+    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "y mandatory");
     if (width >= 660) {
       const cover = await p.locator(".todayCover").boundingBox();
       const card = await p.locator(".deck article").first().boundingBox();
@@ -77,12 +80,21 @@ try {
     if (width === 360) {
       await shot("phone7");
       const deck = p.locator(".deck");
+      const download = p.waitForEvent("download");
+      await deck.locator("article").first().getByRole("button", { name: "Share ayah as image" }).click();
+      const image = await download;
+      const { readFile } = await import("node:fs/promises");
+      const bytes = await readFile(await image.path());
+      assert.match(image.suggestedFilename(), /^ilmshelf-ayah-\d+-\d+\.png$/);
+      assert.equal(bytes.readUInt32BE(16), 1080);
+      assert.equal(bytes.readUInt32BE(20), 1920);
+      await image.saveAs(".tools/today-ayah-share.png");
       await deck.focus();
       await deck.press("ArrowDown");
       await p.waitForFunction(() => {
         const deck = document.querySelector(".deck");
-        const first = deck.querySelector("article");
-        return Math.abs(deck.scrollTop - first.offsetTop + deck.firstElementChild.offsetTop) < 2;
+        const second = deck.querySelectorAll("article")[1];
+        return Math.abs(deck.scrollTop - second.offsetTop + deck.firstElementChild.offsetTop) < 2;
       });
       await click("Back to first card");
       await p.waitForFunction(() => document.querySelector(".deck").scrollTop === 0);

@@ -23,9 +23,9 @@ export default function ProfileData({ onRestore }) {
     try {
       const text = await encryptBackup(profileBackup(scoped), passphrase);
       if (Capacitor.isNativePlatform()) {
-        const path = "ilmshelf-backup-" + Date.now() + ".json";
+        const path = "profile-backups/ilmshelf-backup-" + Date.now() + ".json";
         const directory = Directory.Cache;
-        const { uri } = await Filesystem.writeFile({ path, directory, data: text, encoding: Encoding.UTF8 });
+        const { uri } = await Filesystem.writeFile({ path, directory, data: text, encoding: Encoding.UTF8, recursive: true });
         try {
           await Share.share({ title: "IlmShelf profile backup", files: [uri] });
         } catch (error) {
@@ -100,6 +100,9 @@ export default function ProfileData({ onRestore }) {
         />
       </label>
       <p>Use at least {minimumPassphraseLength} characters when exporting.</p>
+      {Capacitor.getPlatform() === "android" && (
+        <p>Choose Google Drive or another destination in the share menu to keep a copy off this device.</p>
+      )}
       <div className="profileActions">
         <button disabled={busy || [...passphrase.trim()].length < minimumPassphraseLength} onClick={exportBackup}>
           Export encrypted backup

@@ -115,6 +115,8 @@ def main():
         path = PUBLIC / "books" / (name + ".json")
         if path.exists():
             books.extend(json_file(path))
+    excluded = set(json_file(Path("excluded-editions.json")))
+    books = [book for book in books if book["id"] not in excluded]
     model, scale = weights()
     tokenizer = Tokenizer.from_file(str(CACHE / "tokenizer.json"))
     postings = [defaultdict(list) for _ in range(SHARDS)]

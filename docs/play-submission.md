@@ -4,6 +4,8 @@ Use the Android phone bundle first. The Wear OS app is a separate artifact and n
 
 ## Content clearance
 
+See the [content rights review](content-rights-review.md), [edition inventory](content-rights-inventory.csv) and [offline fatwa references](offline-fatwa-references.csv).
+
 | Material | What to verify before distribution |
 | --- | --- |
 | Quran Arabic text, English and Urdu translations, word glosses, morphology and Tajweed | Record the edition, upstream license, attribution and any conditions on redistribution or modifications. Check each translation and dataset separately. |

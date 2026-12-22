@@ -172,9 +172,11 @@ try {
     if (width === 768) await button("Full page").tap();
     await checkTheme("Dark");
     await p.goto(url);
+    if (width === 768) await button("Search and library shortcuts").tap();
     await button("Continue reading Al-Fatihah · Ayah " + (3 + step)).tap();
     await check(3 + step);
     await p.goto(url);
+    if (width === 768) await button("Search and library shortcuts").tap();
     await button("Saved").tap();
     await button("Al-Fatihah · Ayah " + ayah).tap();
     await check(ayah);

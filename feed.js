@@ -113,3 +113,22 @@ export function chooseFeed(date, length, verses, extras, chosen, study) {
   }
   return cards;
 }
+
+
+// Keep the daily ayah first, followed by a supplication and the short learning cards.
+export function todayMix(cards, date, duas) {
+  const fallback = groups[0].find((card) => card.source.endsWith("20:114"));
+  const dua = duas[Math.abs(dayNumber(date)) % duas.length] ?? {
+    ...fallback, id: "dua-20:114", type: 5, title: "Increase me in knowledge",
+  };
+  const [ayah, hadith, fact, history, quiz, ...rest] = cards;
+  return [ayah, dua, fact, quiz, hadith, history, ...rest].filter(Boolean);
+}
+
+export function fullAyah(card, rows) {
+  const [surah, ayah] = card.source.split(" · ").at(-1).split(":").map(Number);
+  const verse = rows?.[surah - 1]?.[ayah - 1];
+  if (!verse) return card;
+  const [ar, text, ur] = verse;
+  return { ...card, ar, text, ur, translation: "Saheeh International" };
+}

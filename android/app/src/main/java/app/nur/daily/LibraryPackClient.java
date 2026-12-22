@@ -32,7 +32,7 @@ final class LibraryPackClient extends BridgeWebViewClient {
 
     static String packForPath(String path) {
         if (path == null) return null;
-        if (path.startsWith("/quran/en/") || path.startsWith("/quran/ur/")) return "quran_pages";
+        if (path.startsWith("/quran/ur/")) return "quran_pages";
         if (path.startsWith("/books/") && !path.endsWith(".json")) return "book_library";
         if (path.startsWith("/hybrid/")) return "hybrid_search";
         return null;

@@ -1,3 +1,4 @@
+import excludedEditions from "./excluded-editions.json";
 import ReportReading from "./ReportReading.jsx";
 import { setStorage } from "./app-storage.js";
 import VerseStudy from "./VerseStudy";
@@ -234,7 +235,11 @@ export default function Books({
   const [shelf, selectShelf] = useState("All books");
   const showAll = shelf === "All books";
   const [books, setBooks] = useState([]),
-    [loc, setLoc] = useState(initialPlace || (quranIndex ? { id: "quran", vi: 0 } : null)),
+    [loc, setLoc] = useState(
+      initialPlace && !excludedEditions.includes(initialPlace.id)
+        ? initialPlace
+        : quranIndex ? { id: "quran", vi: 0 } : null,
+    ),
     [query, setQuery] = useState(initialQuery),
     [err, error] = useState(false),
     [history, stack] = useState([]);
@@ -260,7 +265,7 @@ export default function Books({
         .then((r) => r.json())
         .catch(() => []),
     ])
-      .then((parts) => parts.flat())
+      .then((parts) => parts.flat().filter((book) => !excludedEditions.includes(book.id)))
       .then((list) => {
         setBooks(list);
         if (reference) {
@@ -519,21 +524,15 @@ export default function Books({
               {showAll && (
                 <div className="shelfGrid">
                   {[
-                    ["Quran & tafsir", [books[0], books[3], books[24]]],
-                    ["Hadith · Arabic, English and Urdu", books.slice(6, 12)],
+                    ["Quran & tafsir", books.filter((b) => ["quran", "ibn", "text-tafheem"].includes(b.id))],
+                    ["Hadith · Arabic, English and Urdu", books.filter((b) => b.kind === "numbered" && !b.original)],
                     [
                       "Hadith · Arabic texts",
-                      books.slice(25).filter((b) => !b.collection),
+                      books.filter((b) => (b.original && b.id !== "text-tafheem") || (b.kind === "imported" && !b.collection)),
                     ],
                     [
                       "Original print editions",
-                      [
-                        books[1],
-                        books[2],
-                        books[4],
-                        books[5],
-                        ...books.slice(12, 24),
-                      ],
+                      books.filter((b) => ["facsimile", "tafsir", "scan"].includes(b.kind)),
                     ],
                     ...[
                       "Islamic history and thought",
@@ -891,8 +890,7 @@ function Reader({
       : null;
   const photo =
     kind === "facsimile"
-      ? "/quran/" +
-        (book.id === "urdu" ? "ur/" + at + ".webp" : "en/" + at + ".png")
+      ? "/quran/ur/" + at + ".webp"
       : kind === "tafsir" &&
           (at === v.first ||
             data[2] === "Scan only" ||
@@ -1220,7 +1218,7 @@ function Reader({
                   Read tafsir <ChevronRight size={16} />
                 </button>
                 <h3>Original editions · surah opening</h3>
-                {books.slice(1, 3).map((b) => (
+                {books.filter((b) => b.kind === "facsimile").map((b) => (
                   <button
                     key={b.id}
                     className="chapter"

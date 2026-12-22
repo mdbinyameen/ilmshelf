@@ -1,3 +1,4 @@
+import excludedEditions from "./excluded-editions.json";
 import AppMenu from "./AppMenu.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
 import ReportReading from "./ReportReading.jsx";
@@ -5,7 +6,7 @@ import TodayIntro from "./TodayIntro.jsx";
 import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
 import { isExternalOnlyResearchSource } from "./research-sources";
 import { studyCards } from "./quran-study.js";
-import { chooseFeed, feed, anniversaries, verseCards } from "./feed.js";
+import { chooseFeed, feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
@@ -31,6 +32,7 @@ import {
   ChevronRight,
   ChevronsUp,
   ArrowDown,
+  ImageIcon,
   BookOpen,
   BookMarked,
   LibraryBig,
@@ -126,6 +128,9 @@ function App() {
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
   const sheet = useRef();
+  const shortcuts = useRef();
+  const [quranRows, setQuranRows] = useState(null);
+  const [sharingImage, setSharingImage] = useState(false);
   const [storedTopics, choose] = useLocal("feedTopics", []);
   // Older profiles could include Fatwa, which now lives in its own section.
   const chosen = storedTopics.filter((t) => t >= 0 && t < 6);
@@ -185,6 +190,7 @@ function App() {
   useEffect(() => {
     quran()
       .then(async (rows) => {
+        setQuranRows(rows);
         loadVerses(verseCards(rows));
         setStudyPool(studyCards(rows));
         const [ur, fatwas] = await unpack("/research/daily.bin");
@@ -280,7 +286,7 @@ function App() {
       ? [open]
       : chosen.length
         ? chooseFeed(selected, limit, verses, extras, chosen, studyPool)
-        : feed(selected, limit, verses, studyPool);
+        : todayMix(feed(selected, limit, verses, studyPool), selected, extras[0]);
   const feedKey = iso(selected) + open?.id + chosen.join(",");
   useEffect(
     () => setAwayFromTop(false),
@@ -335,6 +341,7 @@ function App() {
       if (
         drawer.current?.open ||
         sheet.current?.open ||
+        shortcuts.current?.open ||
         e.target.tagName === "INPUT"
       )
         return;
@@ -383,6 +390,7 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
+    shortcuts.current?.close();
     study(i === 7 ? "fatwas" : false);
     setSubmittedSearch("");
     setBookQuery("");
@@ -495,12 +503,28 @@ function App() {
       .join("\n");
     return shareText(text);
   }
+  async function shareAyah(c) {
+    const id = c.source.split(" · ").at(-1);
+    const [surah, ayah] = id.split(":").map(Number);
+    setSharingImage(true);
+    try {
+      const rows = quranRows ?? await quran();
+      const [arabic, meaning] = rows[surah - 1][ayah - 1];
+      const { shareAyahImage } = await import("./ShareAyahImage.js");
+      const result = await shareAyahImage({ arabic, meaning, reference: c.source, id });
+      if (result === "downloaded") toast("Ayah image downloaded");
+    } catch (error) {
+      if (!/cancel|abort/i.test(error.message)) toast("Could not share the ayah image");
+    } finally {
+      setSharingImage(false);
+    }
+  }
   const homeIntro = (
     <TodayIntro
       readerName={readerName}
-      search={(question) => { setSubmittedSearch(question); study("all"); }}
-      lastReading={lastReading && readingLabel(lastReading)}
-      continueReading={() => setReadingPlace(lastReading)}
+      search={(question) => { shortcuts.current?.close(); setSubmittedSearch(question); study("all"); }}
+      lastReading={lastReading && !excludedEditions.includes(lastReading.id) && readingLabel(lastReading)}
+      continueReading={() => { shortcuts.current?.close(); setReadingPlace(lastReading); }}
       navigate={navigate}
     />
   );
@@ -530,6 +554,12 @@ function App() {
                 IlmShelf
               </button>
             </div>
+            {!wide && (
+              <button className="todayShortcutsButton" aria-label="Search and library shortcuts" aria-haspopup="dialog"
+                onClick={() => shortcuts.current.showModal()}>
+                <Search size={20} />
+              </button>
+            )}
             <button
               className="date"
               aria-haspopup="dialog"
@@ -562,7 +592,7 @@ function App() {
                 go();
               }}
             >
-              <Layers size={17} /> Mix
+              <Layers size={17} aria-hidden="true" /> Mix
             </button>
             {types.slice(0, 6).map((label, i) => {
               const Icon = icons[i];
@@ -579,7 +609,7 @@ function App() {
                     );
                   }}
                 >
-                  <Icon size={17} />
+                  <Icon size={17} aria-hidden="true" />
                   {label}
                 </button>
               );
@@ -778,8 +808,8 @@ function App() {
             ref={deck}
             key={feedKey}
           >
-            {onHome && !wide && homeIntro}
-            {cards.map((c, i) => {
+            {cards.map((card, i) => {
+              const c = card.type === 0 && !card.excerpt ? fullAyah(card, quranRows) : card;
               let Icon = icons[c.type],
                 kept = saved.includes(c.id),
                 answerKey = c.id + "-" + iso(selected),
@@ -820,7 +850,7 @@ function App() {
                     <div className="reading">
                       <div className="readingLabel">
                         <div className="category">
-                          <Icon size={17} />
+                          <Icon size={17} aria-hidden="true" />
                           {c.review
                             ? "Review · " + types[c.type]
                             : open || (i >= 5 && c.type !== 3)
@@ -848,7 +878,7 @@ function App() {
                             <div className="ornament" aria-hidden="true">✧</div>
                           )}
                           <h2 className="meaning">{c.text}</h2>
-                          {c.excerpt && <small>Verse excerpt</small>}
+                          <small className="meaningCredit">{c.excerpt ? "Verse excerpt · English rendering" : c.translation || "English rendering"}</small>
                         </>
                       ) : (
                         <>
@@ -983,6 +1013,12 @@ function App() {
                       <button aria-label="Share card" onClick={() => share(c)}>
                         <Share2 />
                       </button>
+                      {c.type === 0 && (
+                        <button aria-label="Share ayah as image" title="Share ayah as image"
+                          disabled={sharingImage} onClick={() => shareAyah(c)}>
+                          <ImageIcon />
+                        </button>
+                      )}
                       {!open && (
                         <button className="next" onClick={() => go(i + 1)}>
                           <ArrowDown size={18} />
@@ -1013,6 +1049,15 @@ function App() {
         </div>
       )}
       </AppRecovery>
+      {onHome && !wide && (
+        <dialog className="todayShortcuts" aria-label="Search and library shortcuts" ref={shortcuts}
+          onClick={(e) => { if (e.target === shortcuts.current) shortcuts.current.close(); }}>
+          <div className="shortcutsPanel">
+            <button className="closeShortcuts" aria-label="Close shortcuts" onClick={() => shortcuts.current.close()}><X size={21} /></button>
+            {homeIntro}
+          </div>
+        </dialog>
+      )}
       <AppMenu
         drawer={drawer}
         readerName={readerName}

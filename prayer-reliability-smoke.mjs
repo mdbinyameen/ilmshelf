@@ -96,7 +96,7 @@ try {
   await recovery.getByRole("button", { name: "Quran", exact: true }).click();
   await recovery.getByRole("heading", { name: "IlmShelf couldn’t open this screen" }).waitFor();
   await recovery.getByRole("button", { name: "Return to Today" }).click();
-  await recovery.getByRole("heading", { name: /Assalamu alaikum/ }).waitFor();
+  await recovery.getByRole("main", { name: "Today’s readings" }).waitFor();
   await recovery.unroute("**/assets/Books-*.js", failBooks);
   await recovery.reload();
   await recovery.getByRole("button", { name: "Quran", exact: true }).click();

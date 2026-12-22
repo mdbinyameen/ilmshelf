@@ -25,9 +25,6 @@ files = {f["name"]: f for f in data["files"]}
 for suffix in (".pdf", "_hocr_pageindex.json.gz", "_hocr_searchtext.txt.gz"):
     if not fetch(item + suffix, root=root, item=item, data=data, files=files):
         raise SystemExit("Incomplete Quran download")
-obtain(
-    "Holy-Quran-English.pdf", "https://files.alislam.cloud/pdf/Holy-Quran-English.pdf"
-)
 api = "https://api.quran.com/api/v4/quran/"
 obtain("uthmani.json", api + "verses/uthmani")
 for code in ("20", "54"):

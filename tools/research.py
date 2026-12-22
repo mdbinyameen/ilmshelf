@@ -102,7 +102,7 @@ for b in json.load(open("public/books/editions.json")):
                 b["credit"],
             )
         source.close()
-for b in catalog[6:12]:
+for b in (book for book in catalog if book["kind"] == "numbered"):
     code = b["id"]
     en = json.load(
         fetch(

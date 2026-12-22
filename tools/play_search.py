@@ -7,7 +7,7 @@ import shutil
 import sys
 
 STARTER_BOOKS = frozenset((
-    "quran", "english", "urdu", "ibn", "tafheem", "printed",
+    "quran", "urdu", "ibn", "tafheem", "printed",
     "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah",
 ))
 MODEL_FILES = frozenset((

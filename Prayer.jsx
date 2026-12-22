@@ -35,6 +35,8 @@ import {
   types,
   summary,
   schedule,
+  calculationMethods,
+  highLatitudeRules,
   validPrayerTime,
   nearest,
 } from "./prayer";
@@ -702,7 +704,7 @@ export default function Prayer({ initial = "Times" }) {
     );
   const latest = useRef(config);
   const locationRequest = useRef(0);
-  const reminderSettings = JSON.stringify([config.coords, config.method, config.hanafi]);
+  const reminderSettings = JSON.stringify([config.coords, config.method, config.hanafi, config.highLatitudeRule]);
   useEffect(() => {
     if (!supportsPrayerReminders || !latest.current.reminders) return;
     refreshPrayerReminders(() => readPrayers(scoped)).catch(() => {
@@ -897,22 +899,26 @@ export default function Prayer({ initial = "Times" }) {
               Calculation method
               <select
                 aria-label="Calculation method"
-                value={config.method}
+                value={config.method || "MuslimWorldLeague"}
                 onChange={(e) => update({ method: e.target.value })}
               >
-                {options([
-                  "MuslimWorldLeague",
-                  "Karachi",
-                  "NorthAmerica",
-                  "UmmAlQura",
-                  "Egyptian",
-                  "MoonsightingCommittee",
-                  "Dubai",
-                  "Kuwait",
-                  "Singapore",
-                  "Turkey",
-                ])}
+                {Object.entries(calculationMethods).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
+              <label>
+                High-latitude twilight rule
+                <select
+                  value={config.highLatitudeRule || "recommended"}
+                  onChange={(e) => update({ highLatitudeRule: e.target.value })}
+                >
+                  <option value="recommended">Recommended for location</option>
+                  {Object.entries(highLatitudeRules).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+              <small>Fajr and Isha can vary during short summer nights. Follow your local mosque’s timetable. The Moonsighting Committee method has its own high-latitude adjustments.</small>
               <label>
                 <input
                   type="checkbox"

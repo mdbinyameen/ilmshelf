@@ -23,10 +23,8 @@ for (const name of [
   "research/invocations.bin",
   "research/headings.bin",
   "books/urdu.bin",
-  "books/english.bin",
   "quran/verses.json",
   "quran/ur/1048.webp",
-  "quran/en/1028.png",
   "tafsir/text/114.bin",
 ]) {
   if (!existsSync("public/" + name))

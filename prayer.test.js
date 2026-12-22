@@ -46,6 +46,25 @@ test("sorted mosques, London bearing and times", () => {
     "4 Fard · 2 Sunnah",
   );
 });
+test("Glasgow summer uses the recommended seventh-night rule and honors an override", () => {
+  const coords = [55.8642, -4.2518];
+  const date = new Date(2027, 5, 21, 12);
+  const { times, sunrise } = schedule({ coords }, date);
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  assert.equal(clock.format(times[0]), "03:36");
+  assert.equal(clock.format(times[4]), "23:01");
+  assert.ok(times[0] < sunrise);
+  assert.ok(times.every((time, i) => !i || time > times[i - 1]));
+
+  const twilight = schedule({ coords, highLatitudeRule: "twilightangle" }, date).times;
+  assert.equal(clock.format(twilight[0]), "02:36");
+  assert.equal(clock.format(twilight[4]), "23:55");
+  assert.deepEqual(schedule({ coords, highLatitudeRule: "unknown" }, date).times, times);
+});
 import { pocketDetector } from "./prayer.js";
 test("chest pocket calibration supports sideways and inverted phones", () => {
   for (const base of [

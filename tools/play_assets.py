@@ -19,7 +19,7 @@ BUDGET = 500_000_000
 def split_pack(path):
     # Keep structured Quran, library catalogues, and local Hadith/Tafsir in base.
     # Keep this mapping in sync with LibraryPackClient.packForPath.
-    if path.startswith(("public/quran/en/", "public/quran/ur/")):
+    if path.startswith("public/quran/ur/"):
         return "quran_pages"
     if path.startswith("public/books/") and not path.endswith(".json"):
         return "book_library"
@@ -45,7 +45,7 @@ def stage(android=ANDROID):
     manifest = base.parent / "asset-manifest.json"
     required = (
         "capacitor.config.json", "public/index.html", "public/quran/verses.json",
-        "public/quran/en/1028.png", "public/quran/ur/1048.webp",
+        "public/quran/ur/1048.webp",
         "public/books/catalog.json", "public/books/urdu.bin",
         "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",
     )
@@ -53,6 +53,10 @@ def stage(android=ANDROID):
     if missing:
         raise ValueError(f"Missing library assets after cap sync: {', '.join(missing)}")
     verify_research(source / "public/research")
+    hybrid = json.loads((source / "public/hybrid/index.json").read_text())
+    if "english" in hybrid["books"] or (source / "public/quran/en").exists() or (source / "public/books/english.bin").exists():
+        raise ValueError("Retired editions are present. Rebuild the web assets and sync Android.")
+
     entries = {}
     totals = dict.fromkeys(("base", *PACKS), 0)
     manifest.unlink(missing_ok=True)

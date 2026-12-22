@@ -24,7 +24,7 @@ try {
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await page.getByText(/For indeed/).waitFor();
+    await page.locator(".deck article .meaning").first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: ".tools/home.png" });
     await find(".read-tafsir").click();
@@ -47,9 +47,7 @@ try {
     await page.getByText(/Guide us to the straight path/).waitFor();
     await page.screenshot({ path: ".tools/qreading.png" });
     await page.getByLabel("Bookmark ayah 1:6", { exact: true }).click();
-    await page.getByText("Maulawi Sher Ali").click();
-    await page.locator(".zoom img").evaluate((img) => img.decode());
-    await page.getByText("Back", { exact: true }).click();
+    assert.equal(await page.getByText("Maulawi Sher Ali", { exact: true }).count(), 0);
     await page.getByText("Irfan-ul-Quran").click();
     await page.locator(".zoom img").evaluate((img) => img.decode());
     await page.setViewportSize({width:768,height:840});

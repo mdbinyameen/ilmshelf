@@ -18,6 +18,7 @@ try {
   const shot = (name) => p.screenshot({ path: ".tools/" + name + "8.png" });
   await p.locator(".t0 .parallel").first().waitFor();
   await shot("today");
+  await click("Search and library shortcuts");
   await p
     .getByLabel("Smart search query")
     .first()

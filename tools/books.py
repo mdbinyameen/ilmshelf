@@ -50,16 +50,10 @@ for n, c in enumerate(counts, 1):
         i += 1
     q.append(a)
 write("public/quran/verses.json", q)
-files = ["Holy-Quran-English.pdf", "quran-shareef-with-urdu-translation.pdf"]
-d1, d2 = [pdf.open("library/quran/" + f) for f in files]
-assert (len(d1), len(d2)) == (1028, 1048)
-starts = [n for level, s, n in d1.get_toc() if level == 1 and re.match(r"^\d+\.", s)]
+d2 = pdf.open("library/quran/quran-shareef-with-urdu-translation.pdf")
 up = read("tools/urdu-pages.json")
-assert len(starts) == len(up) == 114
-for lang, d, ext in [("en", d1, "png"), ("ur", d2, "webp")]:
-    assert all(
-        Path(f"public/quran/{lang}/{n}.{ext}").is_file() for n in range(1, len(d) + 1)
-    )
+assert len(d2) == 1048 and len(up) == 114
+assert all(Path(f"public/quran/ur/{n}.webp").is_file() for n in range(1, len(d2) + 1))
 index = Path("public/books")
 index.mkdir(exist_ok=True)
 
@@ -68,9 +62,6 @@ def pack(file, rows):
     (index / (file + ".bin")).write_bytes(
         gzip.compress(json.dumps(rows, ensure_ascii=False).encode(), mtime=0)
     )
-
-
-pack("english", [p.get_text() for p in d1])
 
 
 def datafile(s):
@@ -103,27 +94,19 @@ add(
     [dict(id="quran", name="Arabic · English · Urdu", chapters=surahs(range(1, 115)))],
     "6,236 ayahs · 114 surahs",
 )
-for id, title, length, chap in [
-    ("english", "Maulawi Sher Ali", len(d1), starts),
-    ("urdu", "Irfan-ul-Quran", len(d2), up),
-]:
-    add(
-        id,
-        title,
-        "facsimile",
-        [
-            dict(
-                id=id,
-                name="Original English PDF" if id == "english" else "Original Urdu PDF",
-                count=length,
-                chapters=surahs(chap),
-                juz=[[s, n] for _, s, n in d2.get_toc() if s.startswith("Juz")]
-                if id == "urdu"
-                else [],
-            )
-        ],
-        ("English" if id == "english" else "Urdu") + f" translation · {length:,} pages",
-    )
+add(
+    "urdu",
+    "Irfan-ul-Quran",
+    "facsimile",
+    [dict(
+        id="urdu",
+        name="Original Urdu PDF",
+        count=len(d2),
+        chapters=surahs(up),
+        juz=[[s, n] for _, s, n in d2.get_toc() if s.startswith("Juz")],
+    )],
+    f"Urdu translation · {len(d2):,} pages",
+)
 breaks = [
     (1, 1),
     (2, 253),

@@ -4,7 +4,26 @@ import {
   Coordinates,
   Qibla,
   Madhab,
+  HighLatitudeRule,
 } from "adhan";
+export const calculationMethods = {
+  MuslimWorldLeague: "Muslim World League",
+  Karachi: "Karachi",
+  NorthAmerica: "North America",
+  UmmAlQura: "Umm al-Qura",
+  Egyptian: "Egyptian",
+  MoonsightingCommittee: "Moonsighting Committee",
+  Dubai: "Dubai",
+  Kuwait: "Kuwait",
+  Singapore: "Singapore",
+  Turkey: "Turkey",
+};
+export const highLatitudeRules = {
+  [HighLatitudeRule.MiddleOfTheNight]: "Middle of the night",
+  [HighLatitudeRule.SeventhOfTheNight]: "One-seventh of the night",
+  [HighLatitudeRule.TwilightAngle]: "Twilight angle",
+};
+
 export const names = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 export const types = ["Fard", "Sunnah", "Nafl", "Witr"];
 export const guide = [
@@ -22,7 +41,7 @@ export const day = (d) =>
   ].join("-");
 export const validPrayerTime = (time) => time instanceof Date && Number.isFinite(time.getTime());
 export function schedule(
-  { coords, method = "MuslimWorldLeague", hanafi },
+  { coords, method = "MuslimWorldLeague", hanafi, highLatitudeRule },
   date,
 ) {
   if (!Array.isArray(coords) || coords.length !== 2 ||
@@ -30,6 +49,9 @@ export function schedule(
   const point = new Coordinates(...coords),
     params = (Object.hasOwn(CalculationMethod, method) ? CalculationMethod[method] : CalculationMethod.MuslimWorldLeague)();
   params.madhab = hanafi ? Madhab.Hanafi : Madhab.Shafi;
+  params.highLatitudeRule = Object.hasOwn(highLatitudeRules, highLatitudeRule)
+    ? highLatitudeRule
+    : HighLatitudeRule.recommended(new Coordinates(Math.abs(coords[0]), coords[1]));
   const t = new PrayerTimes(point, date, params);
   return {
     bearing: Qibla(point),

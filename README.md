@@ -23,13 +23,12 @@ The Quran reader offers Tajweed and Words & Grammar in its toolbar. **Report a m
 
 ## Today
 
-Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Scroll beyond the first five daily cards for more reading and review. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
+Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Swipe up on Today to move through ayah, dua, fact, quiz, Hadith and Islamic history cards. On phones, tap the search icon for library shortcuts. Use the image action on an ayah card to share a vertical image. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
 
 Choose **Quiz** or **Fact** directly on Today to study the Quran. The bundled text supplies more than 5,000 questions on verse recognition, passage continuation, surah lengths and prophet stories. Open the reference or tafsir after answering. Chapter totals use the bundled edition. Study notes use the common 86 Makki and 28 Madani classification and count six animal-themed surah titles. [Quran chapter list](https://quran.com/surahs) · [Study notes](https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4)
 
 Open **Menu → Books → Prophets** to read ten stories with their Quran references and any installed prophetic history volumes. The optional imported books require a local build with those editions installed.
 
-**Islamic history and thought** includes two historical English editions for offline reading. The texts reflect their authors’ period and perspectives. [A Moslem Seeker After God](https://www.gutenberg.org/ebooks/74846) · [Mohammedanism](https://www.gutenberg.org/ebooks/10163)
 
 ## Daily artwork
 
@@ -85,7 +84,7 @@ Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcod
 Use Books to browse the catalog, search across books, continue reading or manage bookmarks. Search runs offline in a worker, returns results as each title finishes, and displays up to 25 matches per title. Search terms are normalized, including Arabic diacritics and Urdu numerals. The Quran index accepts a reference such as `1:6`. Use the reader’s Go control for an ayah, page or hadith number.
 
 - Quran Arabic, chapter names and verse-aligned translations come from [Quran.com](https://quran.com/) using Uthmani text and translation IDs 20 (Saheeh International) and 54 (Muhammad Junagarhi). The reader omits footnote markup.
-- [Sher Ali English](https://files.alislam.cloud/pdf/Holy-Quran-English.pdf) and [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) are full offline page editions. Their numbering differs. The reader opens the corresponding surah, not a guessed verse offset. Search uses PDF text or OCR and opens the original page image.
+- [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) is a full offline page edition with its own original pagination.
 - The readable [digital Ibn Kathir edition](https://github.com/spa5k/tafsir_api/tree/main/tafsir/en-tafisr-ibn-kathir) groups commentary by ayah. Volume boundaries follow the ten printed titles. The separate PDF index preserves page numbering. The digital edition is not a verbatim conversion of the scans. Printed volume 10 page 526 has a manual transcription.
 - For existing installations that already imported both tafsir and hadith, run `npm run shelf` to generate the new catalog and page images. A clean `npm run library` includes this step. Use `node tools/print.mjs` with Playwright Chromium, then `python3 tools/merge.py` with pypdf to generate the optional searchable reading PDF. Generated editions remain outside Git.
 
