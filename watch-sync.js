@@ -1,4 +1,4 @@
-import { names, schedule } from "./prayer.js";
+import { names, schedule, validPrayerTime } from "./prayer.js";
 
 // Send UTC instants only. Coordinates and profile data stay on the phone.
 export function prayerPlan(config, now, delay = 0) {
@@ -9,6 +9,7 @@ export function prayerPlan(config, now, delay = 0) {
     const d = new Date(now);
     d.setDate(d.getDate() + i);
     const { times } = schedule(config, d);
+    if (!times?.every(validPrayerTime)) continue;
     times.forEach((time, j) => {
       const at = time.getTime() + delay * 60000;
       // Keep the active window for Plan.armCurrent when syncing after prayer begins.

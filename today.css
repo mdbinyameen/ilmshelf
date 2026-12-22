@@ -564,6 +564,16 @@ html[data-theme="Dark"] #root:has(.feedBar) {
     width: var(--today-rail);
     padding: 5px 10px;
   }
+  #root .books.inReader:not(.fullPageReader) {
+    --reader-index-width: clamp(180px, 18vw, 260px);
+    padding-inline-start: calc(var(--reader-index-width) + 36px);
+  }
+  #root .books.inReader:not(.fullPageReader) .readerIndex {
+    inset-inline-start: calc(var(--today-rail) + 16px);
+    width: var(--reader-index-width);
+    top: calc(var(--top) + 20px);
+    bottom: calc(var(--bottom) + 20px);
+  }
   #root:not(:has(.fullPageReader)) > nav {
     position: absolute;
     inset: 0 auto 0 0;

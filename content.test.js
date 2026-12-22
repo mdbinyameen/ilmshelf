@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { daily, groups } from "./content.js";
+const generatedAssets = { skip: process.env.ILMSHELF_CORE_TESTS === "1" && "Requires the generated library" };
 test("stable card IDs, HTTPS sources and one correct choice", () => {
   const all = groups.flat();
   assert.equal(new Set(all.map((c) => c.id)).size, all.length);
@@ -41,7 +42,7 @@ test("each daily ayah has an English commentary page", async () => {
 import { readFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { versePlace } from "./verse-place.js";
-test("all verses have Arabic, both translations and a matching digital commentary group", () => {
+test("all verses have Arabic, both translations and a matching digital commentary group", generatedAssets, () => {
   const read = (p) => JSON.parse(readFileSync(p));
   const chapters = read("public/quran/verses.json"),
     books = read("public/books/catalog.json"),
@@ -84,7 +85,7 @@ test("all deck cards have packaged art and each ayah and hadith has a distinct s
     assert.equal(new Set(group.map(scene)).size, group.length);
 });
 import { feed, anniversaries, verseCards } from "./feed.js";
-test("continued deck keeps exact history separate and uses the full Quran after curated cards", () => {
+test("continued deck keeps exact history separate and uses the full Quran after curated cards", generatedAssets, () => {
   const date = new Date(2026, 11, 20);
   const verses = verseCards(
     JSON.parse(readFileSync("public/quran/verses.json")),
@@ -100,7 +101,7 @@ test("continued deck keeps exact history separate and uses the full Quran after 
 });
 
 import { studyCards } from "./quran-study.js";
-test("Quran study bank has thousands of distinct, cited questions and real illustrations", () => {
+test("Quran study bank has thousands of distinct, cited questions and real illustrations", generatedAssets, () => {
   const rows = JSON.parse(readFileSync("public/quran/verses.json"));
   const { quizzes, facts } = studyCards(rows);
   assert.ok(quizzes.length > 5000);

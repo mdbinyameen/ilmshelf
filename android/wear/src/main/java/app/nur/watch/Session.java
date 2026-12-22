@@ -42,7 +42,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             context.stopService(new Intent(context, Session.class));
         }
     }
-    private String name;
+    private String name, prayer;
     private MotionInput motion;
     private boolean manual, continuous;
     private long lastMovement;
@@ -99,6 +99,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             return START_NOT_STICKY;
         }
         name=intent.getStringExtra("name");
+        prayer=intent.getStringExtra("prayer");
         continuous = intent.getBooleanExtra("continuous", false);
         manual=intent.getBooleanExtra("manual",false);
         NotificationChannel channel=new NotificationChannel("count","Prayer counter",NotificationManager.IMPORTANCE_LOW);
@@ -221,6 +222,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         data.putLong("start", startedAt);
         data.putLong("updated", System.currentTimeMillis());
         data.putString("name", name);
+        if (prayer != null) data.putString("prayer", prayer);
         data.putBoolean("active", active);
         data.putInt("rakats", pair.rakats);
         data.putInt("bows", pair.bows);
@@ -335,7 +337,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                     pair.restoreAtLastMovement();
                 }
                 Reports.record(this, startedAt, Math.round((endElapsed - startElapsed) / 1000.0),
-                        name, pair, manual, interrupted);
+                        name, prayer, pair, manual, interrupted);
             }
         }
         startedAt = 0;

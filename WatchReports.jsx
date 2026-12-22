@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { Activity, RefreshCw } from "lucide-react";
+import { readPreference } from "./preferences.js";
 const positions = [
   "Qiyam · standing",
   "Ruku · bowing",
@@ -10,24 +11,30 @@ const positions = [
   "Second or extra sujood",
   "Sitting or rising after a pair",
 ];
+const isReport = (report) => report && typeof report.id === "string" && Number.isFinite(report.start);
+const isReportList = (value) => Array.isArray(value) && value.every(isReport);
+
 export default function WatchReports({ bridge }) {
   const key = "nur.deviceWatchReports";
   const [reports, setReports] = useState(() =>
-    JSON.parse(localStorage.getItem(key) || "[]"),
+    readPreference(key, [], isReportList),
   );
   const [status, setStatus] = useState("");
+  const hiddenBeforeKey = "nur.deviceWatchReportsHiddenBefore";
 
   async function sync() {
     try {
       const result = await bridge.watchReports();
-      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      const saved = readPreference(key, [], isReportList);
       const updated = new Map(saved.map((report) => [report.id, report]));
       for (const report of result.reports) {
-        if (typeof report.id === "string" && Number.isFinite(report.start)) {
+        if (isReport(report)) {
           updated.set(report.id, report);
         }
       }
+      const cutoff = readPreference(hiddenBeforeKey, 0, Number.isFinite);
       const recent = [...updated.values()]
+        .filter((report) => report.start > cutoff)
         .sort((a, b) => b.start - a.start)
         .slice(0, 200);
       localStorage.setItem(key, JSON.stringify(recent));
@@ -51,11 +58,24 @@ export default function WatchReports({ bridge }) {
       <h2>
         <Activity size={19} /> Watch reports
       </h2>
-      <p>Review estimated counts from the watch paired with this phone.</p>
+      <p>These estimated reports come from the paired watch and are shared across IlmShelf profiles on this phone.</p>
       <button onClick={sync}>
         <RefreshCw size={16} />
         Refresh reports
       </button>
+      {reports.length > 0 && (
+        <button onClick={() => {
+          if (!window.confirm("Clear watch reports from this phone? Reports on the watch will stay there.")) return;
+          try {
+            localStorage.setItem(hiddenBeforeKey, JSON.stringify(Date.now()));
+            localStorage.removeItem(key);
+            setReports([]);
+            setStatus("Watch reports cleared from this phone.");
+          } catch {
+            setStatus("Could not clear watch reports. Try again.");
+          }
+        }}>Clear phone reports</button>
+      )}
       {status && <p role="status">{status}</p>}
       {!reports.length && (
         <p>Finished sessions from your paired watch will appear here.</p>
@@ -64,6 +84,7 @@ export default function WatchReports({ bridge }) {
         ({
           id,
           name,
+          prayer,
           start,
           seconds,
           manual,
@@ -77,7 +98,7 @@ export default function WatchReports({ bridge }) {
           stableSamples,
         }) => (
           <article key={id}>
-            <h3>{name || "Prayer session"}</h3>
+            <h3>{[prayer, name].filter(Boolean).join(" · ") || "Prayer session"}</h3>
             <p>
               {new Date(start).toLocaleString()} · {Math.floor(seconds / 60)}m{" "}
               {seconds % 60}s

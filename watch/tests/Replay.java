@@ -82,7 +82,10 @@ class Replay {
         assert p.qiyam == 2 && p.sujood == 2 && p.sitting == 2 && p.rakats == 1;
         p = new Pair(poses, true);
         pose(stand, 40);
-        assert p.qiyam == 1 && p.bows == 0 : "An armed session can observe its opening Qiyam";
+        assert p.qiyam == 0 && p.bows == 0 : "Incidental standing before Takbir must not count";
+        window(down, null, 45, false);
+        window(stand, null, 45, false);
+        assert p.takbir && p.qiyam == 1 && p.bows == 0 : "Standing after Takbir counts once";
     }
 
     static void heldSujood(double[][] calibration) {

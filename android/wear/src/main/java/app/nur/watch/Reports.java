@@ -29,14 +29,14 @@ final class Reports {
                 if (report == null || report.optLong("start") < start || report.optLong("start") > now
                         || report.optBoolean("interrupted") || report.optInt("rakats") <= 0) continue;
                 for (int prayer = 0; prayer < PRAYERS.length; prayer++) {
-                    if (PRAYERS[prayer].equalsIgnoreCase(report.optString("name"))) logged[prayer] = true;
+                    if (PRAYERS[prayer].equalsIgnoreCase(report.optString("prayer", report.optString("name")))) logged[prayer] = true;
                 }
             }
         } catch (JSONException ignored) { }
         return logged;
     }
 
-    static void record(Context context, long start, long seconds, String name,
+    static void record(Context context, long start, long seconds, String name, String prayer,
                        Pair count, boolean manual, boolean interrupted) {
         SharedPreferences prefs = Plan.store(context);
         try {
@@ -44,7 +44,7 @@ final class Reports {
             JSONObject report = new JSONObject()
                     .put("id", UUID.randomUUID().toString())
                     .put("start", start).put("seconds", seconds)
-                    .put("name", name).put("manual", manual).put("interrupted", interrupted)
+                    .put("name", name).put("prayer", prayer).put("manual", manual).put("interrupted", interrupted)
                     .put("rakats", count.rakats).put("bows", count.bows)
                     .put("sujood", count.sujood).put("extraSujood", count.extraSujood)
                     .put("uncertainRakats", count.uncertainAtEnd());

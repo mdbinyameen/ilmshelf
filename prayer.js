@@ -20,13 +20,15 @@ export const day = (d) =>
     String(d.getMonth() + 1).padStart(2, "0"),
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
+export const validPrayerTime = (time) => time instanceof Date && Number.isFinite(time.getTime());
 export function schedule(
   { coords, method = "MuslimWorldLeague", hanafi },
   date,
 ) {
-  if (!coords) return {};
+  if (!Array.isArray(coords) || coords.length !== 2 ||
+      !coords.every(Number.isFinite) || Math.abs(coords[0]) > 90 || Math.abs(coords[1]) > 180) return {};
   const point = new Coordinates(...coords),
-    params = CalculationMethod[method]();
+    params = (Object.hasOwn(CalculationMethod, method) ? CalculationMethod[method] : CalculationMethod.MuslimWorldLeague)();
   params.madhab = hanafi ? Madhab.Hanafi : Madhab.Shafi;
   const t = new PrayerTimes(point, date, params);
   return {

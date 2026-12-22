@@ -3,6 +3,7 @@ import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { stories } from "./quran-study.js";
 import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
+import { readProfilePreference } from "./preferences.js";
 import React, { useEffect, useState, useRef } from "react";
 import {
   ChevronLeft,
@@ -177,13 +178,17 @@ function Results({ books, query, open }) {
 }
 function storage(key, fallback) {
   const [x, set] = useState(
-    () => JSON.parse(localStorage.getItem(scoped(key))) ?? fallback,
+    () => readProfilePreference(scoped, key, fallback),
   );
   return [
     x,
     (next) => {
       set(next);
-      localStorage.setItem(scoped(key), JSON.stringify(next));
+      try {
+        localStorage.setItem(scoped(key), JSON.stringify(next));
+      } catch {
+        window.dispatchEvent(new Event("ilmshelfStorageError"));
+      }
     },
   ];
 }
@@ -200,6 +205,18 @@ function descr(book, loc) {
     : v.name + " · " + (book.kind === "numbered" ? "Entry " : "Page ") + loc.at;
 }
 const placeKey = (x) => [x.id, x.vi, x.at, x.ayah].join("/");
+function useDesktopWidth() {
+  const query = "(min-width: 1080px)";
+  const [desktop, setDesktop] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const media = matchMedia(query);
+    const update = () => setDesktop(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return desktop;
+}
+
 export default function Books({
   reference,
   back,
@@ -221,8 +238,9 @@ export default function Books({
     [history, stack] = useState([]);
   const main = useRef();
   const wide = useSpreadWidth();
+  const desktop = useDesktopWidth();
   const [fullPage, setFullPage] = useState(null);
-  useEffect(() => setFullPage(null), [wide, loc?.id, !!loc?.at]);
+  useEffect(() => setFullPage(null), [wide, desktop, loc?.id, !!loc?.at]);
   const bookColor = storage("nur.pageColor", "Paper");
   const quranColor = storage("nur.quranPageColor", "Follow app");
   const [studyMode, setStudyMode] = storage("nur.quranStudyMode", "Read");
@@ -262,7 +280,7 @@ export default function Books({
       });
     return () => ctrl.abort();
   }, [reference, request]);
-  const book = books.find((b) => b.id === loc?.id);
+  const book = books.find((b) => b.id === loc?.id && b.vols?.[loc.vi]);
   const alternative =
     book &&
     books.find((x) => x.original === book.id || x.id === counterparts[book.id]);
@@ -295,7 +313,7 @@ export default function Books({
     window.addEventListener("nibrasReaderBack", back);
     return () => window.removeEventListener("nibrasReaderBack", back);
   });
-  const focused = Boolean(book && loc?.at && (fullPage ?? wide));
+  const focused = Boolean(book && loc?.at && (fullPage ?? (wide && !desktop)));
   const [pageColor, setPageColor] =
     book?.kind === "quran" ? quranColor : bookColor;
   const isMarked = (place) => pins.some((p) => placeKey(p) === placeKey(place));
@@ -766,7 +784,11 @@ function Reader({
   useEffect(() => {
     const ctrl = new AbortController();
     async function load() {
-      if (kind === "quran") return (await quran(ctrl.signal))[at - 1];
+      if (kind === "quran") {
+        const chapter = (await quran(ctrl.signal))[at - 1];
+        if (!chapter?.[ayah - 1]) throw new Error("Ayah unavailable");
+        return chapter;
+      }
       if (kind === "digital") return digital(at, ctrl.signal);
       if (kind === "facsimile") return [];
       const db = await volumeDb(book, v, ctrl.signal);
@@ -1160,10 +1182,10 @@ function Reader({
                   key={loc.study?.word}
                   initialWord={loc.study?.word}
                   mode={studyMode}
-                  onVerse={(s, a, word, mode, from) =>
+                  onVerse={(s, a, word, from) =>
                     open(
-                      { ...versePlace(book, s, a), study: { word, mode } },
-                      { ...loc, study: { word: from, mode } },
+                      { ...versePlace(book, s, a), study: { word } },
+                      { ...loc, study: { word: from } },
                     )
                   }
                 />

@@ -6,7 +6,13 @@ const packs = registerPlugin("LibraryPacks");
 
 // Play-only. The core can be used before the book volumes, printed scans and
 // enhanced search index arrive. Capacitor debug builds still ship every file.
-export default function LibraryDownloads() {
+const packNames = {
+  quran_pages: "Printed Quran pages",
+  book_library: "Book volumes",
+  hybrid_search: "Full enhanced search",
+};
+
+export default function LibraryDownloads({ manage = false }) {
   const [state, setState] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,8 +31,9 @@ export default function LibraryDownloads() {
       try {
         const result = await packs.status();
         if (stopped) return;
-        needsPoll = result.ready < result.count;
-        if (needsPoll) {
+        const incomplete = result.ready < result.count;
+        needsPoll = manage || incomplete;
+        if (incomplete) {
           wasIncomplete.current = true;
           setDismissed(false);
         }
@@ -49,8 +56,57 @@ export default function LibraryDownloads() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [manage]);
 
+  const managePack = async (pack) => {
+    const name = packNames[pack.id];
+    if (pack.installed && !window.confirm("Remove " + name + " from this device?")) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (pack.installed) {
+        await packs.remove({ pack: pack.id });
+        setMessage("Google Play accepted the removal request.");
+      } else if (pack.confirm) {
+        await packs.confirm();
+      } else {
+        await packs.retry({ pack: pack.id });
+      }
+      setState(await packs.status());
+    } catch {
+      setMessage("Google Play could not change this download. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (manage) {
+    return (
+      <main className="library downloadPage">
+        <h1>Library downloads</h1>
+        <p>Quran text, core books and starter search are included with the app.</p>
+        <p>Google Play can deliver additional packs after installation or an update.</p>
+        {state?.packs?.map((pack) => (
+          <div className="downloadPack" key={pack.id}>
+            <div>
+              <strong>{packNames[pack.id] || pack.id}</strong>
+              <small>
+                {pack.installed ? "Available offline" : pack.downloading ? "Downloading" : "Download needed"}
+                {pack.bytes > 0 && " · about " + Math.ceil(pack.bytes / 1e6) + " MB of content"}
+              </small>
+            </div>
+            <button disabled={busy || pack.downloading && !pack.confirm}
+              aria-label={(pack.installed ? "Remove " : pack.confirm ? "Continue " : "Download ") + packNames[pack.id]}
+              onClick={() => managePack(pack)}>
+              {pack.installed ? "Remove" : pack.confirm ? "Continue" : "Download"}
+            </button>
+          </div>
+        ))}
+        {message && <p role="status">{message}</p>}
+        {!state?.packs && <p role="status">Download status is currently unavailable.</p>}
+      </main>
+    );
+  }
   if (!state) return null;
   if (state.ready === state.count) {
     if (!wasIncomplete.current || dismissed) return null;

@@ -23,3 +23,25 @@
   min-width: 44px;
   flex-shrink: 0;
 }
+
+.downloadPage .downloadPack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-block-start: 1px solid var(--line);
+}
+.downloadPack small {
+  display: block;
+  color: var(--muted);
+}
+.downloadPack button {
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--green);
+  background: var(--soft);
+}
+.downloadPack button:disabled {
+  opacity: .55;
+}
