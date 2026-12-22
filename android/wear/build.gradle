@@ -6,8 +6,13 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 43
+        versionCode 44
         versionName "1.2.0"
+    }
+    buildTypes {
+        debug {
+            versionNameSuffix "-watch-home"
+        }
     }
 }
 

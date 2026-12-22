@@ -14,6 +14,7 @@ import {
   BookOpen,
   Quote,
   Watch,
+  Download,
   CalendarClock,
   Send,
   Trash2,
@@ -44,6 +45,8 @@ import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
 const native = Capacitor.isNativePlatform();
 export const hasWear = Capacitor.getPlatform() === "android";
+const hasAppleWatch = Capacitor.getPlatform() === "ios";
+export const supportsWatch = hasWear || hasAppleWatch;
 export const syncWatch = (kind, data) =>
   Native.sendWatch({ kind, payload: JSON.stringify(data) });
 export function WatchSettings({ config }) {
@@ -60,22 +63,24 @@ export function WatchSettings({ config }) {
       setMessage(
         clear
           ? "Schedule removal queued. Check the watch."
-          : "Queued for Wear OS. Confirm the next time and enable Auto on the watch.",
+          : hasAppleWatch
+            ? "Prayer times queued for Apple Watch."
+            : "Queued for Wear OS. Confirm the next time and enable Auto on the watch.",
       );
     } catch {
-      setMessage("Cannot sync. Check Google Play services and try again.");
+      setMessage(hasAppleWatch ? "Cannot sync. Check your Apple Watch pairing." : "Cannot sync. Check Google Play services and try again.");
     }
   }
   return (
     <div className="panel">
       <b>
-        <CalendarClock size={18} /> Galaxy Watch · Wear OS
+        <CalendarClock size={18} /> {hasAppleWatch ? "Apple Watch" : "Galaxy Watch · Wear OS"}
       </b>
       <p>
         Send 30 days of prayer times to paired IlmShelf watches. Coordinates stay
         here. Send again after travelling or changing prayer settings.
       </p>
-      <details>
+      {hasWear && <details>
         <summary>Auto-start setup</summary>
         <ol>
           <li>Install IlmShelf on your paired Wear OS watch and open the prayer counter.</li>
@@ -83,9 +88,9 @@ export function WatchSettings({ config }) {
           <li>Set your location in Prayers → Times, then choose a delay and send the schedule below.</li>
           <li>On the watch, turn on Auto and follow any permission prompts. Confirm the next prayer and time on the watch before relying on auto-start.</li>
         </ol>
-      </details>
+      </details>}
       <label>
-        Start delay{" "}
+        {hasAppleWatch ? "Watch reminder delay" : "Start delay"}{" "}
         <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
           {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => (
             <option key={m} value={m}>
@@ -137,11 +142,60 @@ export function publishWidget(config) {
 
 export function WatchPage({ send }) {
   const config = readPrayers(scoped);
+  const [installMessage, setInstallMessage] = useState("");
+  const [appleWatch, setAppleWatch] = useState(null);
+  useEffect(() => {
+    if (!hasAppleWatch) return;
+    let active = true;
+    function refresh() {
+      Native.appleWatchStatus().then((status) => {
+        if (active) setAppleWatch(status);
+      }).catch(() => {});
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  async function openWatchStore() {
+    setInstallMessage("");
+    try {
+      await Native.openWatchStore();
+    } catch {
+      setInstallMessage("Couldn’t open Google Play from IlmShelf.");
+    }
+  }
   return (
     <main className="prayers watchPage">
       <h1>
-        <Watch /> Watch
+        <Watch /> Watch setup
       </h1>
+      {hasWear && (
+        <section className="panel watchInstall" aria-labelledby="watch-install-title">
+          <h2 id="watch-install-title">Install IlmShelf on your watch</h2>
+          <p>Open Google Play and select your Wear OS watch from the device list next to Install.</p>
+          <button onClick={openWatchStore}>
+            <Download size={18} /> Open Google Play
+          </button>
+          {installMessage && (
+            <p role="status">
+              {installMessage} Search for IlmShelf in the Play Store.
+            </p>
+          )}
+        </section>
+      )}
+      {hasAppleWatch && (
+        <section className="panel watchInstall">
+          <h2>Install IlmShelf on Apple Watch</h2>
+          <p>{appleWatch?.installed
+            ? "IlmShelf is installed on your paired Apple Watch."
+            : "On your iPhone, open the Watch app. Under My Watch → Available Apps, tap Install next to IlmShelf."}</p>
+        </section>
+      )}
       <section className="panel">
         <h2>Send a reading</h2>
         {daily(new Date())
@@ -173,7 +227,7 @@ function Counter({ save, saveDraft, draft, suggested, today, rows }) {
     [motions, setMotions] = useState({ bows: 0, sujood: 0 });
   const name = selected || suggested || names[0];
   useEffect(() => {
-    if (!today || !hasWear) return;
+    if (!today || !supportsWatch) return;
     let cancelled = false;
     async function read() {
       try {

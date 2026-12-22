@@ -1,0 +1,7 @@
+<resources>
+    <style name="IlmShelfWatch" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/dm_sans</item>
+        <item name="android:windowBackground">#172324</item>
+        <item name="android:colorAccent">#eac193</item>
+    </style>
+</resources>

@@ -21,6 +21,7 @@
 		85D512D9920E131573DEBCDD /* PrayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2504EC2C37F249AEC264859A /* PrayerController.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		C7C5DB1B39EE46C9DB7D4397 /* PrayerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DCA40D5A3C047F732A1BDEB1 /* PrayerWidget.appex */; };
+		A00200000000000000000001 /* NibrasWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A00200000000000000000005 /* NibrasWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +31,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 713543589A8BF6B6F686A87F;
 			remoteInfo = PrayerWidget;
+		};
+		A00200000000000000000002 /* Watch target proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00200000000000000000006 /* NibrasWatch.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = 53B294A15BE2AD5123CABDD4;
+			remoteInfo = NibrasWatch;
+		};
+		A00200000000000000000003 /* Watch product proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00200000000000000000006 /* NibrasWatch.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = BD91AB935127C8FF982CFF65;
+			remoteInfo = NibrasWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -43,6 +58,15 @@
 				C7C5DB1B39EE46C9DB7D4397 /* PrayerWidget.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00200000000000000000004 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (A00200000000000000000001 /* NibrasWatch.app in Embed Watch Content */, );
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -64,6 +88,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		DCA40D5A3C047F732A1BDEB1 /* PrayerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PrayerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8C6893B463AE48B075877AF /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		A00200000000000000000006 /* NibrasWatch.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = NibrasWatch.xcodeproj; path = ../../watch/NibrasWatch.xcodeproj; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +119,7 @@
 				504EC3051FED79650016851F /* Products */,
 				A27C70ACD76E99CFAC1B62F8 /* Frameworks */,
 				F8B8C92DF8BBD6AB38B3D484 /* PrayerWidget */,
+				A00200000000000000000006 /* NibrasWatch.xcodeproj */,
 			);
 			sourceTree = "<group>";
 		};
@@ -149,6 +175,12 @@
 			path = PrayerWidget;
 			sourceTree = "<group>";
 		};
+		A00200000000000000000007 /* Watch Products */ = {
+			isa = PBXGroup;
+			children = (A00200000000000000000005 /* NibrasWatch.app */, );
+			name = Products;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -160,11 +192,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				E7C2F092A43421E86E268F00 /* Embed App Extensions */,
+				A00200000000000000000004 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				D5CC0BB5AB7B2EABC13D83FB /* PBXTargetDependency */,
+				A00200000000000000000008 /* Watch dependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -222,12 +256,28 @@
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
+			projectReferences = (
+				{
+					ProductGroup = A00200000000000000000007 /* Watch Products */;
+					ProjectRef = A00200000000000000000006 /* NibrasWatch.xcodeproj */;
+				},
+			);
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				713543589A8BF6B6F686A87F /* PrayerWidget */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		A00200000000000000000005 /* NibrasWatch.app */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.application;
+			path = NibrasWatch.app;
+			remoteRef = A00200000000000000000003 /* Watch product proxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
 
 /* Begin PBXResourcesBuildPhase section */
 		504EC3021FED79650016851F /* Resources */ = {
@@ -280,6 +330,11 @@
 			name = PrayerWidget;
 			target = 713543589A8BF6B6F686A87F /* PrayerWidget */;
 			targetProxy = 470A549162D0B902925A4E15 /* PBXContainerItemProxy */;
+		};
+		A00200000000000000000008 /* Watch dependency */ = {
+			isa = PBXTargetDependency;
+			name = NibrasWatch;
+			targetProxy = A00200000000000000000002 /* Watch target proxy */;
 		};
 /* End PBXTargetDependency section */
 

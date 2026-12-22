@@ -81,6 +81,8 @@ def release():
     replace("ios/App/App.xcodeproj/project.pbxproj", f"CURRENT_PROJECT_VERSION = {apple_code};", f"CURRENT_PROJECT_VERSION = {code};")
     replace("watch/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
     replace("watch/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
+    replace("watch/Widget/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
+    replace("watch/Widget/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
     replace("watch/project.yml", f'CFBundleShortVersionString: "{old_version}"', f'CFBundleShortVersionString: "{args.version}"')
     replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
     output = ROOT / "builds" / tag
@@ -93,6 +95,10 @@ def release():
     run("node", "quran-smoke.mjs")
     run("node", "layout-smoke.mjs")
     run("javac", "-d", str(output), *[str(p) for p in (ROOT / "android/wear/src/main/java/app/nur/watch").glob("*.java") if p.name in ("Pair.java", "Calibration.java", "MotionTrace.java", "TasbeehMotion.java", "TasbeehRules.java")], *map(str, (ROOT / "watch/tests").glob("*.java")))
+    swift_replay = output / "watch-swift-replay"
+    run("swiftc", "watch/Sources/Pair.swift", "watch/Sources/WatchPrayerSequence.swift",
+        "watch/tests/main.swift", "-o", str(swift_replay))
+    run(str(swift_replay))
     for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest"):
         run("java", "-ea", "-cp", str(output), f"app.nur.watch.{test}")
     subprocess.run(["./gradlew", "--offline", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
@@ -131,6 +137,7 @@ def release():
         "android/wear/build.gradle",
         "ios/App/App.xcodeproj/project.pbxproj",
         "watch/Info.plist",
+        "watch/Widget/Info.plist",
         "watch/project.yml",
     }
     if run("git", "diff", "--cached", "--name-only", capture=True):

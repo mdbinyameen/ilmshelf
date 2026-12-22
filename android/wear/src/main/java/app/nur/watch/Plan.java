@@ -29,6 +29,31 @@ public class Plan extends BroadcastReceiver {
         } catch(JSONException ignored) {}
         return null;
     }
+    static JSONObject currentPrayer(Context context) {
+        long now = System.currentTimeMillis();
+        JSONObject current = null;
+        long endsAt = 0;
+        try {
+            JSONArray schedule = new JSONArray(store(context).getString("plan", "[]"));
+            for (int i = 0; i < schedule.length(); i++) {
+                JSONObject row = schedule.getJSONObject(i);
+                long startsAt = row.optLong("startsAt", row.optLong("at"));
+                if (startsAt > now) {
+                    if (current != null && endsAt == 0) endsAt = startsAt;
+                    break;
+                }
+                current = row;
+                endsAt = row.optLong("endsAt");
+                if (endsAt == 0 && "Fajr".equals(row.optString("name"))) {
+                    endsAt = startsAt + LISTEN_WINDOW_MS;
+                }
+            }
+        } catch (JSONException ignored) {
+            return null;
+        }
+        return now < endsAt ? current : null;
+    }
+
     static final long LISTEN_WINDOW_MS = 45 * 60_000L;
 
     // Enabling Auto from the open app can still catch a recently started prayer window.

@@ -11,34 +11,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35"/>
-    <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="IlmShelf" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+    <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="IlmShelf" android:theme="@style/IlmShelfWatch" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
-        <service android:name=".PrayerTile" android:exported="true"
-            android:label="IlmShelf prayer" android:icon="@drawable/nibras"
-            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
-            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER"/></intent-filter>
-            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview"/>
-        </service>
-        <service android:name=".ReadingsTile" android:exported="true"
-            android:label="IlmShelf · Daily ayah" android:icon="@drawable/nibras"
-            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
-            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
-            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/readings_tile_preview" />
-        </service>
-        <service android:name=".TasbeehTile" android:exported="true"
-            android:label="IlmShelf · Tasbeeh" android:icon="@drawable/nibras"
-            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
-            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
-            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tasbeeh_tile_preview" />
-        </service>
-        <service android:name=".FactTile" android:exported="true"
-            android:label="IlmShelf · Today’s fact" android:icon="@drawable/nibras"
-            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
-            <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
-            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/fact_tile_preview" />
-        </service>
         <service android:name=".ShortcutsTile" android:exported="true"
-            android:label="IlmShelf · Shortcuts" android:icon="@drawable/nibras"
+            android:label="IlmShelf" android:icon="@drawable/nibras"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/shortcuts_tile_preview" />
@@ -74,10 +50,12 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-armed wrist gesture recognition and Tasbeeh counting while the watch display is off, with a stop action in an ongoing notification." />
         </service>
+        <activity android:name=".PrayerHistory" android:exported="false"/>
         <activity android:name=".Readings" android:exported="true"/>
         <activity android:name=".TasbeehRecorder" android:exported="false"/>
         <activity android:name=".Tasbeeh" android:exported="true"/>
-        <activity android:launchMode="singleTop" android:name=".Counter" android:screenOrientation="portrait" android:exported="true">
+        <activity android:launchMode="singleTop" android:name=".Counter" android:screenOrientation="portrait" android:exported="true"/>
+        <activity android:name=".WatchHome" android:launchMode="singleTask" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

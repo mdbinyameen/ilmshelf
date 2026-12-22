@@ -65,7 +65,7 @@ import {
   WatchPage,
   publishWidget,
   Duas,
-  hasWear,
+  supportsWatch,
   syncWatch,
 } from "./Prayer.jsx";
 import Research from "./Research.jsx";
@@ -249,7 +249,7 @@ function App() {
   }, []);
   useEffect(() => {
     publishWidget(readPrayers(scoped));
-    if (!hasWear) return;
+    if (!supportsWatch) return;
     const send = () => {
       if (document.hidden) return;
       const today = new Date();
@@ -471,7 +471,7 @@ function App() {
           .filter(Boolean)
           .join("\n\n"),
       });
-      toast("Queued for Wear OS · Open Ayah & Hadith");
+      toast("Queued for your watch · Open Readings");
     } catch {
       toast("Watch sync unavailable");
     }
@@ -1002,7 +1002,7 @@ function App() {
                       )}
                     </div>
                     <footer>
-                      {hasWear && [0, 1, 5].includes(c.type) && (
+                      {supportsWatch && [0, 1, 5].includes(c.type) && (
                         <button
                           aria-label="Send to watch"
                           onClick={() => sendReading(c)}
@@ -1061,7 +1061,7 @@ function App() {
       <AppMenu
         drawer={drawer}
         readerName={readerName}
-        hasWear={hasWear}
+        hasWear={supportsWatch}
         downloads={Capacitor.isPluginAvailable("LibraryPacks")}
         openDrawerPage={openDrawerPage}
       />

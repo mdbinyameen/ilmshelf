@@ -8,14 +8,58 @@
 
 /* Begin PBXBuildFile section */
 		204E750569C15701591A9D3C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1CA78C253FC13CF23854CFDE /* Assets.xcassets */; };
+		2748BF8AC3BFFBAA77064BF4 /* licenses in Resources */ = {isa = PBXBuildFile; fileRef = 34BB9A19E274545E37D09A0E /* licenses */; };
+		3ADE55B5D3EA437CF3364E2D /* IlmShelfWatchShortcuts.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 840204CCCEBE0789E5F8B918 /* IlmShelfWatchShortcuts.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6DEC528C2BF5F0A937E45F65 /* WatchData.swift in Sources */ = {isa = PBXBuildFile; fileRef = D959ABD0C9689F5D6D98E5EA /* WatchData.swift */; };
+		7DB13B27F8ECC6CFBF39C1DF /* PrayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241C51AC6CF71C500A304D0F /* PrayerView.swift */; };
+		82D89161D572F85D3FD5D447 /* ShortcutsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADD0D74DD6E4863A7AF93C /* ShortcutsWidget.swift */; };
+		83A1B7372169A88D3D9EF78C /* WatchHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0477214F0B41440E7D3166 /* WatchHome.swift */; };
+		ABE74C0AD343E18898FBD7BD /* dm_sans.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 16FD41A66035B38368F6550C /* dm_sans.ttf */; };
+		AFCE4C5BDE05F8423F410480 /* WatchPrayerSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B047C117EFEBEA8C297869 /* WatchPrayerSequence.swift */; };
+		B5D546E822DEB5AB1CA7C414 /* PrayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2606886A44693F37EFFF69 /* PrayerSession.swift */; };
+		DB40E51B4B6C8FCE700AED8D /* source_serif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 835C2FEC9647BFA040FFD590 /* source_serif.ttf */; };
 		DBF21E7A68D2CF8D486AB971 /* Pair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 660FF4DA0BDA41129C277661 /* Pair.swift */; };
 		E900960DDA45C92EC5F39021 /* Nibras.swift in Sources */ = {isa = PBXBuildFile; fileRef = F684E74EAACC041A34AD1C29 /* Nibras.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		E91D108593C65B5D3C819D03 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 68090C00A07CA0E782BCB7B6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E2238DEF4791B8BBB8E80F0E;
+			remoteInfo = IlmShelfWatchShortcuts;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1F3897DF39BCFC0A827C081C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3ADE55B5D3EA437CF3364E2D /* IlmShelfWatchShortcuts.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		16FD41A66035B38368F6550C /* dm_sans.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = dm_sans.ttf; sourceTree = "<group>"; };
 		1CA78C253FC13CF23854CFDE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		241C51AC6CF71C500A304D0F /* PrayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerView.swift; sourceTree = "<group>"; };
+		34BB9A19E274545E37D09A0E /* licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = licenses; path = ../android/wear/src/main/assets/licenses; sourceTree = SOURCE_ROOT; };
+		5AADD0D74DD6E4863A7AF93C /* ShortcutsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsWidget.swift; sourceTree = "<group>"; };
 		660FF4DA0BDA41129C277661 /* Pair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pair.swift; sourceTree = "<group>"; };
+		835C2FEC9647BFA040FFD590 /* source_serif.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = source_serif.ttf; sourceTree = "<group>"; };
+		840204CCCEBE0789E5F8B918 /* IlmShelfWatchShortcuts.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IlmShelfWatchShortcuts.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7B047C117EFEBEA8C297869 /* WatchPrayerSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPrayerSequence.swift; sourceTree = "<group>"; };
+		BC2606886A44693F37EFFF69 /* PrayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerSession.swift; sourceTree = "<group>"; };
 		BD91AB935127C8FF982CFF65 /* NibrasWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NibrasWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D959ABD0C9689F5D6D98E5EA /* WatchData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchData.swift; sourceTree = "<group>"; };
+		DD0477214F0B41440E7D3166 /* WatchHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHome.swift; sourceTree = "<group>"; };
 		F684E74EAACC041A34AD1C29 /* Nibras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nibras.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -23,9 +67,22 @@
 		2688CC43DB19B1C332D4645B = {
 			isa = PBXGroup;
 			children = (
+				34BB9A19E274545E37D09A0E /* licenses */,
+				674B39C955C5AC74507558C0 /* font */,
 				CEF62234C777901DAF9959E7 /* Sources */,
+				E445978EE9B331720237A08C /* Widget */,
 				E304CD90E8618B8A569904B2 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		674B39C955C5AC74507558C0 /* font */ = {
+			isa = PBXGroup;
+			children = (
+				16FD41A66035B38368F6550C /* dm_sans.ttf */,
+				835C2FEC9647BFA040FFD590 /* source_serif.ttf */,
+			);
+			name = font;
+			path = ../android/wear/src/main/res/font;
 			sourceTree = "<group>";
 		};
 		CEF62234C777901DAF9959E7 /* Sources */ = {
@@ -34,6 +91,11 @@
 				1CA78C253FC13CF23854CFDE /* Assets.xcassets */,
 				F684E74EAACC041A34AD1C29 /* Nibras.swift */,
 				660FF4DA0BDA41129C277661 /* Pair.swift */,
+				BC2606886A44693F37EFFF69 /* PrayerSession.swift */,
+				241C51AC6CF71C500A304D0F /* PrayerView.swift */,
+				D959ABD0C9689F5D6D98E5EA /* WatchData.swift */,
+				DD0477214F0B41440E7D3166 /* WatchHome.swift */,
+				A7B047C117EFEBEA8C297869 /* WatchPrayerSequence.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -41,9 +103,18 @@
 		E304CD90E8618B8A569904B2 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				840204CCCEBE0789E5F8B918 /* IlmShelfWatchShortcuts.appex */,
 				BD91AB935127C8FF982CFF65 /* NibrasWatch.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		E445978EE9B331720237A08C /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				5AADD0D74DD6E4863A7AF93C /* ShortcutsWidget.swift */,
+			);
+			path = Widget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -55,10 +126,12 @@
 			buildPhases = (
 				B68D81B9F38A1BDB2132EAC0 /* Sources */,
 				88C2D778379655DA28642CAF /* Resources */,
+				1F3897DF39BCFC0A827C081C /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1C2D09B2899B33C54933E0E9 /* PBXTargetDependency */,
 			);
 			name = NibrasWatch;
 			packageProductDependencies = (
@@ -66,6 +139,23 @@
 			productName = NibrasWatch;
 			productReference = BD91AB935127C8FF982CFF65 /* NibrasWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E2238DEF4791B8BBB8E80F0E /* IlmShelfWatchShortcuts */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 497BC6B5F54B6F8FBBA651C6 /* Build configuration list for PBXNativeTarget "IlmShelfWatchShortcuts" */;
+			buildPhases = (
+				9F1E372B82635B25B56268EB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IlmShelfWatchShortcuts;
+			packageProductDependencies = (
+			);
+			productName = IlmShelfWatchShortcuts;
+			productReference = 840204CCCEBE0789E5F8B918 /* IlmShelfWatchShortcuts.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -93,6 +183,7 @@
 			projectRoot = "";
 			targets = (
 				53B294A15BE2AD5123CABDD4 /* NibrasWatch */,
+				E2238DEF4791B8BBB8E80F0E /* IlmShelfWatchShortcuts */,
 			);
 		};
 /* End PBXProject section */
@@ -103,22 +194,46 @@
 			buildActionMask = 2147483647;
 			files = (
 				204E750569C15701591A9D3C /* Assets.xcassets in Resources */,
+				ABE74C0AD343E18898FBD7BD /* dm_sans.ttf in Resources */,
+				2748BF8AC3BFFBAA77064BF4 /* licenses in Resources */,
+				DB40E51B4B6C8FCE700AED8D /* source_serif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		9F1E372B82635B25B56268EB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				82D89161D572F85D3FD5D447 /* ShortcutsWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B68D81B9F38A1BDB2132EAC0 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				E900960DDA45C92EC5F39021 /* Nibras.swift in Sources */,
 				DBF21E7A68D2CF8D486AB971 /* Pair.swift in Sources */,
+				B5D546E822DEB5AB1CA7C414 /* PrayerSession.swift in Sources */,
+				7DB13B27F8ECC6CFBF39C1DF /* PrayerView.swift in Sources */,
+				6DEC528C2BF5F0A937E45F65 /* WatchData.swift in Sources */,
+				83A1B7372169A88D3D9EF78C /* WatchHome.swift in Sources */,
+				AFCE4C5BDE05F8423F410480 /* WatchPrayerSequence.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1C2D09B2899B33C54933E0E9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E2238DEF4791B8BBB8E80F0E /* IlmShelfWatchShortcuts */;
+			targetProxy = E91D108593C65B5D3C819D03 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		032F5D5975740383184845B5 /* Release */ = {
@@ -173,6 +288,42 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		0B56DB647CA980D01D6B71AD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.nur.daily.watchkitapp.shortcuts;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		39EF152E18BA4A3847EC80C6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.nur.daily.watchkitapp.shortcuts;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -271,6 +422,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		497BC6B5F54B6F8FBBA651C6 /* Build configuration list for PBXNativeTarget "IlmShelfWatchShortcuts" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0B56DB647CA980D01D6B71AD /* Debug */,
+				39EF152E18BA4A3847EC80C6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		B2BC3B592BAD3CE957784CC1 /* Build configuration list for PBXNativeTarget "NibrasWatch" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -119,9 +119,9 @@ export default function WatchReports({ bridge }) {
                     <b>{durations[i]}s</b>
                   </div>
                 ))}
-                <small>
-                  {stableSamples} steady readings out of {samples}
-                </small>
+                {Number.isFinite(stableSamples) && Number.isFinite(samples) && (
+                  <small>{stableSamples} steady readings out of {samples}</small>
+                )}
               </details>
             )}
             {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}

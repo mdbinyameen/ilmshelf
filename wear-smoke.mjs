@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
+const apple = process.env.ILMSHELF_SMOKE_PLATFORM === "ios";
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4188, strictPort: true },
 });
@@ -8,19 +9,23 @@ const browser = await chromium.launch();
 try {
   const p = await browser.newPage({ viewport: { width: 384, height: 840 } });
   p.setDefaultTimeout(6000);
-  await p.addInitScript(() => {
+  await p.addInitScript((apple) => {
     localStorage.setItem(
       "prayers",
       JSON.stringify({ coords: [51.51, -0.12], logs: {} }),
     );
-    window.androidBridge = {};
+    if (apple) {
+      window.webkit = { ...window.webkit, messageHandlers: { bridge: {} } };
+    } else {
+      window.androidBridge = {};
+    }
     window.sent = [];
     window.Capacitor = {
       PluginHeaders: [
         { name: "Preferences", methods: ["get", "set"].map((name) => ({ name, rtype: "promise" })) },
         {
           name: "PrayerBridge",
-          methods: ["publish", "sendWatch", "watchReports", "livePrayer"].map(
+          methods: ["publish", "sendWatch", "watchReports", "livePrayer", "openWatchStore", "appleWatchStatus"].map(
             (name) => ({
               name,
               rtype: "promise",
@@ -33,6 +38,11 @@ try {
           if (name === "get") return { value: localStorage.getItem(data.key) };
           localStorage.setItem(data.key, data.value);
           return;
+        }
+        if (name === "appleWatchStatus") return { installed: true, paired: true, ready: true };
+        if (name === "openWatchStore") {
+          window.watchStoreOpened = true;
+          return {};
         }
         if (name === "livePrayer") return window.live || {};
         if (name === "sendWatch") window.sent.push(data);
@@ -55,11 +65,12 @@ try {
         }
       },
     };
-  });
+  }, apple);
   await p.goto("http://127.0.0.1:4188");
-  const send = p.getByLabel("Send to watch", { exact: true });
-  await send.first().click();
-  await send.nth(1).click();
+  for (const name of ["Ayah", "Hadith"]) {
+    const card = p.getByRole("article", { name, exact: true }).first();
+    await card.getByLabel("Send to watch", { exact: true }).click();
+  }
   await p.getByRole("navigation").getByText("Prayers").click();
   await p.getByRole("button", { name: "Count", exact: true }).click();
   await p.evaluate(
@@ -77,7 +88,16 @@ try {
   await p.evaluate(() => (window.live = { ...window.live, sujood: 1 }));
   await p.getByText("1 bows · 1 sujood").waitFor();
   await p.getByLabel("Open menu").first().click();
-  await p.getByRole("button", { name: "Watch", exact: true }).click();
+  await p.getByRole("button", { name: "Watch setup", exact: true }).click();
+  if (apple) {
+    await p.getByRole("heading", { name: "Install IlmShelf on Apple Watch" }).waitFor();
+    await p.getByText("IlmShelf is installed on your paired Apple Watch.").waitFor();
+  } else {
+    const install = p.getByRole("region", { name: "Install IlmShelf on your watch" });
+    await install.getByText("Open Google Play and select your Wear OS watch", { exact: false }).waitFor();
+    await install.getByRole("button", { name: "Open Google Play" }).click();
+    assert.equal(await p.evaluate(() => window.watchStoreOpened), true);
+  }
   await p.getByText("Send times to watch").click();
   await p.getByText("Clear watch schedule").click();
   const packets = await p.evaluate(() => window.sent);
@@ -94,7 +114,11 @@ try {
   );
   assert.ok(JSON.parse(rows[0].payload).body.length > 20);
   assert.ok(JSON.parse(rows[1].payload).body.includes("Hadith summary"));
-  assert.ok(JSON.parse(rows[2].payload).length > 140);
+  const prayerPlan = JSON.parse(rows[2].payload);
+  assert.ok(prayerPlan.length > 140);
+  const asr = prayerPlan.find((row) => row.name === "Asr");
+  assert.ok(asr.startsAt < asr.endsAt);
+  assert.ok(prayerPlan.some((row) => row.name === "Maghrib" && row.startsAt === asr.endsAt));
   assert.equal(rows[3].payload, "[]");
   await p.getByText(/Time by position/).click();
   await p.getByText("Ruku · bowing").waitFor();
@@ -104,10 +128,10 @@ try {
   assert.equal(await report.count(), 1);
   await p.reload();
   await p.getByLabel("Open menu").first().click();
-  await p.getByRole("button", { name: "Watch", exact: true }).click();
+  await p.getByRole("button", { name: "Watch setup", exact: true }).click();
   await report.waitFor();
   console.log(
-    "Passed paired phone flow, report retrieval, deduplication and persistence with a mock watch",
+    `Passed ${apple ? "iPhone" : "Android"} watch setup, sync and report flow with a mock watch`,
   );
 } finally {
   await browser.close();

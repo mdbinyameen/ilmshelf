@@ -40,8 +40,10 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
         <Compass /> Explore
       </button>
       {hasWear && (
-        <button onClick={() => openDrawerPage(9)}>
-          <Watch size={19} /> Watch
+        <button className="drawerWatch" aria-label="Watch setup" onClick={() => openDrawerPage(9)}>
+          <Watch size={19} />
+          <span>Watch setup<small>Install and sync your watch</small></span>
+          <ChevronRight size={17} />
         </button>
       )}
       <button onClick={() => openDrawerPage(4)}>

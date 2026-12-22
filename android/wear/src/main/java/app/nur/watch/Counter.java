@@ -15,21 +15,35 @@ import android.widget.*;
 public class Counter extends Activity  {
     private static final String[] KINDS = {"Fard", "Sunnah", "Nafl", "Witr"};
     static boolean manual;
-    private Button allDay, auto, reading, stopAuto, trial, recordTrace;
+    private Button allDay, auto, stopAuto, trial, recordTrace;
     private TextView traceStatus;
     private LinearLayout manualRow;
     private TextView nextTime, last;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs,key) -> {
         if ("plan".equals(key)) Plan.armCurrent(this);
         if ("daily".equals(key) || "reading".equals(key) || "plan".equals(key) || "last".equals(key) || "auto".equals(key) || Session.TRACE_STATUS.equals(key)) refresh();
+        else if (Reports.KEY.equals(key)) updatePrayerSummary();
+        else if ("sessionSitting".equals(key) || "sessionQiyam".equals(key)) updateSessionPositions();
     };
     private SensorManager manager;
     private MotionInput motion;
     private SharedPreferences prefs;
-    private TextView dial, status, signal, help, bowTotal, sujoodTotal;
-    private LinearLayout totals, sessionPanel;
-    private TextView sessionHeading, sessionCount, sessionQiyam, sessionBow, sessionSujood, sessionSitting, sessionPhase;
-    private Button action, train, reset, kind;
+    private TextView dial, status, signal, bowTotal, sujoodTotal;
+    private LinearLayout prayerTools;
+    private android.app.Dialog settingsDialog;
+    private LinearLayout totals, prayersToday;
+    private FrameLayout sessionFace;
+    private WatchRing sessionRing, dailyRings;
+    private final TextView[] prayerMarks = new TextView[Reports.PRAYERS.length];
+    private TextView prayersLogged, currentPrayerLabel;
+    private final Runnable updatePrayerTime = new Runnable() {
+        @Override public void run() {
+            updatePrayerSummary();
+            panel.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000);
+        }
+    };
+    private TextView sessionHeading, sessionCount, sessionQiyam, sessionBow, sessionSujood, sessionSitting, sessionPhase, sessionRingLabel;
+    private Button action, train, kind;
     private LinearLayout panel;
     private ScrollView scroll;
     private int count, type, bows, sujood;
@@ -54,16 +68,55 @@ public class Counter extends Activity  {
         b.setMinimumWidth(0);
         b.setPadding(0,0,0,0);
         b.setTextSize(14);
+        b.setTextColor(NibrasTile.CREAM);
+        b.setTypeface(getResources().getFont(R.font.dm_sans));
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(NibrasTile.TRACK));
         b.setOnClickListener(v -> run.run());
-        row.addView(b, new LinearLayout.LayoutParams(row == panel ? -1 : 0, dp(40), row == panel ? 0 : 1));
+        boolean horizontal = row.getOrientation() == LinearLayout.HORIZONTAL;
+        row.addView(b, new LinearLayout.LayoutParams(horizontal ? 0 : -1, dp(48), horizontal ? 1 : 0));
         return b;
+    }
+
+    private void actionLabel(Button button, String label, int icon) {
+        android.graphics.drawable.Drawable image = getDrawable(icon).mutate();
+        image.setBounds(0, 0, dp(17), dp(17));
+        image.setTint(NibrasTile.FOREGROUND);
+        android.text.SpannableString text = new android.text.SpannableString("  " + label);
+        text.setSpan(new android.text.style.ImageSpan(image, android.text.style.ImageSpan.ALIGN_CENTER),
+                0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        button.setText(text);
+        button.setContentDescription(label);
+    }
+
+    private void pill(Button button, int color) {
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(color);
+        surface.setCornerRadius(dp(24));
+        android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(surface, 0, dp(4), 0, dp(4));
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x26000000), inset, null));
+        button.setBackgroundTintList(null);
+        button.setTextColor(NibrasTile.FOREGROUND);
+        button.setTextSize(13);
+        button.setGravity(Gravity.CENTER);
+    }
+
+    private void toolButton(String title, int icon, Runnable click) {
+        Button tool = button(prayerTools, title, click);
+        tool.setTextSize(10);
+        tool.setGravity(Gravity.CENTER);
+        tool.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+        tool.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
+        tool.setCompoundDrawablePadding(dp(2));
+        tool.setPadding(0, dp(5), 0, dp(4));
     }
 
     private TextView text(LinearLayout row, int size) {
         TextView label = new TextView(this);
         label.setGravity(Gravity.CENTER);
         label.setTextSize(size);
-        label.setTextColor(0xffa5f1d6);
+        label.setTextColor(NibrasTile.CREAM);
+        label.setTypeface(getResources().getFont(R.font.dm_sans));
         row.addView(label);
         return label;
     }
@@ -76,14 +129,41 @@ public class Counter extends Activity  {
         panel = new LinearLayout(this);
         panel.setGravity(Gravity.CENTER_HORIZONTAL);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xff0b2527);
-        int gap = getResources().getConfiguration().screenWidthDp/8;
-        panel.setPadding(dp(gap), dp(20), dp(gap), dp(40));
+        panel.setClipToPadding(false);
+        scroll.setClipToPadding(false);
+        scroll.setBackgroundColor(NibrasTile.INK);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        int gap = getResources().getConfiguration().screenWidthDp / 8;
+        panel.setPadding(dp(gap), dp(12), dp(gap), dp(52));
         scroll.addView(panel);
         setContentView(scroll);
 
-        reading = button(panel, "Readings", () ->
-                startActivity(new Intent(this, Readings.class)));
+        buildPrayerSummary();
+        action = button(panel, "Start", () -> {
+            if (active) stop("Calibration stopped");
+            else if (!calibrated()) startCalibration();
+            else beginSession(false);
+        });
+        action.setLayoutParams(new LinearLayout.LayoutParams(dp(118), dp(48)));
+        pill(action, NibrasTile.COPPER);
+        prayerTools = metricsRow(panel);
+        prayerTools.setPadding(0, 0, 0, 0);
+        toolButton("Settings", R.drawable.ic_prayer_settings, () -> {
+            if (active || Session.running) return;
+            refresh();
+            settingsDialog.show();
+            settingsDialog.getWindow().setLayout(-1, -1);
+        });
+        toolButton("History", R.drawable.ic_prayer_history,
+                () -> startActivity(new Intent(this, PrayerHistory.class)));
+        toolButton("Reset", R.drawable.ic_prayer_reset, () -> {
+            bows = sujood = 0;
+            updateTotals();
+            setCount(0);
+            stop("Ready");
+        });
+        buildSessionFace(gap);
         type = prefs.getInt("type", 0);
         bows = prefs.getInt("bows", 0);
         sujood = prefs.getInt("sujood", 0);
@@ -93,58 +173,50 @@ public class Counter extends Activity  {
         row.setGravity(Gravity.CENTER);
         panel.addView(row);
         button(row, "−", () -> setCount(count-1)).setContentDescription("Subtract rakat");
-        dial = text(row, 30);
+        dial = text(row, 38);
+        dial.setTypeface(getResources().getFont(R.font.source_serif));
         count = prefs.getInt("count", 0);
         button(row, "+", () -> setCount(count+1)).setContentDescription("Add rakat");
         totals = metricsRow(panel);
-        bowTotal = movementMetric(totals, R.drawable.ic_bow);
-        sujoodTotal = movementMetric(totals, R.drawable.ic_sujood);
+        setPositionMetric(positionMetric(totals, R.drawable.ic_qiyam), -1, "Qiyam");
+        bowTotal = positionMetric(totals, R.drawable.ic_bow);
+        sujoodTotal = positionMetric(totals, R.drawable.ic_sujood);
+        setPositionMetric(positionMetric(totals, R.drawable.ic_sitting), -1, "Sitting");
         updateTotals();
         status = text(panel, 12);
-        action = button(panel, "Start", () -> {
-            if (active) stop("Calibration stopped");
-            else if (!calibrated()) startCalibration();
-            else beginSession(false);
-        });
-        if (Session.traceAvailable(this)) {
-            recordTrace = button(panel, "Record trace", () -> {
-                if (prefs.contains("pose22") && !active && !Session.running) beginSession(true);
-            });
-            traceStatus = text(panel, 11);
-        }
-        train = button(panel, "Recalibrate", this::startCalibration);
-        kind = button(panel, KINDS[type], () -> {
-            type = (type+1)%KINDS.length;
-            prefs.edit().putInt("type", type).apply();
-            kind.setText(KINDS[type]);
-            signal.setText(KINDS[type] + " · Off");
-        });
-        reset = button(panel, "Reset", () -> {
-            bows = sujood = 0;
-            updateTotals();
-            setCount(0);
-            stop("Ready");
-        });
-        sessionPanel = new LinearLayout(this);
-        sessionPanel.setOrientation(LinearLayout.VERTICAL);
-        sessionPanel.setGravity(Gravity.CENTER_HORIZONTAL);
-        panel.addView(sessionPanel, new LinearLayout.LayoutParams(-1, -2));
-        sessionHeading = text(sessionPanel, 12);
-        sessionCount = text(sessionPanel, 46);
-        sessionCount.setTextColor(0xffffd888);
-        text(sessionPanel, 12).setText("RAKATS");
-        LinearLayout liveTotals = metricsRow(sessionPanel);
-        sessionQiyam = positionMetric(liveTotals, R.drawable.ic_qiyam);
-        sessionBow = positionMetric(liveTotals, R.drawable.ic_bow);
-        sessionSujood = positionMetric(liveTotals, R.drawable.ic_sujood);
-        sessionSitting = positionMetric(liveTotals, R.drawable.ic_sitting);
-        sessionPhase = text(sessionPanel, 12);
-        stopAuto = button(panel, "Stop session", () -> stopService(new Intent(this,Session.class)));
-        stopAuto.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff63372f));
-        last = text(panel,13);
-        nextTime = text(panel,12);
-        auto = button(panel,"Auto",this::toggle);
-        allDay = button(panel, "Detect for 12 hours", () -> {
+        last = text(panel, 13);
+        buildSettings(gap);
+        stop(calibrated() ? "Ready" : prefs.contains("pose22") ? "Recalibration required" : "Calibrate five positions");
+    }
+
+    private void buildSettings(int inset) {
+        settingsDialog = new android.app.Dialog(this, R.style.IlmShelfWatch);
+        ScrollView settingsScroll = new ScrollView(this);
+        settingsScroll.setBackgroundColor(NibrasTile.INK);
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setGravity(Gravity.CENTER_HORIZONTAL);
+        options.setPadding(dp(inset), dp(27), dp(inset), dp(35));
+        settingsScroll.addView(options);
+        settingsDialog.setContentView(settingsScroll);
+        TextView heading = text(options, 15);
+        heading.setText("Prayer settings");
+        heading.setTextColor(NibrasTile.BRASS);
+        heading.setAccessibilityHeading(true);
+
+        nextTime = text(options, 12);
+        auto = button(options, "Enable auto", this::toggle);
+        train = button(options, "Calibrate", this::startCalibration);
+        kind = button(options, "Prayer type · " + KINDS[type], () ->
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Prayer type")
+                        .setSingleChoiceItems(KINDS, type, (dialog, selected) -> {
+                            type = selected;
+                            prefs.edit().putInt("type", type).apply();
+                            kind.setText("Prayer type · " + KINDS[type]);
+                            dialog.dismiss();
+                        }).setNegativeButton("Cancel", null).show());
+        allDay = button(options, "Detect for 12 hours", () -> {
             if (!calibrated()) {
                 nextTime.setText("Calibrate first");
                 return;
@@ -152,19 +224,121 @@ public class Counter extends Activity  {
             launchSession(new Intent(this, Session.class)
                     .putExtra("continuous", true).putExtra("name", "Auto"));
         });
-        text(panel, 11).setText("12-hour detection uses more battery. Begin in Qiyam, then perform Ruku. One pulse confirms detection.");
-        trial = button(panel, "Test in 1 min", () -> {
+        trial = button(options, "Test in 1 min", () -> {
             if (active || Session.running) return;
-            boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
-            prefs.edit().putLong("trial",pending?0:System.currentTimeMillis()+60000).apply();
+            boolean pending = prefs.getLong("trial", 0) > System.currentTimeMillis();
+            prefs.edit().putLong("trial", pending ? 0 : System.currentTimeMillis() + 60_000).apply();
             Plan.schedule(this);
             refresh();
         });
-        text(panel,11).setText("Auto uses motion for 45 min at each synced prayer. Check estimates before recording.");
-        button(panel, "Tasbeeh", () -> startActivity(new Intent(this, Tasbeeh.class)));
-        help = text(panel, 12);
-        help.setText("Follow the five calibration prompts: Qiyam, Ruku, Iʿtidal with arms down, Sujood and Jalsah. Move on each vibration. Two pulses mean ready.\n\nStart in Qiyam. One Ruku and two Sujood add one estimated rakat. Keep this app open. Review and reset between sets. + and − only adjust rakats.");
-        stop(calibrated() ? "Ready" : prefs.contains("pose22") ? "Recalibration required" : "Calibrate five positions");
+        if (Session.traceAvailable(this)) {
+            recordTrace = button(options, "Record trace", () -> {
+                if (prefs.contains("pose22") && !active && !Session.running) beginSession(true);
+            });
+            traceStatus = text(options, 11);
+        }
+        button(options, "Prayer help", this::showHelp);
+        button(options, "Done", settingsDialog::dismiss);
+    }
+
+    private void buildSessionFace(int inset) {
+        sessionFace = new FrameLayout(this);
+        int screen = Math.min(getResources().getConfiguration().screenWidthDp,
+                getResources().getConfiguration().screenHeightDp);
+        int diameter = dp(Math.round(screen * .92f));
+        LinearLayout.LayoutParams faceSize = new LinearLayout.LayoutParams(-1, diameter);
+        faceSize.setMargins(-dp(inset), 0, -dp(inset), 0);
+        panel.addView(sessionFace, faceSize);
+        sessionRing = new WatchRing(this, 6);
+        sessionFace.addView(sessionRing, new FrameLayout.LayoutParams(diameter, diameter, Gravity.CENTER));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        int contentWidth = dp(Math.round(screen * .74f));
+        sessionFace.addView(content, new FrameLayout.LayoutParams(contentWidth, -2, Gravity.CENTER));
+        sessionHeading = text(content, 13);
+        sessionHeading.setTextColor(NibrasTile.BRASS);
+        sessionHeading.setMaxLines(1);
+        sessionHeading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sessionCount = text(content, screen < 205 ? 28 : 33);
+        sessionCount.setTypeface(getResources().getFont(R.font.source_serif));
+        sessionCount.setIncludeFontPadding(false);
+        sessionRingLabel = text(content, 10);
+        sessionRingLabel.setText("Rakats");
+        sessionRingLabel.setTextColor(NibrasTile.MUTED);
+        LinearLayout positions = metricsRow(content);
+        positions.setPadding(0, dp(3), 0, dp(2));
+        sessionQiyam = positionMetric(positions, R.drawable.ic_qiyam);
+        sessionBow = positionMetric(positions, R.drawable.ic_bow);
+        sessionSujood = positionMetric(positions, R.drawable.ic_sujood);
+        sessionSitting = positionMetric(positions, R.drawable.ic_sitting);
+        sessionPhase = text(content, 10);
+        sessionPhase.setMaxLines(2);
+        sessionPhase.setTextColor(NibrasTile.BRASS);
+        stopAuto = button(content, "Stop session", () -> stopService(new Intent(this, Session.class)));
+        stopAuto.setLayoutParams(new LinearLayout.LayoutParams(dp(130), dp(48)));
+        pill(stopAuto, 0xfff1b9ab);
+    }
+
+    private void buildPrayerSummary() {
+        prayersToday = new LinearLayout(this);
+        prayersToday.setOrientation(LinearLayout.VERTICAL);
+        prayersToday.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.addView(prayersToday, new LinearLayout.LayoutParams(-1, -2));
+        currentPrayerLabel = text(prayersToday, 14);
+        currentPrayerLabel.setTextColor(NibrasTile.BRASS);
+        currentPrayerLabel.setAccessibilityHeading(true);
+
+        FrameLayout dial = new FrameLayout(this);
+        prayersToday.addView(dial, new LinearLayout.LayoutParams(dp(86), dp(86)));
+        dailyRings = new WatchRing(this, 1);
+        dial.addView(dailyRings, new FrameLayout.LayoutParams(-1, -1));
+        prayersLogged = new TextView(this);
+        prayersLogged.setGravity(Gravity.CENTER);
+        prayersLogged.setTextSize(21);
+        prayersLogged.setTextColor(NibrasTile.CREAM);
+        prayersLogged.setTypeface(getResources().getFont(R.font.source_serif));
+        dial.addView(prayersLogged, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        LinearLayout markers = metricsRow(prayersToday);
+        markers.setPadding(0, 0, 0, dp(3));
+        for (int i = 0; i < prayerMarks.length; i++) {
+            TextView mark = text(markers, 10);
+            mark.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            prayerMarks[i] = mark;
+        }
+    }
+
+    private void updatePrayerSummary() {
+        JSONObject current = Plan.currentPrayer(this);
+        String currentName = current == null ? "" : current.optString("name");
+        currentPrayerLabel.setText(currentName.isEmpty() ? "Prayers today" : currentName + " · now");
+
+        boolean[] logged = Reports.prayersToday(prefs);
+        dailyRings.showDailyPrayers(logged);
+        int count = 0;
+        for (int i = 0; i < logged.length; i++) {
+            String name = Reports.PRAYERS[i];
+            String shortName = "Maghrib".equals(name) ? "Magh" : name;
+            TextView mark = prayerMarks[i];
+            mark.setText(shortName + "\n" + (logged[i] ? "✓" : name.equals(currentName) ? "•" : "–"));
+            mark.setTextColor(logged[i] ? WatchRing.prayerColor(i) : NibrasTile.MUTED);
+            mark.setContentDescription(name + (logged[i] ? ", logged" : ", not logged")
+                    + (name.equals(currentName) ? ", current prayer" : ""));
+            if (logged[i]) count++;
+        }
+        prayersLogged.setText(count + "/" + logged.length);
+        prayersLogged.setContentDescription(count + " of " + logged.length + " prayers logged on watch");
+    }
+
+    private void showHelp() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Prayer help")
+                .setMessage("Calibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
+                        + "Start in Qiyam. One Ruku and two Sujood count as an estimated rakat.\n\n"
+                        + "Auto listens for 45 min at synced prayer times. The 12-hour mode uses more battery.")
+                .setPositiveButton("Done", null).show();
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -174,10 +348,18 @@ public class Counter extends Activity  {
 
     @Override protected void onResume() {
         super.onResume();
+        Intent intent = getIntent();
+        // Older launcher entries can still target the former app entry point.
+        if (Intent.ACTION_MAIN.equals(intent.getAction())
+                && !intent.getBooleanExtra("startSession", false)) {
+            startActivity(new Intent(this, WatchHome.class));
+            finish();
+            return;
+        }
         prefs.registerOnSharedPreferenceChangeListener(changed);
         refresh();
+        updatePrayerTime.run();
         Plan.schedule(this);
-        Intent intent = getIntent();
         boolean fromTile = intent.getBooleanExtra("startSession", false);
         intent.removeExtra("startSession");
         if (fromTile && !Session.running && !active) {
@@ -200,11 +382,11 @@ public class Counter extends Activity  {
         sujood = prefs.getInt("sujood",0);
         dial.setText(" " + count + " ");
         dial.setContentDescription(count + " rakats");
-        setMetric(bowTotal, bows, "Ruku");
-        setMetric(sujoodTotal, sujood, "sujood");
+        setPositionMetric(bowTotal, bows, "Ruku");
+        setPositionMetric(sujoodTotal, sujood, "Sujood");
         boolean enabled = prefs.getBoolean("auto",false);
         JSONObject row = Plan.next(this);
-        String upcoming = row==null ? "Send times from phone" : row.optString("name")+" · "+
+        String upcoming = row==null ? "Sync prayer times" : row.optString("name")+" · "+
                 android.text.format.DateFormat.format("EEE HH:mm",row.optLong("at"));
         boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
         trial.setVisibility(calibrated() && enabled && Plan.allowed(this) && !Session.running && !active ? View.VISIBLE : View.GONE);
@@ -213,9 +395,11 @@ public class Counter extends Activity  {
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         boolean running = Session.running;
         allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
-        if (Session.tracing) stopAuto.setText("Stop & save trace");
-        else if (running && prefs.getBoolean("continuous",false)) stopAuto.setText("Stop detection");
-        else stopAuto.setText("Stop session");
+        String stopLabel = Session.tracing ? "Stop & save trace"
+                : running && prefs.getBoolean("continuous", false) ? "Stop detection" : "Stop session";
+        if (!stopLabel.contentEquals(stopAuto.getContentDescription() == null ? "" : stopAuto.getContentDescription())) {
+            actionLabel(stopAuto, stopLabel, R.drawable.ic_prayer_stop);
+        }
         if (recordTrace != null) {
             recordTrace.setVisibility(!running && !active && prefs.contains("pose22") ? View.VISIBLE : View.GONE);
             String traceMessage = prefs.getString(Session.TRACE_STATUS, "");
@@ -225,44 +409,74 @@ public class Counter extends Activity  {
         CounterSnapshot snapshot = new CounterSnapshot(prefs, running);
         panel.setKeepScreenOn(active || snapshot.live);
         String title = prefs.getString("sessionTitle", "");
-        sessionPanel.setVisibility(!active && (running || !prefs.getBoolean("showDial", false)) && !title.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean showSession = !active && (running || !prefs.getBoolean("showDial", false)) && !title.isEmpty();
+        sessionFace.setVisibility(showSession ? View.VISIBLE : View.GONE);
+        prayersToday.setVisibility(running || active ? View.GONE : View.VISIBLE);
+        if (prayersToday.getVisibility() == View.VISIBLE) updatePrayerSummary();
         boolean armed = snapshot.armed;
-        sessionHeading.setText((armed ? "ARMED · " : running ? "LIVE · " : "LAST SESSION · ") + title);
+        String prayer = prefs.getString("sessionPrayer", "");
+        String sessionLabel = prayer.isEmpty() || prayer.equals(title) ? title : prayer + " · " + title;
+        sessionHeading.setText(running ? sessionLabel : "Last · " + sessionLabel);
         int detected = prefs.getInt("sessionRakats", 0);
-        sessionCount.setText(Integer.toString(detected));
-        sessionCount.setContentDescription(detected + " rakats");
-        setPositionMetric(sessionQiyam, prefs.getInt("sessionQiyam", -1), "Qiyam");
-        setPositionMetric(sessionBow, prefs.getInt("sessionBows", 0), "Ruku");
-        setPositionMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "Sujood");
-        setPositionMetric(sessionSitting, prefs.getInt("sessionSitting", -1), "Sitting");
+        int target = prefs.getInt(Session.RAKAT_TARGET, 0);
+        if (target > 0) {
+            sessionRing.setProgress(detected, target, target);
+            sessionCount.setText(detected + " / " + target);
+            sessionCount.setContentDescription(detected + " of " + target + " estimated rakats");
+        } else {
+            sessionRing.setProgress(running ? prefs.getInt("progress", 0) : 0, 6, 6);
+            sessionCount.setText(Integer.toString(detected));
+            sessionCount.setContentDescription(detected + " estimated rakats");
+        }
+        updateSessionPositions();
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
-        sessionPhase.setText((armed ? (Pair.QIYAM.equals(phase) ? "Begin in Qiyam" : "Waiting for first Ruku") : running ? "Next · " + phase : phase) + (extra>0 ? " · Extra sujood " + extra : "")
-                + (uncertain > 0 ? " · Uncertain rakats " + uncertain : ""));
-        reading.setVisibility(active ? View.GONE : View.VISIBLE);
+        String cue = armed ? ("Ruku".equals(phase) ? "Waiting for Ruku" : phase) : phase;
+        String warning = extra > 0 ? "+" + extra + " Sujood" : "";
+        if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
+        sessionPhase.setText(warning.isEmpty() ? cue : warning);
+        highlightNextPosition(running ? phase : "");
+        prayerTools.setVisibility(running || active ? View.GONE : View.VISIBLE);
+        if (running && settingsDialog.isShowing()) settingsDialog.dismiss();
         String result = prefs.getString("last", "");
         last.setText(result);
         last.setVisibility(title.isEmpty() && !result.isEmpty() && !active ? View.VISIBLE : View.GONE);
         stopAuto.setVisibility(running ? View.VISIBLE : View.GONE);
+        auto.setVisibility(running || active ? View.GONE : View.VISIBLE);
+        nextTime.setVisibility(running || active ? View.GONE : View.VISIBLE);
         int visibility = Session.running ? View.GONE : View.VISIBLE;
-        for (View view : new View[]{manualRow,signal,totals,action,status}) view.setVisibility(visibility);
-        if (running) {
-            train.setVisibility(View.GONE);
-            kind.setVisibility(View.GONE);
-            reset.setVisibility(View.GONE);
-        } else if (!active) {
-            train.setVisibility(calibrated()?visibility:View.GONE);
-            reset.setVisibility(visibility);
-            kind.setVisibility(visibility);
-        }
-        action.setEnabled(!Session.running);
-        train.setEnabled(!Session.running);
+        for (View view : new View[]{manualRow,action,status}) view.setVisibility(visibility);
+        signal.setVisibility(active ? View.VISIBLE : View.GONE);
+        totals.setVisibility(running || active || showSession ? View.GONE : View.VISIBLE);
+        train.setText(calibrated() || prefs.contains("pose22") ? "Recalibrate" : "Calibrate");
 
-        boolean live = snapshot.live;
-        if (live && !liveShown) scroll.post(() -> scroll.smoothScrollTo(0, sessionPanel.getTop()));
-        liveShown = live;
+        if (showSession && running && !liveShown) scroll.post(() -> scroll.smoothScrollTo(0, sessionFace.getTop()));
+        liveShown = showSession && running;
 
+    }
+
+    private void highlightNextPosition(String phase) {
+        stylePosition(sessionQiyam, Pair.QIYAM.equals(phase));
+        stylePosition(sessionBow, "Ruku".equals(phase));
+        stylePosition(sessionSujood, "First sujood".equals(phase) || "Second sujood".equals(phase));
+        stylePosition(sessionSitting, "Jalsah".equals(phase));
+    }
+
+    private void stylePosition(TextView metric, boolean highlighted) {
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(highlighted ? NibrasTile.COPPER : NibrasTile.TRACK);
+        background.setCornerRadius(dp(11));
+        metric.setBackground(background);
+        metric.setTextColor(highlighted ? NibrasTile.FOREGROUND : NibrasTile.CREAM);
+        metric.getCompoundDrawables()[1].mutate().setTint(highlighted ? NibrasTile.FOREGROUND : NibrasTile.BRASS);
+    }
+
+    private void updateSessionPositions() {
+        setPositionMetric(sessionQiyam, prefs.getInt("sessionQiyam", -1), "Qiyam");
+        setPositionMetric(sessionBow, prefs.getInt("sessionBows", 0), "Ruku");
+        setPositionMetric(sessionSujood, prefs.getInt("sessionSujood", 0), "Sujood");
+        setPositionMetric(sessionSitting, prefs.getInt("sessionSitting", -1), "Sitting");
     }
 
     private LinearLayout metricsRow(LinearLayout parent) {
@@ -273,30 +487,24 @@ public class Counter extends Activity  {
         return row;
     }
 
-    private TextView movementMetric(LinearLayout row, int icon) {
-        TextView metric = text(row, 15);
-        metric.setPadding(dp(8), 0, dp(8), 0);
-        metric.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
-        metric.setCompoundDrawablePadding(dp(5));
-        return metric;
-    }
-
     private TextView positionMetric(LinearLayout row, int icon) {
-        TextView metric = text(row, 11);
-        metric.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        metric.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0);
-        metric.setCompoundDrawablePadding(dp(3));
+        TextView metric = text(row, 10);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -2, 1);
+        size.setMargins(dp(1), 0, dp(1), 0);
+        metric.setLayoutParams(size);
+        metric.setPadding(0, dp(3), 0, dp(3));
+        metric.setIncludeFontPadding(false);
+        android.graphics.drawable.Drawable artwork = getDrawable(icon);
+        artwork.setBounds(0, 0, dp(20), dp(20));
+        metric.setCompoundDrawables(null, artwork, null, null);
+        metric.setCompoundDrawablePadding(dp(2));
+        stylePosition(metric, false);
         return metric;
     }
 
     private static void setPositionMetric(TextView metric, int count, String name) {
         metric.setText((count < 0 ? "—" : Integer.toString(count)) + "\n" + name);
         metric.setContentDescription(count < 0 ? name + " unavailable" : count + " detected " + name);
-    }
-
-    private static void setMetric(TextView metric, int value, String label) {
-        metric.setText(Integer.toString(value));
-        metric.setContentDescription(value + " " + label);
     }
 
     private android.app.AlertDialog prayerPicker;
@@ -363,8 +571,8 @@ public class Counter extends Activity  {
     }
 
     private void updateTotals() {
-        setMetric(bowTotal, bows, "Ruku");
-        setMetric(sujoodTotal, sujood, "sujood");
+        setPositionMetric(bowTotal, bows, "Ruku");
+        setPositionMetric(sujoodTotal, sujood, "Sujood");
         prefs.edit().putInt("bows", bows).putInt("sujood", sujood).apply();
     }
 
@@ -378,12 +586,8 @@ public class Counter extends Activity  {
         panel.setKeepScreenOn(false);
         signal.setText(KINDS[type] + " · Off");
         status.setText(message);
-        action.setText(calibrated() ? "Start session" : prefs.contains("pose22") ? "Recalibrate" : "Calibrate");
-        action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff165950));
-        train.setVisibility(calibrated() ? View.VISIBLE : View.GONE);
-        kind.setVisibility(View.VISIBLE);
-        reset.setVisibility(View.VISIBLE);
-        help.setVisibility(View.VISIBLE);
+        if (calibrated()) actionLabel(action, "Start prayer", R.drawable.ic_prayer_start);
+        else actionLabel(action, prefs.contains("pose22") ? "Recalibrate" : "Calibrate", R.drawable.ic_prayer_settings);
         refresh();
     }
 
@@ -391,9 +595,11 @@ public class Counter extends Activity  {
         if(Session.running) return;
         motion = new MotionInput(manager, this::sample);
         if (!motion.start()) {
-            stop("Sensor unavailable");
+            if (settingsDialog.isShowing()) nextTime.setText("Sensor unavailable");
+            else stop("Sensor unavailable");
             return;
         }
+        settingsDialog.dismiss();
         active = true;
         TasbeehService.yieldToPrayer();
         manual = true;
@@ -404,14 +610,16 @@ public class Counter extends Activity  {
             recordTrace.setVisibility(View.GONE);
             traceStatus.setVisibility(View.GONE);
         }
-        sessionPanel.setVisibility(View.GONE);
+        sessionFace.setVisibility(View.GONE);
+        prayersToday.setVisibility(View.GONE);
+        totals.setVisibility(View.GONE);
         last.setVisibility(View.GONE);
-        train.setVisibility(View.GONE);
-        reset.setVisibility(View.GONE);
-        kind.setVisibility(View.GONE);
-        help.setVisibility(View.GONE);
+        prayerTools.setVisibility(View.GONE);
         scroll.scrollTo(0,0);
-        action.setText("Stop");
+        actionLabel(action, "Stop", R.drawable.ic_prayer_stop);
+        signal.setVisibility(View.VISIBLE);
+        auto.setVisibility(View.GONE);
+        nextTime.setVisibility(View.GONE);
         signal.setText("Connecting…");
         lastSample = SystemClock.elapsedRealtime();
         panel.postDelayed(watchdog, 1000);
@@ -420,8 +628,14 @@ public class Counter extends Activity  {
         status.setText(Pair.QIYAM);
     }
 
+    @Override protected void onDestroy() {
+        if (settingsDialog != null) settingsDialog.dismiss();
+        super.onDestroy();
+    }
+
     @Override protected void onPause() {
         prefs.unregisterOnSharedPreferenceChangeListener(changed);
+        panel.removeCallbacks(updatePrayerTime);
         if (active) stop("Paused · review");
         super.onPause();
     }
@@ -487,16 +701,38 @@ public class Counter extends Activity  {
             return;
         }
         if (prayerPicker != null && prayerPicker.isShowing()) return;
-        String[] choices = java.util.Arrays.copyOf(Reports.PRAYERS, Reports.PRAYERS.length + 1);
-        choices[Reports.PRAYERS.length] = "Other prayer";
+        JSONObject current = Plan.currentPrayer(this);
+        String currentName = current == null ? "" : current.optString("name");
+        java.util.ArrayList<String> choices = new java.util.ArrayList<>(java.util.Arrays.asList(Reports.PRAYERS));
+        if (choices.remove(currentName)) choices.add(0, currentName);
+        choices.add("Other prayer");
+        String[] labels = choices.toArray(new String[0]);
+        if (currentName.equals(labels[0])) labels[0] += " · now";
         prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Choose prayer")
-                .setItems(choices, (dialog, selected) -> {
+                .setItems(labels, (dialog, selected) -> {
                     Intent session = new Intent(this, Session.class)
                             .putExtra("name", KINDS[type]).putExtra("manual", true);
-                    if (selected < Reports.PRAYERS.length) {
-                        session.putExtra("prayer", Reports.PRAYERS[selected]);
+                    String choice = choices.get(selected);
+                    int suggested = 0;
+                    if (!"Other prayer".equals(choice)) {
+                        session.putExtra("prayer", choice);
+                        if (type == 0) suggested = "Fajr".equals(choice) ? 2 : "Maghrib".equals(choice) ? 3 : 4;
                     }
-                    launchSession(session);
+                    chooseRakatTarget(session, suggested);
                 }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void chooseRakatTarget(Intent session, int suggested) {
+        java.util.ArrayList<Integer> targets = new java.util.ArrayList<>(java.util.Arrays.asList(1, 2, 3, 4, 0));
+        if (suggested > 0) {
+            targets.remove(Integer.valueOf(suggested));
+            targets.add(0, suggested);
+        }
+        String[] labels = targets.stream().map(target -> target == 0 ? "Open count"
+                : target + (target == 1 ? " rakat" : " rakats")).toArray(String[]::new);
+        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Rakat target")
+                .setItems(labels, (dialog, selected) ->
+                        launchSession(session.putExtra(Session.RAKAT_TARGET, targets.get(selected).intValue())))
+                .setNegativeButton("Cancel", null).show();
     }
 }

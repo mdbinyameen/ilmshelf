@@ -18,17 +18,35 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.2.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.nur.daily.watchkitapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ilmshelf-watch</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>32</string>
 	<key>NSMotionUsageDescription</key>
 	<string>IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>dm_sans.ttf</string>
+		<string>source_serif.ttf</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>mindfulness</string>
 	</array>
-	<key>WKWatchOnly</key>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>app.nur.daily</string>
+	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
 </dict>
 </plist>

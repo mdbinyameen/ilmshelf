@@ -2,6 +2,9 @@ package app.nur.daily;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import android.view.WindowManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.hardware.*;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.DataItem;
@@ -12,6 +15,27 @@ import com.google.android.gms.wearable.Wearable;
 
 @CapacitorPlugin(name="PrayerBridge")
 public class PrayerBridge extends Plugin implements SensorEventListener {
+    @PluginMethod public void openWatchStore(PluginCall call) {
+        String appId = getContext().getPackageName();
+        getActivity().runOnUiThread(() -> {
+            Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + appId))
+                    .setPackage("com.android.vending");
+            try {
+                getActivity().startActivity(store);
+                call.resolve();
+            } catch (ActivityNotFoundException unavailable) {
+                Intent web = new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=" + appId));
+                try {
+                    getActivity().startActivity(web);
+                    call.resolve();
+                } catch (ActivityNotFoundException noBrowser) {
+                    call.reject("Could not open Google Play", noBrowser);
+                }
+            }
+        });
+    }
+
     @PluginMethod public void sendWatch(PluginCall call) {
         String kind = call.getString("kind", "");
         String payload = call.getString("payload", "");

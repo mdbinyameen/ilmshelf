@@ -2,7 +2,6 @@ package app.nur.watch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import androidx.wear.tiles.TileService;
 
 /** The tile and complication must agree about which set of counts is visible. */
 final class CounterSnapshot {
@@ -21,7 +20,7 @@ final class CounterSnapshot {
     }
 
     static void refresh(Context context) {
-        TileService.getUpdater(context).requestUpdate(PrayerTile.class);
+        ShortcutsTile.refresh(context);
         RakatComplication.refresh(context);
     }
 }

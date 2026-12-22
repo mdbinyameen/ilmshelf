@@ -15,12 +15,15 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.HapticFeedbackConstants;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.wear.tiles.TileService;
 
 public class Tasbeeh extends Activity {
     private static final String COUNT = "tasbeehCount";
@@ -43,7 +46,8 @@ public class Tasbeeh extends Activity {
     private boolean startImmediately;
     private TasbeehMotion.Calibration calibration;
     private Button automatic, calibrate;
-    private TextView progress, autoStatus;
+    private TextView roundTotal, progress, autoStatus;
+    private WatchRing ring;
     private String calibrationStatus = "";
 
     static TasbeehMotion.Profile profile(SharedPreferences prefs) {
@@ -71,26 +75,52 @@ public class Tasbeeh extends Activity {
         super.onCreate(state);
         prefs = Plan.store(this);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(NibrasTile.BACKGROUND);
+        scroll.setBackgroundColor(NibrasTile.INK);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setClipToPadding(false);
         int inset = dp(getResources().getConfiguration().screenWidthDp / 7);
-        panel.setPadding(inset, dp(20), inset, dp(28));
+        panel.setPadding(inset, dp(5), inset, dp(32));
         scroll.addView(panel);
         setContentView(scroll);
 
-        label(panel, "Tasbeeh", 18, NibrasTile.GOLD);
-        countButton = button(panel, "", 76, () -> {
+        FrameLayout dial = new FrameLayout(this);
+        LinearLayout.LayoutParams dialSize = new LinearLayout.LayoutParams(-1,
+                dp(Math.min(getResources().getConfiguration().screenWidthDp,
+                        getResources().getConfiguration().screenHeightDp) - 12));
+        dialSize.setMargins(-inset, 0, -inset, 0);
+        panel.addView(dial, dialSize);
+        ring = new WatchRing(this, 1);
+        dial.addView(ring, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        dial.addView(content, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        label(content, "Tasbeeh", 15, NibrasTile.BRASS);
+        countButton = button(content, "", 72, () -> {
             int count = increment(prefs);
             refreshTile();
             if (count > 0 && count % size(prefs) == 0)
                 countButton.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         });
-        countButton.setTextSize(28);
-        countButton.setBackgroundTintList(ColorStateList.valueOf(NibrasTile.SURFACE));
-        progress = label(panel, "", 12, NibrasTile.MINT);
-        autoStatus = label(panel, "", 12, NibrasTile.MINT);
+        countButton.setLayoutParams(new LinearLayout.LayoutParams(dp(88), dp(72)));
+        countButton.setTextSize(39);
+        countButton.setTypeface(getResources().getFont(R.font.source_serif));
+        countButton.setPadding(0, 0, 0, 0);
+        countButton.setIncludeFontPadding(false);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setCornerRadius(dp(36));
+        surface.setColor(NibrasTile.TRACK);
+        countButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55eea583), surface, null));
+        countButton.setBackgroundTintList(null);
+        roundTotal = label(content, "", 12, NibrasTile.BRASS);
+        TextView tap = label(content, "Tap to count", 11, NibrasTile.MUTED);
+        tap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        progress = label(panel, "", 12, NibrasTile.MUTED);
+        autoStatus = label(panel, "", 12, NibrasTile.MUTED);
         automatic = button(panel, "", 48, () -> toggleAutomatic(false));
         startNow = button(panel, "Start auto now", 48, () -> toggleAutomatic(true));
         calibrate = button(panel, "", 48, () -> {
@@ -293,14 +323,18 @@ public class Tasbeeh extends Activity {
 
     private void refreshTile() {
         refresh();
-        TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+        ShortcutsTile.refresh(this);
     }
 
     private void refresh() {
         int count = count(prefs);
-        countButton.setText(TasbeehRules.step(count, size(prefs)) + " / " + size(prefs) + "   +1");
-        countButton.setContentDescription(TasbeehRules.step(count, size(prefs)) + " of " + size(prefs) + ". Tap to add one.");
-        progress.setText(roundLabel(count, size(prefs)));
+        int target = size(prefs);
+        int step = TasbeehRules.step(count, target);
+        ring.setProgress(step, target);
+        countButton.setText(Integer.toString(step));
+        countButton.setContentDescription(step + " of " + target + ". Tap to add one.");
+        roundTotal.setText("of " + target);
+        progress.setText(roundLabel(count, target));
         int mode = TasbeehService.mode();
         boolean calibrated = profile(prefs).valid();
         boolean practicing = calibration != null;
@@ -317,7 +351,8 @@ public class Tasbeeh extends Activity {
         else if (prefs.getBoolean("tasbeehPaused", false)) autoStatus.setText("Auto paused");
         else if (!calibrationStatus.isEmpty()) autoStatus.setText(calibrationStatus);
         else if (prefs.getBoolean("tasbeehSensorError", false)) autoStatus.setText("Auto unavailable · tap to count");
-        else autoStatus.setText(calibrated ? "Manual · tap the count" : "Wear on your counting wrist to calibrate");
+        else autoStatus.setText(calibrated ? "" : "Wear on your counting wrist to calibrate");
+        autoStatus.setVisibility(autoStatus.length() == 0 ? View.GONE : View.VISIBLE);
         undo.setEnabled(count > 0);
         reset.setEnabled(count > 0);
 
@@ -328,6 +363,7 @@ public class Tasbeeh extends Activity {
         label.setText(value);
         label.setTextSize(size);
         label.setTextColor(color);
+        label.setTypeface(getResources().getFont(R.font.dm_sans));
         label.setGravity(Gravity.CENTER);
         panel.addView(label);
         return label;
@@ -337,6 +373,8 @@ public class Tasbeeh extends Activity {
         Button button = new Button(this);
         button.setText(title);
         button.setTextColor(NibrasTile.CREAM);
+        button.setTypeface(getResources().getFont(R.font.dm_sans));
+        button.setBackgroundTintList(ColorStateList.valueOf(NibrasTile.TRACK));
         button.setAllCaps(false);
         button.setOnClickListener(view -> click.run());
         panel.addView(button, new LinearLayout.LayoutParams(-1, dp(height)));

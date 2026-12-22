@@ -67,6 +67,7 @@ final class TraceReplay {
             System.out.printf("%d samples, %d decisions differ from the watch recording%n", rows, differences);
             System.out.printf("Final: %d Ruku, %d Sujood, %d rakats, %d extra Sujood, %d uncertain%n",
                     pair.bows, pair.sujood, pair.rakats, pair.extraSujood, pair.uncertainAtEnd());
+            System.out.printf("Detected positions: %d Qiyam, %d sitting%n", pair.qiyam, pair.sitting);
         }
     }
 

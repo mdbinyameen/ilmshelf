@@ -13,26 +13,32 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 final class Reports {
-    private static final String KEY = "watchReports";
+    static final String KEY = "watchReports";
 
     static final String[] PRAYERS = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+
+    static JSONArray recent(SharedPreferences prefs) {
+        try {
+            return new JSONArray(prefs.getString(KEY, "[]"));
+        } catch (JSONException malformed) {
+            return new JSONArray();
+        }
+    }
 
     static boolean[] prayersToday(SharedPreferences prefs) {
         boolean[] logged = new boolean[PRAYERS.length];
         ZoneId zone = ZoneId.systemDefault();
         long start = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli();
         long now = Instant.now().toEpochMilli();
-        try {
-            JSONArray reports = new JSONArray(prefs.getString(KEY, "[]"));
-            for (int i = 0; i < reports.length(); i++) {
-                JSONObject report = reports.optJSONObject(i);
-                if (report == null || report.optLong("start") < start || report.optLong("start") > now
-                        || report.optBoolean("interrupted") || report.optInt("rakats") <= 0) continue;
-                for (int prayer = 0; prayer < PRAYERS.length; prayer++) {
-                    if (PRAYERS[prayer].equalsIgnoreCase(report.optString("prayer", report.optString("name")))) logged[prayer] = true;
-                }
+        JSONArray reports = recent(prefs);
+        for (int i = 0; i < reports.length(); i++) {
+            JSONObject report = reports.optJSONObject(i);
+            if (report == null || report.optLong("start") < start || report.optLong("start") > now
+                    || report.optBoolean("interrupted") || report.optInt("rakats") <= 0) continue;
+            for (int prayer = 0; prayer < PRAYERS.length; prayer++) {
+                if (PRAYERS[prayer].equalsIgnoreCase(report.optString("prayer", report.optString("name")))) logged[prayer] = true;
             }
-        } catch (JSONException ignored) { }
+        }
         return logged;
     }
 
@@ -40,7 +46,7 @@ final class Reports {
                        Pair count, boolean manual, boolean interrupted) {
         SharedPreferences prefs = Plan.store(context);
         try {
-            JSONArray saved = new JSONArray(prefs.getString(KEY, "[]"));
+            JSONArray saved = recent(prefs);
             JSONObject report = new JSONObject()
                     .put("id", UUID.randomUUID().toString())
                     .put("start", start).put("seconds", seconds)
@@ -52,8 +58,17 @@ final class Reports {
             for (double duration : count.seconds) positions.put(Math.round(duration*10)/10.0);
             report.put("positions",positions).put("samples",count.samples)
                     .put("stableSamples",count.stableSamples);
+            try (PrayerHistoryStore history = new PrayerHistoryStore(context)) {
+                history.importRecent(context, false);
+                history.save(report);
+            } catch (android.database.sqlite.SQLiteException error) {
+                android.util.Log.w("IlmShelf", "Could not archive prayer report", error);
+            }
             JSONArray recent = new JSONArray().put(report);
-            for (int i = 0; i < Math.min(saved.length(), 59); i++) recent.put(saved.getJSONObject(i));
+            for (int i = 0; i < Math.min(saved.length(), 59); i++) {
+                JSONObject previous = saved.optJSONObject(i);
+                if (previous != null) recent.put(previous);
+            }
             prefs.edit().putString(KEY, recent.toString()).apply();
             sync(context);
         } catch (JSONException malformed) {

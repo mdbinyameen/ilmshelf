@@ -32,3 +32,31 @@ for i in 0...150 {
 }
 precondition(hits == 3)
 print("Prayer sequence and Tasbeeh pulse tests passed")
+
+
+let watchPoses: [SIMD3<Double>] = [
+    SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1), SIMD3(-1, 0, 0)
+]
+for target in [2, 3, 4] {
+    var tracking = WatchPrayerSequence(poses: watchPoses)
+    for index in 0..<target {
+        for position in [0, 1, 2, 3, 4, 3] {
+            for _ in 0..<25 {
+                t += 0.05
+                tracking.sample(watchPoses[position], at: t)
+            }
+        }
+        precondition(tracking.rakats == index + 1)
+        precondition(tracking.sitting == index + 1 + (index > 1 ? 1 : 0))
+        if index == target - 1 || index == 1 {
+            for _ in 0..<60 {
+                t += 0.05
+                tracking.sample(watchPoses[4], at: t)
+            }
+        }
+    }
+    precondition(tracking.bows == target && tracking.sujood == target * 2)
+    precondition(tracking.sitting == target + (target == 2 ? 1 : 2))
+    precondition(tracking.durations.allSatisfy { $0 > 0 })
+}
+print("Five-position watchOS replay passed for 2, 3 and 4 rakats")

@@ -41,6 +41,34 @@ class Replay {
         System.out.println("Passed wrist raise, pressure-assisted bows, dwell and position times");
     }
 
+    static void manualOrientationRecovery() {
+        double[] liveStand = {0, -1, 0}, liveBow = {.866, 0, -.5};
+        double[] rise = {.9, -.43, 0};
+        double[] first = {.55, -.60, .58}, second = {.64, -.58, .505};
+        double[] seat = {.39, -.60, .70};
+        double[][] calibration = {{1, 0, 0}, {.88, -.22, -.42}, {.62, -.52, .59},
+                {.40, -.25, .88}, {.97, 0, .24}};
+        for (int expected : new int[]{4, 3, 2}) {
+            p = new Pair(calibration, false, new double[]{0, .07, 1.1, 1.12, .14});
+            for (int i = 1; i <= expected; i++) {
+                holdAt(liveStand, 44.7, 160);
+                holdAt(liveBow, 44.6, 65);
+                holdAt(rise, 44.55, 65);
+                holdAt(first, 43.46, 120);
+                holdAt(seat, 43.59, 90);
+                assert p.rakats == i - 1 && p.sujood == 2*i - 1
+                        : "Sitting should not complete a rakat";
+                holdAt(second, 43.41, 130);
+                holdAt(seat, 43.56, 140);
+                assert p.rakats == i && p.bows == i && p.sujood == 2*i
+                        : "Expected a complete rakat with a different wrist orientation";
+            }
+            holdAt(new double[]{.38, -.55, .742}, 43.53, 100);
+            assert p.extraSujood == 0 && p.uncertainAtEnd() == 0 : "Final sitting produced an extra Sujood";
+        }
+        System.out.println("Passed manual pose recovery and final sitting when wrist orientation differs from calibration");
+    }
+
     static void variableMotion(double[][] poses) {
         p = new Pair(poses);
         double[] downOrientation = {1, 0, 0, 0};
@@ -102,6 +130,25 @@ class Replay {
         pose(bow,15); pose(obliqueDown,350);
         assert p.sujood == 3 && p.rakats == 1 && p.extraSujood == 1
                 : "A distinct extra sujood should count once";
+    }
+
+    static void delayedSitting() {
+        double[] seat = sitting(30);
+        p = new Pair(new double[][]{stand, bow, down, seat, armsDown});
+        pose(stand, 20);
+        pose(bow, 20);
+        pose(armsDown, 20);
+        for (int i = 1; i <= 2; i++) {
+            pose(down, 20);
+            pose(bow, 8); // The wrist leaves sujood before settling into the seat.
+            assert p.sujood == i && p.sitting == i - 1;
+            pose(seat, 25);
+            assert p.sitting == i : "Missed sitting after sujood " + i;
+            assert p.rakats == i - 1 : "Sitting must not change the rakat count";
+        }
+        pose(stand, 20);
+        assert p.bows == 1 && p.rakats == 1 && p.extraSujood == 0 && p.sitting == 2;
+        System.out.println("Passed delayed sitting after both sujood");
     }
 
     static void ambiguousSitting(double[][] calibration) {
@@ -219,6 +266,7 @@ class Replay {
 
     public static void main(String[] args){
         positionTotals();
+        delayedSitting();
         if (args.length > 0) {
             if ("sweep".equals(args[0])) sweep();
             else missedStep();
@@ -281,6 +329,7 @@ class Replay {
         System.out.println("Held pose, brief motion and dropped signal passed");
         pressureReplay(legacy);
         variableMotion(legacy);
+        manualOrientationRecovery();
         for (int samples : new int[]{0, 7}) {
             p = new Pair(legacy);
             pose(stand,30); pose(bow,20); pose(stand,20);

@@ -90,25 +90,36 @@ test("watch plan sends active and future times and labels with a configurable de
   const now = new Date(2026, 11, 20, 12);
   const base = prayerPlan(config, now);
   const delayed = prayerPlan(config, now, 10);
-  assert.ok(base.length > 140 && base.length <= 150);
+  assert.ok(base.length > 140 && base.length <= 151);
   assert.ok(
-    base.every(({ at }, i) => at > +now - 45 * 60000 && (!i || at > base[i - 1].at)),
+    base.every(({ at, startsAt, endsAt }, i) =>
+      endsAt > startsAt && (endsAt > +now || at > +now - 45 * 60000)
+      && (!i || at > base[i - 1].at)),
   );
   assert.ok(
     base.every((x) =>
-      delayed.some((y) => x.name === y.name && y.at - x.at === 600000),
+      delayed.some((y) => x.name === y.name && y.at - x.at === 600000
+        && y.startsAt === x.startsAt && y.endsAt === x.endsAt),
     ),
   );
-  assert.deepEqual(Object.keys(base[0]).sort(), ["at", "name"]);
+  assert.deepEqual(Object.keys(base[0]).sort(), ["at", "endsAt", "name", "startsAt"]);
   assert.deepEqual(prayerPlan({}, now), []);
 });
 
-test("a new sync retains the current watch window until exactly 45 minutes", () => {
+test("watch plan carries Asr through Maghrib and ends Fajr at sunrise", () => {
   const config = { coords: [51.51, -0.12] };
-  const { at } = prayerPlan(config, new Date(2026, 11, 20, 12), 10)[1];
-  const includes = elapsed =>
-    prayerPlan(config, new Date(at + elapsed), 10).some(row => row.at === at);
-  assert.ok(includes(0));
-  assert.ok(includes(2699999));
-  assert.equal(includes(2700000), false);
+  const day = new Date(2026, 11, 20, 0);
+  const { times, sunrise } = schedule(config, day);
+  const [, , asr, maghrib] = times;
+  const synced = prayerPlan(config, new Date(+maghrib - 1), 10);
+  assert.deepEqual(synced.find((row) => row.startsAt === +asr), {
+    name: "Asr", startsAt: +asr, at: +asr + 600000, endsAt: +maghrib,
+  });
+  const watchPrayerAt = (plan, at) =>
+    plan.find((row) => row.startsAt <= at && at < row.endsAt)?.name;
+  assert.equal(watchPrayerAt(synced, +maghrib - 1), "Asr");
+  assert.equal(watchPrayerAt(synced, +maghrib), "Maghrib");
+  const fajr = prayerPlan(config, day).find((row) => row.startsAt === +times[0]);
+  assert.equal(fajr.endsAt, +sunrise);
+  assert.equal(watchPrayerAt(prayerPlan(config, day), +sunrise), undefined);
 });

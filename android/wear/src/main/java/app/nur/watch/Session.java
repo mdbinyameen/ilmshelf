@@ -5,7 +5,6 @@ import android.content.*;
 import android.hardware.*;
 import android.os.*;
 import java.io.IOException;
-import androidx.wear.tiles.TileService;
 import androidx.core.app.NotificationCompat;
 import androidx.wear.ongoing.OngoingActivity;
 import com.google.android.gms.wearable.PutDataMapRequest;
@@ -42,7 +41,9 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             context.stopService(new Intent(context, Session.class));
         }
     }
+    static final String RAKAT_TARGET = "sessionRakatTarget";
     private String name, prayer;
+    private int rakatTarget;
     private MotionInput motion;
     private boolean manual, continuous;
     private long lastMovement;
@@ -66,7 +67,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                     pair = load(Plan.store(Session.this), false);
                     report();
                     RakatComplication.refresh(Session.this);
-                    TileService.getUpdater(Session.this).requestUpdate(PrayerTile.class);
+                    ShortcutsTile.refresh(Session.this);
                 }
                 if (!tracing && (pair.bows > 0 || pair.takbir)
                         && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
@@ -100,6 +101,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         }
         name=intent.getStringExtra("name");
         prayer=intent.getStringExtra("prayer");
+        rakatTarget = intent.getIntExtra(RAKAT_TARGET, 0);
+        if (rakatTarget < 1 || rakatTarget > 4) rakatTarget = 0;
         continuous = intent.getBooleanExtra("continuous", false);
         manual=intent.getBooleanExtra("manual",false);
         NotificationChannel channel=new NotificationChannel("count","Prayer counter",NotificationManager.IMPORTANCE_LOW);
@@ -172,7 +175,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         running=true;
         storeSession("Listening", pair.next());
         if (scheduled) PrayerActivityListener.listen(this,true);
-        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
+        ShortcutsTile.refresh(this);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
         long duration = "Test".equals(name) ? 3 * 60_000L : Plan.LISTEN_WINDOW_MS;
         if (!manual && scheduledAt > 0 && !"Test".equals(name)) {
@@ -292,12 +295,12 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                     .putInt("sujood", baseSujood + pair.sujood).apply();
             report();
             if (!tracing) live(true);
-            TileService.getUpdater(this).requestUpdate(PrayerTile.class);
+            ShortcutsTile.refresh(this);
             if (previous == 0 || pair.rakats != previousRakats) RakatComplication.refresh(this);
         } else if (phase != pair.phase() || previousUncertain != pair.uncertainRakats
                 || previousQiyam != pair.qiyam || previousSitting != pair.sitting) {
             report();
-            TileService.getUpdater(this).requestUpdate(PrayerTile.class);
+            ShortcutsTile.refresh(this);
         }
     }
     private void traceFailure(IOException failure) {
@@ -347,6 +350,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 .putInt("progress",pair == null ? 0 : pair.progress())
                 .putBoolean("raised",scheduled && pair != null && pair.takbir)
                 .putString("sessionTitle", name)
+                .putString("sessionPrayer", prayer)
+                .putInt(RAKAT_TARGET, rakatTarget)
                 .putBoolean("showDial", false)
                 .putBoolean("continuous", continuous)
                 .putBoolean("sessionManual", manual)
@@ -366,7 +371,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         if(running) finish(counts()+" · Review");
         if(motion!=null)motion.stop();
         RakatComplication.refresh(this);
-        TileService.getUpdater(this).requestUpdate(PrayerTile.class);
+        ShortcutsTile.refresh(this);
         handler.removeCallbacksAndMessages(null);
         if(lock!=null && lock.isHeld())lock.release();
         if (active == this) active = null;

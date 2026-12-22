@@ -4,7 +4,18 @@ targets:
     type: application
     platform: watchOS
     deploymentTarget: "10.0"
-    sources: [Sources]
+    sources:
+      - Sources
+      - path: ../android/wear/src/main/res/font/dm_sans.ttf
+        buildPhase: resources
+      - path: ../android/wear/src/main/res/font/source_serif.ttf
+        buildPhase: resources
+      - path: ../android/wear/src/main/assets/licenses
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: IlmShelfWatchShortcuts
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.nur.daily.watchkitapp
@@ -19,6 +30,31 @@ targets:
         CFBundleShortVersionString: "1.2.0"
         CFBundleVersion: "32"
         WKApplication: true
-        WKWatchOnly: true
+        WKCompanionAppBundleIdentifier: app.nur.daily
+        WKRunsIndependentlyOfCompanionApp: true
+        CFBundleURLTypes:
+          - CFBundleURLName: app.nur.daily.watchkitapp
+            CFBundleURLSchemes: [ilmshelf-watch]
+        UIAppFonts: [dm_sans.ttf, source_serif.ttf]
         NSMotionUsageDescription: IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.
         WKBackgroundModes: [mindfulness]
+  IlmShelfWatchShortcuts:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Widget
+        excludes: [Info.plist]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nur.daily.watchkitapp.shortcuts
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: 4
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: IlmShelf
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "32"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

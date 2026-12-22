@@ -8,7 +8,6 @@ import android.media.AudioAttributes;
 import android.os.*;
 import androidx.core.app.NotificationCompat;
 import androidx.wear.ongoing.OngoingActivity;
-import androidx.wear.tiles.TileService;
 
 public class TasbeehService extends Service {
     static final String MODE = "tasbeehAutoMode";
@@ -21,7 +20,7 @@ public class TasbeehService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable idle = this::pauseIdle;
     private final Runnable expire = this::stopSelf;
-    private final Runnable updateTile = () -> TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+    private final Runnable updateTile = () -> ShortcutsTile.refresh(this);
     private SharedPreferences prefs;
     private TasbeehSensors sensors;
     private TasbeehMotion detector;
@@ -109,7 +108,7 @@ public class TasbeehService extends Service {
     private void setCounting() {
         mode = COUNTING;
         prefs.edit().putInt(MODE, mode).remove("tasbeehPaused").remove("tasbeehSensorError").apply();
-        TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+        ShortcutsTile.refresh(this);
     }
 
     private Notification notification(String message) {
@@ -135,7 +134,7 @@ public class TasbeehService extends Service {
             current = null;
             mode = OFF;
             prefs.edit().putInt(MODE, OFF).apply();
-            TileService.getUpdater(this).requestUpdate(TasbeehTile.class);
+            ShortcutsTile.refresh(this);
         }
         super.onDestroy();
     }
