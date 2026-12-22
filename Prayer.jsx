@@ -511,13 +511,35 @@ export function Calendar({ date, change, logs }) {
 }
 export function Duas() {
   const [data, set] = useState();
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    quran()
-      .then(set)
-      .catch(() => set(false));
-  }, []);
+    const controller = new AbortController();
+    quran(controller.signal)
+      .then((verses) => {
+        if (controller.signal.aborted) return;
+        const complete = prayers.every(([chapter, verse]) => {
+          const row = verses?.[chapter - 1]?.[verse - 1];
+          return Array.isArray(row) && row.length >= 3;
+        });
+        set(complete ? verses : false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) set(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
   return !data ? (
-    <p>{data === false ? "Unable to load verses" : "Opening duas…"}</p>
+    <div role="status">
+      {data === false ? (
+        <>
+          <p>Unable to load verses.</p>
+          <button className="action" onClick={() => {
+            set(undefined);
+            retry((n) => n + 1);
+          }}>Retry loading verses</button>
+        </>
+      ) : "Opening duas…"}
+    </div>
   ) : (
     <>
       {" "}

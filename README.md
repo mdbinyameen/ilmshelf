@@ -95,7 +95,7 @@ Use Python 3.11+ with SQLite serialization and FTS5, curl and Poppler's pdfinfo.
 - The [Internet Archive collection](https://archive.org/details/all-hadith-books-pdf/) contains 75 original Urdu PDFs. The importer checks archive SHA-1 hashes, PDF page counts and character offsets in the matching OCR. It skips redundant PDF derivatives. The first import yielded 54,509 pages including 74 empty OCR pages. Some pages are introductions, commentary or indexes. Automated text recognition is unreliable for these scans. Consult the original page before quoting.
 - [Hadith API](https://github.com/fawazahmed0/hadith-api/tree/1/editions) supplies separate Arabic and Urdu reference editions for the six numbered collections. The importer matches edition numbers, checks shared book references and excludes entry zero and pairs without any text. The initial result contains 34,348 numbered records, including 2,464 without Urdu and 195 without Arabic. These are source records, not deduplicated narrations. There is no inferred mapping from their numbers to PDF pages. The daily deck remains independent of both datasets.
 - The master file `library/nur.sqlite` contains volumes, entries, pages and hadiths views and a full-text search index. The mobile reader opens one compressed SQLite file at a time from public/hadith and searches within the selected book. On Android and iOS, download each original Urdu PDF once for offline reading and zoom. Run `python3 tools/scan-index.py` after changing the archive sources to refresh the expected file sizes.
-- Check source quality and redistribution rights before any public release.
+- Check source quality before any public release.
 
 Search across all volumes locally with SQLite FTS5.
 
@@ -114,7 +114,7 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 - [Tafheem ul Quran](https://archive.org/details/tafheem-urdu/) has six Urdu PDFs. Each volume starts at PDF page 1. This is a separate commentary, not a translation of the English work.
 - Search uses the current volume. Enter a PDF page number or a word or phrase. The desktop SQLite database also supports full-text queries across works via `search` joined on `search.rowid = pages.id`.
 - Page transcription comes from Internet Archive OCR, with Tesseract fallback for missing text. OCR is especially error-prone for Arabic passages and Urdu script. Blank or decorative pages may contain meaningless OCR. Verify wording against the printed scan. The 14 current daily verses open selected English commentary pages via `tafsir-links.json`. These pages have offline scan images. Other original scan links require internet.
-- Check edition permissions before redistribution. The reader does not treat the OCR as canonical Quran text.
+- The reader does not treat the OCR as canonical Quran text.
 
 ## Editorial scope
 
@@ -133,7 +133,7 @@ Explore → Search the library searches local Quran, Hadith, Tafsir and collecte
 
 [IslamQA.org](https://islamqa.org/scholars/) is a separate directory of scholars and URL-derived listings. Opening a listing requests its public page and caches the text in IndexedDB on that device. This includes Deoband mirror listings. These on-demand pages are outside the full-text summary index.
 
-Run `python3 tools/editions.py`, `python3 tools/research.py` and `python3 tools/reading.py` after generating the original collection. For an existing generated library, `python3 tools/research_packets.py migrate public/research` removes IslamQA.info content and rebuilds the search index and daily answer cards without downloading anything. Verify with `python3 tools/research_packets.py verify public/research`. Requires Playwright Chromium for the London public Q&A importer. The import produces local SQLite databases under `library/research` and compact mobile data under `public/research`. Check each source’s redistribution terms before distributing the data. Run `npm run build` then `node layout-smoke.mjs` for the new flows.
+Run `python3 tools/editions.py`, `python3 tools/research.py` and `python3 tools/reading.py` after generating the original collection. For an existing generated library, `python3 tools/research_packets.py migrate public/research` removes IslamQA.info content and rebuilds the search index and daily answer cards without downloading anything. Verify with `python3 tools/research_packets.py verify public/research`. Requires Playwright Chromium for the London public Q&A importer. The import produces local SQLite databases under `library/research` and compact mobile data under `public/research`. Run `npm run build` then `node layout-smoke.mjs` for the new flows.
 
 ## Beta 8
 
@@ -163,4 +163,4 @@ Embedding model attribution goes to MinishLab and contributors. IlmShelf uses th
 
 See [Play Store library delivery](docs/play-library-delivery.md) for the smaller Play base install, offline packs, and release checks. The GitHub sideload builds still include the full library.
 
-See the [Google Play submission checklist](docs/play-submission.md) for content clearance, signing, disclosures, and test tracks.
+See the [Google Play submission checklist](docs/play-submission.md) for signing, disclosures, and test tracks.

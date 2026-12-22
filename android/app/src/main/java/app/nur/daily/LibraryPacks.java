@@ -73,7 +73,7 @@ public class LibraryPacks extends Plugin {
         }
         return new JSObject().put("ready", ready).put("count", LibraryPackClient.PACKS.size())
             .put("active", active).put("confirm", confirm).put("total", total).put("estimate", estimate)
-            .put("packs", details);
+            .put("packs", details).put("statusUnavailable", report == null);
     }
 
     @PluginMethod public void status(PluginCall call) {

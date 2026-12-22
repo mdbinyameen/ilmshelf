@@ -13,7 +13,7 @@ Enhanced search is usable before any packs arrive. The full index shares the mod
 1. Prepare the app's reviewed local content tree. Keep original source files, archives, credentials and generated data outside git. If using an already-built local research tree, run `python3 tools/research_packets.py migrate public/research`, then `python3 tools/research_packets.py verify public/research`. For fresh builds the importer already excludes the copied IslamQA.info corpus.
 2. Run `npm ci`, `npm test`, `npm run build` and `npx cap sync android`. A clean checkout needs separately prepared library assets, as documented in the repository README.
 3. From `android/`, run `./gradlew -PnibrasPlayDelivery=true :app:verifyPlayBundle` with Android SDK 36 and a full JDK 21. Run `node library-downloads-smoke.mjs` for the browser test of the download UI (uses Playwright Chromium), then run `node play-search-smoke.mjs` against the staged assets to exercise starter search, pack arrival and pack loss. The check verifies the layout and bytes of all staged files and fails if the uncompressed base module reaches 500,000,000 bytes. The AAB contains the base plus all packs. Google Play reports the actual device download size.
-4. Before copying an AAB to Play, clear or license every remaining edition, configure Play signing outside the repository, and increase the version code if the existing code has already been used. This branch addresses the bundled IslamQA.info copy; it does not grant rights to other material.
+4. Before copying an AAB to Play, configure Play signing outside the repository and increase the version code if the existing code has already been used.
 
 ## Before a public rollout
 

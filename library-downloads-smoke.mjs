@@ -15,6 +15,9 @@ try {
   await desktop.getByRole("button", { name: "Open menu" }).click();
   await desktop.getByRole("button", { name: "Privacy policy" }).click();
   await desktop.getByRole("heading", { name: "IlmShelf Privacy Policy" }).waitFor();
+  assert.equal(await desktop.evaluate(() =>
+    window.dispatchEvent(new Event("nibrasBack", { cancelable: true }))), false);
+  await desktop.getByRole("button", { name: "Open menu" }).waitFor();
   await desktop.close();
 
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -37,11 +40,12 @@ try {
         }
         if (plugin !== "LibraryPacks") return {};
         window.packCalls.push(request);
+        if (request === "status" && window.offline) return { ...window.packState, statusUnavailable: true };
         if (request === "remove" && options.pack === "quran_pages") {
           window.packState.packs[0].installed = false;
         }
         if (request === "retry") window.packState = { ...window.packState, active: true, total: 90_000_000 };
-        return window.packState;
+        return structuredClone(window.packState);
       },
     };
   });
@@ -72,6 +76,23 @@ try {
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove Printed Quran pages", exact: true }).click();
   await page.getByRole("button", { name: "Download Printed Quran pages", exact: true }).waitFor();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => {
+    window.packState.packs[0].downloading = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const progress = page.getByRole("button", { name: "Downloading Printed Quran pages" });
+  await progress.waitFor();
+  assert.ok(await progress.isDisabled());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => {
+    window.offline = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  const warning = page.getByText(/Can’t update download status/);
+  await warning.waitFor();
+  await page.evaluate(() => { window.offline = false; });
+  await warning.waitFor({ state: "hidden", timeout: 8000 });
   console.log("Library downloads smoke passed: web fallback, retry, download progress and completed state.");
 } finally {
   if (browser) await browser.close();

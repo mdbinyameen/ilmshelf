@@ -19,9 +19,10 @@ class PlayAssetsTest(unittest.TestCase):
         self.source = {
             "capacitor.config.json": b"config",
             "public/index.html": b"app",
+            "public/privacy.html": b"policy",
             "public/quran/verses.json": b"digital",
             "public/quran/ur/1048.webp": b"urdu image",
-            "public/books/catalog.json": b"catalogue",
+            "public/books/catalog.json": b"[]",
             "public/books/urdu.bin": b"book",
             "public/books/title/page.jpg": b"scan",
             "public/hadith/catalog.json": b"hadith",
@@ -103,6 +104,22 @@ class PlayAssetsTest(unittest.TestCase):
         ])
         with self.assertRaisesRegex(ValueError, "Excluded provider"):
             delivery.stage(self.android)
+
+    def test_rejects_retired_files_catalogs_and_indexes(self):
+        public = self.research.parent
+        for name, value in [
+            ("classics/classic-74846.bin", b"old"),
+            ("books/editions.json", b'[{"id":"classic-10163"}]'),
+            ("hybrid-starter/index.json", b'{"books":["english"]}'),
+            ("hybrid/index.json", b'{"books":["classic-74846"]}'),
+        ]:
+            with self.subTest(name=name):
+                path = public / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_bytes(value)
+                with self.assertRaisesRegex(ValueError, "Retired edition"):
+                    delivery.stage(self.android)
+                path.unlink()
 
     def test_clears_stale_staging(self):
         self.archive()

@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from research_packets import verify as verify_research
 import play_search
+from filter_editions import verify_filtered
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
@@ -44,7 +45,7 @@ def stage(android=ANDROID):
     }
     manifest = base.parent / "asset-manifest.json"
     required = (
-        "capacitor.config.json", "public/index.html", "public/quran/verses.json",
+        "capacitor.config.json", "public/index.html", "public/privacy.html", "public/quran/verses.json",
         "public/quran/ur/1048.webp",
         "public/books/catalog.json", "public/books/urdu.bin",
         "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",
@@ -53,9 +54,7 @@ def stage(android=ANDROID):
     if missing:
         raise ValueError(f"Missing library assets after cap sync: {', '.join(missing)}")
     verify_research(source / "public/research")
-    hybrid = json.loads((source / "public/hybrid/index.json").read_text())
-    if "english" in hybrid["books"] or (source / "public/quran/en").exists() or (source / "public/books/english.bin").exists():
-        raise ValueError("Retired editions are present. Rebuild the web assets and sync Android.")
+    verify_filtered(source / "public")
 
     entries = {}
     totals = dict.fromkeys(("base", *PACKS), 0)

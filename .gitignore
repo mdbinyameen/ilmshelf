@@ -4,6 +4,12 @@ dist/
 *.log
 .DS_Store
 builds/
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
 
 library/
 public/hadith/

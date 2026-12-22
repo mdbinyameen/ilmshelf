@@ -1,7 +1,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+const publicDir = process.env.NIBRAS_PUBLIC_DIR || "public";
 for (const name of ["hadith", "tafsir"]) {
-  const folder = "public/" + name + "/";
+  const folder = publicDir + "/" + name + "/";
   const catalog = folder + "catalog.json";
   if (
     !existsSync(catalog) ||
@@ -16,6 +17,7 @@ for (const name of ["hadith", "tafsir"]) {
   }
 }
 for (const name of [
+  "privacy.html",
   "books/catalog.json",
   "books/editions.json",
   "research/bounds.bin",
@@ -27,12 +29,11 @@ for (const name of [
   "quran/ur/1048.webp",
   "tafsir/text/114.bin",
 ]) {
-  if (!existsSync("public/" + name))
+  if (!existsSync(publicDir + "/" + name))
     throw Error("Missing " + name + ". Run npm run library before building.");
 }
 
 // Reject old generated libraries rather than silently packaging copied answers.
-const publicDir = process.env.NIBRAS_PUBLIC_DIR || "public";
 const sourcePolicy = publicDir + "/research/source-policy.bin";
 const policy = existsSync(sourcePolicy)
   ? JSON.parse(gunzipSync(readFileSync(sourcePolicy)))

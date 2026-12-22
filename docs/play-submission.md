@@ -2,20 +2,7 @@
 
 Use the Android phone bundle first. The Wear OS app is a separate artifact and needs its own device and permission review before you add it to Play. Keep the existing application ID `app.nur.daily` and confirm it belongs to this Play Console app.
 
-## Content clearance
-
-See the [content rights review](content-rights-review.md), [edition inventory](content-rights-inventory.csv) and [offline fatwa references](offline-fatwa-references.csv).
-
-| Material | What to verify before distribution |
-| --- | --- |
-| Quran Arabic text, English and Urdu translations, word glosses, morphology and Tajweed | Record the edition, upstream license, attribution and any conditions on redistribution or modifications. Check each translation and dataset separately. |
-| Printed Quran scans, Hadith and Tafsir scans or OCR, commentaries and book editions | Verify the rights for the exact scanned publication, translation, edition and transcription, including material delivered through asset packs. An archive link does not establish redistribution rights. |
-| Research answers, titles and search index | Review each provider and every generated index. IslamQA.info is external-link-only. The Play staging task now checks the actual research packets copied into Android. |
-| Hybrid search, embeddings and model | Keep the model's MIT notice. Verify the rights of the source passages represented by the index separately from the model. |
-| History excerpts | Retain the source links and applicable attribution and share-alike notices. Verify any separately sourced excerpts. |
-| App artwork, source names, and Play listing screenshots | Confirm the supplied gold-book icon is cleared for distribution. Use only branding and screenshots you have the rights to distribute. |
-
-Keep permission or license evidence by exact edition. When a source remains uncleared, exclude the payload and its derived previews, search data and links that claim it is locally available. A catalog, package verifier or source credit does not grant distribution rights.
+See the [edition inventory](content-rights-inventory.csv) and [offline fatwa references](offline-fatwa-references.csv) for source records.
 
 ## Upload preparation
 

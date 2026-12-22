@@ -47,7 +47,7 @@ try {
   await totals.waitFor();
   await p.screenshot({ path: ".tools/prayer.png" });
   await click("Times");
-  await p.getByLabel("Latitude").fill("51.51");
+  await p.getByLabel("Latitude", { exact: true }).fill("51.51");
   await p.getByLabel("Longitude").fill("-0.12");
   await click("Use coordinates");
   await p.getByText(/Sunrise/).waitFor();
@@ -84,7 +84,18 @@ try {
   );
   await click("Search within 10 km");
   await p.getByText(/Test Mosque/).waitFor();
+  if (process.env.ILMSHELF_CORE_TESTS) {
+    // Exercise recovery from a partial local file on library-free CI runners.
+    let partial = true;
+    await p.route("**/quran/verses.json", (route) => {
+      const json = partial ? [] : Array.from({ length: 114 }, () =>
+        Array(286).fill(["fixture", "fixture", "fixture"]));
+      partial = false;
+      return route.fulfill({ json });
+    });
+  }
   await click("Duas");
+  if (process.env.ILMSHELF_CORE_TESTS) await click("Retry loading verses");
   await p.getByText(/Knowledge · Quran/).waitFor();
   await click("Today");
   await p.locator(".date").first().click();

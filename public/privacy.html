@@ -26,5 +26,12 @@
     <p>For privacy questions, contact the maintainer through the <a href="https://github.com/mdbinyameen/ilmshelf/issues">IlmShelf project</a>. Avoid posting personal information in public issues.</p>
     <p><a href="./">Return to IlmShelf</a></p>
   </main>
+  <script>
+    window.addEventListener("nibrasBack", (event) => {
+      event.preventDefault();
+      if (history.length > 1) history.back();
+      else location.replace("./");
+    });
+  </script>
 </body>
 </html>

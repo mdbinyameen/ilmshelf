@@ -14,12 +14,13 @@ const packNames = {
 
 export default function LibraryDownloads({ manage = false }) {
   const [state, setState] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const wasIncomplete = useRef(false);
   useEffect(() => {
-    if (!Capacitor.isPluginAvailable("LibraryPacks")) return;
+    if (busy || !Capacitor.isPluginAvailable("LibraryPacks")) return;
     let stopped = false;
     let pending = false;
     let timer;
@@ -37,9 +38,10 @@ export default function LibraryDownloads({ manage = false }) {
           wasIncomplete.current = true;
           setDismissed(false);
         }
+        setUnavailable(incomplete && Boolean(result.statusUnavailable));
         setState(result);
       } catch {
-        // Keep the core usable if Play cannot report a status.
+        if (!stopped) setUnavailable(true);
       } finally {
         pending = false;
         if (!stopped && needsPoll && !document.hidden) timer = setTimeout(poll, 3000);
@@ -56,7 +58,7 @@ export default function LibraryDownloads({ manage = false }) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [manage]);
+  }, [manage, busy]);
 
   const managePack = async (pack) => {
     const name = packNames[pack.id];
@@ -72,7 +74,6 @@ export default function LibraryDownloads({ manage = false }) {
       } else {
         await packs.retry({ pack: pack.id });
       }
-      setState(await packs.status());
     } catch {
       setMessage("Google Play could not change this download. Try again.");
     } finally {
@@ -91,22 +92,29 @@ export default function LibraryDownloads({ manage = false }) {
             <div>
               <strong>{packNames[pack.id] || pack.id}</strong>
               <small>
-                {pack.installed ? "Available offline" : pack.downloading ? "Downloading" : "Download needed"}
+                {pack.installed ? "Available offline" : pack.confirm ? "Confirmation needed" : pack.downloading ? "Downloading" : "Download needed"}
                 {pack.bytes > 0 && " · about " + Math.ceil(pack.bytes / 1e6) + " MB of content"}
               </small>
             </div>
             <button disabled={busy || pack.downloading && !pack.confirm}
-              aria-label={(pack.installed ? "Remove " : pack.confirm ? "Continue " : "Download ") + packNames[pack.id]}
+              aria-label={(pack.installed ? "Remove " : pack.confirm ? "Continue " : pack.downloading ? "Downloading " : "Download ") + packNames[pack.id]}
               onClick={() => managePack(pack)}>
-              {pack.installed ? "Remove" : pack.confirm ? "Continue" : "Download"}
+              {pack.installed ? "Remove" : pack.confirm ? "Continue" : pack.downloading ? "Downloading" : "Download"}
             </button>
           </div>
         ))}
         {message && <p role="status">{message}</p>}
-        {!state?.packs && <p role="status">Download status is currently unavailable.</p>}
+        {unavailable ? (
+          <p role="status">Can’t update download status. Retrying automatically.</p>
+        ) : !state && <p role="status">Checking downloads…</p>}
       </main>
     );
   }
+  if (unavailable && !state) return (
+    <aside className="libraryDownloads" aria-label="Library download">
+      <small role="status">Can’t check downloads. Retrying automatically. Core books are available offline.</small>
+    </aside>
+  );
   if (!state) return null;
   if (state.ready === state.count) {
     if (!wasIncomplete.current || dismissed) return null;
@@ -127,9 +135,8 @@ export default function LibraryDownloads({ manage = false }) {
     setMessage("");
     try {
       if (state.confirm) await packs.confirm(); else await packs.retry();
-      setState(await packs.status());
-    } catch (error) {
-      setMessage(error.message || "Download unavailable. Try again from Google Play.");
+    } catch {
+      setMessage("Download unavailable. Try again from Google Play.");
     } finally {
       setBusy(false);
     }
@@ -145,7 +152,7 @@ export default function LibraryDownloads({ manage = false }) {
               : "Full library not downloaded"}{details}
         </strong>
         <small>
-          {message || `Core books are ready to search. Full library download: ${state.ready} of ${state.count} packs ready.`}
+          {message || (unavailable ? "Can’t update downloads. Retrying automatically." : `Core books are ready to search. Full library download: ${state.ready} of ${state.count} packs ready.`)}
         </small>
       </div>
       {(state.confirm || !state.active) &&

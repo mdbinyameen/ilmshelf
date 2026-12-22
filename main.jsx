@@ -61,7 +61,7 @@ import {
 import "./style.css";
 import "./wide.css";
 import "./today.css";
-import {
+import Prayer, {
   WatchPage,
   publishWidget,
   Duas,
@@ -73,7 +73,6 @@ import LibraryDownloads from "./LibraryDownloads.jsx";
 
 import links from "./tafsir-links.json";
 import surahNames from "./tools/surah-names.json";
-const Prayer = React.lazy(() => import("./Prayer.jsx"));
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
 const types = [...baseTypes, "Dua", "Fatwa"],

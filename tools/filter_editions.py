@@ -92,11 +92,28 @@ def prune_hybrid(directory):
     print(f"Removed {len(remap) - count:,} retired-edition passages from {directory.name}.")
 
 
+RETIRED_FILES = ("books/english.bin", "classics/classic-74846.bin", "classics/classic-10163.bin")
+
+
+def verify_filtered(directory):
+    for name in ("quran/en", *RETIRED_FILES):
+        if (directory / name).exists():
+            raise ValueError(f"Retired edition in {name}. Rebuild and sync Android.")
+    for name in CATALOGS:
+        path = directory / name
+        if path.exists() and any(row["id"] in EXCLUDED for row in json.loads(path.read_text())):
+            raise ValueError(f"Retired edition in {name}. Rebuild and sync Android.")
+    for name in ("hybrid", "hybrid-starter"):
+        index = directory / name / "index.json"
+        if index.exists() and EXCLUDED.intersection(json.loads(index.read_text())["books"]):
+            raise ValueError(f"Retired edition in {index}. Rebuild and sync Android.")
+
+
 def filter_assets(directory):
     target = directory / "quran/en"
     if target.exists():
         shutil.rmtree(target)
-    for name in ("books/english.bin", "classics/classic-74846.bin", "classics/classic-10163.bin"):
+    for name in RETIRED_FILES:
         (directory / name).unlink(missing_ok=True)
     for name in CATALOGS:
         path = directory / name
