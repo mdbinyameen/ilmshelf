@@ -16,8 +16,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: IlmShelf
-        CFBundleShortVersionString: "1.1.0"
-        CFBundleVersion: "31"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "32"
         WKApplication: true
         WKWatchOnly: true
         NSMotionUsageDescription: IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.
