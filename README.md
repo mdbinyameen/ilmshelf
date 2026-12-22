@@ -2,7 +2,7 @@
 
 ![IlmShelf app icon](public/lantern.png)
 
-**Your offline Islamic library.** Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your library offline, study the stories of the prophets, practise quizzes and track prayers. The Android and iPhone apps use React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. Bookmarks and quiz selections use local WebView storage. There is no account or backend.
+**Your offline Islamic library.** Read the Quran, Hadith and tafsir in Arabic, Urdu and English. Search your library offline, study the stories of the prophets, practise quizzes and track prayers. The Android and iPhone apps use React, Vite and Capacitor. The application ID is `app.nur.daily`. Reading, bookmarks, date selection, search and quizzes work offline. Opening an external citation needs internet access. IlmShelf is free, with no ads, subscriptions or in-app purchases. There is no account or backend.
 
 ## Downloads
 
@@ -12,6 +12,14 @@
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
 
 The app was previously called Nibras. Existing package identifiers, local storage, and watch pairing paths are unchanged by the rebrand. Old tagged releases retain their original names.
+
+## On-device data and reading tools
+
+Android and iOS keep profile settings, bookmarks and prayer records in native preferences. Existing profiles are copied from WebView storage on first launch after the update. On the web, profile data uses browser storage. In **Profiles**, export a passphrase-protected backup or restore an encrypted or earlier JSON backup. Exports cover reading and prayer records and omit location and shared watch reports.
+
+Open **Prayers → Times → Phone reminders** to opt in on Android or iOS. IlmShelf schedules up to 10 days and refreshes on reopen or when prayer times change. Android can deliver these reminders late. On a paired Wear OS watch, use **Watch → Auto-start setup** to calibrate, send the schedule and confirm the next start.
+
+The Quran reader offers Tajweed and Words & Grammar in its toolbar. **Report a mistake** prepares a public GitHub issue with the reading reference.
 
 ## Today
 

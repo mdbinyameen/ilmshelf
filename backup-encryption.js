@@ -1,0 +1,63 @@
+const format = "IlmShelf encrypted profile backup";
+const iterations = 600_000;
+const encoder = new TextEncoder();
+
+function base64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(binary);
+}
+
+function bytes(encoded) {
+  if (typeof encoded !== "string") throw new Error("Invalid backup encoding");
+  return Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+}
+
+async function deriveKey(passphrase, salt, usage) {
+  const material = await crypto.subtle.importKey(
+    "raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"],
+  );
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", iterations, salt },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    [usage],
+  );
+}
+
+export const minimumPassphraseLength = 12;
+export const maxBackupSize = 10_000_000;
+
+export async function encryptBackup(text, passphrase) {
+  if ([...passphrase.trim()].length < minimumPassphraseLength) {
+    throw new Error("Choose a longer backup passphrase.");
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(passphrase, salt, "encrypt");
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
+  const backup = JSON.stringify({
+    format, version: 1, salt: base64(salt), iv: base64(iv),
+    ciphertext: base64(new Uint8Array(ciphertext)),
+  });
+  if (backup.length > maxBackupSize) throw new Error("Backup exceeds the supported size.");
+  return backup;
+}
+
+export function isEncryptedBackup(backup) {
+  return backup?.format === format;
+}
+
+export async function decryptBackup(backup, passphrase) {
+  if (backup.version !== 1 || !passphrase) throw new Error("Unsupported backup or missing passphrase");
+  const salt = bytes(backup.salt);
+  const iv = bytes(backup.iv);
+  if (salt.length !== 16 || iv.length !== 12 || typeof backup.ciphertext !== "string" ||
+      backup.ciphertext.length > maxBackupSize) throw new Error("Invalid backup fields");
+  const key = await deriveKey(passphrase, salt, "decrypt");
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, bytes(backup.ciphertext));
+  return new TextDecoder("utf-8", { fatal: true }).decode(plaintext);
+}

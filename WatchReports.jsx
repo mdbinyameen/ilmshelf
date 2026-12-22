@@ -1,3 +1,4 @@
+import { setStorage, writeStorage } from "./app-storage.js";
 import React, { useEffect, useState } from "react";
 
 import { Activity, RefreshCw } from "lucide-react";
@@ -37,7 +38,7 @@ export default function WatchReports({ bridge }) {
         .filter((report) => report.start > cutoff)
         .sort((a, b) => b.start - a.start)
         .slice(0, 200);
-      localStorage.setItem(key, JSON.stringify(recent));
+      await setStorage(key, JSON.stringify(recent));
       setReports(recent);
       setStatus("");
     } catch {
@@ -64,11 +65,10 @@ export default function WatchReports({ bridge }) {
         Refresh reports
       </button>
       {reports.length > 0 && (
-        <button onClick={() => {
+        <button onClick={async () => {
           if (!window.confirm("Clear watch reports from this phone? Reports on the watch will stay there.")) return;
           try {
-            localStorage.setItem(hiddenBeforeKey, JSON.stringify(Date.now()));
-            localStorage.removeItem(key);
+            await writeStorage({ [hiddenBeforeKey]: JSON.stringify(Date.now()), [key]: null });
             setReports([]);
             setStatus("Watch reports cleared from this phone.");
           } catch {

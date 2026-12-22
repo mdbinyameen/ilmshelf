@@ -1,3 +1,4 @@
+import { readStorage } from "./app-storage.js";
 import { readPreference } from "./preferences.js";
 
 export const profiles = () => readPreference("profiles", { default: "Me" }, (value) =>
@@ -5,8 +6,13 @@ export const profiles = () => readPreference("profiles", { default: "Me" }, (val
   typeof value.default === "string" &&
   Object.values(value).every((name) => typeof name === "string" && name.trim()),
 );
-const activeId = (() => {
-  try { return localStorage.getItem("activeProfile"); } catch { return null; }
-})();
-export const active = Object.hasOwn(profiles(), activeId) ? activeId : "default";
+export let active = "default";
+export function initializeActiveProfile() {
+  try {
+    const id = readStorage("activeProfile");
+    active = id && Object.hasOwn(profiles(), id) ? id : "default";
+  } catch {
+    active = "default";
+  }
+}
 export const scoped = (key) => active === "default" ? key : active + "." + key;

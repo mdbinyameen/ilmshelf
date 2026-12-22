@@ -1,0 +1,58 @@
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { names, schedule, validPrayerTime } from "./prayer.js";
+
+const firstId = 1_000_000_000;
+const lastId = 1_500_000_000;
+export const supportsPrayerReminders = Capacitor.isNativePlatform() &&
+  Capacitor.isPluginAvailable("LocalNotifications");
+
+export function upcomingPrayerReminders(config, now) {
+  const reminders = [];
+  for (let offset = 0; offset < 10; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+    const { times } = schedule(config, date);
+    times?.forEach((time, i) => {
+      if (!validPrayerTime(time) || time <= now) return;
+      const id = firstId + Math.floor(time.getTime() / 60000) * names.length + i;
+      reminders.push({
+        id,
+        title: names[i],
+        body: "It’s time to pray.",
+        isExactNotification: false,
+        schedule: { at: time, allowWhileIdle: true },
+      });
+    });
+  }
+  return reminders;
+}
+
+let pending = Promise.resolve();
+
+export function refreshPrayerReminders(readConfig) {
+  if (!supportsPrayerReminders) return Promise.resolve(0);
+  const refresh = pending.catch(() => {}).then(async () => {
+    const config = readConfig();
+    const permission = await LocalNotifications.checkPermissions();
+    const next = config.reminders && permission.display === "granted"
+      ? upcomingPrayerReminders(config, new Date())
+      : [];
+    const wanted = new Set(next.map(({ id }) => id));
+    const { notifications } = await LocalNotifications.getPending();
+    const stale = notifications.filter(({ id }) => id >= firstId && id < lastId && !wanted.has(id));
+    if (stale.length) {
+      await LocalNotifications.cancel({ notifications: stale.map(({ id }) => ({ id })) });
+    }
+    const existing = new Set(notifications.map(({ id }) => id));
+    const additions = next.filter(({ id, schedule }) => !existing.has(id) && schedule.at > new Date());
+    if (additions.length) await LocalNotifications.schedule({ notifications: additions });
+    return next.length;
+  });
+  pending = refresh;
+  return refresh;
+}
+
+export async function requestPrayerReminderPermission() {
+  const { display } = await LocalNotifications.requestPermissions();
+  return display === "granted";
+}

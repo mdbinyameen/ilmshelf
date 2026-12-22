@@ -22,9 +22,12 @@
   "dependencies": {
     "@capacitor/android": "^8.7.1",
     "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.7",
     "@capacitor/geolocation": "^8.2.6",
     "@capacitor/ios": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/motion": "^8.0.1",
+    "@capacitor/preferences": "^8.0.2",
     "@capacitor/share": "^8.0.3",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/dm-sans": "^5.3.1",
@@ -39,10 +42,10 @@
     "sql.js": "^1.17.0"
   },
   "devDependencies": {
-    "sharp": "^0.35.6",
     "@capacitor/cli": "^8.7.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "vite": "^8.4.4"
   },
   "overrides": {

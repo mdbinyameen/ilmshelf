@@ -1,3 +1,4 @@
+import { readStorage, writeStorage } from "./app-storage.js";
 import { names, types } from "./prayer.js";
 
 const object = (value) =>
@@ -57,7 +58,7 @@ const defaults = {
 
 export function readPreference(key, fallback, valid) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readStorage(key);
     if (raw === null) return fallback;
     const value = JSON.parse(raw);
     return (valid ? valid(value) : value !== null) ? value : fallback;
@@ -131,23 +132,8 @@ export function parseProfileBackup(text) {
 }
 
 export function restoreProfileBackup(scope, records) {
-  const updated = [];
-  try {
-    for (const key of backupKeys) {
-      const storageKey = scope(key);
-      const old = localStorage.getItem(storageKey);
-      const value =
-        key === "prayers"
-          ? { ...readPrayers(scope), ...records.prayers }
-          : records[key];
-      localStorage.setItem(storageKey, JSON.stringify(value));
-      updated.push([storageKey, old]);
-    }
-  } catch (error) {
-    for (const [key, value] of updated.reverse()) {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    }
-    throw error;
-  }
+  return writeStorage(Object.fromEntries(backupKeys.map((key) => [
+    scope(key),
+    JSON.stringify(key === "prayers" ? { ...readPrayers(scope), ...records.prayers } : records[key]),
+  ])));
 }

@@ -25,8 +25,16 @@ try {
       packs: [{ id: "quran_pages", installed: true, bytes: 316_000_000 }] };
     window.packCalls = [];
     window.Capacitor = {
-      PluginHeaders: [{ name: "LibraryPacks", methods: ["status", "retry", "confirm", "remove"].map((name) => ({ name, rtype: "promise" })) }],
+      PluginHeaders: [
+        { name: "LibraryPacks", methods: ["status", "retry", "confirm", "remove"].map((name) => ({ name, rtype: "promise" })) },
+        { name: "Preferences", methods: ["get", "set"].map((name) => ({ name, rtype: "promise" })) },
+      ],
       nativePromise: async (plugin, request, options) => {
+        if (plugin === "Preferences") {
+          if (request === "get") return { value: localStorage.getItem(options.key) };
+          localStorage.setItem(options.key, options.value);
+          return;
+        }
         if (plugin !== "LibraryPacks") return {};
         window.packCalls.push(request);
         if (request === "remove" && options.pack === "quran_pages") {

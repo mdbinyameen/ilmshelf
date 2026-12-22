@@ -1,3 +1,4 @@
+import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
@@ -153,6 +154,10 @@ export default function Hadith() {
     } else setPos(pos + delta);
     reader.current.scrollTop = 0;
   }
+  const editionURL = alternate
+    ? "https://github.com/AhmedBaset/hadith-json"
+    : "https://github.com/fawazahmed0/hadith-api/tree/1/editions";
+  const scanURL = scans && book?.url ? book.url + "/page/n" + (Number(number) - 1) + "/mode/1up" : "";
   const direct = /^\d+(\.\d+)?$/.test(fold(query));
   return (
     <main className="library hadith" ref={reader}>
@@ -314,12 +319,7 @@ export default function Hadith() {
                       target="_blank"
                       rel="noreferrer"
                       className="source"
-                      href={
-                        book.url +
-                        "/page/n" +
-                        (Number(number) - 1) +
-                        "/mode/1up"
-                      }
+                      href={scanURL}
                     >
                       <BookOpen size={17} />
                       View original scan
@@ -329,11 +329,7 @@ export default function Hadith() {
                 ) : (
                   <a
                     className="source"
-                    href={
-                      alternate
-                        ? "https://github.com/AhmedBaset/hadith-json"
-                        : "https://github.com/fawazahmed0/hadith-api/tree/1/editions"
-                    }
+                    href={editionURL}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -359,6 +355,7 @@ export default function Hadith() {
                   ) : (
                     <p>Urdu translation unavailable.</p>
                   ))}
+                <ReportReading reference={book.title + " · " + unit + " " + number} source={scanURL || editionURL} />
               </div>
             </>
           )}
