@@ -1,16 +1,49 @@
+#root:has(.feedBar) {
+  --today-ground: #eeeee8;
+  --today-paper: #fffdf7;
+  --today-ink: #193538;
+  --today-muted: #526362;
+  --today-edge: #d9ddd3;
+  --today-accent: #825230;
+  --today-accent-ink: #fffaf1;
+  --today-tint: #f3ebe0;
+  --today-verse: #faf7ee;
+  --today-verse-edge: #e4ddcc;
+  --today-verse-tag: #f0eadd;
+  --today-action: #375956;
+  color: var(--today-ink);
+  background: var(--today-paper);
+}
+html[data-theme="Dark"] #root:has(.feedBar) {
+  --today-ground: #172324;
+  --today-paper: #1d2b2c;
+  --today-ink: #f7efdf;
+  --today-muted: #b7c7c3;
+  --today-edge: #3e514f;
+  --today-accent: #eac193;
+  --today-accent-ink: #30241a;
+  --today-tint: #393530;
+  --today-verse: #223231;
+  --today-verse-edge: #405551;
+  --today-verse-tag: #314440;
+  --today-action: #c6decf;
+}
+
 .feedBar {
   z-index: 2;
-  padding: calc(var(--top) + 4px) 12px 6px;
-  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-  color: var(--ink);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  padding: calc(var(--top) + 3px) max(12px, env(safe-area-inset-right)) 7px
+    max(12px, env(safe-area-inset-left));
+  color: var(--today-ink);
+  background: var(--today-paper);
+  border-bottom: 1px solid var(--today-edge);
 }
 .feedBar header {
+  display: flex;
+  justify-content: space-between;
   max-width: 1140px;
+  min-height: 52px;
   margin: auto;
   padding: 0;
-  min-height: 54px;
   gap: 6px;
   color: inherit;
   text-shadow: none;
@@ -23,50 +56,68 @@
   gap: 7px;
 }
 .feedBar .homeReturn img {
-  width: 28px;
+  width: 26px;
 }
 #root .feedBar .date {
   flex: none;
-  padding-inline: 8px;
+  padding: 4px 8px;
   text-align: start;
-  border-radius: 10px;
-  background: var(--soft);
-  line-height: 1.3;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--today-ink);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 #root .feedBar .date small {
-  color: var(--green);
+  color: var(--today-muted);
 }
 .feedBar .date svg {
   filter: none;
 }
+
 .feedTopics {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: 3px;
   max-width: 1140px;
   margin: 4px auto 0;
 }
 .feedTopics button {
-  flex-direction: column;
-  gap: 2px;
-  border-radius: 8px;
-  font-size: clamp(10px, 2.9vw, 13px);
-  color: var(--muted);
+  position: relative;
+  gap: 5px;
+  font-size: clamp(11px, 2.9vw, 14px);
+  color: var(--today-muted);
+  isolation: isolate;
+}
+.feedTopics button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border-radius: 9px;
 }
 .feedTopics button[aria-pressed="true"] {
-  color: var(--green);
-  background: color-mix(in srgb, var(--gold) 13%, var(--paper));
-  box-shadow: inset 0 -2px var(--gold);
+  color: var(--today-accent);
   font-weight: 600;
+}
+.feedTopics button[aria-pressed="true"]::before {
+  background: var(--today-tint);
+}
+.feedTopics button:not([aria-pressed="true"]):hover::before {
+  background: var(--today-ground);
+}
+@media (width < 660px) {
+  .feedTopics button svg {
+    display: none;
+  }
 }
 
 .todayLayout {
   display: flex;
   flex: 1;
   min-height: 0;
-  background: var(--soft);
-  --today-inset: clamp(10px, 2.7vw, 20px);
+  background: var(--today-ground);
+  --today-inset: clamp(11px, 2.5vw, 24px);
 }
 .todayLayout .deck {
   position: relative;
@@ -79,89 +130,77 @@
 .todayLayout .deck:focus-visible {
   outline-offset: -3px;
 }
-.todayIntro {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #31645d;
-  border-radius: 16px;
-}
 .deck > .todayIntro {
   margin-block-end: var(--today-inset);
 }
-.todayGreeting {
+.todayWelcome {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 20px 16px;
-  background: linear-gradient(105deg, #102f34, #18534e);
-  color: #fff7df;
+  padding: clamp(16px, 4vw, 32px);
+  border-radius: 17px;
+  color: #fff5e3;
+  background: linear-gradient(128deg, #172d3a, #234645);
 }
-.todayGreeting h1 {
-  color: inherit;
-  font-size: clamp(26px, 6.5vw, 34px);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-.todayGreeting p {
-  margin: 4px 0 0;
-  color: #fcdfaa;
-  font-size: 13px;
-}
-.todayMotif {
+.welcomeArch {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  inset: 0;
-  color: #d0ac65;
-  background:
-    conic-gradient(from 45deg, #e3b96b26 0 25%, transparent 0 50%, #0e3535a8 0 75%, transparent 0)
-      0 0 / 28px 28px,
-    repeating-linear-gradient(45deg, transparent 0 9px, #e3b96b36 9px 10px),
-    repeating-linear-gradient(-45deg, transparent 0 9px, #e3b96b36 9px 10px);
-  mask-image: linear-gradient(90deg, transparent 54%, #000 92%);
+  width: clamp(130px, 40vw, 191px);
+  aspect-ratio: 0.82;
+  inset: -7% -5% auto auto;
+  color: #d8b37b;
+  opacity: 0.34;
+  mask-image: linear-gradient(118deg, transparent 12%, #000 67%, transparent 99%);
 }
-.todayMotif span {
-  position: absolute;
-  inset-inline-end: 2%;
-  top: 50%;
-  width: clamp(84px, 33vw, 140px);
-  aspect-ratio: 1;
-  translate: 0 -50%;
-}
-.todayMotif span::before,
-.todayMotif span::after {
+.welcomeArch::before,
+.welcomeArch::after {
   content: "";
   position: absolute;
-  inset: 14%;
-  border: 2px solid currentColor;
-  background: #153e3d80;
-  outline: 1px solid #f3d19178;
-  outline-offset: -8px;
 }
-.todayMotif span::after {
-  background: none;
-  rotate: 45deg;
+.welcomeArch::before {
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: 50% 50% 2px 2px / 44% 44% 2px 2px;
+  background: repeating-linear-gradient(
+    0deg, transparent 0 13px, color-mix(in srgb, currentColor 42%, transparent) 13px 14px
+  );
+  outline: 1px solid currentColor;
+  outline-offset: -10px;
 }
-
-.todayTools {
-  padding: 10px 12px 0;
-  border-block-start: 2px solid #ba9655;
-  background: var(--paper);
+.welcomeArch::after {
+  width: 26%;
+  aspect-ratio: 1;
+  inset: 23% 37% auto auto;
+  border: 1px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: -5px;
+  transform: rotate(45deg);
+}
+.todayGreeting h1 {
+  color: inherit;
+  font-size: clamp(26px, 7vw, 34px);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.todayGreeting p {
+  margin: 5px 0 15px;
+  color: #ead9bb;
+  font-size: 13px;
 }
 .homeSearch {
   display: flex;
   align-items: center;
-  min-height: 50px;
+  min-height: 48px;
   gap: 8px;
-  padding: 2px 3px 2px 11px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--field);
-  color: var(--ink);
+  padding: 0 3px 0 12px;
+  border: 1px solid #d4bb9366;
+  border-radius: 12px;
+  background: #122c32e6;
+  color: #fff5e3;
 }
 .homeSearch:focus-within {
-  outline: 2px solid var(--gold);
+  outline: 2px solid #eac193;
   outline-offset: 1px;
 }
 .homeSearch input {
@@ -171,30 +210,94 @@
   outline: none;
 }
 .homeSearch input::placeholder {
-  color: var(--muted);
+  color: #dbcdb6;
   opacity: 1;
 }
 .homeSearch button {
   min-width: 44px;
-  border-radius: 7px;
-  background: var(--solid);
-  color: white;
+  border-radius: 50%;
+  color: #30241a;
+  isolation: isolate;
+  position: relative;
 }
+.homeSearch button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border-radius: inherit;
+  background: #eac193;
+}
+
+.continueReading {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-block-start: 9px;
+  padding: 7px 11px;
+  border: 1px solid var(--today-edge);
+  border-radius: 12px;
+  background: var(--today-paper);
+  color: var(--today-action);
+  text-align: start;
+}
+.continueReading span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.continueReading strong,
+.continueReading small {
+  display: block;
+}
+.continueReading strong { font-size: 12px; }
+.continueReading small {
+  font-size: 13px;
+  color: var(--today-muted);
+}
+.savedAyahs {
+  margin-block: 14px 6px;
+}
+.savedAyahs h2 {
+  font-size: 22px;
+}
+
 .coverLinks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 5px;
+  gap: 8px;
+  margin-top: var(--today-inset);
 }
 .coverLinks button {
-  gap: 6px;
-  color: var(--green);
-  font-size: clamp(12px, 3vw, 14px);
+  position: relative;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  gap: 7px;
+  min-height: 75px;
+  padding: 9px 10px;
+  overflow: hidden;
+  color: var(--today-ink);
+  background: var(--today-paper);
+  border: 1px solid var(--today-edge);
+  border-radius: 13px;
+  font-size: 13px;
   font-weight: 600;
-  border-radius: 8px;
 }
-.coverLinks button:hover,
-.feedTopics button:hover {
-  background: var(--soft);
+.coverLinks button:nth-child(2) {
+  background: color-mix(in srgb, var(--today-ground) 44%, var(--today-paper));
+}
+.coverLinks button:nth-child(3) {
+  background: var(--today-tint);
+}
+.coverLinks button svg {
+  align-self: end;
+  color: var(--today-accent);
+  stroke-width: 1.3px;
+  fill: none;
+}
+.coverLinks button:hover {
+  border-color: var(--today-accent);
 }
 
 .todayLayout .deck > article {
@@ -202,57 +305,126 @@
   min-height: 0;
   align-items: stretch;
   margin-block-end: var(--today-inset);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 1px solid var(--today-edge);
+  border-radius: 15px;
+  color: var(--today-ink);
+  background: var(--today-paper);
   scroll-snap-align: none;
+}
+.todayLayout .deck > .t0 {
+  border-color: var(--today-verse-edge);
+  background: var(--today-verse);
 }
 .todayLayout .deck article > section {
   margin: 0;
-  padding: 0 clamp(15px, 4vw, 36px);
+  padding: 0 clamp(12px, 3vw, 26px);
   border: 0;
   border-radius: inherit;
-  background: var(--paper);
+  background: inherit;
 }
 .todayLayout .reading {
-  padding: 17px 0 8px;
+  padding: 5px 0 9px;
 }
-.todayLayout .reading .category {
-  margin-bottom: 12px;
-  color: var(--gold);
+.todayLayout .readingLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 6px;
+  margin-bottom: 3px;
+  text-align: start;
+}
+.todayLayout .readingLabel .category {
+  justify-content: flex-start;
+  margin: 0;
+  color: var(--today-action);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-transform: none;
-  font-size: 13px;
+  font-size: clamp(11px, 3vw, 14px);
+  gap: 4px;
 }
 .todayLayout .reading .category::before,
 .todayLayout .reading .category::after {
   content: none;
 }
+.todayLayout .readingLabel .source {
+  position: relative;
+  isolation: isolate;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 7px;
+  color: var(--today-action);
+  font-size: clamp(10px, 2.7vw, 13px);
+  text-align: start;
+  line-height: 1.25;
+}
+.todayLayout .readingLabel .source::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px 0;
+  background: var(--today-verse-tag);
+  border-radius: 12px;
+}
 .todayLayout .arabic {
-  line-height: 1.6;
+  line-height: 1.65;
 }
 .verseDivider {
   display: block;
-  width: 28px;
-  margin: 8px auto 9px;
-  border-block-start: 2px solid var(--gold);
+  inline-size: 24px;
+  margin: 4px auto 8px;
+  border-block-start: 1px solid var(--today-accent);
+}
+.todayLayout .meaning,
+.todayLayout .arabic {
+  color: var(--today-ink);
+}
+.todayLayout .meaning {
+  margin: 4px auto 0;
+  font-size: clamp(21px, 5.8vw, 27px);
+  line-height: 1.36;
+  font-weight: 400;
+}
+.todayLayout .reading :is(.source, .parallel summary) {
+  color: var(--today-action);
+}
+.todayLayout .read-tafsir {
+  width: fit-content;
+  min-height: 44px;
+  margin: 5px auto 0;
+  padding-inline: 15px;
+  color: var(--today-accent-ink);
+  border-radius: 9px;
+  background: var(--today-accent);
 }
 .todayLayout footer {
-  padding-block: 6px;
-  border-block-start: 1px solid var(--line);
+  padding-block: 4px;
+  border-block-start: 1px solid var(--today-verse-edge);
+}
+.todayLayout footer button:not(.next) {
+  border-color: var(--today-verse-edge);
+  color: var(--today-action);
 }
 .todayLayout footer .next {
-  color: var(--green);
-  font-weight: 600;
+  color: var(--today-action);
+}
+#root:has(.feedBar) > nav {
+  background: var(--today-paper);
+  border-color: var(--today-edge);
+}
+#root:has(.feedBar) > nav button {
+  color: var(--today-muted);
 }
 
 @media (min-width: 660px) {
   .feedTopics {
+    display: flex;
     gap: 6px;
   }
   .feedTopics button {
-    flex-direction: row;
-    gap: 6px;
+    padding-inline: 13px;
   }
   .todayLayout {
     display: grid;
@@ -264,43 +436,40 @@
     min-width: 0;
     margin: var(--today-inset) calc(var(--today-inset) / 2) var(--today-inset) var(--today-inset);
     overflow: auto;
-    border-radius: 16px;
+    border-radius: 15px;
   }
   .todayCover .todayIntro {
-    position: relative;
-    isolation: isolate;
+    display: flex;
+    flex-direction: column;
     min-height: 100%;
-    padding: clamp(16px, 3.2vw, 40px);
-    background: linear-gradient(155deg, #102f34 12%, #164943 64%, #205751);
   }
-  .todayGreeting {
-    position: static;
-    isolation: auto;
-    overflow: visible;
-    padding: clamp(14px, 6dvh, 64px) 0 20px;
-    background: transparent;
+  .todayWelcome {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: clamp(18px, 3.2vw, 38px);
+  }
+  .welcomeArch {
+    width: clamp(155px, 24vw, 300px);
+    inset: 5% 1% auto auto;
+    opacity: 0.42;
   }
   .todayGreeting h1 {
-    font-size: clamp(28px, 4vw, 55px);
+    font-size: clamp(28px, 4vw, 46px);
   }
   .todayGreeting p {
-    font-size: clamp(13px, 1.65vw, 17px);
+    font-size: 15px;
+    margin-bottom: 16px;
   }
-  .todayMotif {
-    inset: 30% 0 0;
-    background-size: 40px 40px, auto, auto;
-    mask-image: linear-gradient(150deg, transparent 15%, #000 78%);
+  .coverLinks button {
+    min-height: min(19dvh, 147px);
+    padding: clamp(10px, 1.4vw, 19px);
+    font-size: 15px;
   }
-  .todayMotif span {
-    inset-inline-end: 7%;
-    top: auto;
-    bottom: 4%;
-    width: clamp(108px, 25vw, 290px);
-    translate: 0;
-  }
-  .todayTools {
-    padding: 12px 10px 4px;
-    border-radius: 12px;
+  .coverLinks button svg {
+    width: clamp(30px, 5vw, 61px);
+    height: auto;
   }
   .todayLayout .deck {
     padding-inline-start: calc(var(--today-inset) / 2);
@@ -308,13 +477,16 @@
   .todayLayout .deck > article:first-of-type {
     min-height: 100%;
   }
+  .todayLayout .readingLabel {
+    margin-bottom: clamp(10px, 5dvh, 43px);
+  }
   .todayLayout .reading {
-    padding: 22px 0 10px;
+    padding: 12px 0;
   }
   .todayLayout .deck .parallel {
-    padding: 10px 14px;
-    border-block: 1px solid var(--line);
-    margin-block: 16px;
+    padding: 8px 12px;
+    border-block: 1px solid var(--today-verse-edge);
+    margin-block: 12px;
   }
   .todayLayout .deck .parallel p {
     margin: 6px 0;
@@ -324,38 +496,108 @@
 
 @media (min-width: 660px) and (max-height: 480px) {
   .todayLayout {
-    --today-inset: 12px;
+    --today-inset: 10px;
   }
-  .todayCover .todayIntro {
-    padding: 10px 14px;
+  .todayWelcome {
+    padding: 9px 12px;
   }
-  .todayGreeting {
-    padding: 0 0 8px;
+  .welcomeArch {
+    width: 145px;
+    inset: -26% 0 auto auto;
   }
   .todayGreeting h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
-  .todayMotif {
-    inset: 0;
-    mask-image: linear-gradient(90deg, transparent 58%, #000);
+  .todayGreeting p {
+    font-size: 12px;
+    margin: 2px 0 6px;
   }
-  .todayMotif span {
-    top: 0;
-    bottom: auto;
+  .todayLayout .reading {
+    padding-block-start: 4px;
   }
-  .todayTools {
-    padding: 5px 6px 0;
+  .todayLayout .readingLabel {
+    margin-bottom: 3px;
   }
-  .coverLinks {
-    margin-top: 0;
+  .todayLayout .arabic {
+    font-size: 31px;
+  }
+  .todayLayout .meaning {
+    font-size: 21px;
+  }
+  .todayIntro:has(.continueReading) .todayWelcome { padding-block: 5px; }
+  .todayIntro:has(.continueReading) .todayGreeting p { display: none; }
+  .todayIntro:has(.continueReading) :is(.continueReading, .coverLinks) {
+    margin-block-start: 4px;
+  }
+  .coverLinks button {
+    flex-direction: row;
+    align-items: center;
+    min-height: 46px;
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .coverLinks button svg {
+    align-self: auto;
+    width: 20px;
   }
 }
 
-@media (max-width: 340px) {
+@media (min-width: 1080px) {
+  #root:not(:has(.fullPageReader)) {
+    --today-rail: clamp(183px, 14vw, 208px);
+    padding-inline-start: var(--today-rail);
+  }
+  .feedBar header {
+    position: static;
+    justify-content: flex-start;
+  }
+  .feedBar .brand {
+    position: absolute;
+    inset-inline-start: 11px;
+    top: calc(var(--top) + 5px);
+    font-size: 24px;
+  }
+  #root > .sectionBar {
+    position: absolute;
+    z-index: 2;
+    inset: var(--top) auto auto 0;
+    width: var(--today-rail);
+    padding: 5px 10px;
+  }
+  #root:not(:has(.fullPageReader)) > nav {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--today-rail);
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    padding: calc(var(--top) + 73px) 12px 12px;
+    border-inline-end: 1px solid var(--today-edge, var(--line));
+    border-block-start: 0;
+    background: var(--today-paper, var(--paper));
+  }
+  #root:not(:has(.fullPageReader)) > nav button {
+    flex: none;
+    max-width: none;
+    align-items: center;
+    justify-content: flex-start;
+    flex-direction: row;
+    gap: 10px;
+    padding-inline: 12px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  #root:not(:has(.fullPageReader)) > nav button:is(:hover, [aria-current]) {
+    background: var(--today-tint, var(--soft));
+  }
+  #root:not(:has(.fullPageReader)) > nav button[aria-current]::before {
+    content: none;
+  }
+}
+
+@media (max-width: 350px) {
   .feedBar {
     padding-inline: 8px;
-  }
-  .coverLinks button {
-    gap: 4px;
   }
 }

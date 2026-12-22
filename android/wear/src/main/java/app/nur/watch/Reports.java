@@ -8,9 +8,33 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.UUID;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 final class Reports {
     private static final String KEY = "watchReports";
+
+    static final String[] PRAYERS = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+
+    static boolean[] prayersToday(SharedPreferences prefs) {
+        boolean[] logged = new boolean[PRAYERS.length];
+        ZoneId zone = ZoneId.systemDefault();
+        long start = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli();
+        long now = Instant.now().toEpochMilli();
+        try {
+            JSONArray reports = new JSONArray(prefs.getString(KEY, "[]"));
+            for (int i = 0; i < reports.length(); i++) {
+                JSONObject report = reports.optJSONObject(i);
+                if (report == null || report.optLong("start") < start || report.optLong("start") > now
+                        || report.optBoolean("interrupted") || report.optInt("rakats") <= 0) continue;
+                for (int prayer = 0; prayer < PRAYERS.length; prayer++) {
+                    if (PRAYERS[prayer].equalsIgnoreCase(report.optString("name"))) logged[prayer] = true;
+                }
+            }
+        } catch (JSONException ignored) { }
+        return logged;
+    }
 
     static void record(Context context, long start, long seconds, String name,
                        Pair count, boolean manual, boolean interrupted) {

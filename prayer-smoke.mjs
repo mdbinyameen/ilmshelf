@@ -51,6 +51,12 @@ try {
   await p.getByLabel("Longitude").fill("-0.12");
   await click("Use coordinates");
   await p.getByText(/Sunrise/).waitFor();
+  const nextPrayer = p.getByText("Next prayer", { exact: true });
+  await nextPrayer.waitFor();
+  await click("Previous day");
+  await nextPrayer.waitFor({ state: "detached" });
+  await click("Next day");
+  await nextPrayer.waitFor();
   await p.evaluate(() =>
     Object.defineProperty(DeviceOrientationEvent, "requestPermission", {
       value: async () => "granted",

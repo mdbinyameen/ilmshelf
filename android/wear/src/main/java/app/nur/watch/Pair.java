@@ -61,7 +61,7 @@ final class Pair {
                     poses = new double[][]{highPose, pendingBow, v};
                     learnedDownAltitude = altitude;
                 }
-                bows++;
+                confirmBow();
                 sujood++;
                 downTilt = v;
                 matchedPose = DOWN;
@@ -88,7 +88,20 @@ final class Pair {
         return false;
     }
     private final double[] heightDrops;
-    int bows, sujood, rakats, extraSujood, uncertainRakats;
+    int qiyam, sitting, bows, sujood, rakats, extraSujood, uncertainRakats;
+    private boolean countedQiyam;
+    private double qiyamSince = -1;
+
+    private void confirmQiyam() {
+        if (!countedQiyam) qiyam++;
+        countedQiyam = true;
+    }
+
+    private void confirmBow() {
+        bows++;
+        countedQiyam = false;
+        qiyamSince = -1;
+    }
     private int matchedPose = -1;
     private double recoverySince = -1;
     private boolean recoveryStanding, recoveryBowing;
@@ -321,13 +334,21 @@ final class Pair {
         if (elapsed > BRIEF_GAP) clearRecovery();
         if (elapsed > BRIEF_GAP || t - matchedAt > BRIEF_GAP) clearEvidence();
 
+        if (armed && phase == 1 && !countedQiyam && !moving && v != null && standing(v)) {
+            if (qiyamSince < 0 || elapsed > BRIEF_GAP) qiyamSince = t;
+            if (t - qiyamSince >= HOLD[0]) confirmQiyam();
+        } else {
+            qiyamSince = -1;
+        }
+
         if (opening(v, altitude, moving, t, elapsed)) {
             downOrientation = orientation;
             return;
         }
         if (recover(v, moving, t)) {
             uncertainRakats++;
-            bows++;
+            confirmQiyam();
+            confirmBow();
             phase = 2;
             lastTransition = t;
             matchedPose = BOW;
@@ -413,6 +434,7 @@ final class Pair {
             downOrientation = orientation;
         }
         if (leavingSujood) {
+            if (rotationOnlySit || (hasSeat() && matchesPose(v, SIT))) sitting++;
             seatedTilt = v;
             wristOnlyExit = rotationOnlySit;
         }
@@ -422,14 +444,16 @@ final class Pair {
                 sujood++;
                 phase = 6;
             } else if (found == BOW) {
-                bows++;
+                confirmBow();
                 phase = 2;
             } else {
+                confirmQiyam();
                 phase = 8;
             }
             return;
         }
-        if (phase == 1) bows++;
+        if (phase == 0) confirmQiyam();
+        if (phase == 1) confirmBow();
         if (phase == 3 || phase == 5) sujood++;
         if (phase == 5) rakats++;
         phase++;

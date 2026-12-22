@@ -1,103 +1,73 @@
 package app.nur.watch;
 
 import android.content.SharedPreferences;
-import androidx.wear.tiles.*;
-import androidx.wear.protolayout.ResourceBuilders;
-import androidx.wear.protolayout.ActionBuilders.AndroidActivity;
-import androidx.wear.protolayout.ActionBuilders.AndroidBooleanExtra;
-import androidx.wear.protolayout.ActionBuilders.LaunchAction;
+import android.text.format.DateFormat;
 import androidx.wear.protolayout.LayoutElementBuilders.*;
 import androidx.wear.protolayout.ModifiersBuilders.*;
-import androidx.wear.protolayout.TimelineBuilders.*;
-import androidx.concurrent.futures.CallbackToFutureAdapter;
+import androidx.wear.tiles.RequestBuilders;
+import androidx.wear.tiles.TileBuilders;
 import com.google.common.util.concurrent.ListenableFuture;
 import org.json.JSONObject;
-import static androidx.wear.protolayout.DimensionBuilders.*;
 import static androidx.wear.protolayout.ColorBuilders.argb;
+import static androidx.wear.protolayout.DimensionBuilders.dp;
 import static androidx.wear.protolayout.LayoutElementBuilders.*;
 
-public class PrayerTile extends TileService {
+public class PrayerTile extends NibrasTile {
     @Override protected ListenableFuture<TileBuilders.Tile> onTileRequest(RequestBuilders.TileRequest request) {
         SharedPreferences prefs = Plan.store(this);
-        JSONObject next = Plan.next(this);
-        String time = next == null ? "" : next.optString("name") + " · "
-                + android.text.format.DateFormat.format("HH:mm", next.optLong("at"));
         CounterSnapshot state = new CounterSnapshot(prefs, Session.running);
-        String heading = state.title.isEmpty() ? "IlmShelf" : state.title;
-        String status = state.armed ? "Awaiting Ruku" : state.live ? "Live" :
-                state.title.isEmpty() ? "Counter" : "Last count";
-        boolean idle = !state.live && !state.armed;
-        String footer = idle ? (Session.calibrated(prefs) ? "▶ Start prayer" : "Calibrate")
-                : time.isEmpty() ? "View session" : "Next · " + time;
-        int width = request.getDeviceConfiguration().getScreenWidthDp();
-        boolean compact = width > 0 && width < 200;
-        Column column = new Column.Builder()
-                .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-                .addContent(text(heading, compact ? 14 : 16, 0xffffdfa3))
-                .addContent(text(status, 11, 0xffaad7c7))
-                .addContent(text(state.rakats + (state.rakats == 1 ? " rakat" : " rakats"),
-                        compact ? 22 : 26, 0xfffff7e4))
-                .addContent(new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-                    .addContent(metric("bow", state.bows, "Ruku"))
-                    .addContent(metric("sujood", state.sujood, "sujood")).build())
-                .addContent(text(footer, idle ? 13 : compact ? 10 : 11, idle ? 0xffffd888 : 0xffc0ded1))
-                .build();
-        Clickable open = new Clickable.Builder().setId("counter")
-                .setOnClick(new LaunchAction.Builder().setAndroidActivity(new AndroidActivity.Builder()
-                        .addKeyToExtraMapping("startSession", new AndroidBooleanExtra.Builder().setValue(idle).build())
-                        .setPackageName(getPackageName()).setClassName(Counter.class.getName()).build()).build())
-                .build();
-        Box.Builder face = new Box.Builder()
-            .setWidth(expand()).setHeight(expand())
-            .setModifiers(new Modifiers.Builder().setClickable(open).build())
-            .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-            .addContent(new Image.Builder().setResourceId("arch").setWidth(expand()).setHeight(expand()).build())
-            .addContent(column);
-        if (state.live) {
-            float degrees = Math.max(6, prefs.getInt("progress",0)*60);
-            face.addContent(new Arc.Builder()
-                    .setAnchorType(ARC_ANCHOR_START)
-                    .addContent(new ArcLine.Builder().setLength(degrees(degrees)).setThickness(dp(4))
-                            .setColor(argb(0xffffd888)).build())
+        Box.Builder face = face(INK);
+        if (state.live || state.armed) {
+            int progress = state.live ? prefs.getInt("progress", 0) : 0;
+            for (int i = 0; i < 6; i++) {
+                face.addContent(arc(i * 60f + 4f, 52f, i < progress ? COPPER : TRACK, 5));
+            }
+            String phase = prefs.getString("sessionPhase", "");
+            face.addContent(centeredColumn().setWidth(dp(Math.min(160, faceWidth(request) - 34)))
+                    .addContent(text(state.title.isEmpty() ? "Prayer session" : state.title, 14, BRASS, 1))
+                    .addContent(text(state.rakats + " estimated rakats", 18, CREAM, 1))
+                    .addContent(text(state.armed ? "Waiting for first Ruku"
+                            : phase.isEmpty() ? "Counting live" : "Next · " + phase, 12, MUTED, 1))
+                    .addContent(gap(3))
+                    .addContent(text(prefs.getInt("sessionQiyam", 0) + " Qiyam · "
+                            + state.bows + " Ruku · " + state.sujood + " Sujood", 11, CREAM, 1))
+                    .addContent(action("session", "View session", counter(false), 118, true))
                     .build());
+        } else {
+            boolean[] logged = Reports.prayersToday(prefs);
+            int total = 0;
+            Row.Builder status = new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER);
+            String[] shortNames = {"Fajr", "Dhuhr", "Asr", "Magh", "Isha"};
+            for (int i = 0; i < logged.length; i++) {
+                if (logged[i]) total++;
+                status.addContent(marker(shortNames[i], Reports.PRAYERS[i], logged[i]));
+            }
+            JSONObject next = Plan.next(this);
+            String detail = next == null ? "Sync prayer times on phone"
+                    : next.optString("name") + " · " + DateFormat.format("HH:mm", next.optLong("at"));
+            face.addContent(centeredColumn()
+                    .addContent(text("Prayers today", 14, BRASS, 1)).addContent(gap(6))
+                    .addContent(status.build()).addContent(gap(6))
+                    .addContent(text(total + " of 5 logged on watch", 11, CREAM, 1))
+                    .addContent(text(detail, 11, MUTED, 1))
+                    .addContent(action("counter", Session.calibrated(prefs) ? "Start prayer" : "Calibrate",
+                            counter(true), 118, true)).build());
         }
-        Layout layout = new Layout.Builder().setRoot(face.build()).build();
-        Timeline timeline = new Timeline.Builder().addTimelineEntry(new TimelineEntry.Builder()
-            .setLayout(layout).build()).build();
-        return completed(new TileBuilders.Tile.Builder().setResourcesVersion("3")
-            .setFreshnessIntervalMillis(60000).setTileTimeline(timeline).build());
+        return tile(face, 60_000);
     }
 
-    @Override protected ListenableFuture<ResourceBuilders.Resources> onTileResourcesRequest(RequestBuilders.ResourcesRequest request) {
-        return completed(new ResourceBuilders.Resources.Builder().setVersion("3")
-            .addIdToImageMapping("arch", resource(R.drawable.prayer_arch))
-            .addIdToImageMapping("bow", resource(R.drawable.ic_bow))
-            .addIdToImageMapping("sujood", resource(R.drawable.ic_sujood)).build());
-    }
-
-    private static ResourceBuilders.ImageResource resource(int drawable) {
-        return new ResourceBuilders.ImageResource.Builder().setAndroidResourceByResId(
-            new ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(drawable).build()).build();
-    }
-
-    private static Row metric(String icon, int count, String label) {
-        return new Row.Builder().setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-            .setModifiers(new Modifiers.Builder()
-                .setPadding(new Padding.Builder().setStart(dp(5)).setEnd(dp(5)).build())
-                .setSemantics(new Semantics.Builder().setContentDescription(count + " " + label).build()).build())
-            .addContent(new Image.Builder().setResourceId(icon).setWidth(dp(22)).setHeight(dp(22)).build())
-            .addContent(text(Integer.toString(count), 14, 0xffffffff)).build();
-    }
-
-    private static <T> ListenableFuture<T> completed(T value) {
-        return CallbackToFutureAdapter.getFuture(completer -> {
-            completer.set(value);
-            return "IlmShelf tile";
-        });
-    }
-
-    private static Text text(String value,int size,int color) {
-        return new Text.Builder().setText(value).setFontStyle(new FontStyle.Builder()
-            .setSize(sp(size)).setColor(argb(color)).build()).build();
+    private static Column marker(String label, String name, boolean logged) {
+        return centeredColumn().setWidth(dp(29))
+                .setModifiers(new Modifiers.Builder()
+                        .setSemantics(new Semantics.Builder()
+                                .setContentDescription(name + (logged ? ", logged" : ", no watch log")).build()).build())
+                .addContent(new Box.Builder().setWidth(dp(23)).setHeight(dp(23))
+                        .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+                        .setModifiers(new Modifiers.Builder()
+                                .setBackground(background(logged ? COPPER : INK, 14))
+                                .setBorder(new Border.Builder().setWidth(dp(1))
+                                        .setColor(argb(logged ? COPPER : 0xff8b735c)).build()).build())
+                        .addContent(text(logged ? "✓" : "", 13, FOREGROUND, 1)).build())
+                .addContent(gap(2)).addContent(text(label, 10, MUTED, 1)).build();
     }
 }

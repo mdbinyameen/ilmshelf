@@ -2,8 +2,9 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 4196, strictPort: true },
+  preview: { host: "127.0.0.1", port: 0, strictPort: true },
 });
+const url = "http://127.0.0.1:" + server.httpServer.address().port;
 const browser = await chromium.launch();
 try {
   for (const width of [360, 768]) {
@@ -17,8 +18,12 @@ try {
     p.on("pageerror", (e) => console.error(e.message));
     await p.addInitScript(() => {
       localStorage.setItem("nur.pageColor", JSON.stringify("Paper"));
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        value: async (text) => { window.sharedAyah = text; },
+      });
     });
-    await p.goto("http://127.0.0.1:4196");
+    await p.goto(url);
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).first();
     await button("Quran").click();
@@ -33,9 +38,17 @@ try {
         .filter({ hasText: new RegExp("1:" + n + "$") })
         .first()
         .waitFor();
-      await line.waitFor();
+      await verse.waitFor();
     };
     await check(1);
+    const ayah = width === 768 ? 2 : 1;
+    const bookmark = button("Bookmark ayah 1:" + ayah);
+    await bookmark.tap();
+    assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+    await button("Share ayah 1:" + ayah).tap();
+    await p.waitForFunction(() => window.sharedAyah);
+    assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/1/" + ayah + "$"));
+    assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
     const reader = p.locator(".fullPageReader");
     const settings = p.getByLabel("Page color");
     async function checkTheme(theme) {
@@ -131,8 +144,11 @@ try {
     await button("Next").tap();
     const step = width > 580 ? 2 : 1;
     await check(3 + step);
+    assert.equal(await button("Tajweed").getAttribute("aria-pressed"), "true");
     await button("Previous").tap();
     await check(3);
+    await button("Read").tap();
+    await line.waitFor();
     const session = await p.context().newCDPSession(p);
     const box = await line.boundingBox();
     const point = { x: box.x + 20, y: box.y + 30 };
@@ -151,6 +167,16 @@ try {
     await p.setViewportSize({ width: width === 360 ? 768 : 360, height: 810 });
     if (width === 768) await button("Full page").tap();
     await checkTheme("Dark");
+    await p.goto(url);
+    await button("Continue reading Al-Fatihah · Ayah " + (3 + step)).tap();
+    await check(3 + step);
+    await p.goto(url);
+    await button("Saved").tap();
+    await button("Al-Fatihah · Ayah " + ayah).tap();
+    await check(ayah);
+    assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+    await bookmark.tap();
+    assert.equal(await bookmark.getAttribute("aria-pressed"), "false");
     console.log("Quran checks passed", width);
     await p.close();
   }

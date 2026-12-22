@@ -689,6 +689,10 @@ export default function Prayer({ initial = "Times" }) {
   };
   const record = (items) => update({ logs: { ...logs, [key]: items } });
   const { times, bearing, sunrise } = schedule(config, date);
+  const nextPrayer = key === today && times ? times.findIndex((time) => time > now) : -1;
+  const tomorrowFajr = key === today && times && nextPrayer === -1
+    ? schedule(config, shift(now, 1)).times?.[0]
+    : null;
   useEffect(() => {
     const t = setInterval(() => clock(new Date()), 30000);
     return () => clearInterval(t);
@@ -790,15 +794,23 @@ export default function Prayer({ initial = "Times" }) {
                   {Intl.DateTimeFormat().resolvedOptions().timeZone}
                 </small>
                 {names.map((n, i) => (
-                  <div key={n}>
+                  <div key={n} className={i === nextPrayer ? "nextPrayer" : undefined}>
                     <div className="line">
                       <b>{n}</b>
-                      <b>{short(times[i])}</b>
+                      {i === nextPrayer && <small className="nextPrayerLabel">Next prayer</small>}
+                      <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
                     </div>
                     {i === 0 && <small>Sunrise {short(sunrise)}</small>}
                     <p>{guide[i]}</p>
                   </div>
                 ))}
+                {tomorrowFajr && (
+                  <div className="line nextPrayer">
+                    <b>Fajr tomorrow</b>
+                    <small className="nextPrayerLabel">Next prayer</small>
+                    <time dateTime={tomorrowFajr.toISOString()}>{short(tomorrowFajr)}</time>
+                  </div>
+                )}
                 <small>
                   Common Hanafi guide for residents. Optional units vary. See
                   Tirmidhi 415 and Askimam’s daily rakats table. Confirm local

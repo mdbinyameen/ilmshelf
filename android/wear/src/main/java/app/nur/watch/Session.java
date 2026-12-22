@@ -169,6 +169,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         scheduled = scheduledSession;
         active=this;
         running=true;
+        storeSession("Listening", pair.next());
         if (scheduled) PrayerActivityListener.listen(this,true);
         TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
@@ -233,6 +234,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         lastSample=SystemClock.elapsedRealtime();
         int previous=pair.bows+pair.sujood;
         int previousRakats = pair.rakats;
+        int previousQiyam = pair.qiyam;
+        int previousSitting = pair.sitting;
         int previousExtra = pair.extraSujood;
         int previousUncertain = pair.uncertainRakats;
         int phase = pair.phase();
@@ -289,7 +292,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             if (!tracing) live(true);
             TileService.getUpdater(this).requestUpdate(PrayerTile.class);
             if (previous == 0 || pair.rakats != previousRakats) RakatComplication.refresh(this);
-        } else if (phase != pair.phase() || previousUncertain != pair.uncertainRakats) {
+        } else if (phase != pair.phase() || previousUncertain != pair.uncertainRakats
+                || previousQiyam != pair.qiyam || previousSitting != pair.sitting) {
             report();
             TileService.getUpdater(this).requestUpdate(PrayerTile.class);
         }
@@ -347,6 +351,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 .putString("sessionPhase", phase)
                 .putString("last", name + " · " + status);
         if (pair != null) edit.putInt("sessionRakats", pair.rakats)
+                .putInt("sessionQiyam", pair.qiyam).putInt("sessionSitting", pair.sitting)
                 .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood)
                 .putInt("sessionExtra", pair.extraSujood)
                 .putInt("sessionUncertain", running ? pair.uncertainRakats : pair.uncertainAtEnd());

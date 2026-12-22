@@ -10,6 +10,7 @@ import {
   Search,
   BookOpen,
   Bookmark,
+  Share2,
   ArrowLeft,
   LibraryBig,
   UsersRound,
@@ -204,14 +205,18 @@ export default function Books({
   back,
   quranIndex = false,
   initialQuery = "",
+  initialPlace,
+  last,
+  save,
+  pins,
+  pin,
+  shareText,
 }) {
   const [shelf, selectShelf] = useState("All books");
   const showAll = shelf === "All books";
   const [books, setBooks] = useState([]),
-    [loc, setLoc] = useState(quranIndex ? { id: "quran", vi: 0 } : null),
+    [loc, setLoc] = useState(initialPlace || (quranIndex ? { id: "quran", vi: 0 } : null)),
     [query, setQuery] = useState(initialQuery),
-    [last, save] = storage("nur.reading", null),
-    [pins, pin] = storage("nur.pages", []),
     [err, error] = useState(false),
     [history, stack] = useState([]);
   const main = useRef();
@@ -220,6 +225,7 @@ export default function Books({
   useEffect(() => setFullPage(null), [wide, loc?.id, !!loc?.at]);
   const bookColor = storage("nur.pageColor", "Paper");
   const quranColor = storage("nur.quranPageColor", "Follow app");
+  const [studyMode, setStudyMode] = storage("nur.quranStudyMode", "Read");
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -273,13 +279,13 @@ export default function Books({
     if (history.length) {
       setLoc(history.at(-1));
       stack(history.slice(0, -1));
-    } else if (reference || quranIndex) back();
+    } else if (reference || initialPlace || quranIndex) back();
     else setLoc(null);
     main.current.scrollTop = 0;
   };
   useEffect(() => {
-    if (loc?.at) save(loc);
-  }, [loc]);
+    if (loc?.at && book) save({ ...loc, title: book.title });
+  }, [loc, book, save]);
   useEffect(() => {
     if (!book) return;
     function back(event) {
@@ -292,7 +298,50 @@ export default function Books({
   const focused = Boolean(book && loc?.at && (fullPage ?? wide));
   const [pageColor, setPageColor] =
     book?.kind === "quran" ? quranColor : bookColor;
-  const marked = pins.some((p) => placeKey(p) === placeKey(loc || {}));
+  const isMarked = (place) => pins.some((p) => placeKey(p) === placeKey(place));
+  const toggleBookmark = (place) => {
+    pin((previous) => previous.some((p) => placeKey(p) === placeKey(place))
+      ? previous.filter((p) => placeKey(p) !== placeKey(place))
+      : [place, ...previous],
+    );
+  };
+  const quranReading = book?.kind === "quran" && Boolean(loc.at);
+  const bookbar = book && (
+    <div className="bookbar">
+      <button onClick={goBack}>
+        <ArrowLeft size={18} />
+        {history.length || initialPlace
+          ? "Back"
+          : reference
+            ? "Back to ayah " + reference.split("/").pop()
+            : "Books"}
+      </button>
+      {loc.at && (
+        <>
+          <button onClick={() => open({ id: book.id, vi: loc.vi })}>
+            <LibraryBig size={18} />
+            Index
+          </button>
+          <button
+            aria-pressed={focused}
+            onClick={() => setFullPage(!focused)}
+          >
+            {focused ? <Minimize size={18} /> : <Maximize size={18} />}
+            {focused ? "Exit full page" : "Full page"}
+          </button>
+          {!quranReading && (
+            <button
+              aria-label="Bookmark reading"
+              aria-pressed={isMarked(loc)}
+              onClick={() => toggleBookmark(loc)}
+            >
+              <Bookmark size={20} fill={isMarked(loc) ? "currentColor" : "none"} />
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
   const titles = books.filter((x) =>
     fold(x.title + " " + x.desc).includes(fold(query)),
   );
@@ -502,44 +551,22 @@ export default function Books({
         </>
       ) : (
         <>
-          <div className="bookbar">
-            <button onClick={goBack}>
-              <ArrowLeft size={18} />
-              {history.length
-                ? "Back"
-                : reference
-                  ? "Back to ayah " + reference.split("/").pop()
-                  : "Books"}
-            </button>
-            {loc.at && (
-              <>
-                <button onClick={() => open({ id: book.id, vi: loc.vi })}>
-                  <LibraryBig size={18} />
-                  Index
-                </button>
-                <button
-                  aria-pressed={focused}
-                  onClick={() => setFullPage(!focused)}
-                >
-                  {focused ? <Minimize size={18} /> : <Maximize size={18} />}
-                  {focused ? "Exit full page" : "Full page"}
-                </button>
-                <button
-                  aria-label="Bookmark reading"
-                  aria-pressed={marked}
-                  onClick={() =>
-                    pin(
-                      marked
-                        ? pins.filter((p) => placeKey(p) !== placeKey(loc))
-                        : [loc, ...pins],
-                    )
-                  }
-                >
-                  <Bookmark size={20} fill={marked ? "currentColor" : "none"} />
-                </button>
-              </>
-            )}
-          </div>
+          {quranReading ? (
+            <div className="quranToolbar">
+              {bookbar}
+              <div className="studyTabs" role="group" aria-label="Quran study mode">
+                {["Read", "Tajweed", "Words & grammar"].map((mode) => (
+                  <button
+                    key={mode}
+                    aria-pressed={studyMode === mode}
+                    onClick={() => setStudyMode(mode)}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : bookbar}
           <h2>{book.title}</h2>
           {alternative && !focused && (
             <div className="editionNote">
@@ -592,6 +619,10 @@ export default function Books({
                 focused,
                 pageColor,
                 setPageColor,
+                studyMode,
+                isMarked,
+                toggleBookmark,
+                shareText,
               }}
             />
           ) : (
@@ -714,6 +745,10 @@ function Reader({
   setPageColor,
   facing = false,
   displaySettings,
+  studyMode,
+  isMarked,
+  toggleBookmark,
+  shareText,
 }) {
   const { vi, at, ayah } = loc,
     v = book.vols[vi],
@@ -890,6 +925,17 @@ function Reader({
     </div>
   );
   const details = () => open({ id: "printed", vi: 9, at: 6472 });
+  const shareAyah = () => {
+    const [arabic, english, urdu] = data[ayah - 1];
+    const text = [
+      "Quran · " + names[at - 1] + " " + at + ":" + ayah,
+      arabic,
+      ["Both", "English"].includes(readingLanguage) ? english + " — Saheeh International" : "",
+      ["Both", "Urdu"].includes(readingLanguage) ? urdu + " — Muhammad Junagarhi" : "",
+      "https://quran.com/" + at + "/" + ayah,
+    ].filter(Boolean).join("\n");
+    shareText(text);
+  };
   return (
     <>
       {!facing && (
@@ -1088,13 +1134,32 @@ function Reader({
               </>
             ) : isQ ? (
               <>
+                <div className="ayahActions" role="group" aria-label={"Ayah " + at + ":" + ayah + " actions"}>
+                  <button
+                    aria-label={"Bookmark ayah " + at + ":" + ayah}
+                    aria-pressed={isMarked(loc)}
+                    title="Bookmark ayah"
+                    onClick={() => toggleBookmark(loc)}
+                  >
+                    <Bookmark size={19} fill={isMarked(loc) ? "currentColor" : "none"} />
+                    <span>{isMarked(loc) ? "Bookmarked" : "Bookmark"}</span>
+                  </button>
+                  <button
+                    aria-label={"Share ayah " + at + ":" + ayah}
+                    title="Share ayah"
+                    onClick={shareAyah}
+                  >
+                    <Share2 size={19} />
+                    <span>Share</span>
+                  </button>
+                </div>
                 <VerseStudy
                   surah={at}
                   ayah={ayah}
                   arabic={data[ayah - 1][0]}
                   key={loc.study?.word}
                   initialWord={loc.study?.word}
-                  initialMode={loc.study?.mode}
+                  mode={studyMode}
                   onVerse={(s, a, word, mode, from) =>
                     open(
                       { ...versePlace(book, s, a), study: { word, mode } },
@@ -1264,6 +1329,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
+            {...{ studyMode, isMarked, toggleBookmark, shareText }}
           />
         )}
       </div>

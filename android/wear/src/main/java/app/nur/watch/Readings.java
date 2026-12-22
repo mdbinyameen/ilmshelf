@@ -26,8 +26,15 @@ public class Readings extends Activity {
     private void showReadings(LinearLayout panel) {
         android.content.SharedPreferences prefs = Plan.store(this);
         JSONArray cards = Daily.cards(prefs);
-        section(panel, "Daily ayah", body(Daily.card(cards, "Ayah")));
-        section(panel, "Daily hadith", body(Daily.card(cards, "Hadith summary")));
+        String requested = getIntent().getStringExtra("section");
+        String[] labels = {"Ayah", "Hadith summary", "Fact"};
+        String[] titles = {"Daily ayah", "Daily hadith", "Today’s fact"};
+        for (int i = 0; i < labels.length; i++) {
+            if (labels[i].equals(requested)) section(panel, titles[i], body(Daily.card(cards, labels[i])));
+        }
+        for (int i = 0; i < labels.length; i++) {
+            if (!labels[i].equals(requested)) section(panel, titles[i], body(Daily.card(cards, labels[i])));
+        }
         try {
             JSONObject sent = new JSONObject(prefs.getString("reading", ""));
             section(panel, "From your phone", sent.optString("source") + "\n" + sent.optString("body"));
