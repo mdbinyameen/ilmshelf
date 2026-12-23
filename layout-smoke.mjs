@@ -189,12 +189,7 @@ try {
     await p.locator(".sources summary").first().innerText(),
   );
   await input.fill("");
-  await p.getByLabel("Fatwa source").selectOption("British Fatwa Council");
-  await p.getByText(/450 matches/).waitFor();
-  await p.locator(".citation").first().click();
-  await p.locator("details[open]").first().waitFor();
-  await p.getByLabel("Fatwa source").selectOption("London Fatwa Council");
-  await p.getByText(/6 matches/).waitFor();
+  await p.getByText(/Fatwa answers are opened from their original publisher websites/).waitFor();
   await p.locator(".directoryLink").click();
   await p.getByLabel("Directory source").selectOption("darulifta-deoband");
   await p.getByText("8,954 listings").waitFor();

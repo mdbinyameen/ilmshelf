@@ -64,12 +64,7 @@ try {
       .count(),
     0,
   );
-  assert.ok(
-    await p
-      .getByLabel("Fatwa source")
-      .getByRole("option", { name: "British Fatwa Council" })
-      .count(),
-  );
+  await p.getByText(/Fatwa answers are opened from their original publisher websites/).waitFor();
   await shot("fatwa");
   await click("Today");
   await click("Open menu");
