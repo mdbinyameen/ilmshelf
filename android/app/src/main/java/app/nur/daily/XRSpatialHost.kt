@@ -1,40 +1,39 @@
 package app.nur.daily
 
-import android.content.Context
-import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
-import androidx.xr.compose.spatial.Subspace
-import androidx.xr.compose.subspace.SpatialPanel
-import androidx.xr.compose.subspace.layout.SubspaceModifier
-import androidx.xr.compose.subspace.layout.movable
-import androidx.xr.compose.subspace.layout.resizable
-import androidx.xr.compose.subspace.layout.width
-import androidx.xr.compose.subspace.layout.height
 import androidx.xr.compose.platform.LocalSpatialCapabilities
 import androidx.xr.compose.platform.requestFullSpace
 import androidx.xr.compose.platform.requestHomeSpace
+import androidx.xr.compose.spatial.Subspace
+import androidx.xr.compose.subspace.SpatialPanel
+import androidx.xr.compose.subspace.layout.SubspaceModifier
+import androidx.xr.compose.subspace.layout.height
+import androidx.xr.compose.subspace.layout.movable
+import androidx.xr.compose.subspace.layout.resizable
+import androidx.xr.compose.subspace.layout.width
 import kotlinx.coroutines.launch
 
 /** Hosts the existing Capacitor WebView inside an Android XR spatial panel. */
@@ -50,13 +49,14 @@ object XRSpatialHost {
         }
 
         (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.setBackgroundColor(AndroidColor.TRANSPARENT)
+        activity.window.setBackgroundDrawable(ColorDrawable(AndroidColor.TRANSPARENT))
         activity.setContent {
             XRSpatialRoot(activity, webView)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun XRSpatialRoot(activity: ComponentActivity, webView: WebView) {
     val spatialUi = LocalSpatialCapabilities.current.isSpatialUiEnabled
@@ -89,7 +89,6 @@ private fun XRSpatialRoot(activity: ComponentActivity, webView: WebView) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun XRPanelContent(
     webView: WebView,
@@ -97,24 +96,22 @@ private fun XRPanelContent(
     pending: Boolean,
     requestMode: () -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFFFFDF7)) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { webView },
-            )
-            TopAppBar(
-                title = { Text(if (isFullSpace) "IlmShelf · VR space" else "IlmShelf · AR space") },
-                actions = {
-                    TextButton(onClick = requestMode, enabled = !pending) {
-                        Text(if (isFullSpace) "Home Space" else "Full Space")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFF5F1E8).copy(alpha = 0.96f),
-                    titleContentColor = Color(0xFF123D3D),
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TextButton(
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = Color.White.copy(alpha = 0.82f),
+                    contentColor = Color(0xFF0D4A3A),
                 ),
-                modifier = Modifier.padding(10.dp),
+                onClick = requestMode,
+                enabled = !pending,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(if (isFullSpace) "Home Space" else "Full Space")
+            }
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                factory = { webView },
             )
         }
     }
