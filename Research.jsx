@@ -107,23 +107,10 @@ export default function Research({
         </div>
       )}
       {choice === "Fatwa" && (
-        <select
-          value={institution}
-          aria-label="Fatwa source"
-          onChange={(e) => {
-            select(e.target.value);
-            page(0);
-          }}
-        >
-          <option value="">All offline sources</option>
-          {[
-            "British Fatwa Council",
-            "London Fatwa Council",
-            "Dar al-Ifta Egypt",
-          ].map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        <p className="externalNotice">
+          Fatwa answers are opened from their original publisher websites.
+          IlmShelf does not copy or index fatwa answers for offline use.
+        </p>
       )}
       {!q.trim() && choice !== "Fatwa" ? (
         <>
@@ -141,26 +128,15 @@ export default function Research({
               <span>{s}</span>
             </button>
           ))}
-          <h2>Fatwa collections</h2>
+          <h2>External references</h2>
           <p>
-            UK · British Fatwa Council (450 posts)
-            <br />
-            UK · London Fatwa Council (6 answers)
-            <br />
-            Arabic · Dar al-Ifta Egypt (6,197)
+            Read a complete answer on the original publisher website. For
+            personal rulings, ask a qualified Sunni scholar.
           </p>
-          <small>
-            Third-party snapshots. Coverage varies by language. Sources may
-            disagree. For personal rulings, ask a qualified scholar.
-          </small>
           <p className="credits">
-            <a href="https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db">
-              Arabic collection · Absurd-Moo
-            </a>
+            <a href="https://islamqa.org/">IslamQA.org scholar directory</a>
             <br />
-            <a href="https://github.com/fawazahmed0/hadith-api">
-              Hadith API · separate translations
-            </a>
+            <a href="https://www.dar-alifta.org/">Dar al-Ifta Egypt</a>
           </p>
         </>
       ) : !data ? (

@@ -29,14 +29,14 @@ class ResearchPacketsTest(unittest.TestCase):
             pack(root, "daily.bin", [{"1": "sample"}, [[0, removed[1], removed[2], removed[5]]]])
             pack(root, "directory.bin", [["different-source"]])
             pack(root, "eng-muslim.bin", {"1": "unchanged"})
-            assert migrate(root) == 63
+            assert migrate(root) == 64
             verify(root)
-            assert read(root, "0.bin") == [uk, arabic]
+            assert read(root, "0.bin") == [arabic]
             assert not (root / "1.bin").exists()
-            assert read(root, "headings.bin") == [[0, uk[2]]]
-            assert read(root, "institutions.bin") == {"British Fatwa Council": [0, 0]}
-            assert read(root, "bounds.bin") == {"Fatwa": [0, 0], "Quran": [1, 1]}
-            assert read(root, "daily.bin") == [{"1": "sample"}, [[0, uk[1], uk[2], uk[5]]]]
+            assert read(root, "headings.bin") == []
+            assert read(root, "institutions.bin") == {}
+            assert read(root, "bounds.bin") == {"Quran": [0, 0]}
+            assert read(root, "daily.bin") == [{"1": "sample"}, []]
             assert read(root, "directory.bin") == [["different-source"]]
             assert read(root, "eng-muslim.bin") == {"1": "unchanged"}
             keys = {key for bucket in range(128) for key in read(root, f"i{bucket}.bin")}
