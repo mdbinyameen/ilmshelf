@@ -36,9 +36,9 @@ jobs:
           - language: python
             runner: ubuntu-latest
             build-mode: none
-          - language: swift
-            runner: macos-26
-            build-mode: manual
+          # Swift/iOS scanning is intentionally omitted here because the macOS runner is not
+          # available reliably in this repository's PR workflow. Android/web/Actions/Python
+          # scans remain enabled and the iOS build is covered by the native checks workflow.
     steps:
       - uses: actions/checkout@v4
         with:
