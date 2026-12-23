@@ -6,7 +6,7 @@ Galaxy Watch 7 physical testing previously missed the fourth Sujood. Wear OS now
 
 Wear OS includes prayer, Ayah & Hadith, and Tasbeeh tiles. Tasbeeh uses 15-count rounds and a foreground service during an active auto session. The debug recorder exports labeled raw accelerometer, gyro and linear acceleration traces through ADB. The user reported zero detected prayer and Tasbeeh events on their Galaxy Watch 7. Synthetic tests passed, but actual sensor traces and the watch’s system gesture support are still pending.
 
-Quran pages turn by swipe or paging buttons. Words & grammar uses public/study/word-notes.bin for Urdu, grammar and linked form/root occurrences. Quran.com supplies no separate Urdu gloss for 280 of 77,429 words. npm test and node quran-smoke.mjs passed. Android APK signature verified, physical testing pending.
+Quran pages turn by swipe or paging buttons. Words & grammar uses public/study/word-notes.bin for Urdu, grammar and linked form/root occurrences. QuranEnc supplies no separate Urdu gloss for 280 of 77,429 words. npm test and node quran-smoke.mjs passed. Android APK signature verified, physical testing pending.
 
 Quran full page now defaults to Follow app with a separate profile setting (nur.quranPageColor). Browser checks passed for live dark/light changes, manual Paper override, folding and unfolding. Verified builds/Nibras-Quran-DarkMode.apk.
 
