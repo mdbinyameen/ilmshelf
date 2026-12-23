@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Upload a verified Android App Bundle through the Google Play API."""
+import argparse
+import base64
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import urllib.parse
+import urllib.error
+import urllib.request
+
+TRACKS = ("internal", "alpha", "beta", "production")
+SCOPE = "https://www.googleapis.com/auth/androidpublisher"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+API_ROOT = "https://androidpublisher.googleapis.com/androidpublisher/v3"
+
+
+def encoded(value):
+    return base64.urlsafe_b64encode(value).rstrip(b"=").decode()
+
+
+def request(url, token, method="GET", body=None, content_type=None):
+    headers = {"Authorization": "Bearer " + token}
+    if content_type:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req) as response:
+            return json.loads(response.read()) if response.readable() else {}
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode(errors="replace")
+        raise RuntimeError(f"Google Play API {error.code}: {detail}") from error
+
+
+def access_token(service_account):
+    account = json.loads(Path(service_account).read_text())
+    required = {"client_email", "private_key", "token_uri"}
+    if not required <= account.keys():
+        raise RuntimeError("Play service-account JSON is missing required fields")
+    now = int(time.time())
+    header = encoded(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    claims = encoded(json.dumps({
+        "iss": account["client_email"],
+        "scope": SCOPE,
+        "aud": account.get("token_uri", TOKEN_URL),
+        "iat": now,
+        "exp": now + 300,
+    }, separators=(",", ":")).encode())
+    unsigned = f"{header}.{claims}"
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".pem") as key:
+        key.write(account["private_key"])
+        key.flush()
+        signature = subprocess.check_output(
+            ["openssl", "dgst", "-sha256", "-sign", key.name], input=unsigned.encode()
+        )
+    assertion = unsigned + "." + encoded(signature)
+    form = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": assertion,
+    }).encode()
+    req = urllib.request.Request(
+        account.get("token_uri", TOKEN_URL), data=form,
+        headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST"
+    )
+    with urllib.request.urlopen(req) as response:
+        return json.loads(response.read())["access_token"]
+
+
+def upload(package, bundle, version_code, track, service_account, dry_run=False):
+    if track not in TRACKS:
+        raise RuntimeError(f"Unsupported Play track: {track}")
+    if not Path(bundle).is_file():
+        raise RuntimeError(f"Bundle does not exist: {bundle}")
+    if dry_run:
+        print(f"Play upload dry-run: {package} versionCode {version_code} track {track}")
+        return
+    token = access_token(service_account)
+    root = f"{API_ROOT}/applications/{urllib.parse.quote(package, safe='')}/edits"
+    edit = request(root, token, "POST", b"{}", "application/json")
+    edit_id = edit["id"]
+    existing = request(f"{root}/{edit_id}/tracks", token)
+    existing_codes = {
+        int(code)
+        for track in existing.get("tracks", [])
+        for release in track.get("releases", [])
+        for code in release.get("versionCodes", [])
+    }
+    if existing_codes and version_code <= max(existing_codes):
+        raise RuntimeError(
+            f"Play versionCode {version_code} is not newer than existing code {max(existing_codes)}"
+        )
+    upload_url = f"{root}/{edit_id}/bundles?uploadType=media"
+    with open(bundle, "rb") as stream:
+        uploaded = request(upload_url, token, "POST", stream.read(), "application/octet-stream")
+    uploaded_code = str(uploaded["versionCode"])
+    if uploaded_code != str(version_code):
+        raise RuntimeError(f"Uploaded versionCode {uploaded_code} differs from expected {version_code}")
+    track_url = f"{root}/{edit_id}/tracks/{urllib.parse.quote(track, safe='')}"
+    request(track_url, token, "PUT", json.dumps({
+        "track": track,
+        "releases": [{"versionCodes": [uploaded_code], "status": "completed"}],
+    }).encode(), "application/json")
+    request(f"{root}/{edit_id}:commit", token, "POST", b"{}", "application/json")
+    print(f"Uploaded Play versionCode {uploaded_code} to {track}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", required=True)
+    parser.add_argument("--bundle", required=True, type=Path)
+    parser.add_argument("--version-code", required=True, type=int)
+    parser.add_argument("--track", default="internal", choices=TRACKS)
+    parser.add_argument("--service-account", required=True, type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    upload(args.package, args.bundle, args.version_code, args.track, args.service_account, args.dry_run)
+
+
+if __name__ == "__main__":
+    main()

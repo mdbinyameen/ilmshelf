@@ -1,0 +1,19 @@
+name: Main branch PR policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request-only:
+    name: Pull request required
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm this check ran from a pull request
+        if: github.event_name != 'pull_request'
+        run: exit 1
+      - run: echo "Main changes must be delivered through a pull request."
