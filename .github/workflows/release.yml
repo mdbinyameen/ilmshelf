@@ -4,6 +4,8 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+  # Manual dispatch is intentionally fixed to the internal track for recovery.
+  workflow_dispatch:
 
 concurrency:
   group: ilmshelf-release-main
@@ -15,13 +17,13 @@ permissions:
 
 jobs:
   release:
-    if: github.event.pull_request.merged == true
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: macos-14
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
       ILMSHELF_PLAY_PACKAGE: app.nur.daily
-      ILMSHELF_PLAY_TRACK: ${{ vars.ILMSHELF_PLAY_TRACK || 'internal' }}
+      ILMSHELF_PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.ILMSHELF_PLAY_TRACK || 'internal' }}
       ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
       ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
       ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
