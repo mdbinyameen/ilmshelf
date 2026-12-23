@@ -218,6 +218,35 @@ function Morphology({ tags, analysis }) {
   );
 }
 
+function AdvancedGrammar({ tags, analysis, root, form }) {
+  const features = analysis.flatMap(([, , , values]) => values);
+  const verb = tags.includes("V");
+  const nominal = tags.some((tag) => ["N", "PN", "ADJ", "PRON"].includes(tag));
+  const mood = features.find((x) => ["JUS", "SUBJ", "NOM", "ACC", "GEN"].includes(x));
+  return (
+    <section className="advancedGrammar">
+      <h4>Advanced grammar</h4>
+      <p>
+        {verb
+          ? "This word is analysed as a verb. Review its tense, voice, person, number and mood in the features below."
+          : nominal
+            ? "This word is analysed as a nominal expression. Review its part of speech, case and definiteness in the features below."
+            : "This word is analysed as a particle or other grammatical element."}
+      </p>
+      <dl>
+        <div><dt>Syntax role</dt><dd>{parts[tags[0]] || tags[0] || "Unspecified"}</dd></div>
+        <div><dt>Inflection cue</dt><dd>{mood ? describe(mood) : "Not encoded in this token"}</dd></div>
+        {root && <div><dt>Root</dt><dd dir="rtl" lang="ar">{[...root].join(" · ")}</dd></div>}
+        {form && <div><dt>Surface form</dt><dd dir="rtl" lang="ar">{form}</dd></div>}
+      </dl>
+      <small>
+        The analysis is based on Quranic Arabic Corpus morphology. It is a study aid,
+        not a substitute for a qualified Arabic teacher.
+      </small>
+    </section>
+  );
+}
+
 function coloured(spans) {
   return spans.map(([rule, text], i) =>
     rule ? (
@@ -246,6 +275,7 @@ function WordStudy({
   );
   const [notes, setNotes] = useState(null);
   const [selected, select] = useState(initialWord ? initialWord - 1 : null);
+  const [advanced, setAdvanced] = useState(false);
   const selectedRow = React.useRef(null);
   function visit(s, a, position, from) {
     if (surah === s && ayah === a) select(position - 1);
@@ -359,6 +389,10 @@ function WordStudy({
                     </span>
                   )}
                   <Morphology tags={tags} analysis={analysis} />
+                  <button className="advancedToggle" onClick={() => setAdvanced((value) => !value)}>
+                    {advanced ? "Hide advanced grammar" : "Show advanced grammar"}
+                  </button>
+                  {advanced && <AdvancedGrammar {...{ tags, analysis, root, form }} />}
                   {form && (
                     <Locations
                       word={i + 1}
@@ -414,7 +448,7 @@ export default function VerseStudy({
               {...{ words, surah, ayah, segments, mode, initialWord, onVerse }}
             />
             <small>
-              Quran.com · Tajweed, English and Urdu meanings ·{" "}
+              Tanzil Arabic text and QuranEnc meanings ·{" "}
               <a href="https://corpus.quran.com">Quranic Arabic Corpus</a> ·{" "}
               <a href="/study/copyright.txt">Credits</a>
             </small>
