@@ -6,8 +6,8 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 46
-        versionName "1.2.1"
+        versionCode 48
+        versionName "1.2.2"
     }
     buildTypes {
         debug {
