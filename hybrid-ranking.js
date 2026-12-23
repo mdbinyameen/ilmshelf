@@ -1,8 +1,24 @@
 import { fold } from "./text-normalization.js";
 
+const romanAliases = new Map([
+  ["namaz", "prayer"], ["salah", "prayer"], ["salat", "prayer"],
+  ["roza", "fasting"], ["rozah", "fasting"], ["ramzan", "ramadan"],
+  ["ramazan", "ramadan"], ["wuzu", "ablution"], ["wudhu", "ablution"],
+  ["zakat", "charity"], ["khairat", "charity"], ["hajj", "pilgrimage"],
+  ["nikah", "marriage"], ["talaq", "divorce"], ["sood", "interest"],
+  ["sabr", "patience"], ["dua", "supplication"], ["duain", "supplications"],
+  ["masjid", "mosque"], ["jumma", "friday"], ["juma", "friday"],
+  ["ilm", "knowledge"], ["walidain", "parents"], ["maa", "mother"],
+  ["baap", "father"], ["aurat", "woman"], ["mard", "men"],
+]);
+export function expandRomanUrdu(query) {
+  return query.replace(/[A-Za-z]+/g, (word) => romanAliases.get(word.toLowerCase()) || word);
+}
+
 const encoder = new TextEncoder();
 
 export function searchTokens(query) {
+  query = expandRomanUrdu(query);
   return [...new Set(fold(query).match(/[\p{L}\p{N}]+/gu) ?? [])].slice(0, 24);
 }
 
@@ -14,7 +30,7 @@ export function termBucket(token, shards) {
 }
 
 export function exactReference(query) {
-  const normalized = fold(query);
+  const normalized = fold(expandRomanUrdu(query));
   const verse = normalized.match(
     /^(?:quran\s+|قران\s+|قرآن\s+)?(\d{1,3}):(\d{1,3})$/,
   );

@@ -1,5 +1,6 @@
 import { unpack } from "./library-data";
 import { fold } from "./database";
+import { expandRomanUrdu } from "./hybrid-ranking.js";
 import { isExternalOnlyResearchSource } from "./research-sources";
 
 const synonyms = [
@@ -73,7 +74,7 @@ async function postings(word) {
     : [];
 }
 function words(text) {
-  return fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
+  return fold(expandRomanUrdu(text)).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
 }
 function summarize(body, groups, terms) {
   let best = "",

@@ -3,6 +3,14 @@ import Directory from "./Directory.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { islamQAInfoURL } from "./research-sources";
+const languageName = (text) => /[\u0600-\u06ff]/.test(text) ? (/[ٹڈڑںےہ]/.test(text) ? "Urdu" : "Arabic") : "English";
+const buildSummary = (query, rows) => {
+  const snippets = rows.flatMap(({ rows: items }) => items.slice(0, 2).map((r) => r.preview)).filter(Boolean);
+  if (!snippets.length) return "";
+  const clean = snippets.map((x) => x.replace(/\s+/g, " ").trim()).join(" ");
+  const excerpt = clean.length > 360 ? clean.slice(0, 360).replace(/\s+\S*$/, "") + "…" : clean;
+  return "Offline summary for "" + query + "" (" + languageName(query) + "). The matching passages focus on " + excerpt;
+};
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
 export default function Research({
@@ -150,10 +158,10 @@ export default function Research({
       ) : (
         <>
           <div className="digest">
-            <h2>{q.trim() ? "Source summary" : "Collection preview"}</h2>
+            <h2>{q.trim() ? "Offline answer summary" : "Collection preview"}</h2>
+            <p className="answerSummary">{q.trim() ? buildSummary(q, rows) : "Browse the local collection by topic and source."}</p>
             <small>
-              Selected excerpts from matching texts. Read the full context.
-              These results don’t constitute a personal ruling.
+              This summary is generated from matching offline excerpts. Read the full context and consult a qualified scholar for personal rulings.
             </small>
             {rows.map(
               ({ key, related, rows: [r] }) =>
