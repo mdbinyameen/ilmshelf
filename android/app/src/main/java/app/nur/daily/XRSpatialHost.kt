@@ -2,13 +2,19 @@ package app.nur.daily
 
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,11 @@ object XRSpatialHost {
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.setBackgroundColor(AndroidColor.TRANSPARENT)
         activity.window.setBackgroundDrawable(ColorDrawable(AndroidColor.TRANSPARENT))
+        activity.window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.window.setDimAmount(0f)
+        }
+
         activity.setContent {
             XRSpatialRoot(activity, webView)
         }
@@ -66,7 +76,11 @@ private fun XRSpatialRoot(activity: ComponentActivity, webView: WebView) {
         if (!pending) {
             pending = true
             activity.lifecycleScope.launch {
-                if (spatialUi) activity.requestHomeSpace() else activity.requestFullSpace()
+                if (spatialUi) {
+                    activity.requestHomeSpace()
+                } else {
+                    activity.requestFullSpace()
+                }
                 pending = false
             }
         }
@@ -81,36 +95,47 @@ private fun XRSpatialRoot(activity: ComponentActivity, webView: WebView) {
                     .movable()
                     .resizable(),
             ) {
-                XRPanelContent(webView, isFullSpace = true, pending, requestMode)
+                XRPanelContent(webView, spatialUi, pending, requestMode)
             }
         }
     } else {
-        XRPanelContent(webView, isFullSpace = false, pending, requestMode)
+        XRPanelContent(webView, spatialUi, pending, requestMode)
     }
 }
 
 @Composable
 private fun XRPanelContent(
     webView: WebView,
-    isFullSpace: Boolean,
+    inHomeSpace: Boolean,
     pending: Boolean,
     requestMode: () -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color.Transparent,
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TextButton(
-                colors = ButtonDefaults.textButtonColors(
-                    containerColor = Color.White.copy(alpha = 0.82f),
-                    contentColor = Color(0xFF0D4A3A),
-                ),
-                onClick = requestMode,
-                enabled = !pending,
-                modifier = Modifier.align(Alignment.End),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.End,
             ) {
-                Text(if (isFullSpace) "Home Space" else "Full Space")
+                TextButton(
+                    onClick = requestMode,
+                    enabled = !pending,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFFF7F4EC),
+                        disabledContentColor = Color(0x99F7F4EC),
+                    ),
+                ) {
+                    Text(if (inHomeSpace) "Full Space" else "Home Space")
+                }
             }
             AndroidView(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 factory = { webView },
             )
         }
