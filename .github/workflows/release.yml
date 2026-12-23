@@ -58,8 +58,8 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
-      - name: Install PDF tools
-        run: brew install poppler
+      - name: Install PDF and Python tools
+        run: brew install poppler uv
 
       - name: Build the reviewed offline library
         run: npm run library
