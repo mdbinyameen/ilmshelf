@@ -42,11 +42,16 @@ def release():
     parser.add_argument("--notes-file", type=Path, help="Optional custom release notes")
     parser.add_argument("--check", action="store_true", help="Test and build locally without publishing or changing versions")
     parser.add_argument("--signed", action="store_true", help="Also produce a verified signed local Play AAB before GitHub publication")
+    parser.add_argument("--play-upload", action="store_true", help="Upload the signed AAB through the Play Developer API")
+    parser.add_argument("--play-track", choices=("internal", "alpha", "beta", "production"),
+                        default=os.environ.get("ILMSHELF_PLAY_TRACK", "internal"))
     args = parser.parse_args()
     signing = {name: os.environ.pop(name) for name in list(os.environ)
                if name.startswith("ILMSHELF_UPLOAD_")}
     if args.check and args.signed:
         parser.error("Use --signed for release or --check for local verification")
+    if args.play_upload and not args.signed:
+        parser.error("Use --play-upload together with --signed")
     release_paths = {
         "android/app/build.gradle",
         "android/wear/build.gradle",
@@ -111,6 +116,13 @@ def release():
         key = Path(signing["ILMSHELF_UPLOAD_KEYSTORE"])
         if not key.is_absolute() or not key.is_file():
             raise RuntimeError("Provide an absolute upload keystore path")
+    if args.play_upload:
+        for name in ("ILMSHELF_PLAY_PACKAGE", "ILMSHELF_PLAY_SERVICE_ACCOUNT"):
+            if not os.environ.get(name):
+                raise RuntimeError("Missing " + name)
+        service_account = Path(os.environ["ILMSHELF_PLAY_SERVICE_ACCOUNT"])
+        if not service_account.is_absolute() or not service_account.is_file():
+            raise RuntimeError("Provide an absolute Play service-account JSON path")
     if run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
     if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
@@ -179,6 +191,7 @@ def release():
         run("codesign", "--verify", "--deep", "--strict", str(app))
         run("ditto", "-c", "-k", "--keepParent", str(app), str(output / name))
         run("unzip", "-tq", str(output / name))
+    play_bundle = None
     if args.signed:
         subprocess.run(["./gradlew", "--offline", "--no-daemon", "-PnibrasPlayDelivery=true",
                         ":app:verifyPlayBundle"], cwd=ROOT / "android",
@@ -190,9 +203,11 @@ def release():
         destination = output / f"IlmShelf-{tag}.aab"
         import shutil
         shutil.copyfile(bundle, destination)
+        play_bundle = destination.name
         print("Signed local Play bundle:", destination)
+    release_assets = (*ASSETS, play_bundle) if play_bundle else ASSETS
     sums = output / "SHA256SUMS"
-    sums.write_text("".join(f"{sha256(output / name)}  {name}\n" for name in ASSETS))
+    sums.write_text("".join(f"{sha256(output / name)}  {name}\n" for name in release_assets))
     if run("git", "diff", "--cached", "--name-only", capture=True):
         raise RuntimeError("The index changed during the build. Review the staged files.")
     if run("git", "ls-files", "--others", "--exclude-standard", capture=True):
@@ -206,15 +221,24 @@ def release():
     run("git", "commit", "-m", f"Release IlmShelf {args.version}")
     commit = run("git", "rev-parse", "HEAD", capture=True)
     run("git", "push", "origin", "main")
-    run("gh", "release", "create", tag, *map(lambda name: str(output / name), ASSETS), str(sums), "--repo", REPO, "--target", commit, "--title", f"IlmShelf {args.version}", "--notes-file", str(notes), "--draft")
+    run("gh", "release", "create", tag, *map(lambda name: str(output / name), release_assets), str(sums), "--repo", REPO, "--target", commit, "--title", f"IlmShelf {args.version}", "--notes-file", str(notes), "--draft")
     data = json.loads(run("gh", "release", "view", tag, "--repo", REPO, "--json", "isDraft,targetCommitish,assets", capture=True))
     remote = {a["name"]: a for a in data["assets"]}
-    for name in (*ASSETS, "SHA256SUMS"):
+    for name in (*release_assets, "SHA256SUMS"):
         asset = remote.get(name)
         if not asset or asset["size"] != (output / name).stat().st_size or asset["digest"] != "sha256:" + sha256(output / name):
             raise RuntimeError(f"Remote asset mismatch: {name}. Draft remains unpublished.")
     if not data["isDraft"] or data["targetCommitish"] != commit:
         raise RuntimeError("Draft target mismatch")
+    if args.play_upload:
+        subprocess.run([
+            sys.executable, str(ROOT / "tools/play_upload.py"),
+            "--package", os.environ["ILMSHELF_PLAY_PACKAGE"],
+            "--bundle", str(output / play_bundle),
+            "--version-code", str(next_phone),
+            "--track", args.play_track,
+            "--service-account", os.environ["ILMSHELF_PLAY_SERVICE_ACCOUNT"],
+        ], cwd=ROOT, check=True, env=os.environ.copy())
     run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
     print(f"Published https://github.com/{REPO}/releases/tag/{tag}")
 

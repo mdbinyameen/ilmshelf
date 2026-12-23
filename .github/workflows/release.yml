@@ -1,0 +1,69 @@
+name: Release IlmShelf after merged PR
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+concurrency:
+  group: ilmshelf-release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ILMSHELF_PLAY_PACKAGE: app.nur.daily
+      ILMSHELF_PLAY_TRACK: ${{ vars.ILMSHELF_PLAY_TRACK || 'internal' }}
+      ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
+      ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
+      ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Check out the merged default branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare signing and Play credentials
+        env:
+          KEYSTORE_B64: ${{ secrets.ILMSHELF_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64"
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/ilmshelf-upload.p12"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
+          chmod 600 "$RUNNER_TEMP/ilmshelf-upload.p12" "$RUNNER_TEMP/play-service-account.json"
+          echo "ILMSHELF_UPLOAD_KEYSTORE=$RUNNER_TEMP/ilmshelf-upload.p12" >> "$GITHUB_ENV"
+          echo "ILMSHELF_PLAY_SERVICE_ACCOUNT=$RUNNER_TEMP/play-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Build the reviewed offline library
+        run: npm run library
+
+      - name: Run release automation
+        run: ./tools/release.sh --signed --play-upload --play-track "$ILMSHELF_PLAY_TRACK"
+
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ilmshelf-upload.p12" "$RUNNER_TEMP/play-service-account.json"
