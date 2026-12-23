@@ -9,7 +9,7 @@ from play_search import read_packet, write_packet
 
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = set(json.loads((ROOT / "excluded-editions.json").read_text()))
-CATALOGS = ("books/catalog.json", "books/editions.json", "books/kalamullah.json", "classics/catalog.json")
+CATALOGS = ("books/catalog.json", "books/editions.json", "classics/catalog.json")
 
 
 def prune_hybrid(directory):
@@ -122,6 +122,7 @@ def filter_assets(directory):
             remaining = [row for row in rows if row["id"] not in EXCLUDED]
             if len(remaining) != len(rows):
                 path.write_text(json.dumps(remaining, ensure_ascii=False))
+    (directory / "books/kalamullah.json").unlink(missing_ok=True)
     for name in ("hybrid", "hybrid-starter"):
         prune_hybrid(directory / name)
 

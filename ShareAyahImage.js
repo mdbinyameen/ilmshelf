@@ -95,7 +95,7 @@ export async function ayahImage({ arabic, meaning, reference }) {
   }
   ctx.fillStyle = "#e6b584";
   ctx.font = '30px "DM Sans", sans-serif';
-  ctx.fillText("English meaning · Saheeh International", center, 1739);
+  ctx.fillText("English meaning · QuranEnc Rowwad v1.0.22", center, 1739);
 
   return canvas;
 }

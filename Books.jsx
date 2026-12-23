@@ -261,9 +261,6 @@ export default function Books({
       get("/classics/catalog.json", ctrl.signal)
         .then((r) => r.json())
         .catch(() => []),
-      get("/books/kalamullah.json", ctrl.signal)
-        .then((r) => r.json())
-        .catch(() => []),
     ])
       .then((parts) => parts.flat().filter((book) => !excludedEditions.includes(book.id)))
       .then((list) => {
@@ -952,8 +949,8 @@ function Reader({
     const text = [
       "Quran · " + names[at - 1] + " " + at + ":" + ayah,
       arabic,
-      ["Both", "English"].includes(readingLanguage) ? english + " — Saheeh International" : "",
-      ["Both", "Urdu"].includes(readingLanguage) ? urdu + " — Muhammad Junagarhi" : "",
+      ["Both", "English"].includes(readingLanguage) ? english + " — QuranEnc Rowwad, v1.0.22" : "",
+      ["Both", "Urdu"].includes(readingLanguage) ? urdu + " — QuranEnc Muhammad Junagarhi, v1.1.3" : "",
       "https://quran.com/" + at + "/" + ayah,
     ].filter(Boolean).join("\n");
     shareText(text);
@@ -966,7 +963,7 @@ function Reader({
             {verse
               ? isD
                 ? "Digital edition · " + v.name
-                : "Uthmani Arabic · Quran.com"
+                : "Hafs Uthmani Arabic · QuranEnc"
               : numbered
                 ? toc[0]
                 : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
@@ -1191,13 +1188,13 @@ function Reader({
                 />
                 {["Both", "English"].includes(readingLanguage) && (
                   <>
-                    <small>Saheeh International</small>
+            <small>QuranEnc Rowwad · v1.0.22</small>
                     <p lang="en">{data[ayah - 1][1]}</p>
                   </>
                 )}
                 {["Both", "Urdu"].includes(readingLanguage) && (
                   <>
-                    <small>Muhammad Junagarhi</small>
+            <small>QuranEnc Muhammad Junagarhi · v1.1.3</small>
                     <p lang="ur" dir="rtl">
                       {data[ayah - 1][2]}
                     </p>

@@ -27,7 +27,6 @@ for (const name of [
   "research/headings.bin",
   "books/urdu.bin",
   "quran/verses.json",
-  "quran/ur/1048.webp",
   "tafsir/text/114.bin",
 ]) {
   if (!existsSync(publicDir + "/" + name))

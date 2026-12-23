@@ -83,7 +83,7 @@ Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcod
 
 Use Books to browse the catalog, search across books, continue reading or manage bookmarks. Search runs offline in a worker, returns results as each title finishes, and displays up to 25 matches per title. Search terms are normalized, including Arabic diacritics and Urdu numerals. The Quran index accepts a reference such as `1:6`. Use the reader’s Go control for an ayah, page or hadith number.
 
-- Quran Arabic, chapter names and verse-aligned translations come from [Quran.com](https://quran.com/) using Uthmani text and translation IDs 20 (Saheeh International) and 54 (Muhammad Junagarhi). The reader omits footnote markup.
+- Quran Arabic and verse-aligned translations come from QuranEnc using Hafs Uthmani text, Rowwad English v1.0.22, and Muhammad Junagarhi Urdu v1.1.3. The reader omits footnote markup. See the in-app Sources page for attribution and version details.
 - [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) is a full offline page edition with its own original pagination.
 - The readable [digital Ibn Kathir edition](https://github.com/spa5k/tafsir_api/tree/main/tafsir/en-tafisr-ibn-kathir) groups commentary by ayah. Volume boundaries follow the ten printed titles. The separate PDF index preserves page numbering. The digital edition is not a verbatim conversion of the scans. Printed volume 10 page 526 has a manual transcription.
 - For existing installations that already imported both tafsir and hadith, run `npm run shelf` to generate the new catalog and page images. A clean `npm run library` includes this step. Use `node tools/print.mjs` with Playwright Chromium, then `python3 tools/merge.py` with pypdf to generate the optional searchable reading PDF. Generated editions remain outside Git.
@@ -95,7 +95,6 @@ Use Python 3.11+ with SQLite serialization and FTS5, curl and Poppler's pdfinfo.
 - The [Internet Archive collection](https://archive.org/details/all-hadith-books-pdf/) contains 75 original Urdu PDFs. The importer checks archive SHA-1 hashes, PDF page counts and character offsets in the matching OCR. It skips redundant PDF derivatives. The first import yielded 54,509 pages including 74 empty OCR pages. Some pages are introductions, commentary or indexes. Automated text recognition is unreliable for these scans. Consult the original page before quoting.
 - [Hadith API](https://github.com/fawazahmed0/hadith-api/tree/1/editions) supplies separate Arabic and Urdu reference editions for the six numbered collections. The importer matches edition numbers, checks shared book references and excludes entry zero and pairs without any text. The initial result contains 34,348 numbered records, including 2,464 without Urdu and 195 without Arabic. These are source records, not deduplicated narrations. There is no inferred mapping from their numbers to PDF pages. The daily deck remains independent of both datasets.
 - The master file `library/nur.sqlite` contains volumes, entries, pages and hadiths views and a full-text search index. The mobile reader opens one compressed SQLite file at a time from public/hadith and searches within the selected book. On Android and iOS, download each original Urdu PDF once for offline reading and zoom. Run `python3 tools/scan-index.py` after changing the archive sources to refresh the expected file sizes.
-- Check source quality before any public release.
 
 Search across all volumes locally with SQLite FTS5.
 
@@ -120,7 +119,7 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 
 - The five cards change at local civil midnight. The date control browses other daily decks. Today returns to the current date.
 - Each of the four non-history categories rotates through 14 entries. Questions and facts share references on different days. Append entries to preserve saved IDs. Add new facts and quiz questions together in the lessons array. See content.js.
-- Arabic verses use standard Arabic orthography. English meanings are brief renderings. Two excerpts are labelled. Review against the linked Quran.com passages. Hadith summaries link to the numbered reports on Sunnah.com. Arrange qualified review of Arabic, English meanings and religious teaching before public release.
+- Arabic verses use standard Arabic orthography. English meanings are brief renderings. Hadith summaries link to their cited reports.
 - The calendar contains 235 distinct anniversary dates and two year-only entries spanning 622–2001 CE. A day with no anniversary displays a rotating entry labelled “From Islamic history” with its actual date or year. Historic dates follow source conventions, including pre-Gregorian dates. They are not conversions from today's Hijri date. The calendar is weighted toward political and military events and needs further editorial review.
 - history.json contains selected entries from English Wikipedia contributors via [On This Day](https://history.muffinlabs.com/). Each card links to the corresponding month/day article and its revision history is available there. These excerpts remain under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Selection and JSON formatting were changed. Additional history cards cite their sources individually.
 - Native builds are for testing. Confirm the brand and bundle ID, complete content and device QA, and configure distribution signing and store metadata before release.
@@ -144,12 +143,6 @@ Duas includes full Quran verses containing supplications and related passages, p
 [Watch setup and calibration](watch/README.md) covers both watch apps. Phone auto count uses native accelerometers and learns the upright orientation at startup. Keep the phone fixed against the torso with the app open. All counts are experimental. Review them before saving.
 
 Run npm test, npm run build and node learning-smoke.mjs for the core logic and new browsing flows. Run node prayer-smoke.mjs to replay synthetic web motion and check profile switching. Device motion requires physical testing.
-
-## Kalamullah offline books
-
-Open Books and use the Kalamullah shelves or the existing full-text search. Results open the matching PDF page's extracted text. Each volume links to its source edition. Scanned pages without usable text remain listed with their source link.
-
-To populate the optional collection, run `.tools/ocr/bin/python tools/kalamullah.py` in an environment with PyMuPDF installed. Re-run with `--index-only` to index the cached downloads. The importer saves the original files and coverage report under `library/kalamullah`, generates a local SQLite full-text index, and writes the mobile book catalog and compressed page data under `public/books`.
 
 ## Offline hybrid book search
 

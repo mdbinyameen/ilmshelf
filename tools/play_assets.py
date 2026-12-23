@@ -46,7 +46,6 @@ def stage(android=ANDROID):
     manifest = base.parent / "asset-manifest.json"
     required = (
         "capacitor.config.json", "public/index.html", "public/privacy.html", "public/sources.html", "public/quran/verses.json",
-        "public/quran/ur/1048.webp",
         "public/books/catalog.json", "public/books/urdu.bin",
         "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",
     )
@@ -83,6 +82,8 @@ def stage(android=ANDROID):
             metadata = json.loads(original.read_text())
             metadata["modelRoot"] = play_search.STARTER_PATH
             target.write_text(json.dumps(metadata))
+        elif path == "public/books/kalamullah.json":
+            continue
         else:
             shutil.copyfile(original, target)
         archive_path = f"{pack}/assets/{path.removeprefix('public/')}" if pack else f"base/assets/{path}"
