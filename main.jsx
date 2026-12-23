@@ -61,6 +61,7 @@ import {
 import "./style.css";
 import "./wide.css";
 import "./today.css";
+import "./xr.css";
 import Prayer, {
   WatchPage,
   publishWidget,
@@ -70,6 +71,7 @@ import Prayer, {
 } from "./Prayer.jsx";
 import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
+import { initializeXR } from "./xr.js";
 
 import links from "./tafsir-links.json";
 import surahNames from "./tools/surah-names.json";
@@ -1095,6 +1097,7 @@ function App() {
     </>
   );
 }
+initializeXR().catch(() => {});
 const root = createRoot(document.getElementById("root"));
 initializeStorage().then(() => {
   initializeActiveProfile();

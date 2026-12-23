@@ -836,7 +836,8 @@ function Reader({
     book.id === "urdu" ||
     (!v.lang && kind === "scan");
   const spread =
-    focused && wide && !facing && !isD && book.original !== "tafheem";
+    focused && wide && !facing && !isD && book.original !== "tafheem" &&
+    document.documentElement.dataset.xr !== "true";
   const index = isD ? data.indexOf(group) : number - min;
   const pageCount = isD ? data.length : max - min + 1;
   const location = (i) => {
