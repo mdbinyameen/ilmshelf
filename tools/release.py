@@ -134,9 +134,18 @@ def release():
     if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
     env = os.environ.copy()
-    env["JAVA_HOME"] = str(ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home")
-    env["ANDROID_HOME"] = str(ROOT / ".tools/sdk")
-    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
+    # Prefer the repository's bundled toolchain for local releases, but keep the
+    # runner-provided Java/Android SDK in CI where .tools is not checked in.
+    bundled_java = ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home"
+    bundled_sdk = ROOT / ".tools/sdk"
+    if bundled_java.is_dir():
+        env["JAVA_HOME"] = str(bundled_java)
+    if bundled_sdk.is_dir():
+        env["ANDROID_HOME"] = str(bundled_sdk)
+    elif env.get("ANDROID_SDK_ROOT") and not env.get("ANDROID_HOME"):
+        env["ANDROID_HOME"] = env["ANDROID_SDK_ROOT"]
+    if env.get("JAVA_HOME"):
+        env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
     os.environ.update(env)
     for program in ("gh", "npm", "npx", "xcodebuild", "codesign", "ditto", "swiftc"):
         run("which", program)
@@ -159,7 +168,7 @@ def release():
     run(str(swift_replay))
     for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest"):
         run("java", "-ea", "-cp", str(output), f"app.nur.watch.{test}")
-    subprocess.run(["./gradlew", "--offline", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
+    subprocess.run(["./gradlew", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
     for module, name in (("app", ASSETS[0]), ("wear", ASSETS[1])):
         source = ROOT / f"android/{module}/build/outputs/apk/debug/{module}-debug.apk"
         (output / name).write_bytes(source.read_bytes())
@@ -171,7 +180,9 @@ def release():
     missing_plugins = required_plugins - {entry["pkg"] for entry in entries}
     if missing_plugins:
         raise RuntimeError(f"Missing native plugins in the phone APK: {', '.join(sorted(missing_plugins))}")
-    signer = ROOT / ".tools/sdk/build-tools/36.0.0/apksigner"
+    signer = Path(env.get("ANDROID_HOME", "")) / "build-tools/36.0.0/apksigner"
+    if not signer.is_file():
+        signer = ROOT / ".tools/sdk/build-tools/36.0.0/apksigner"
     certificates = []
     for name in ASSETS[:2]:
         result = run(str(signer), "verify", "--print-certs", str(output / name), capture=True)
@@ -193,7 +204,7 @@ def release():
         run("unzip", "-tq", str(output / name))
     play_bundle = None
     if args.signed:
-        subprocess.run(["./gradlew", "--offline", "--no-daemon", "-PnibrasPlayDelivery=true",
+        subprocess.run(["./gradlew", "--no-daemon", "-PnibrasPlayDelivery=true",
                         ":app:verifyPlayBundle"], cwd=ROOT / "android",
                        env={**os.environ, **signing}, check=True)
         bundle = ROOT / "android/app/build/outputs/bundle/release/app-release.aab"
