@@ -2,8 +2,6 @@
 
 Use the Android phone bundle first. The Wear OS app is a separate artifact and needs its own device and permission review before you add it to Play. Keep the existing application ID `app.nur.daily` and confirm it belongs to this Play Console app.
 
-See the [edition inventory](content-rights-inventory.csv) and [offline fatwa references](offline-fatwa-references.csv) for source records.
-
 ## Upload preparation
 
 1. Complete the [Play library build procedure](play-library-delivery.md). The phone module targets API 36. Inspect the final Play Console App Bundle Explorer sizes after upload. The local verifier uses a conservative uncompressed base budget.

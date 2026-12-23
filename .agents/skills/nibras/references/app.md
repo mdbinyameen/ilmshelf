@@ -4,7 +4,7 @@ React, Vite and Capacitor. main.jsx owns navigation and the daily deck. Look in 
 
 Prayer.jsx opens Times, Qibla, Count in that order. Books.jsx and page-turn.js handle RTL two-page Quran spreads and single-column digital tafsir. Test narrow phones and unfolded screens around 760 px in both themes.
 
-VerseStudy.jsx uses public/study packets from tools/quran_study.py. Quran.com supplies word meanings and recitation annotations. Preserve Quranic Arabic Corpus attribution and copyright. Ayah 32:3 falls back to plain Arabic because of malformed source markup.
+VerseStudy.jsx uses public/study packets from tools/quran_study.py. Tanzil supplies the Arabic text and QuranEnc supplies the meanings. Preserve their attribution, version and update requirements. Ayah 32:3 falls back to plain Arabic because of malformed source markup.
 
 Hadith.jsx and Learning.jsx handle editions. Sahih Muslim's English edition has 7,458 entries with independent numbering. Keep the Urdu edition and labelled summaries distinct. Never align by a guessed numerical offset. tools/muslim_english.py builds the separate database. tools/hadith_shelf.py generates additional classics. Check source numbers against SQLite row IDs.
 

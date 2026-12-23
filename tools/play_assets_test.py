@@ -20,6 +20,7 @@ class PlayAssetsTest(unittest.TestCase):
             "capacitor.config.json": b"config",
             "public/index.html": b"app",
             "public/privacy.html": b"policy",
+            "public/sources.html": b"sources",
             "public/quran/verses.json": b"digital",
             "public/quran/ur/1048.webp": b"urdu image",
             "public/books/catalog.json": b"[]",

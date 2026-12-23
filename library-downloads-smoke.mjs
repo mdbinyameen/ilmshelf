@@ -13,8 +13,8 @@ try {
   await desktop.getByRole("button", { name: "Open menu" }).waitFor();
   assert.equal(await desktop.getByRole("complementary", { name: "Library download" }).count(), 0);
   await desktop.getByRole("button", { name: "Open menu" }).click();
-  await desktop.getByRole("button", { name: "Privacy policy" }).click();
-  await desktop.getByRole("heading", { name: "IlmShelf Privacy Policy" }).waitFor();
+  await desktop.getByRole("button", { name: "Sources and licences" }).click();
+  await desktop.getByRole("heading", { name: "Sources and licences" }).waitFor();
   assert.equal(await desktop.evaluate(() =>
     window.dispatchEvent(new Event("nibrasBack", { cancelable: true }))), false);
   await desktop.getByRole("button", { name: "Open menu" }).waitFor();

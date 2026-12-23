@@ -57,8 +57,8 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
           <LibraryBig /> Library downloads
         </button>
       )}
-      <button onClick={() => window.location.assign("./privacy.html")}>
-        <Shield /> Privacy policy
+      <button onClick={() => window.location.assign("./sources.html")}>
+        <Shield /> Sources and licences
       </button>
     </dialog>
   );

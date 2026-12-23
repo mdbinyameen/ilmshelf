@@ -46,6 +46,7 @@ test("prebuild checks only the selected public tree, including its policy and pr
     put(name);
   assert.match(check().stderr, /Missing privacy.html/);
   put("privacy.html");
+  put("sources.html");
   assert.match(check().stderr, /Stale research library/);
   put(
     "research/source-policy.bin",

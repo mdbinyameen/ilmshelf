@@ -19,51 +19,8 @@ def fetch(url):
     return path
 
 
-arabic = fetch(
-    "https://huggingface.co/datasets/Absurd-Moo/Islamic-fatwa-db/resolve/main/dar-alifta-org-ar-fatwa-29112026.jsonl"
-)
-catalog = json.loads(Path("public/books/catalog.json").read_bytes())
-db = sqlite3.connect(root / "records.sqlite")
-db.executescript("""
-DROP TABLE IF EXISTS records;
-CREATE TABLE records(id INTEGER PRIMARY KEY, category TEXT, source TEXT, title TEXT, body TEXT, info TEXT, url TEXT);
-DROP TABLE IF EXISTS lookup;
-CREATE VIRTUAL TABLE lookup USING fts5(title,body,content='records',content_rowid='id');
-""")
-
-
-def add(category, source, title, body, info="", url=""):
-    db.execute(
-        "INSERT INTO records(category,source,title,body,info,url) VALUES(?,?,?,?,?,?)",
-        (category, source, title, body, info, url),
-    )
-
-
-subprocess.run(["node", "tools/london.mjs"], check=True)
-for r in json.load(open(root / "london.json")):
-    add(
-        "Fatwa",
-        "London Fatwa Council",
-        r["question"],
-        r["answer"],
-        r["author"] + " · " + r["date"],
-        r["url"],
-    )
-from directory import british, directory
-
-directory()
-for row in british():
-    add("Fatwa", *row)
-for line in arabic.open():
-    r = json.loads(line)
-    add(
-        "Fatwa",
-        "Dar al-Ifta Egypt · " + str(r["fatwa_number"] or "ID " + str(r["id"])),
-        r["title"],
-        r["answer"] + ("\n\n" + r["details"] if r["details"] else ""),
-        " · ".join([r["author"], r["date"]]) + "\n" + r["question"],
-        "https://www.dar-alifta.org/ar/fatwa/details/" + str(r["id"]),
-    )
+# Fatwa pages are external references only. The offline corpus contains no copied
+# provider answers. Quran, Tafsir and Hadith entries remain available offline.
 for i, chapter in enumerate(json.load(open("public/quran/verses.json")), 1):
     for j, (ar, en, ur) in enumerate(chapter, 1):
         add(
@@ -139,5 +96,5 @@ print(
 daily, removed = write_packets(
     out, db.execute("SELECT category,source,title,body,info,url FROM records ORDER BY id")
 )
-assert not removed, "Unexpected IslamQA.info records in generated SQLite database"
+assert not removed, "Unexpected excluded records in generated SQLite database"
 pack(out, "daily-sources.bin", daily)

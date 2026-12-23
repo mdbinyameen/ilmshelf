@@ -12,13 +12,16 @@ from urllib.parse import urlsplit
 PACKET_SIZE = 64
 SCHEMA = {"version": 2, "islamqaInfo": "external-link-only"}
 DERIVED = re.compile(r"(?:\d+|i\d+|bounds|institutions|headings|source-policy)\.bin")
-INSTITUTIONS = ("London Fatwa Council", "British Fatwa Council", "Dar al-Ifta Egypt")
+INSTITUTIONS = ()
+# Provider pages are links only until a written redistribution licence is recorded.
+EXTERNAL_ONLY_PROVIDERS = ("London Fatwa Council", "British Fatwa Council", "Dar al-Ifta Egypt")
 
 
 def is_excluded(source, url):
     host = (urlsplit(url).hostname or "").lower().rstrip(".")
     return (
-        source.lower().startswith("islamqa.info")
+        any(source.startswith(provider) for provider in EXTERNAL_ONLY_PROVIDERS)
+        or source.lower().startswith("islamqa.info")
         or host == "islamqa.info"
         or host.endswith(".islamqa.info")
     )

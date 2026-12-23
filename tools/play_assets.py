@@ -45,7 +45,7 @@ def stage(android=ANDROID):
     }
     manifest = base.parent / "asset-manifest.json"
     required = (
-        "capacitor.config.json", "public/index.html", "public/privacy.html", "public/quran/verses.json",
+        "capacitor.config.json", "public/index.html", "public/privacy.html", "public/sources.html", "public/quran/verses.json",
         "public/quran/ur/1048.webp",
         "public/books/catalog.json", "public/books/urdu.bin",
         "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",

@@ -18,6 +18,7 @@ for (const name of ["hadith", "tafsir"]) {
 }
 for (const name of [
   "privacy.html",
+  "sources.html",
   "books/catalog.json",
   "books/editions.json",
   "research/bounds.bin",
