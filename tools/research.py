@@ -28,7 +28,7 @@ for i, chapter in enumerate(json.load(open("public/quran/verses.json")), 1):
             f"Quran · {i}:{j}",
             catalog[0]["vols"][0]["chapters"][i - 1][0],
             en + "\n\n" + ar + "\n\n" + ur,
-            "Saheeh International · Muhammad Junagarhi",
+            "QuranEnc.com · English Saheeh and Urdu Junagarhi editions",
         )
 for i in range(1, 115):
     for g in json.load(gzip.open(f"public/tafsir/text/{i}.bin")):

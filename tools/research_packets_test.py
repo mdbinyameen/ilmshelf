@@ -11,7 +11,7 @@ class ResearchPacketsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             uk = [
-                "Fatwa", "British Fatwa Council · 1",
+                "Fatwa", "External publisher · 1",
                 "Is there any advice for visiting family during the holidays?",
                 "Keep the family ties.", "2025-01-01", "https://www.britishfatwacouncil.org/one",
             ]
