@@ -218,11 +218,39 @@ function Morphology({ tags, analysis }) {
   );
 }
 
+function verbClass(root) {
+  if (!root) return "";
+  const letters = [...root];
+  const hasHamza = letters.includes("ء");
+  const weak = letters.filter((letter) => ["و", "ي", "ا"].includes(letter));
+  const doubled = letters.length === 3 && letters[0] === letters[2];
+  if (hasHamza && weak.length) return "Hamzated and weak root";
+  if (hasHamza) return "Hamzated root";
+  if (doubled) return "Doubled root";
+  if (weak.length === 0) return "Sound root";
+  if (letters[0] === "و" || letters[0] === "ي") return "Assimilated weak root";
+  if (letters[1] === "و" || letters[1] === "ي") return "Hollow weak root";
+  return "Defective weak root";
+}
+const verbForms = {
+  I: "Form I · basic triliteral",
+  II: "Form II · intensive or causative",
+  III: "Form III · interaction",
+  IV: "Form IV · causative",
+  V: "Form V · reflexive of II",
+  VI: "Form VI · reciprocal",
+  VII: "Form VII · passive or reflexive",
+  VIII: "Form VIII · reflexive or effort",
+  IX: "Form IX · colour or physical state",
+  X: "Form X · seeking or considering",
+};
 function AdvancedGrammar({ tags, analysis, root, form }) {
   const features = analysis.flatMap(([, , , values]) => values);
   const verb = tags.includes("V");
   const nominal = tags.some((tag) => ["N", "PN", "ADJ", "PRON"].includes(tag));
   const mood = features.find((x) => ["JUS", "SUBJ", "NOM", "ACC", "GEN"].includes(x));
+  const formCode = features.find((x) => /^\((?:I|II|III|IV|V|VI|VII|VIII|IX|X)\)$/.test(x))?.slice(1, -1);
+  const isVerb = verb || features.some((x) => /^\((?:I|II|III|IV|V|VI|VII|VIII|IX|X)\)$/.test(x));
   return (
     <section className="advancedGrammar">
       <h4>Advanced grammar</h4>
@@ -236,11 +264,15 @@ function AdvancedGrammar({ tags, analysis, root, form }) {
       <dl>
         <div><dt>Syntax role</dt><dd>{parts[tags[0]] || tags[0] || "Unspecified"}</dd></div>
         <div><dt>Inflection cue</dt><dd>{mood ? describe(mood) : "Not encoded in this token"}</dd></div>
+        {isVerb && <div><dt>Verb class</dt><dd>{verbClass(root)}</dd></div>}
+        {formCode && <div><dt>Derived form</dt><dd>{verbForms[formCode] || formCode}</dd></div>}
         {root && <div><dt>Root</dt><dd dir="rtl" lang="ar">{[...root].join(" · ")}</dd></div>}
         {form && <div><dt>Surface form</dt><dd dir="rtl" lang="ar">{form}</dd></div>}
       </dl>
       <small>
-        The analysis is based on Quranic Arabic Corpus morphology. It is a study aid,
+        The panel combines Quranic Arabic Corpus tags with standard ṣarf pattern names.
+        Weak, hamzated and doubled classes are calculated from the annotated root.
+        It is a study aid,
         not a substitute for a qualified Arabic teacher.
       </small>
     </section>
