@@ -9,7 +9,7 @@ const buildSummary = (query, rows) => {
   if (!snippets.length) return "";
   const clean = snippets.map((x) => x.replace(/\s+/g, " ").trim()).join(" ");
   const excerpt = clean.length > 360 ? clean.slice(0, 360).replace(/\s+\S*$/, "") + "…" : clean;
-  return "Offline summary for "" + query + "" (" + languageName(query) + "). The matching passages focus on " + excerpt;
+  return "Offline summary for \"" + query + "\" (" + languageName(query) + "). The matching passages focus on " + excerpt;
 };
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
