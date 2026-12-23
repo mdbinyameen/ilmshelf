@@ -22,6 +22,8 @@ def is_excluded(source, url):
     return (
         any(source.startswith(provider) for provider in EXTERNAL_ONLY_PROVIDERS)
         or source.lower().startswith("islamqa.info")
+        or any(host == domain or host.endswith("." + domain) for domain in
+               ("britishfatwacouncil.org", "londonfatwacouncil.org", "dar-alifta.org"))
         or host == "islamqa.info"
         or host.endswith(".islamqa.info")
     )

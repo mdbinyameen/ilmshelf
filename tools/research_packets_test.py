@@ -42,7 +42,7 @@ class ResearchPacketsTest(unittest.TestCase):
             keys = {key for bucket in range(128) for key in read(root, f"i{bucket}.bin")}
             assert "sacrificialanswer" not in keys and "aliasanswer" not in keys
             assert migrate(root) == 0
-            pack(root, "0.bin", [removed, arabic])
+            pack(root, "0.bin", [removed])
             with self.assertRaisesRegex(ValueError, "Excluded provider"):
                 verify(root)
 

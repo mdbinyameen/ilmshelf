@@ -177,9 +177,8 @@ try {
   await input.fill("fasting Ramadan");
   await p.locator(".digest").waitFor();
   console.log(await p.locator(".sources h3").allInnerTexts());
-  assert.equal(await p.locator(".sources h3").count(), 4);
+  assert.equal(await p.locator(".sources h3").count(), 3);
   await shot("results7");
-  await click("Fatwa");
   await input.fill("الصلاة");
   await p.locator(".sources summary").first().waitFor();
   await p.locator(".sources summary").first().click();
@@ -189,6 +188,7 @@ try {
     await p.locator(".sources summary").first().innerText(),
   );
   await input.fill("");
+  await click("Fatwa");
   await p.getByText(/Fatwa answers are opened from their original publisher websites/).waitFor();
   await p.locator(".directoryLink").click();
   await p.getByLabel("Directory source").selectOption("darulifta-deoband");

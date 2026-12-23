@@ -20,14 +20,6 @@ def run(*args, cwd=ROOT, capture=False):
     return result.stdout.strip() if capture else None
 
 
-def replace(path, old, new):
-    file = ROOT / path
-    body = file.read_text()
-    if old not in body:
-        raise RuntimeError(f"Expected {old!r} in {path}. Check the current version.")
-    file.write_text(body.replace(old, new))
-
-
 def sha256(path):
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -36,43 +28,53 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def checks():
+    run("npm", "test")
+    run(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "*_test.py")
+    run("npm", "run", "build")
+    for smoke in ("prayer-reliability", "quran", "layout", "library-downloads"):
+        run("node", smoke + "-smoke.mjs")
+
+
 def release():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="New version, for example 1.0.5")
-    parser.add_argument("--notes-file", type=Path, required=True, help="Release notes to publish")
+    parser.add_argument("version", nargs="?", help="Defaults to next patch version")
+    parser.add_argument("--notes-file", type=Path, help="Optional custom release notes")
+    parser.add_argument("--check", action="store_true", help="Test and build locally without publishing or changing versions")
+    parser.add_argument("--signed", action="store_true", help="Also produce a verified signed local Play AAB before GitHub publication")
     args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("Version must look like 1.0.5")
-    notes = args.notes_file.resolve()
-    if not notes.is_file() or not notes.read_text().strip():
-        parser.error("--notes-file must point to a nonempty file")
-    if run("git", "status", "--porcelain", "--untracked-files=all", capture=True):
-        raise RuntimeError("Commit or move pending files before preparing a release.")
-    if run("git", "branch", "--show-current", capture=True) != "main":
-        raise RuntimeError("Switch to main before releasing")
-    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
-        raise RuntimeError("Unexpected origin URL")
-    run("gh", "auth", "status")
-    run("git", "fetch", "origin", "main", "--tags")
-    if run("git", "rev-parse", "HEAD", capture=True) != run("git", "rev-parse", "origin/main", capture=True):
-        raise RuntimeError("Local main differs from origin/main")
-    tag = "v" + args.version
-    existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
-    if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
-        raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
-    old_version = re.search(r'versionName "([^"]+)"', (ROOT / "android/app/build.gradle").read_text()).group(1)
-    old_code = int(re.search(r"versionCode (\d+)", (ROOT / "android/app/build.gradle").read_text()).group(1))
-    wear_code = int(re.search(r"versionCode (\d+)", (ROOT / "android/wear/build.gradle").read_text()).group(1))
+    signing = {name: os.environ.pop(name) for name in list(os.environ)
+               if name.startswith("ILMSHELF_UPLOAD_")}
+    if args.check and args.signed:
+        parser.error("Use --signed for release or --check for local verification")
+    release_paths = {
+        "android/app/build.gradle",
+        "android/wear/build.gradle",
+        "ios/App/App.xcodeproj/project.pbxproj",
+        "watch/Info.plist",
+        "watch/Widget/Info.plist",
+        "watch/project.yml",
+    }
+    base = {name: subprocess.check_output(["git", "show", "HEAD:" + name], cwd=ROOT).decode()
+            for name in release_paths}
+    planned = base.copy()
+
+    def replace(path, old, new):
+        if old not in planned[path]:
+            raise RuntimeError(f"Unexpected version in {path}")
+        planned[path] = planned[path].replace(old, new)
+
+    old_version = re.search(r'versionName "([^"]+)"', base["android/app/build.gradle"]).group(1)
+    old_code = int(re.search(r"versionCode (\d+)", base["android/app/build.gradle"]).group(1))
+    wear_code = int(re.search(r"versionCode (\d+)", base["android/wear/build.gradle"]).group(1))
     next_phone = max(old_code, wear_code) + 1
-    apple_code = int(re.search(r"CURRENT_PROJECT_VERSION = (\d+)", (ROOT / "ios/App/App.xcodeproj/project.pbxproj").read_text()).group(1))
+    apple_code = int(re.search(r"CURRENT_PROJECT_VERSION = (\d+)", base["ios/App/App.xcodeproj/project.pbxproj"]).group(1))
     code = apple_code + 1
-    env = os.environ.copy()
-    env["JAVA_HOME"] = str(ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home")
-    env["ANDROID_HOME"] = str(ROOT / ".tools/sdk")
-    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
-    os.environ.update(env)
-    for program in ("gh", "npm", "npx", "xcodebuild", "codesign", "ditto", "swiftc"):
-        run("which", program)
+    major, minor, patch = map(int, old_version.split("."))
+    if args.version is None:
+        args.version = f"{major}.{minor}.{patch + 1}"
+    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version) or tuple(map(int, args.version.split("."))) <= (major, minor, patch):
+        parser.error("Choose a version newer than " + old_version)
     for module in ("app", "wear"):
         path = f"android/{module}/build.gradle"
         replace(path, f'versionName "{old_version}"', f'versionName "{args.version}"')
@@ -85,15 +87,59 @@ def release():
     replace("watch/Widget/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
     replace("watch/project.yml", f'CFBundleShortVersionString: "{old_version}"', f'CFBundleShortVersionString: "{args.version}"')
     replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
+    current = {path: (ROOT / path).read_text() for path in release_paths}
+    if current != base and current != planned:
+        raise RuntimeError("Native edits differ from the expected version bump. No files changed.")
+    tag = "v" + args.version
+    print(f"Preparing {tag}, phone {next_phone}, Wear {next_phone + 1}", flush=True)
+    os.environ.pop("ILMSHELF_CORE_TESTS", None)
+    if args.check:
+        checks()
+        return
+    notes = args.notes_file.resolve() if args.notes_file else ROOT / "builds" / tag / "notes.md"
+    if not args.notes_file:
+        notes.parent.mkdir(parents=True, exist_ok=True)
+        notes.write_text(f"IlmShelf {args.version}\n\nAndroid test builds and Apple simulator archives.\n")
+    if not notes.is_file() or not notes.read_text().strip():
+        parser.error("Provide a nonempty notes file")
+    if run("git", "diff", "--cached", "--name-only", capture=True) or run("git", "ls-files", "--others", "--exclude-standard", capture=True) or set(run("git", "diff", "--name-only", capture=True).splitlines()) - release_paths:
+        raise RuntimeError("Commit or move unrelated edits before releasing.")
+    if args.signed:
+        for suffix in ("KEYSTORE","KEY_ALIAS","STORE_PASSWORD","KEY_PASSWORD"):
+            if not signing.get("ILMSHELF_UPLOAD_" + suffix):
+                raise RuntimeError("Missing ILMSHELF_UPLOAD_" + suffix)
+        key = Path(signing["ILMSHELF_UPLOAD_KEYSTORE"])
+        if not key.is_absolute() or not key.is_file():
+            raise RuntimeError("Provide an absolute upload keystore path")
+    if run("git", "branch", "--show-current", capture=True) != "main":
+        raise RuntimeError("Switch to main before releasing")
+    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
+        raise RuntimeError("Unexpected origin URL")
+    run("gh", "auth", "status")
+    run("git", "fetch", "origin", "main", "--tags")
+    run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
+    existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
+    if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
+        raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
+    env = os.environ.copy()
+    env["JAVA_HOME"] = str(ROOT / ".tools/amazon-corretto-21.jdk/Contents/Home")
+    env["ANDROID_HOME"] = str(ROOT / ".tools/sdk")
+    env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
+    os.environ.update(env)
+    for program in ("gh", "npm", "npx", "xcodebuild", "codesign", "ditto", "swiftc"):
+        run("which", program)
     output = ROOT / "builds" / tag
     output.mkdir(parents=True, exist_ok=True)
-    run("npm", "test")
-    run("npm", "run", "build")
+    checks()
+    if run("git", "diff", "--cached", "--name-only", capture=True):
+        raise RuntimeError("Index changed during checks")
+    if any((ROOT / name).read_text() != current[name] for name in release_paths):
+        raise RuntimeError("Native files changed during checks")
+    for name, text in planned.items():
+        if current[name] != text:
+            (ROOT / name).write_text(text)
     run("npx", "cap", "sync", "android")
     run("npx", "cap", "sync", "ios")
-    run("node", "prayer-reliability-smoke.mjs")
-    run("node", "quran-smoke.mjs")
-    run("node", "layout-smoke.mjs")
     run("javac", "-d", str(output), *[str(p) for p in (ROOT / "android/wear/src/main/java/app/nur/watch").glob("*.java") if p.name in ("Pair.java", "Calibration.java", "MotionTrace.java", "TasbeehMotion.java", "TasbeehRules.java")], *map(str, (ROOT / "watch/tests").glob("*.java")))
     swift_replay = output / "watch-swift-replay"
     run("swiftc", "watch/Sources/Pair.swift", "watch/Sources/WatchPrayerSequence.swift",
@@ -133,16 +179,20 @@ def release():
         run("codesign", "--verify", "--deep", "--strict", str(app))
         run("ditto", "-c", "-k", "--keepParent", str(app), str(output / name))
         run("unzip", "-tq", str(output / name))
+    if args.signed:
+        subprocess.run(["./gradlew", "--offline", "--no-daemon", "-PnibrasPlayDelivery=true",
+                        ":app:verifyPlayBundle"], cwd=ROOT / "android",
+                       env={**os.environ, **signing}, check=True)
+        bundle = ROOT / "android/app/build/outputs/bundle/release/app-release.aab"
+        verdict = run("jarsigner", "-J-Duser.language=en", "-verify", str(bundle), capture=True)
+        if "jar verified." not in verdict or "unsigned entries" in verdict:
+            raise RuntimeError("Upload bundle signature verification failed")
+        destination = output / f"IlmShelf-{tag}.aab"
+        import shutil
+        shutil.copyfile(bundle, destination)
+        print("Signed local Play bundle:", destination)
     sums = output / "SHA256SUMS"
     sums.write_text("".join(f"{sha256(output / name)}  {name}\n" for name in ASSETS))
-    release_paths = {
-        "android/app/build.gradle",
-        "android/wear/build.gradle",
-        "ios/App/App.xcodeproj/project.pbxproj",
-        "watch/Info.plist",
-        "watch/Widget/Info.plist",
-        "watch/project.yml",
-    }
     if run("git", "diff", "--cached", "--name-only", capture=True):
         raise RuntimeError("The index changed during the build. Review the staged files.")
     if run("git", "ls-files", "--others", "--exclude-standard", capture=True):
@@ -172,6 +222,6 @@ def release():
 if __name__ == "__main__":
     try:
         release()
-    except (subprocess.CalledProcessError, RuntimeError, AttributeError) as exc:
+    except (subprocess.CalledProcessError, RuntimeError, AttributeError, OSError) as exc:
         print(f"Release stopped: {exc}", file=sys.stderr)
         sys.exit(1)

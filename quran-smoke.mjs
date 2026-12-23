@@ -101,7 +101,9 @@ try {
     }
     await button("Words & grammar").tap();
     await verse.getByText("ساتھ نام").waitFor();
-    await verse.locator(".wordRow").first().tap();
+    await verse.locator(".irab summary").tap();
+    assert.equal(await verse.locator(".irab button").count(), 4);
+    await verse.locator(".irab button").first().tap();
     await verse.getByText("Grammar · 1:1:1").waitFor();
     await verse.locator(".studyWord").nth(2).tap();
     await verse.getByText("21 occurrences in 21 ayahs").waitFor();
@@ -151,6 +153,24 @@ try {
     assert.equal(await button("Tajweed").getAttribute("aria-pressed"), "true");
     await button("Previous").tap();
     await check(3);
+    if (width === 360) {
+      await button("Next").tap();
+      await check(4);
+      await button("Next").tap();
+      await check(5);
+      await button("Words & grammar").tap();
+      await verse.locator(".wordRow").nth(3).tap();
+      await verse.locator(".advancedToggle").tap();
+      await verse.locator(".conjugationTable table").waitFor();
+      assert.equal(await verse.locator("tbody tr").count(), 13);
+      assert.ok((await verse.locator("tbody").innerText()).includes("نَسْتَعِينُ"));
+      await verse.locator(".observed > summary").tap();
+      await verse.locator(".observed details").first().waitFor();
+      await button("Previous").tap();
+      await check(4);
+      await button("Previous").tap();
+      await check(3);
+    }
     await button("Read").tap();
     await line.waitFor();
     const session = await p.context().newCDPSession(p);

@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { tajweedWords } from "./tajweed-words.js";
 import { unpack } from "./library-data";
+import {
+  conjugationTable,
+  formCode,
+  verbClass,
+  observed,
+  trees,
+} from "./grammar-engine.js";
 
 const parts = {
   P: "Preposition",
@@ -218,39 +225,88 @@ function Morphology({ tags, analysis }) {
   );
 }
 
-function verbClass(root) {
-  if (!root) return "";
-  const letters = [...root];
-  const hasHamza = letters.includes("ء");
-  const weak = letters.filter((letter) => ["و", "ي", "ا"].includes(letter));
-  const doubled = letters.length === 3 && letters[0] === letters[2];
-  if (hasHamza && weak.length) return "Hamzated and weak root";
-  if (hasHamza) return "Hamzated root";
-  if (doubled) return "Doubled root";
-  if (weak.length === 0) return "Sound root";
-  if (letters[0] === "و" || letters[0] === "ي") return "Assimilated weak root";
-  if (letters[1] === "و" || letters[1] === "ي") return "Hollow weak root";
-  return "Defective weak root";
+function DependencyTree({ words, surah, ayah, selected, select }) {
+  const links = trees[surah + ":" + ayah];
+  const complete = links?.length === words.length;
+  function branch(head) {
+    return (
+      <ul>
+        {links.map(([parent, role], i) =>
+          parent !== head ? null : (
+            <li key={i}>
+              <button
+                type="button"
+                aria-pressed={selected === i}
+                onClick={() => select(i)}
+              >
+                <b lang="ar" dir="rtl">
+                  {words[i][0]}
+                </b>
+                <span>
+                  {i + 1} · {role}
+                </span>
+              </button>
+              {links.some(([h]) => h === i + 1) && branch(i + 1)}
+            </li>
+          ),
+        )}
+      </ul>
+    );
+  }
+  return (
+    <details className="irab">
+      <summary>
+        Iʿrāb · {surah}:{ayah}
+      </summary>
+      {complete ? (
+        <>
+          <small>
+            One word-level reading. Indented words depend on the word above. Tap
+            to study.
+          </small>
+          {branch(0)}
+        </>
+      ) : (
+        <small>
+          No local tree for this ayah. Word morphology is available below.
+        </small>
+      )}
+      <a
+        href={
+          "https://corpus.quran.com/treebank.jsp?chapter=" +
+          surah +
+          "&verse=" +
+          ayah
+        }
+        target="_blank"
+        rel="noreferrer"
+      >
+        Check the Corpus online ↗
+      </a>
+    </details>
+  );
 }
-const verbForms = {
-  I: "Form I · basic triliteral",
-  II: "Form II · intensive or causative",
-  III: "Form III · interaction",
-  IV: "Form IV · causative",
-  V: "Form V · reflexive of II",
-  VI: "Form VI · reciprocal",
-  VII: "Form VII · passive or reflexive",
-  VIII: "Form VIII · reflexive or effort",
-  IX: "Form IX · colour or physical state",
-  X: "Form X · seeking or considering",
-};
-function AdvancedGrammar({ tags, analysis, root, form }) {
-  const features = analysis.flatMap(([, , , values]) => values);
-  const verb = tags.includes("V");
-  const nominal = tags.some((tag) => ["N", "PN", "ADJ", "PRON"].includes(tag));
-  const mood = features.find((x) => ["JUS", "SUBJ", "NOM", "ACC", "GEN"].includes(x));
-  const formCode = features.find((x) => /^\((?:I|II|III|IV|V|VI|VII|VIII|IX|X)\)$/.test(x))?.slice(1, -1);
-  const isVerb = verb || features.some((x) => /^\((?:I|II|III|IV|V|VI|VII|VIII|IX|X)\)$/.test(x));
+
+function AdvancedGrammar({
+  tags,
+  analysis,
+  root,
+  form,
+  notes,
+  visit,
+  wordIndex,
+}) {
+  const stem = analysis.findIndex(([, kind]) => kind === "STEM");
+  const tag = tags[stem] || tags[0];
+  const features = analysis[stem]?.[3] || [];
+  const verb = tag === "V";
+  const nominal = ["N", "PN", "ADJ", "PRON"].includes(tag);
+  const mood = features.find((x) =>
+    ["JUS", "SUBJ", "NOM", "ACC", "GEN"].includes(x),
+  );
+  const detectedForm = formCode(features);
+  const table = verb && root ? conjugationTable(root, detectedForm) : [];
+  const examples = verb ? observed(notes, root, detectedForm) : [];
   return (
     <section className="advancedGrammar">
       <h4>Advanced grammar</h4>
@@ -262,18 +318,112 @@ function AdvancedGrammar({ tags, analysis, root, form }) {
             : "This word is analysed as a particle or other grammatical element."}
       </p>
       <dl>
-        <div><dt>Syntax role</dt><dd>{parts[tags[0]] || tags[0] || "Unspecified"}</dd></div>
-        <div><dt>Inflection cue</dt><dd>{mood ? describe(mood) : "Not encoded in this token"}</dd></div>
-        {isVerb && <div><dt>Verb class</dt><dd>{verbClass(root)}</dd></div>}
-        {formCode && <div><dt>Derived form</dt><dd>{verbForms[formCode] || formCode}</dd></div>}
-        {root && <div><dt>Root</dt><dd dir="rtl" lang="ar">{[...root].join(" · ")}</dd></div>}
-        {form && <div><dt>Surface form</dt><dd dir="rtl" lang="ar">{form}</dd></div>}
+        <div>
+          <dt>Stem type</dt>
+          <dd>{parts[tag] || tag || "Unspecified"}</dd>
+        </div>
+        <div>
+          <dt>Inflection cue</dt>
+          <dd>{mood ? describe(mood) : "Not encoded in this token"}</dd>
+        </div>
+        {verb && root && (
+          <div>
+            <dt>Verb class</dt>
+            <dd>{verbClass(root)}</dd>
+          </div>
+        )}
+        {verb && root?.length === 3 && (
+          <div>
+            <dt>Verb form</dt>
+            <dd>
+              Form {detectedForm}
+              {detectedForm !== "I" && " · Mazeed Feeh"}
+            </dd>
+          </div>
+        )}
+        {root && (
+          <div>
+            <dt>Root</dt>
+            <dd dir="rtl" lang="ar">
+              {[...root].join(" · ")}
+            </dd>
+          </div>
+        )}
+        {form && (
+          <div>
+            <dt>Surface form</dt>
+            <dd dir="rtl" lang="ar">
+              {form}
+            </dd>
+          </div>
+        )}
       </dl>
+      {table.length > 0 && (
+        <div className="conjugationTable" tabIndex={0}>
+          <table>
+            <caption>Active conjugation · Form {detectedForm}</caption>
+            <thead>
+              <tr>
+                {["Pronoun", "Past", "Present", "Command"].map((h) => (
+                  <th scope="col" key={h}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.map(([label, ...cells]) => (
+                <tr key={label}>
+                  <th scope="row" lang="ar">
+                    {label}
+                  </th>
+                  {cells.map((x, i) => (
+                    <td key={i} lang="ar" dir="rtl">
+                      {x}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {verb && !table.length && (
+        <small>Only attested forms are shown for this verb.</small>
+      )}
+      {examples.length > 0 && (
+        <details className="observed">
+          <summary>Quranic forms · {examples.length}</summary>
+          <small>
+            Same root and pattern, including attached particles and pronouns.
+          </small>
+          {examples.map(({ text, features, locations }, i) => (
+            <details key={i}>
+              <summary>
+                <b lang="ar" dir="rtl">
+                  {text}
+                </b>{" "}
+                · {features.map(describe).join(" · ")}
+              </summary>
+              <div className="verseLinks">
+                {locations.map(([s, a, w]) => (
+                  <button
+                    key={[s, a, w].join(":")}
+                    onClick={() => visit(s, a, w, wordIndex + 1)}
+                  >
+                    {s}:{a}:{w}
+                  </button>
+                ))}
+              </div>
+            </details>
+          ))}
+        </details>
+      )}
       <small>
-        The panel combines Quranic Arabic Corpus tags with standard ṣarf pattern names.
-        Weak, hamzated and doubled classes are calculated from the annotated root.
-        It is a study aid,
-        not a substitute for a qualified Arabic teacher.
+        The panel combines Quranic Arabic Corpus tags with standard ṣarf pattern
+        names. Weak, hamzated and doubled classes are calculated from the
+        annotated root. It is a study aid, not a substitute for a qualified
+        Arabic teacher.
       </small>
     </section>
   );
@@ -362,6 +512,7 @@ function WordStudy({
         ) : (
           <small>Colour annotations unavailable for this ayah.</small>
         ))}
+      {!taj && <DependencyTree {...{ words, surah, ayah, selected, select }} />}
       <div className="wordStudy">
         <small>
           {notes === false
@@ -421,10 +572,20 @@ function WordStudy({
                     </span>
                   )}
                   <Morphology tags={tags} analysis={analysis} />
-                  <button className="advancedToggle" onClick={() => setAdvanced((value) => !value)}>
-                    {advanced ? "Hide advanced grammar" : "Show advanced grammar"}
+                  <button
+                    className="advancedToggle"
+                    onClick={() => setAdvanced((value) => !value)}
+                  >
+                    {advanced
+                      ? "Hide advanced grammar"
+                      : "Show advanced grammar"}
                   </button>
-                  {advanced && <AdvancedGrammar {...{ tags, analysis, root, form }} />}
+                  {advanced && (
+                    <AdvancedGrammar
+                      wordIndex={i}
+                      {...{ tags, analysis, root, form, notes, visit }}
+                    />
+                  )}
                   {form && (
                     <Locations
                       word={i + 1}
@@ -480,7 +641,7 @@ export default function VerseStudy({
               {...{ words, surah, ayah, segments, mode, initialWord, onVerse }}
             />
             <small>
-              Tanzil Arabic text and QuranEnc meanings ·{" "}
+              Word meanings and Tajweed · Quran.com ·{" "}
               <a href="https://corpus.quran.com">Quranic Arabic Corpus</a> ·{" "}
               <a href="/study/copyright.txt">Credits</a>
             </small>

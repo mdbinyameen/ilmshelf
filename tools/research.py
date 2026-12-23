@@ -19,6 +19,23 @@ def fetch(url):
     return path
 
 
+catalog = json.loads(Path("public/books/catalog.json").read_bytes())
+db = sqlite3.connect(root / "records.sqlite")
+db.executescript("""
+DROP TABLE IF EXISTS records;
+CREATE TABLE records(id INTEGER PRIMARY KEY, category TEXT, source TEXT, title TEXT, body TEXT, info TEXT, url TEXT);
+DROP TABLE IF EXISTS lookup;
+CREATE VIRTUAL TABLE lookup USING fts5(title,body,content='records',content_rowid='id');
+""")
+
+
+def add(category, source, title, body, info="", url=""):
+    db.execute(
+        "INSERT INTO records(category,source,title,body,info,url) VALUES(?,?,?,?,?,?)",
+        (category, source, title, body, info, url),
+    )
+
+
 # Fatwa pages are external references only. The offline corpus contains no copied
 # provider answers. Quran, Tafsir and Hadith entries remain available offline.
 for i, chapter in enumerate(json.load(open("public/quran/verses.json")), 1):

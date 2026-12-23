@@ -58,7 +58,7 @@ Use Node 22.12 or later. Run `npm run test:core` to check the app before generat
 
 ## Release from this Mac
 
-Start from a clean, synchronized `main` and save the release notes outside the checkout. The release command commits the five native version files. To build and publish, run `tools/release.sh 1.0.5 --notes-file /absolute/path/to/notes.md` from any directory. The script bumps Android and Apple versions, runs tests, builds all four apps, verifies signatures and ZIPs, commits and pushes `main`, uploads a GitHub draft, checks all five asset hashes, and publishes it. It requires the local Android and Xcode toolchains, `gh auth login`, and the prepared offline library. Use the next unused version. If a step fails, inspect the printed error and current Git status before retrying. The script leaves a GitHub draft unpublished when upload verification fails.
+Run `./tools/release.sh --check` for local tests, browser checks and a web build. With the generated library and native toolchains installed, `./tools/release.sh --signed` selects the next patch, generates notes, builds a signed Play bundle locally, pushes main including local commits and publishes the GitHub test artifacts. It does not upload to Google Play. Set the four upload environment variables described in [Play submission](docs/play-submission.md). Omit `--signed` for GitHub only. An explicit version and `--notes-file` are optional. The script can resume an exact pending six-file bump. Review any other changes first.
 
 Run `npm run sync` after changing web code, data or artwork. This compiles the frontend and copies the bundled files into both native projects. The checked-in assets can be regenerated using `node artwork.mjs`.
 

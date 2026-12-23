@@ -1,5 +1,7 @@
 # Development state
 
+Words & grammar includes original word-level trees for surahs 1, 108 and 112, supported active paradigms and corpus examples. Run ./tools/release.sh --check before publication.
+
 IlmShelf Android phone is 1.2.0 (42) at baseline d23ab4e. Core browser tests use a library-free Vite build. Run ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs for simulated verse recovery and node library-downloads-smoke.mjs for simulated Play delivery. Full library, native AAB and Play device checks remain pending. Older Nibras build results below are historical.
 
 Galaxy Watch 7 physical testing previously missed the fourth Sujood. Wear OS now requires five calibrated poses, uses per-user heights when available, and flags incomplete rakats when a confirmed Qiyam and Ruku resynchronize tracking. Manual and trace sessions require Qiyam first. All 900 synthetic four-rakat combinations and existing replay scenarios pass. Real normal- and fast-paced four-rakat CSVs are still needed for height and dwell tuning. See [the watch guide](../../../../watch/README.md) for trace export and replay.

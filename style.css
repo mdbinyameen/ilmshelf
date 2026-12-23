@@ -927,3 +927,16 @@ html[data-theme="Dark"] {
 .advancedGrammar dl div { display: grid; grid-template-columns: 8rem 1fr; gap: 8px; }
 .advancedGrammar dt { color: var(--muted); }
 .advancedGrammar dd { margin: 0; }
+
+.advancedGrammar,.wordDetails,.conjugationTable { min-width:0; overflow-wrap:anywhere }
+.conjugationTable { overflow:auto; margin-block:12px; }
+.conjugationTable table { width:100%; border-collapse:collapse; white-space:nowrap; }
+.conjugationTable caption { text-align:left; font-weight:600; }
+.conjugationTable :is(th,td) { padding:6px; border-bottom:1px solid var(--line); }
+.conjugationTable tbody tr:nth-child(odd) { background:var(--paper); }
+.irab, .observed { text-align:start; padding:8px; font: 15px/1.5 system-ui; }
+.irab ul { margin:0; padding-left:9px; border-left:2px solid var(--line); list-style:none }
+.irab button { width:100%; justify-content:space-between; text-align:start; flex-wrap:wrap; padding:6px; }
+.irab b { font:24px Amiri,serif; }
+.irab button[aria-pressed=true] { background:var(--soft); color:var(--green); }
+.irab summary,.observed summary { cursor:pointer; padding-block:12px; color:var(--green); font-weight:600 }
