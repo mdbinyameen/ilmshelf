@@ -75,6 +75,12 @@ npm run sync
 
 The test APK is android/app/build/outputs/apk/debug/app-debug.apk. To install on an authorized Android test device with USB debugging enabled, run `"$ANDROID_HOME/platform-tools/adb" install -r android/app/build/outputs/apk/debug/app-debug.apk`. A store build needs release signing.
 
+### Android XR wired glasses
+
+The Android APK is an Android XR differentiated app for Android XR headsets and wired XR glasses. `XRSpatialHost` embeds the existing Capacitor WebView in a movable and resizable Jetpack XR `SpatialPanel`, so the Quran, Hadith, tafsir, research, prayer, watch sync, profiles and offline library paths remain available without a second content implementation. `XRBridge` detects the Android XR spatial and OpenXR system features, and the web shell switches to its large-panel layout with larger navigation targets and visible keyboard/controller focus states. The optional manifest features use `required="false"`, which keeps the same APK installable on phones.
+
+The XR panel starts in Home Space, labelled AR space for the shared or passthrough experience. Its mode control requests Full Space, labelled VR space, when the user wants IlmShelf to take over the environment. The same control requests Home Space again. Android XR owns the system passthrough and environment behavior, so IlmShelf does not request camera access or duplicate XR tracking permissions.
+
 ### iOS
 
 Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcode. For a physical device, choose your development team and configure signing. The supplied simulator ZIP is for Apple Silicon and can be expanded and installed by dragging App.app onto a running iOS simulator.

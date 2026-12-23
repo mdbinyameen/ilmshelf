@@ -1,0 +1,45 @@
+/* Android XR renders this existing adaptive UI as a spatial panel. */
+html[data-xr="true"] body {
+  background: #102d35;
+}
+
+html[data-xr="true"] #root {
+  width: 100%;
+  max-width: 1280px;
+  box-shadow: 0 12px 70px #071b2180;
+}
+
+html[data-xr="true"] #root nav {
+  min-height: 72px;
+  padding-inline: clamp(24px, 4vw, 64px);
+}
+
+html[data-xr="true"] #root nav button {
+  min-height: 56px;
+  font-size: 14px;
+  gap: 6px;
+}
+
+html[data-xr="true"] #root button,
+html[data-xr="true"] #root a,
+html[data-xr="true"] #root input,
+html[data-xr="true"] #root select {
+  outline-offset: 4px;
+}
+
+html[data-xr="true"] #root :focus-visible {
+  outline: 3px solid var(--gold);
+}
+
+html[data-xr="true"] .deck article {
+  min-height: 100%;
+}
+
+@media (min-width: 900px) {
+  html[data-xr="true"] .deck section,
+  html[data-xr="true"] .library,
+  html[data-xr="true"] .prayers,
+  html[data-xr="true"] .research {
+    padding-inline: clamp(36px, 6vw, 96px);
+  }
+}
