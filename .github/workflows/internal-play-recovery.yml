@@ -54,8 +54,8 @@ jobs:
       - name: Build web assets and stage the offline library
         run: |
           npm ci
-          npm run build
           npm run library
+          npm run build
 
       - name: Build and sign the Play bundle
         working-directory: android
