@@ -61,6 +61,7 @@ def stage(android=ANDROID):
     for target in [base, *destinations.values()]:
         if target.exists():
             shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
     def record(target, module, archive_path):
         with target.open("rb") as stream:
             entries[archive_path] = sha(stream)
