@@ -44,7 +44,11 @@ try {
         if (request === "remove" && options.pack === "quran_pages") {
           window.packState.packs[0].installed = false;
         }
-        if (request === "retry") window.packState = { ...window.packState, active: true, total: 90_000_000 };
+        if (request === "retry") {
+          if (window.retryError) throw new Error(window.retryError);
+          window.packState = { ...window.packState, active: true, total: 90_000_000 };
+        }
+        if (request === "confirm") return { accepted: !window.declineConfirmation };
         return structuredClone(window.packState);
       },
     };
@@ -59,9 +63,18 @@ try {
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.getByText("Library download needs confirmation (about 90 MB)").waitFor();
+  await page.evaluate(() => {
+    window.declineConfirmation = true;
+    window.packState.waitingForWifi = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText("Library download waiting for Wi-Fi (about 90 MB)").waitFor();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   assert.ok((await page.evaluate(() => window.packCalls)).includes("confirm"));
-  await page.evaluate(() => { window.packState = { ...window.packState, ready: 3, active: false, confirm: false }; });
+  await page.getByText("Download not approved. You can continue later.").waitFor();
+  await page.evaluate(() => {
+    window.packState = { ...window.packState, ready: 3, active: false, confirm: false, waitingForWifi: false };
+  });
   await page.getByText("Full library ready offline").waitFor();
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   assert.equal(await page.getByText("Full library ready offline").count(), 0);
@@ -93,7 +106,28 @@ try {
   await warning.waitFor();
   await page.evaluate(() => { window.offline = false; });
   await warning.waitFor({ state: "hidden", timeout: 8000 });
-  console.log("Library downloads smoke passed: web fallback, retry, download progress and completed state.");
+
+  await page.evaluate(() => {
+    window.packState.packs.push({ id: "book_library", failed: true, errorHint: "Free some space on this device, then retry." });
+    window.retryError = "Google Play couldn’t connect. Check your internet connection and retry.";
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText("Free some space on this device, then retry.").waitFor();
+  await page.getByRole("button", { name: "Retry Book volumes" }).click();
+  await page.getByText("Google Play couldn’t connect. Check your internet connection and retry.").waitFor();
+
+  // A pack which stays queued with no changes must not disable retry forever.
+  await page.clock.install();
+  await page.evaluate(() => {
+    window.packState.packs = [{ id: "quran_pages", downloading: true, queued: true, downloaded: 0 }];
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.getByText("Queued by Google Play", { exact: true }).waitFor();
+  await page.clock.fastForward(61_000);
+  await page.getByText("No recent progress", { exact: true }).waitFor();
+  assert.ok(await page.getByRole("button", { name: "Retry Printed Quran pages" }).isEnabled());
+
+  console.log("Library downloads smoke passed: retry, errors, Wi-Fi, stalled queues and completed state.");
 } finally {
   if (browser) await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));

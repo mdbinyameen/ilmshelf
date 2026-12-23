@@ -10,7 +10,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
-    <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35"/>
     <application android:name=".WatchApplication" android:icon="@drawable/nibras" android:roundIcon="@drawable/nibras" android:label="IlmShelf" android:theme="@style/IlmShelfWatch" android:allowBackup="false">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <service android:name=".ShortcutsTile" android:exported="true"

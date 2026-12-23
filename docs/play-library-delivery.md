@@ -18,3 +18,9 @@ Enhanced search is usable before any packs arrive. The full index shares the mod
 ## Before a public rollout
 
 Use a Play internal-test install on a phone for the delivery and update checks (ordinary sideloading does not exercise Play's delivery). Start without the packs and verify the base still works; complete the asset download, switch to airplane mode, then open a printed Urdu Quran page, a book and a hybrid-search result. Restart the app, verify the same assets still open, and test interrupted Wi-Fi, retry, update with a saved bookmark, and storage recovery. In Fatwas, verify external links open the original publisher site and no copied answers are included in local results. Do not treat a successful AAB build or simulator test as proof of Play delivery.
+
+### Check retry and recovery on a phone
+
+- On a Play-installed build, watch a fresh download move from queued to downloading to ready. The app should offer Retry if a pack has reported no progress for a minute; retry must keep already-installed packs.
+- Turn off Wi-Fi during a large download. If Play pauses it, the app should show Waiting for Wi-Fi. Decline the Play confirmation, reconnect to Wi-Fi, and verify the download can continue. No mobile download should be approved by the app.
+- Open **Library downloads** and verify that an individual failed pack can be retried while another is downloading. If Play reports a storage or connection error, the message should tell the tester what to check.
