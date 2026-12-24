@@ -543,7 +543,7 @@ function App() {
               </button>
             </div>
             {!wide && (
-              <button className="todayShortcutsButton" aria-label="Focus library search"
+              <button className="todayShortcutsButton" aria-label="Search and library shortcuts"
                 onClick={() => document.querySelector(".todayInline input")?.focus()}>
                 <Search size={20} />
               </button>
