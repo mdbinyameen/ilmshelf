@@ -64,7 +64,7 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
                                 JSONArray batch = new JSONArray(payload);
                                 for (int i = 0; i < batch.length(); i++) reports.put(batch.getJSONObject(i));
                             } catch (JSONException malformed) {
-                                android.util.Log.w("Nibras", "Skipped a malformed watch report", malformed);
+                                android.util.Log.w("IlmShelf", "Skipped a malformed watch report", malformed);
                             }
                         }
                     } finally {
