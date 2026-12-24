@@ -11,7 +11,7 @@ STARTER_BOOKS = frozenset((
     "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah",
 ))
 MODEL_FILES = frozenset((
-    "tokenizer.json", "tokens.i8", "scales.f32", "MODEL-CARD.md", "MODEL2VEC-LICENSE.txt",
+    "tokenizer.json", "refs.bin", "tokens.i8", "scales.f32", "MODEL-CARD.md", "MODEL2VEC-LICENSE.txt",
 ))
 STARTER_PATH = "/hybrid-starter/"
 

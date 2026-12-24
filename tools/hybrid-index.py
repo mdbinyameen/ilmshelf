@@ -42,6 +42,21 @@ def passages(text):
     for start in range(0, len(words), 92):
         yield " ".join(words[start:start + 105])
 
+def write_refs():
+    """Link hadith passages to research records, so meaning can find them too."""
+    start = json.loads(gzip.decompress((PUBLIC / "research/bounds.bin").read_bytes()))["Hadith"][0]
+    end = json.loads(gzip.decompress((PUBLIC / "research/bounds.bin").read_bytes()))["Hadith"][1]
+    refs = {}
+    for packet in range(start // 64, end // 64 + 1):
+        rows = json.loads(gzip.decompress((PUBLIC / f"research/{packet}.bin").read_bytes()))
+        for slot, row in enumerate(rows):
+            if row[0] == "Hadith" and " · §" not in row[1]:
+                title, number = row[1].rsplit(" · ", 1)
+                refs.setdefault(title, []).append([packet * 64 + slot, number])
+    books = json_file(PUBLIC / "books/catalog.json")
+    titles = {book["title"]: book["id"] for book in books if book["kind"] == "numbered"}
+    zip_json(OUT / "refs.bin", {titles[t]: rows for t, rows in refs.items() if t in titles})
+
 def records(books):
     quran = json_file(PUBLIC / "quran/verses.json")
     for b, book in enumerate(books):
@@ -166,6 +181,7 @@ def main():
                 "shards":SHARDS,"count":count,"tokens":len(scale),"average":float(np.mean(lengths)),
                 "books":[book["id"] for book in books]}
     (OUT / "index.json").write_text(json.dumps(metadata))
+    write_refs()
     print(f"{count:,} indexed passages across {len(books)} book entries", flush=True)
 
 if __name__ == "__main__":

@@ -1,0 +1,131 @@
+/**
+ * Key references for common questions. Each line: title | words that must match
+ * (all groups, "," between groups and "/" between alternatives) | Quran | a phrase
+ * that must appear in the quoted Quran text | hadith as collection:number, with an
+ * optional ~word that the quoted sentence must contain.
+ * Checked by: topic-guide.test.js reads every reference from the packaged library.
+ */
+const lines = `
+Shortening prayer on a journey|pray,travel/shorten|4:101|shorten|bukhari:1090
+What breaks the fast|fast,break|2:187|eat and drink|bukhari:1933
+Fasting when sick or travelling|fast,sick/travel/skip/elderly/pregnant|2:184 2:185|sick;ill|
+Fasting in Ramadan|fast/ramadan|2:183 2:185|fasting;ramadān|bukhari:38 bukhari:1904
+Forgetting while fasting|fast,forget|2:286|forget|bukhari:1933
+Intoxicants|alcohol/beer/drugs|5:90 5:91 2:219|intoxicant|bukhari:5575
+Gambling|gambling/lottery/betting|5:90 5:91 2:219|gambling|
+Interest and usury|interest/usury/mortgage|2:275 2:278 3:130|usury;interest|
+Forbidden food|pork/carrion/meat|5:3 2:173 6:145|swine;pig|
+Parents|parents/mother/father|17:23 31:14 46:15|parents|bukhari:5971 bukhari:527
+Dua for parents|dua,parents|17:24 14:41 71:28|parents;mercy|
+The pillars of Islam|pillars|2:177 98:5|prayer|bukhari:8
+Intentions|intention/sincerity|98:5|devot;sincer|bukhari:1
+How to make wudu|ablution|5:6|wash|bukhari:159~washed
+Tayammum|tayammum/ablution,water/earth/dust|4:43 5:6|clean earth|bukhari:347
+How to make tayammum|tayammum|4:43 5:6|clean earth|bukhari:347
+Who receives zakat|charity,receive/who/eligible/recipients/given|9:60|poor|
+Zakat on gold and silver|charity,gold/silver|9:34 9:35|gold;treasure|
+Zakat|charity/zakah|2:43 9:103 2:267|zakah;charity;spend|bukhari:1395
+Backbiting|backbiting|49:12|backbit|
+Suspicion and spying|suspicion/spying|49:12|suspicion|bukhari:6064
+Mocking others|mock/ridicule/nickname/bullying|49:11|ridicule;mock|
+Allah’s forgiveness|forgive|39:53 4:110 3:135|forgive|
+Repentance|repent|66:8 39:53 25:70|repent;forgive|bukhari:6309
+Patience|patience/hardship/difficulty/calamity|2:153 2:155 94:5 3:200|patien;hardship;steadfast|bukhari:5641
+No compulsion in religion|compulsion/forced/forcing|2:256|compulsion|
+The Night of Decree|night,power/decree/qadr|97:1 97:3 44:3|night|bukhari:2017
+Neighbours|neighbour|4:36|neighb|bukhari:6014 bukhari:6018
+Anger|anger|3:134 42:37|anger;angry|bukhari:6114 bukhari:6116
+Number of wives|wife,marry/many/four/number/polygamy|4:3 4:129|marry;wives|
+Marriage|marry|30:21 24:32 4:3|spouses;marr|bukhari:5066
+Divorce waiting period|divorce,wait/iddah/period|2:228 65:4 65:1|divorced;waiting|
+Divorce|divorce|2:229 65:1 2:231|divorce|bukhari:5251
+After death|death,after/grave/happen/soul|39:42 23:100 3:185|death;barrier|bukhari:1379
+Yusuf and the well|joseph,well|12:10 12:15 12:19|well|
+Yusuf|joseph|12:4 12:33 12:90|joseph|
+Birth of Jesus|jesus/mary,birth/born/born/virgin|19:22 3:45 19:33|conceived;mary;born|
+Jesus|jesus|3:45 4:171 5:75|messiah;jesus|bukhari:3435
+Mary|mary|3:42 19:16 66:12|mary|
+Moses and the sea|moses,sea/pharaoh|26:63 20:77 10:90|sea|
+Moses|moses|20:14 28:7 7:143|moses;worship|
+Abraham|abraham|2:124 21:69 14:37|abraham;offspring|
+Noah|noah|71:1 11:42 29:14|noah|
+Friday prayer|friday|62:9 62:10|friday;prayer|bukhari:881
+Hijab and modesty|hijab/covering|24:31 33:59|veil;cover;cloak;garment|
+Lowering the gaze|gaze/staring|24:30 24:31|gaze|
+Orphans|orphan|4:10 4:2 93:9|orphan|bukhari:5304
+Truthfulness|truth/lie|9:119 33:70 22:30|truth;false;right|bukhari:6094
+Trusting Allah|trust,allah/god/tawakkul|65:3 3:159 8:2|trust|
+Gratitude|grateful|14:7 2:152 31:12|grateful;thank|
+Inheritance|inheritance|4:11 4:12 4:176|share;half|bukhari:6732
+Debt|debt|2:280 2:282|debt;hardship|
+Knowledge|knowledge|58:11 39:9 20:114|knowledge;know|bukhari:71
+Murder|kill|5:32 4:93 17:33|kill|bukhari:6862
+Suicide|suicide/kill,myself/oneself|4:29|kill|bukhari:5778
+Eating with the right hand|eat,right|||bukhari:5376
+Before sleeping|sleep/bed/sleeping|||bukhari:6312 bukhari:247
+Kindness to animals|animal/animals/cat/dog/birds|6:38|communities|bukhari:3318 bukhari:2363
+Prayer times|pray,times/time/daily|4:103 17:78 11:114|prayer|bukhari:527
+Missed prayer|pray,miss/forget|20:14|prayer|bukhari:597
+Prayer|pray/salah|2:43 29:45 23:1|prayer;believers|bukhari:8
+Remembrance of Allah|remembrance/dhikr/zikr|13:28 33:41 2:152|remem|bukhari:6407
+Dua|dua|2:186 40:60|call|
+Pilgrimage|hajj|3:97 2:197 22:27|pilgrimage|bukhari:1521
+Theft|steal|5:38|thief;steal;theft|
+Adultery|adultery|17:32 24:2|adultery;fornicat|
+Justice|justice/fair/fairness/oppression|4:135 5:8 16:90|just|bukhari:2447
+Racism and equality|racism/race/equality/colour/tribe|49:13 30:22|nations;colors;colours|
+Unity of Allah|tawhid/oneness/one,god/allah|112:1 2:255 2:163|one;god|bukhari:7372
+Shirk|shirk/idolatry/idols/partners|4:48 31:13|associat;partner|bukhari:4497
+Despair and hope|hope/depression/depressed/sad/anxiety/worry|39:53 94:5 13:28 2:286|despair;hardship;remembrance;burden|bukhari:5641
+Husband and wife|husband/wife,treat/rights/kindness/love|30:21 4:19 2:228|love;kind;rights|bukhari:5186
+Paradise|paradise|3:133 32:17 9:72|paradise;garden;soul;hidden|bukhari:3244
+Hell|hell|66:6 4:56|fire|
+Day of Judgement|judgement|99:7 21:47 82:19|weight;scales;soul|
+Halal earnings|halal,income/earning/food/money|2:168 2:172|lawful;good|bukhari:52
+Bribery|bribe/bribery/corruption|2:188|unjust;wrongful;bribe|
+Greeting|greeting|4:86 24:61|greet|bukhari:12
+Pride|pride/arrogance/arrogant/showing|31:18 17:37|arrogan;pride;proud|
+Menstruation|menstruation|2:222|menstrua|bukhari:304
+Qibla|qibla/kaaba/direction|2:144 2:150|mosque|bukhari:399
+Music|music/singing/songs/instruments|31:6|amusement|bukhari:5590
+Night prayer|tahajjud/qiyam/night,pray/tahajjud/qiyam|17:79 73:20|night|bukhari:1145 bukhari:990
+Witr prayer|witr|||bukhari:990
+Istikhara|istikhara/istikharah|||bukhari:1166
+Evil eye|evil,eye/nazar|113:5|envie|bukhari:5740
+Magic|magic/sorcery/witchcraft|2:102|magic|bukhari:2766
+Jinn|jinn|51:56 72:1|jinn|
+Envy|envy/jealous/jealousy/hasad|113:5 4:32|envie;wish|bukhari:6064
+Keeping trusts|amanah/trusts/hypocrite/hypocrisy|4:58|trusts|bukhari:33
+Giving charity|charity/generosity,virtue/give/generosity/spend/benefits|2:261 57:18|spend;charity|bukhari:1410 bukhari:1442
+Fasting on Ashura|ashura|||bukhari:2004
+Sighting the moon|moon/crescent,sighting/ramadan/start/begin|2:185|month|bukhari:1909
+Prayer in congregation|congregation/jamaah/jamaat|2:43|bow|bukhari:645
+Brotherhood|brother|49:10|brothers|bukhari:2442
+Sending blessings on the Prophet|durood/salawat/darood|33:56|blessings|
+Creation of humans|creation/created/embryo,man/human/humans/embryo|23:14 15:26 96:2|clot;clay|
+The Prophet Muhammad|muhammad,who/mercy/character/last|33:21 33:40 21:107|messenger;mercy|bukhari:3535
+`.trim().split("\n");
+
+export const topics = lines.map((line) => {
+  const [title, match, quran, phrases, hadith] = line.split("|");
+  const list = (text, by = " ") => text.split(by).filter(Boolean);
+  return {
+    title,
+    match: match.split(",").map((group) => group.split("/")),
+    quran: list(quran),
+    phrases: list(phrases, ";"),
+    hadith: list(hadith).map((ref) => ref.split("~")[0]),
+    words: Object.fromEntries(list(hadith).filter((ref) => ref.includes("~")).map((ref) => ref.split("~"))),
+  };
+});
+
+/** The most specific topic whose every word group is in the question. */
+export function findTopic(groups, query) {
+  const raw = new Set(query.toLowerCase().match(/[\p{L}]+/gu) || []);
+  const has = (word) => raw.has(word) || groups.some((group) => group.words.has(word) || group.word === word);
+  const found = topics
+    .filter((topic) => topic.match.every((group) => group.some(has)))
+    .sort((a, b) => b.match.length - a.match.length);
+  // Two equally specific topics mean the question is about how they relate.
+  return found.length ? { ...found[0], alone: found[1]?.match.length !== found[0].match.length } : null;
+}
