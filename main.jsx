@@ -9,7 +9,7 @@ import { feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
 import { Heart, Moods, Pause } from "./Heart.jsx";
 import { endless, moodFeed, factCards, hadithCards, storyCards } from "./endless-feed.js";
 import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
-import { watchAutoBackup } from "./auto-backup.js";
+import { stopAutoBackup, watchAutoBackup } from "./auto-backup.js";
 import { paintSystemBars } from "./system-bars.js";
 import { duaBooks, duaCount, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
@@ -20,7 +20,7 @@ import { readProfilePreference, readPrayers } from "./preferences.js";
 import Profiles from "./Profiles.jsx";
 import { Urdu } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
-import { initializeStorage, setStorage, writeStorage } from "./app-storage.js";
+import { DamagedStorage, initializeStorage, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -179,6 +179,19 @@ function App() {
       returnToProfiles();
     } catch {
       toast("Could not switch profiles. Check device storage.");
+    }
+  }
+  /** Removes the current profile and opens the first one. The first profile always stays. */
+  async function deleteProfile() {
+    const id = active, { [id]: name, ...others } = profiles();
+    if (id === "default" || !window.confirm(`Delete “${name}”? Its bookmarks, reading position, prayer history, learning progress and settings will be erased from this device. This cannot be undone.`)) return;
+    try {
+      await stopAutoBackup();
+      const erased = Object.fromEntries(profileRecords(id).map((key) => [key, null]));
+      await writeStorage({ ...erased, profiles: JSON.stringify(others), activeProfile: "default" });
+      returnToProfiles();
+    } catch {
+      toast("Could not delete the profile. Check device storage.");
     }
   }
   const [extras, extra] = useState([[], []]);
@@ -662,7 +675,7 @@ function App() {
       {page !== 10 && <LibraryDownloads />}
       <AppRecovery key={JSON.stringify([page, profilePage, research, verse, readingPlace?.id, open?.id])} home={() => navigate(0)}>
       {profilePage ? (
-        <Profiles {...{ mode, setMode, glass, setGlass }} useProfile={switchProfile} onRestore={returnToProfiles} />
+        <Profiles {...{ mode, setMode, glass, setGlass }} useProfile={switchProfile} deleteProfile={deleteProfile} onRestore={returnToProfiles} />
       ) : research ? (
         <Research
           key={String(research)}
@@ -1141,4 +1154,4 @@ const root = createRoot(document.getElementById("root"));
 initializeStorage().then(() => {
   initializeActiveProfile();
   root.render(<AppRecovery><App /></AppRecovery>);
-}).catch(() => root.render(<Recovery />));
+}).catch((error) => root.render(<Recovery reset={error instanceof DamagedStorage ? resetDamagedStorage : undefined} />));

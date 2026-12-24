@@ -1,4 +1,4 @@
-// Automatic backup, with a stand-in for Android's file picker.
+// Automatic backup, deleting a profile and damaged data, with a stand-in for Android's file picker.
 import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -10,19 +10,20 @@ try {
   const p = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   p.setDefaultTimeout(8000);
   p.on("pageerror", (error) => { throw error; });
-  await p.addInitScript(() => {
+  const android = () => {
     window.androidBridge = { postMessage() {} };
     window.files = [];
     const plugin = (name, ...methods) => ({ name, methods: methods.map((method) => ({ name: method, rtype: "promise" })) });
-    let state = null;
-    window.stored = (key) => JSON.parse(JSON.parse(state || "{}")[key] ?? "null");
+    // Kept across reloads, like the phone's own storage.
+    const device = () => JSON.parse(sessionStorage.getItem("device") || "{}");
+    window.stored = (key) => JSON.parse(JSON.parse(device()["ilmshelf.state.v1"] || "{}")[key] ?? "null");
     window.Capacitor = {
       PluginHeaders: [plugin("Preferences", "get", "set"), plugin("BackupFile", "create", "write", "forget")],
       nativeCallback: () => Promise.resolve("1"),
       nativePromise(name, method, options) {
         if (name === "Preferences") {
-          if (method === "set") state = options.value;
-          return Promise.resolve({ value: state });
+          if (method === "set") sessionStorage.setItem("device", JSON.stringify({ ...device(), [options.key]: options.value }));
+          return Promise.resolve({ value: device()[options.key] ?? null });
         }
         if (method === "create") return window.cancelled ? Promise.reject(new Error("Cancelled")) : Promise.resolve({ uri: "content://test/1", name: options.name });
         if (method === "write") {
@@ -32,8 +33,10 @@ try {
         return Promise.resolve({});
       },
     };
-  });
-  await p.goto("http://127.0.0.1:" + server.httpServer.address().port);
+  };
+  await p.addInitScript(android);
+  const url = "http://127.0.0.1:" + server.httpServer.address().port;
+  await p.goto(url);
   const tap = (name) => p.getByRole("button", { name, exact: true }).first().click();
   await p.getByRole("button", { name: "Open menu" }).first().waitFor();
   const kept = () => p.evaluate(() => window.stored("nur.autoBackup"));
@@ -86,7 +89,42 @@ try {
   await tap("Turn off");
   await on.waitFor();
   assert.equal(await kept(), null);
-  console.log("Automatic backup checks passed");
+
+  // The first profile stays. An added one goes with everything saved in it.
+  const remove = p.getByRole("button", { name: "Delete this profile", exact: true });
+  assert.equal(await remove.count(), 0);
+  await p.getByLabel("Profile name").fill("Ali");
+  await tap("Add profile");
+  await remove.waitFor();
+  const { activeProfile: id } = await p.evaluate(() => JSON.parse(JSON.parse(sessionStorage.getItem("device"))["ilmshelf.state.v1"]));
+  await tap("Dark");
+  await p.waitForFunction((name) => sessionStorage.getItem("device").includes(name), id + ".appearance");
+  p.once("dialog", (dialog) => dialog.dismiss());
+  await remove.click();
+  assert.ok(await remove.isVisible());
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/delete.png" });
+  p.once("dialog", (dialog) => { assert.match(dialog.message(), /Delete “Ali”/); return dialog.accept(); });
+  await remove.click();
+  await remove.waitFor({ state: "hidden" });
+  await p.waitForFunction((gone) => !sessionStorage.getItem("device").includes(gone), id);
+  assert.deepEqual(await p.evaluate(() => window.stored("profiles")), { default: "Me" });
+  assert.match(await p.evaluate(() => sessionStorage.getItem("device")), /nur\.glass[\\": ]+Clear/);
+
+  // Damaged data can be left behind without reinstalling, and a copy is kept.
+  const broken = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  broken.setDefaultTimeout(8000);
+  await broken.addInitScript(() => {
+    if (!sessionStorage.getItem("device")) sessionStorage.setItem("device", JSON.stringify({ "ilmshelf.state.v1": '{"profiles":' }));
+  });
+  await broken.addInitScript(android);
+  await broken.goto(url);
+  await broken.getByRole("heading", { name: "IlmShelf couldn’t read its saved data" }).waitFor();
+  if (process.env.SHOTS) await broken.screenshot({ path: process.env.SHOTS + "/damaged.png" });
+  broken.once("dialog", (dialog) => dialog.accept());
+  await broken.getByRole("button", { name: "Start fresh", exact: true }).click();
+  await broken.getByRole("main", { name: "Today’s readings" }).waitFor();
+  assert.equal(await broken.evaluate(() => JSON.parse(sessionStorage.getItem("device"))["ilmshelf.state.v1.damaged"]), '{"profiles":');
+  console.log("Backup, profile and recovery checks passed");
 } finally {
   await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));

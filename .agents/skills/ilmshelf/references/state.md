@@ -24,12 +24,12 @@ Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle
 - The 1.2.6 APK contains page pictures of two books that are no longer listed. New builds leave them out.
 - The Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - Rights are not confirmed for every book and dataset. This blocks a public store release.
-- If the stored app data on the phone is damaged, the recovery screen only offers a reload.
-- Profiles can be added but not deleted.
+- The first profile cannot be deleted. Added ones can.
 
 ## Fixed after 1.2.6, not released
 
 - New Today, Quran reader, stories, duas, Quran Lens, glass bars, dark theme, fonts, Roman Urdu and automatic backup.
+- Damaged saved data can be set aside to start fresh, added profiles can be deleted, and the 6 November history card names Madinah.
 - Ordinary Android phones used the Android XR theme.
 - The watch did not arm the next prayer when the previous prayer's listening ended at the same moment, and it stopped prayers started by hand after 45 minutes.
 

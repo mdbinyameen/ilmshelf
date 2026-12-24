@@ -11,6 +11,8 @@ const globalKeys = [
   "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore",
 ];
 
+export class DamagedStorage extends Error {}
+
 let records;
 let persisted;
 let pending = Promise.resolve();
@@ -19,10 +21,11 @@ export async function initializeStorage() {
   if (!Capacitor.isNativePlatform()) return;
   const { value } = await Preferences.get({ key });
   if (value !== null) {
-    const stored = JSON.parse(value);
+    let stored;
+    try { stored = JSON.parse(value); } catch {}
     if (!stored || Array.isArray(stored) || typeof stored !== "object" ||
         Object.values(stored).some((item) => typeof item !== "string")) {
-      throw new Error("Invalid IlmShelf device storage");
+      throw new DamagedStorage("Invalid IlmShelf device storage");
     }
     records = persisted = stored;
     return;
@@ -41,6 +44,13 @@ export async function initializeStorage() {
   );
   await Preferences.set({ key, value: JSON.stringify(migrated) });
   records = persisted = migrated;
+}
+
+/** Starts again with empty data. The damaged text is set aside, not erased. */
+export async function resetDamagedStorage() {
+  const { value } = await Preferences.get({ key });
+  await Preferences.set({ key: key + ".damaged", value: value ?? "" });
+  await Preferences.set({ key, value: "{}" });
 }
 
 export function readStorage(name) {
@@ -92,4 +102,10 @@ export function writeStorage(changes) {
 
 export function setStorage(name, value) {
   return writeStorage({ [name]: value });
+}
+
+/** Everything saved for one added profile. The first profile has no prefix, so it is never matched. */
+export function profileRecords(id) {
+  const names = records ? Object.keys(records) : Object.keys(localStorage);
+  return names.filter((name) => name.startsWith(id + "."));
 }

@@ -71,7 +71,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `prayer-smoke.mjs`, `prayer-reliability-smoke.mjs` | Prayer screens and counting |
 | `wear-smoke.mjs` | Phone side of watch sync, with a simulated watch |
 | `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
-| `backup-smoke.mjs` | Automatic backup and the Watch page, with a simulated Android phone |
+| `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |
 | `library-downloads-smoke.mjs` | Play download screen |
 | `play-search-smoke.mjs` | Search with Play packs. Stage the Play assets first |
 
