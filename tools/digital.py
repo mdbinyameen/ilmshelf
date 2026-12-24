@@ -3,7 +3,9 @@
 import concurrent.futures
 import gzip
 import json
+import random
 import subprocess
+import time
 from pathlib import Path
 
 root = Path("library/tafsir/digital")
@@ -15,11 +17,23 @@ def fetch(n):
     path = root / f"{n}.json"
     if not path.exists():
         tmp = path.with_suffix(".part")
-        subprocess.run(
-            ["curl", "--retry", "3", "-fsSL", base + path.name, "-o", tmp], check=True
-        )
-        json.loads(tmp.read_bytes())
-        tmp.replace(path)
+        command = [
+            "curl", "--fail", "--silent", "--show-error", "--location",
+            "--retry", "8", "--retry-all-errors", "--retry-delay", "10",
+            "--retry-max-time", "300", "--connect-timeout", "30",
+            "--max-time", "180", base + path.name, "--output", str(tmp),
+        ]
+        for attempt in range(1, 9):
+            try:
+                subprocess.run(command, check=True)
+                json.loads(tmp.read_bytes())
+                tmp.replace(path)
+                break
+            except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+                tmp.unlink(missing_ok=True)
+                if attempt == 8:
+                    raise RuntimeError(f"Could not download Tafsir chapter {n} after {attempt} attempts") from error
+                time.sleep(min(60, attempt * 5 + random.uniform(0, 3)))
     return json.loads(path.read_bytes())
 
 
@@ -31,7 +45,7 @@ def build():
     counts = []
     total = 0
     with (
-        concurrent.futures.ThreadPoolExecutor(4) as pool,
+        concurrent.futures.ThreadPoolExecutor(1) as pool,
         (reading / "Ibn-Kathir.txt").open("w") as file,
     ):
         file.write(
