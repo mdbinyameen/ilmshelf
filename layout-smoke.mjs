@@ -61,13 +61,11 @@ try {
     assert.ok(header.scrollWidth <= header.width + 1, JSON.stringify({ width, height, header }));
     assert.equal(await p.locator(".homeSearch").count(), 1);
     assert.equal(await p.locator(".todayLayout .hero").count(), 0);
-    if (width < 660) await click("Search and library shortcuts");
     const links = p.getByRole("group", { name: "Library shortcuts" });
     assert.deepEqual(
       (await links.getByRole("button").allTextContents()).map((label) => label.trim()),
       ["Books", "Saved", "Explore"],
     );
-    if (width < 660) await click("Close shortcuts");
     assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "y mandatory");
     if (width >= 660) {
       const cover = await p.locator(".todayCover").boundingBox();
