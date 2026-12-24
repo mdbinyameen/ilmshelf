@@ -3,6 +3,7 @@ import Directory from "./Directory.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { islamQAInfoURL } from "./research-sources";
+import { answerQuestion } from "./local-answer.js";
 const languageName = (text) => /[\u0600-\u06ff]/.test(text) ? (/[ٹڈڑںےہ]/.test(text) ? "Urdu" : "Arabic") : "English";
 const buildSummary = (query, rows) => {
   const snippets = rows.flatMap(({ rows: items }) => items.slice(0, 2).map((r) => r.preview)).filter(Boolean);
@@ -20,6 +21,10 @@ export default function Research({
   query = "",
   focusHeading = false,
   openBooks,
+  quranRows,
+  studyPool,
+  cards = [],
+  openReference,
 }) {
   const [directory, browse] = useState(false),
     [institution, select] = useState("");
@@ -29,6 +34,8 @@ export default function Research({
     [offset, page] = useState(0),
     [retry, again] = useState(0);
   const heading = useRef(null);
+  const rows = data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
+  const localAnswer = answerQuestion(q, { quranRows, studyPool, cards, matches: rows });
   useEffect(() => {
     if (focusHeading) heading.current?.focus();
   }, [focusHeading]);
@@ -62,8 +69,6 @@ export default function Research({
     );
     return () => clearTimeout(t);
   }, [q, offset, retry, institution, choice]);
-  const rows =
-    data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
   const search = (text) => {
     page(0);
     set(text);
@@ -153,15 +158,37 @@ export default function Research({
         <button onClick={() => again(retry + 1)}>
           Unable to search · Retry
         </button>
-      ) : !rows.length ? (
-        <p role="status">No matches. Try fewer keywords or a different language.</p>
+      ) : !rows.length && !localAnswer ? (
+        <>
+          <p role="status">No verified answer or matching passage was found in the local library.</p>
+          <small>IlmShelf does not invent answers or use an online model. Try a Quran reference, a surah name, or a topic present in the downloaded library.</small>
+        </>
       ) : (
         <>
-          <div className="digest">
-            <h2>{q.trim() ? "Offline answer summary" : "Collection preview"}</h2>
+          {localAnswer && <div className="digest localAnswer" aria-label="Verified local answer">
+            <h2>{localAnswer.extractive ? "Matching local passage" : "Answer from this device"}</h2>
+            {localAnswer.arabic && <p className="arabic" dir="rtl">{localAnswer.arabic}</p>}
+            <p className="answerSummary">{localAnswer.answer}</p>
+            <div className="answerCitations">
+              {localAnswer.citations.map((citation) => citation.ref && openReference ? (
+                <button key={citation.label} className="citation" onClick={() => openReference(citation.ref)}>{citation.label} ↗</button>
+              ) : citation.resultId ? (
+                <button key={citation.label} className="citation" onClick={() => {
+                  const element = document.getElementById("source-" + citation.resultId);
+                  element?.setAttribute("open", "");
+                  element?.scrollIntoView({ block: "start" });
+                }}>{citation.label} ↗</button>
+              ) : (
+                <a key={citation.label} className="citation" href={citation.href} target="_blank" rel="noreferrer">{citation.label} ↗</a>
+              ))}
+            </div>
+            <small>Derived from the packaged local library. No generated or online answer was used.</small>
+          </div>}
+          {rows.length > 0 && <div className="digest">
+            <h2>{q.trim() ? "Matching local passages" : "Collection preview"}</h2>
             <p className="answerSummary">{q.trim() ? buildSummary(q, rows) : "Browse the local collection by topic and source."}</p>
             <small>
-              This summary is generated from matching offline excerpts. Read the full context and consult a qualified scholar for personal rulings.
+              These are matching offline excerpts, not a generated ruling. Read the full context and consult a qualified scholar for personal rulings.
             </small>
             {rows.map(
               ({ key, related, rows: [r] }) =>
@@ -189,7 +216,7 @@ export default function Research({
                   </div>
                 ),
             )}
-          </div>
+          </div>}
           <div className="sources">
             {rows.map(
               ({ key, total, rows }) =>
