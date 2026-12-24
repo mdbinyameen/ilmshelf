@@ -109,7 +109,6 @@ try {
     "Quran",
     "Hadith",
     "Duas",
-    "Fatwas",
     "Prayers",
   ]);
   await click("Quran");
