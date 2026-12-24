@@ -29,6 +29,7 @@ def sha256(path):
 
 
 def checks():
+    run(sys.executable, "tools/public_release_audit.py")
     run("npm", "test")
     run(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "*_test.py")
     run("npm", "run", "build")
