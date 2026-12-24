@@ -174,7 +174,7 @@ export function studyCards(rows) {
       "The traditional list includes 25 named prophets. Quran 4:164 also mentions messengers whose stories were not related.",
     ],
   ])
-    add(key, title, text, q, a, b, c, "Quran study notes", notes);
+    add(key, title, text, q, a, b, c, key === "prophets" ? "Quran 4:164 · Quran study notes" : "Quran study notes", notes, key === "prophets" ? "4:164" : undefined);
   const seen = new Set();
   const excerpts = new Map();
   rows.forEach((chapter, i) =>
@@ -206,6 +206,7 @@ export function studyCards(rows) {
       n > 4 ? n - 2 : n + 1,
       "Quran · " + name,
       index,
+      i + 1 + ":1",
     );
     chapter.forEach(([, english], j) => {
       const words = english.trim().split(/\s+/);
