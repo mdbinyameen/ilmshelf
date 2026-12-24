@@ -1,4 +1,0 @@
-interface:
-  display_name: "Nibras"
-  short_description: "Continue Nibras phone, watch and library development"
-  default_prompt: "Use $nibras to continue work from the current project state."
