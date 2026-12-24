@@ -4,6 +4,7 @@ import { setStorage } from "./app-storage.js";
 import VerseStudy from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { stories } from "./quran-study.js";
+import Timeline from "./Timeline.jsx";
 import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
@@ -251,6 +252,7 @@ export default function Books({
   const bookColor = storage("nur.pageColor", "Paper");
   const quranColor = storage("nur.quranPageColor", "Follow app");
   const [studyMode, setStudyMode] = storage("nur.quranStudyMode", "Read");
+  const [tafsirId, setTafsirId] = storage("nur.tafsir", "ibn");
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -475,6 +477,20 @@ export default function Books({
                   "Sahih al-Bukhari · " + number,
                 ),
               )}
+              {shelf === "Seerat un Nabi" && (
+                <Timeline
+                  title="Seerat un Nabi · interactive timeline"
+                  description="Select an event to open its bundled Sahih al-Bukhari reading location."
+                  events={passages["Seerat un Nabi"].map(([title, number, at]) => ({
+                    id: title,
+                    title,
+                    reference: `Sahih al-Bukhari ${number}`,
+                    text: "Open the local hadith passage and read it in context.",
+                    place: { id: "bukhari", vi: 0, at },
+                  }))}
+                  open={open}
+                />
+              )}
               {showAll && last && (
                 <>
                   <h3>Continue reading</h3>
@@ -498,24 +514,17 @@ export default function Books({
                   {books
                     .filter((b) => b.collection === "Prophetic history")
                     .map((b) => row(b, { id: b.id }, b.desc))}
-                  {!showAll &&
-                    stories.map(([name, ref, text]) => {
-                      const [surah, ayah] = ref.split(":").map(Number);
-                      return (
-                        <button
-                          key={ref}
-                          className="item"
-                          onClick={() =>
-                            open(versePlace(books[0], surah, ayah))
-                          }
-                        >
-                          <span>
-                            {name} · Quran {ref}
-                            <small>{text}</small>
-                          </span>
-                        </button>
-                      );
-                    })}
+                  {!showAll && (
+                    <Timeline
+                      title="Prophets · interactive timeline"
+                      description="Select a prophet to open the corresponding Quran passage in the local reader."
+                      events={stories.map(([name, ref, text]) => {
+                        const [surah, ayah] = ref.split(":").map(Number);
+                        return { id: ref, title: name, reference: `Quran ${ref}`, text, place: versePlace(books[0], surah, ayah) };
+                      })}
+                      open={open}
+                    />
+                  )}
                 </div>
               )}
               {showAll && (
@@ -636,6 +645,8 @@ export default function Books({
                 pageColor,
                 setPageColor,
                 studyMode,
+                tafsirId,
+                setTafsirId,
                 isMarked,
                 toggleBookmark,
                 shareText,
@@ -762,6 +773,8 @@ function Reader({
   facing = false,
   displaySettings,
   studyMode,
+  tafsirId,
+  setTafsirId,
   isMarked,
   toggleBookmark,
   shareText,
@@ -769,6 +782,8 @@ function Reader({
   const { vi, at, ayah } = loc,
     v = book.vols[vi],
     kind = book.kind;
+  const tafsirBooks = books.filter((candidate) => ["ibn", "text-tafheem"].includes(candidate.id));
+  const selectedTafsir = tafsirBooks.find((candidate) => candidate.id === tafsirId) || tafsirBooks[0];
   const [data, set] = useState(null),
     [error, fail] = useState(false),
     [size, resize] = storage("nur.size", 1),
@@ -1201,12 +1216,28 @@ function Reader({
                     </p>
                   </>
                 )}
+                {tafsirBooks.length > 1 && (
+                  <label className="tafsirPicker">
+                    Tafsir edition
+                    <select
+                      aria-label="Tafsir edition"
+                      value={selectedTafsir?.id || ""}
+                      onChange={(event) => setTafsirId(event.target.value)}
+                    >
+                      {tafsirBooks.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button
                   className="start"
                   onClick={() =>
                     open(
                       versePlace(
-                        books.find((x) => x.id === "ibn"),
+                        selectedTafsir,
                         at,
                         ayah,
                       ),
@@ -1353,7 +1384,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
-            {...{ studyMode, isMarked, toggleBookmark, shareText }}
+            {...{ studyMode, tafsirId, setTafsirId, isMarked, toggleBookmark, shareText }}
           />
         )}
       </div>

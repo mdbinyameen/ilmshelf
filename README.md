@@ -21,6 +21,8 @@ Open **Prayers → Times → Phone reminders** to opt in on Android or iOS. IlmS
 
 The Quran reader offers Tajweed and Words & Grammar in its toolbar. **Report a mistake** prepares a public GitHub issue with the reading reference.
 
+Menu → Quran learning opens five local study modes. Start from zero teaches letters with Quran words, Five-minute lesson selects one ayah for reading and recall, Common words counts Arabic tokens from the packaged Quran and links to ayahs, Spaced review stores due items per profile, and Memorisation progressively hides words and the full ayah.
+
 ## Today
 
 Tap the date to open the Hijri month calendar, prayer log markers and matching history events. Open the menu and select Profiles to choose System, Light or Dark. Swipe up on Today to move through ayah, dua, fact, quiz, Hadith and Islamic history cards. On phones, tap the search icon for library shortcuts. Use the image action on an ayah card to share a vertical image. Digital Urdu uses the bundled Noto Nastaliq Urdu font.
@@ -134,7 +136,7 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 
 The deck uses two panes from 660 CSS pixels. The book reader opens as a two-page spread from 580 CSS pixels or on two horizontal viewport segments. Swipe horizontally or tap an outer edge to turn a spread. Swipe right to advance in Arabic and Urdu, or left in English. Tap a printed Quran page near its centre to zoom. Reset zoom before swiping again. Exit full page to use the side index. Open Books for reflowable editions and expand Original print editions for page images. The six Urdu Tafheem volumes use [Maududi via zeeyado](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0). Some upstream notes are incomplete. The additional Arabic collections are [OpenITI](https://openiti.org/) texts. Section numbers and translations differ from the original Urdu scans.
 
-Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Summaries are attributed sentence extracts, with keyword and synonym matching. Read the full context and consult a scholar about personal matters. Offline fatwa answers are not copied into the app. Fatwa links open the original publisher pages. IslamQA.org is a separate directory.
+Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Summaries are attributed sentence extracts, with keyword and synonym matching. Read the full context and consult a scholar about personal matters.
 
 [IslamQA.org](https://islamqa.org/scholars/) is a separate directory of scholars and URL-derived listings. Opening a listing requests its public page and caches the text in IndexedDB on that device. This includes Deoband mirror listings. These on-demand pages are outside the full-text summary index.
 
@@ -142,7 +144,7 @@ Run `python3 tools/editions.py`, `python3 tools/research.py` and `python3 tools/
 
 ## Beta 8
 
-Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. The Fatwas page browses all indexed answers and council posts. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
+Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
 
 Duas includes full Quran verses containing supplications and related passages, plus Arabic, English and Urdu reports from Sahih al-Bukhari's Book of Invocations (including etiquette). The Hadith and Books readers load separate English translations for the six numbered collections. Missing translations remain marked. English Ibn Kathir and Urdu Tafheem are independent commentaries presented by verse. Rebuild reading packets with python3 tools/reading.py after generating the research database.
 

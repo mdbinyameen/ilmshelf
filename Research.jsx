@@ -1,8 +1,6 @@
 import { Parallel } from "./Learning";
-import Directory from "./Directory.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
-import { islamQAInfoURL } from "./research-sources";
 const languageName = (text) => /[\u0600-\u06ff]/.test(text) ? (/[ٹڈڑںےہ]/.test(text) ? "Urdu" : "Arabic") : "English";
 const buildSummary = (query, rows) => {
   const snippets = rows.flatMap(({ rows: items }) => items.slice(0, 2).map((r) => r.preview)).filter(Boolean);
@@ -21,8 +19,6 @@ export default function Research({
   focusHeading = false,
   openBooks,
 }) {
-  const [directory, browse] = useState(false),
-    [institution, select] = useState("");
   const [q, set] = useState(query),
     [data, show] = useState(null),
     [choice, filter] = useState(initial),
@@ -48,27 +44,24 @@ export default function Research({
   useEffect(() => {
     const request = ++serial.current;
     show(null);
-    if (!q.trim() && choice !== "Fatwa") return;
+    if (!q.trim()) return;
     const t = setTimeout(
       () =>
         worker.current.postMessage({
           query: q,
           request,
           offset,
-          institution,
-          browseFatwas: choice === "Fatwa",
         }),
       300,
     );
     return () => clearTimeout(t);
-  }, [q, offset, retry, institution, choice]);
+  }, [q, offset, retry, choice]);
   const rows =
     data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
   const search = (text) => {
     page(0);
     set(text);
   };
-  if (directory) return <Directory initial={q} back={() => browse(false)} />;
   return (
     <main className="library research">
       {back && (
@@ -78,7 +71,7 @@ export default function Research({
         </button>
       )}
       <h1 ref={heading} tabIndex={-1}>
-        {initial === "Fatwa" ? "Fatwas" : "Smart search"}
+        Smart search
       </h1>
       <label className="search">
         <Search size={18} />
@@ -91,14 +84,13 @@ export default function Research({
           onChange={(e) => search(e.target.value)}
         />
       </label>
-      {initial !== "Fatwa" && openBooks && q.trim() && (
+      {openBooks && q.trim() && (
         <button className="start" onClick={() => openBooks(q.trim())}>
           Search book pages offline
         </button>
       )}
-      {initial !== "Fatwa" && (
-        <div className="filters">
-          {["All", "Quran", "Hadith", "Tafsir", "Fatwa"].map((x) => (
+      <div className="filters">
+          {["All", "Quran", "Hadith", "Tafsir"].map((x) => (
             <button
               key={x}
               aria-pressed={choice === x}
@@ -112,18 +104,11 @@ export default function Research({
               {x}
             </button>
           ))}
-        </div>
-      )}
-      {choice === "Fatwa" && (
-        <p className="externalNotice">
-          Fatwa answers are opened from their original publisher websites.
-          IlmShelf does not copy or index fatwa answers for offline use.
-        </p>
-      )}
-      {!q.trim() && choice !== "Fatwa" ? (
+      </div>
+      {!q.trim() ? (
         <>
           <p>
-            Search Quran, Hadith, Tafsir and fatwas offline.
+            Search Quran, Hadith and Tafsir offline.
           </p>
           {[
             "Fasting in Ramadan",
@@ -136,16 +121,6 @@ export default function Research({
               <span>{s}</span>
             </button>
           ))}
-          <h2>External references</h2>
-          <p>
-            Read a complete answer on the original publisher website. For
-            personal rulings, ask a qualified Sunni scholar.
-          </p>
-          <p className="credits">
-            <a href="https://islamqa.org/">IslamQA.org scholar directory</a>
-            <br />
-            <a href="https://www.dar-alifta.org/">Dar al-Ifta Egypt</a>
-          </p>
         </>
       ) : !data ? (
         <p aria-live="polite">Searching offline…</p>
@@ -235,20 +210,6 @@ export default function Research({
             </div>
           </div>
         </>
-      )}
-      {["Fatwa", "All"].includes(choice) && (
-        <div className="researchLinks">
-          <button className="directoryLink" onClick={() => browse(true)}>
-            IslamQA.org · Deoband and 266 scholars →
-          </button>
-          <p>
-            <a href={islamQAInfoURL} target="_blank" rel="noreferrer">
-              Search IslamQA.info online ↗
-            </a>
-            <br />
-            <small>Internet required.</small>
-          </p>
-        </div>
       )}
     </main>
   );

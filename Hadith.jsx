@@ -12,13 +12,13 @@ import {
   BookOpen,
 } from "lucide-react";
 import { get, fold, loadBook } from "./database.js";
-export default function Hadith() {
+export default function Hadith({ initialQuery = "" }) {
   const [catalog, setCatalog] = useState([]),
     [kind, setKind] = useState("numbered"),
     [id, setId] = useState("bukhari");
   const [db, setDb] = useState(null),
     [error, setError] = useState(false),
-    [query, setQuery] = useState(""),
+    [query, setQuery] = useState(initialQuery),
     [results, setResults] = useState([]),
     [pos, setPos] = useState(0);
   const wide = useSpreadWidth();

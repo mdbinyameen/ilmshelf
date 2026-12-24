@@ -98,7 +98,7 @@ function summarize(body, groups, terms) {
 }
 let latest;
 self.onmessage = async ({
-  data: { query, request, offset = 0, institution, browseFatwas },
+  data: { query, request, offset = 0 },
 }) => {
   latest = request;
   try {
@@ -117,12 +117,6 @@ self.onmessage = async ({
       throw Error("Stale research corpus");
     const bounds = { ...(await read("bounds")) };
     const scores = new Map();
-    if (browseFatwas || institution) {
-      if (institution) bounds.Fatwa = (await read("institutions"))[institution];
-      if (!query.trim() && bounds.Fatwa)
-        for (let id = bounds.Fatwa[0]; id <= bounds.Fatwa[1]; id++)
-          scores.set(id, { id, hits: 0, rank: 0 });
-    }
     for (const [i, group] of groups.entries()) {
       const ids = new Map();
       for (const w of group) {
@@ -148,8 +142,7 @@ self.onmessage = async ({
         item.rank += hits * 5 + (hits === groups.length ? 6 : 0);
       }
     const results = [];
-    for (const key of ["Quran", "Hadith", "Tafsir", "Fatwa"]) {
-      if ((browseFatwas || institution) && key !== "Fatwa") continue;
+    for (const key of ["Quran", "Hadith", "Tafsir"]) {
       if (!bounds[key]) continue;
       const [start, end] = bounds[key];
       const candidates = [...scores.values()]

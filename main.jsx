@@ -4,7 +4,6 @@ import CalendarSheet from "./CalendarSheet.jsx";
 import ReportReading from "./ReportReading.jsx";
 import TodayIntro from "./TodayIntro.jsx";
 import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
-import { isExternalOnlyResearchSource } from "./research-sources";
 import { studyCards } from "./quran-study.js";
 import { chooseFeed, feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
 import { duaCards, Invocations, Answer } from "./Learning";
@@ -22,7 +21,6 @@ import {
   Menu,
   Layers,
   Watch,
-  Scale,
   Moon,
   HandHeart,
   Bookmark,
@@ -71,15 +69,16 @@ import Prayer, {
 } from "./Prayer.jsx";
 import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
+import QuranLearning from "./QuranLearning.jsx";
 import { initializeXR } from "./xr.js";
 
 import links from "./tafsir-links.json";
 import surahNames from "./tools/surah-names.json";
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
-const types = [...baseTypes, "Dua", "Fatwa"],
-  labels = [...baseLabels, "Dua", "Fatwa"];
-const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain, HandHeart, Scale];
+const types = [...baseTypes, "Dua"],
+  labels = [...baseLabels, "Dua"];
+const icons = [BookOpen, Quote, Lightbulb, Landmark, Brain, HandHeart];
 const all = groups.flat();
 const fmt = (d, opts) => d.toLocaleDateString("en-GB", opts);
 const short = (d) =>
@@ -129,11 +128,9 @@ function App() {
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
   const sheet = useRef();
-  const shortcuts = useRef();
   const [quranRows, setQuranRows] = useState(null);
   const [sharingImage, setSharingImage] = useState(false);
   const [storedTopics, choose] = useLocal("feedTopics", []);
-  // Older profiles could include Fatwa, which now lives in its own section.
   const chosen = storedTopics.filter((t) => t >= 0 && t < 6);
   const readerName = profiles()[active];
   const [profilePage, profilesOpen] = useState(
@@ -143,6 +140,7 @@ function App() {
   );
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [bookQuery, setBookQuery] = useState("");
+  const [hadithQuery, setHadithQuery] = useState("");
   const drawer = useRef();
   useEffect(() => {
     try { sessionStorage.removeItem("toProfiles"); } catch {}
@@ -194,7 +192,7 @@ function App() {
         setQuranRows(rows);
         loadVerses(verseCards(rows));
         setStudyPool(studyCards(rows));
-        const [ur, fatwas] = await unpack("/research/daily.bin");
+        const [ur] = await unpack("/research/daily.bin");
         const map = {};
         for (const c of groups[0]) {
           const [a, b] = c.source.split(" · ")[1].split(":");
@@ -205,22 +203,7 @@ function App() {
             ? "نرمی جس چیز میں ہوتی ہے اسے خوب صورت بنا دیتی ہے اور جس چیز سے نکال دی جائے اسے عیب دار بنا دیتی ہے۔"
             : ur[c.source.split(" ").at(-1)];
         translate(map);
-        extra([
-          duaCards(rows),
-          fatwas
-            .filter(
-              ([, source, , url]) => !isExternalOnlyResearchSource(source, url),
-            )
-            .map(([id, source, title, url]) => ({
-              id: "fatwa-source:" + url,
-              record: id,
-              source,
-              title,
-              url,
-              text: "Read the original question and answer in context. For personal guidance, ask a qualified scholar.",
-              type: 6,
-            })),
-        ]);
+        extra([duaCards(rows), []]);
       })
       .catch(() =>
         toast("Extra verses unavailable. Showing saved library cards."),
@@ -342,7 +325,6 @@ function App() {
       if (
         drawer.current?.open ||
         sheet.current?.open ||
-        shortcuts.current?.open ||
         e.target.tagName === "INPUT"
       )
         return;
@@ -391,10 +373,10 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   function navigate(i) {
-    shortcuts.current?.close();
-    study(i === 7 ? "fatwas" : false);
+    study(false);
     setSubmittedSearch("");
     setBookQuery("");
+    if (i !== 3) setHadithQuery("");
     profilesOpen(false);
     if (i === 4 || i === 8) resetShelf((x) => x + 1);
     setVerse(null);
@@ -449,9 +431,7 @@ function App() {
   const currentTab = profilePage
     ? null
     : research
-      ? research === "fatwas"
-        ? 7
-        : null
+      ? null
       : verse
         ? verse.startsWith("quran/")
           ? 8
@@ -520,12 +500,19 @@ function App() {
       setSharingImage(false);
     }
   }
+  function openCardReference(c) {
+    if (c.type === 1) {
+      const number = c.source.match(/(\d+[a-z]?)$/i)?.[1] || "";
+      navigate(3);
+      setHadithQuery(number);
+    }
+  }
   const homeIntro = (
     <TodayIntro
       readerName={readerName}
-      search={(question) => { shortcuts.current?.close(); setSubmittedSearch(question); study("all"); }}
+      search={(question) => { setSubmittedSearch(question); study("all"); }}
       lastReading={lastReading && !excludedEditions.includes(lastReading.id) && readingLabel(lastReading)}
-      continueReading={() => { shortcuts.current?.close(); setReadingPlace(lastReading); }}
+      continueReading={() => { setReadingPlace(lastReading); }}
       navigate={navigate}
     />
   );
@@ -556,8 +543,8 @@ function App() {
               </button>
             </div>
             {!wide && (
-              <button className="todayShortcutsButton" aria-label="Search and library shortcuts" aria-haspopup="dialog"
-                onClick={() => shortcuts.current.showModal()}>
+              <button className="todayShortcutsButton" aria-label="Focus library search"
+                onClick={() => document.querySelector(".todayInline input")?.focus()}>
                 <Search size={20} />
               </button>
             )}
@@ -640,7 +627,7 @@ function App() {
       ) : research ? (
         <Research
           key={String(research)}
-          initial={research === "fatwas" ? "Fatwa" : "All"}
+          initial="All"
           focusHeading={research === "all"}
           query={submittedSearch}
           back={page === 1 ? "Explore" : null}
@@ -650,6 +637,8 @@ function App() {
             setBookQuery(question);
           }}
         />
+      ) : page === 11 ? (
+        <QuranLearning rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
       ) : page === 10 ? (
         <LibraryDownloads manage />
       ) : page === 9 ? (
@@ -711,7 +700,7 @@ function App() {
             <main className="library placeholder">Opening library…</main>
           }
         >
-          <Hadith />
+          <Hadith initialQuery={hadithQuery} />
         </React.Suspense>
       ) : page && !open ? (
         <main className="library">
@@ -721,7 +710,7 @@ function App() {
               <Search />
               <span>
                 Search the library
-                <small>Quran, Hadith, Tafsir and fatwas</small>
+                <small>Quran, Hadith and Tafsir</small>
               </span>
               <ChevronRight />
             </button>
@@ -801,6 +790,7 @@ function App() {
       ) : (
         <div className={onHome ? "todayLayout" : "singleReading"}>
           {onHome && wide && <aside className="todayCover">{homeIntro}</aside>}
+          {onHome && !wide && <div className="todayInline">{homeIntro}</div>}
           <main
             className="deck"
             aria-label={onHome ? "Today’s readings" : undefined}
@@ -958,17 +948,13 @@ function App() {
                       ) : c.type === 0 ? (
                         !onHome && verseSource
                       ) : (
-                        (!quiz || picked) && (
-                          <a
-                            className="source"
-                            href={c.url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {c.source}
-                            <ArrowUpRight size={15} />
-                          </a>
-                        )
+                        (!quiz || picked) && (c.type === 1 ? (
+                          <button className="source" onClick={() => openCardReference(c)}>
+                            {c.source} <ChevronRight size={15} />
+                          </button>
+                        ) : (
+                          <span className="source">{c.source}</span>
+                        ))
                       )}
                       {c.type === 0 && links[c.source.split(" · ")[1]] && (
                         <button
@@ -1050,15 +1036,6 @@ function App() {
         </div>
       )}
       </AppRecovery>
-      {onHome && !wide && (
-        <dialog className="todayShortcuts" aria-label="Search and library shortcuts" ref={shortcuts}
-          onClick={(e) => { if (e.target === shortcuts.current) shortcuts.current.close(); }}>
-          <div className="shortcutsPanel">
-            <button className="closeShortcuts" aria-label="Close shortcuts" onClick={() => shortcuts.current.close()}><X size={21} /></button>
-            {homeIntro}
-          </div>
-        </dialog>
-      )}
       <AppMenu
         drawer={drawer}
         readerName={readerName}
@@ -1080,7 +1057,6 @@ function App() {
           [8, "Quran", BookOpen],
           [3, "Hadith", BookMarked],
           [6, "Duas", HandHeart],
-          [7, "Fatwas", Scale],
           [5, "Prayers", Moon],
         ].map(([destination, label, Icon]) => (
           <button

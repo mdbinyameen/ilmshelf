@@ -1,5 +1,5 @@
 import React from "react";
-import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X } from "lucide-react";
+import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap } from "lucide-react";
 
 export default function AppMenu({ drawer, readerName, hasWear, downloads, openDrawerPage }) {
   return (
@@ -48,6 +48,9 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
       )}
       <button onClick={() => openDrawerPage(4)}>
         <LibraryBig /> Books
+      </button>
+      <button onClick={() => openDrawerPage(11)}>
+        <GraduationCap /> Quran learning
       </button>
       <button onClick={() => openDrawerPage(2)}>
         <Bookmark /> Saved

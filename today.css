@@ -665,29 +665,12 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   margin-inline-start: auto;
   color: var(--today-action);
 }
-.todayShortcuts {
-  width: min(100% - 22px, 460px);
-  max-height: calc(100dvh - var(--top) - var(--bottom) - 24px);
-  padding: 0;
-  color: var(--today-ink);
-  background: var(--today-ground);
-  border: 1px solid var(--today-edge);
-  border-radius: 19px;
-  --today-inset: 10px;
-}
-.todayShortcuts::backdrop { background: #10272ac2; }
-.shortcutsPanel { position: relative; padding: 10px; }
-.closeShortcuts {
-  position: absolute;
-  top: 12px;
-  right: 13px;
-  z-index: 2;
-  width: 44px;
-  color: #fff5e3;
-}
-.todayShortcuts .todayWelcome { padding-top: 44px; }
+.todayInline { display: none; }
 
 @media (width < 660px) {
+  .todayLayout { flex-direction: column; }
+  .todayInline { display: block; padding: var(--today-inset) var(--today-inset) 0; }
+  .todayInline .todayIntro { width: 100%; }
   .feedBar header { gap: 2px; }
   .feedBar .brand { gap: 3px; font-size: 20px; }
   .feedBar .homeReturn { gap: 4px; }
