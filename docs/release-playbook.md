@@ -2,6 +2,16 @@
 
 This guide covers the complete flow from a review branch through local verification, pull request checks, merge, GitHub Release, and Google Play internal testing.
 
+## Recovering a draft release
+
+If a release built its assets and created a GitHub draft but stopped before Play upload or publication, resume it instead of bumping the version again:
+
+```bash
+./tools/release.sh --resume 1.2.5 --version-code 53 --play-upload --play-track internal
+```
+
+The command downloads the existing draft AAB, checks that the draft is still unpublished, uploads the specified version code to the internal track, and then publishes the GitHub release. It does not rebuild or change `main`.
+
 ## 1. Start from the latest main
 
 ```bash

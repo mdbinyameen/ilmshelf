@@ -36,6 +36,56 @@ def checks():
         run("node", smoke + "-smoke.mjs")
 
 
+
+def ensure_synced_main():
+    try:
+        run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
+    except subprocess.CalledProcessError as exc:
+        head = run("git", "rev-parse", "HEAD", capture=True)
+        remote = run("git", "rev-parse", "origin/main", capture=True)
+        raise RuntimeError(
+            "Local main is not synchronized with origin/main "
+            f"(HEAD {head[:12]}, origin/main {remote[:12]}). "
+            "Back up local work, then run git reset --hard origin/main before releasing."
+        ) from exc
+
+
+def resume_release(args):
+    if not args.version:
+        raise RuntimeError("--resume requires a VERSION, for example --resume 1.2.5")
+    if not args.play_upload:
+        raise RuntimeError("--resume requires --play-upload")
+    if args.version_code is None:
+        raise RuntimeError("--resume requires --version-code")
+    package = os.environ.get("ILMSHELF_PLAY_PACKAGE")
+    service_account = os.environ.get("ILMSHELF_PLAY_SERVICE_ACCOUNT")
+    if not package or not service_account:
+        raise RuntimeError("Resume requires ILMSHELF_PLAY_PACKAGE and ILMSHELF_PLAY_SERVICE_ACCOUNT")
+    service_path = Path(service_account)
+    if not service_path.is_absolute() or not service_path.is_file():
+        raise RuntimeError("Provide an absolute Play service-account JSON path")
+    tag = "v" + args.version
+    data = json.loads(run("gh", "release", "view", tag, "--repo", REPO,
+                          "--json", "isDraft,targetCommitish", capture=True))
+    if not data["isDraft"]:
+        raise RuntimeError(f"{tag} is already published")
+    output = ROOT / "builds" / tag
+    output.mkdir(parents=True, exist_ok=True)
+    bundle = output / f"IlmShelf-{tag}.aab"
+    if not bundle.is_file():
+        run("gh", "release", "download", tag, "--repo", REPO, "--dir", str(output),
+            "--pattern", bundle.name)
+    if not bundle.is_file():
+        raise RuntimeError(f"Draft {tag} has no {bundle.name} asset")
+    subprocess.run([
+        sys.executable, str(ROOT / "tools/play_upload.py"),
+        "--package", package, "--bundle", str(bundle),
+        "--version-code", str(args.version_code), "--track", args.play_track,
+        "--service-account", service_account,
+    ], cwd=ROOT, check=True, env=os.environ.copy())
+    run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
+    print(f"Resumed and published https://github.com/{REPO}/releases/tag/{tag}")
+
 def release():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", nargs="?", help="Defaults to next patch version")
@@ -45,13 +95,18 @@ def release():
     parser.add_argument("--play-upload", action="store_true", help="Upload the signed AAB through the Play Developer API")
     parser.add_argument("--play-track", choices=("internal", "alpha", "beta", "production"),
                         default=os.environ.get("ILMSHELF_PLAY_TRACK", "internal"))
+    parser.add_argument("--resume", action="store_true", help="Resume an existing draft GitHub release")
+    parser.add_argument("--version-code", type=int, help="Play versionCode used with --resume")
     args = parser.parse_args()
     signing = {name: os.environ.pop(name) for name in list(os.environ)
                if name.startswith("ILMSHELF_UPLOAD_")}
+    if args.resume:
+        resume_release(args)
+        return
     if args.check and args.signed:
         parser.error("Use --signed for release or --check for local verification")
-    if args.play_upload and not args.signed:
-        parser.error("Use --play-upload together with --signed")
+    if args.play_upload and not args.signed and not args.resume:
+        parser.error("Use --play-upload together with --signed (or --resume)")
     release_paths = {
         "android/app/build.gradle",
         "android/wear/build.gradle",
@@ -129,7 +184,7 @@ def release():
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")
-    run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
+    ensure_synced_main()
     existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
     if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")

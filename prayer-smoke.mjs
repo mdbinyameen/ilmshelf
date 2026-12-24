@@ -10,7 +10,12 @@ try {
   p.on("pageerror", (e) => console.error(e.message));
   p.setDefaultTimeout(6000);
   await p.goto("http://127.0.0.1:4195");
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const click = (name) => {
+    const root = name === "Prayers"
+      ? p.getByRole("navigation", { name: "Main sections" })
+      : p;
+    return root.getByRole("button", { name, exact: true }).click();
+  };
   await click("Prayers");
   await click("Count");
   // The replay supplies synthetic sensor samples and a simulated permission grant.
