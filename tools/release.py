@@ -197,7 +197,7 @@ def release():
             raise RuntimeError("Provide an absolute Play service-account JSON path")
     if not args.dry_run and run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
-    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
+    if run("git", "remote", "get-url", "origin", capture=True).removesuffix(".git") != f"https://github.com/{REPO}":
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")
