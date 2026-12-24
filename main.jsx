@@ -571,6 +571,13 @@ function App() {
               )}
             </button>
           </header>
+          <div className="quickNav" role="group" aria-label="Library sections">
+            {[[8, "Quran", BookOpen], [3, "Hadith", BookMarked], [6, "Duas", HandHeart], [5, "Prayers", Moon]].map(([destination, label, Icon]) => (
+              <button key={label} onClick={() => navigate(destination)}>
+                <Icon size={17} /> {label}
+              </button>
+            ))}
+          </div>
           <div className="feedTopics" role="group" aria-label="Feed topics">
             <button
               aria-pressed={!chosen.length}
