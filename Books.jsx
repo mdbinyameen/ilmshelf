@@ -803,7 +803,7 @@ function QuranContent({ data, at, ayah, book, activeStudyMode, quranOptions, ope
   const showUrdu = quranOptions.includes("urdu");
   const showRoman = quranOptions.includes("roman") && showUrdu;
   return (
-    <div className={fullSurah ? "surahFlow" : "ayahFlow"}>
+    <div className={(fullSurah ? "surahFlow" : "ayahFlow") + " verseStudy"}>
       {rows.map((row, index) => {
         if (!row) return null;
         const number = fullSurah ? index + 1 : ayah;
