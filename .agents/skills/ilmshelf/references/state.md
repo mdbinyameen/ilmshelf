@@ -1,6 +1,6 @@
 # Development state
 
-PR #23 (Quran Lens & Live, 2026-12-24): CI APK is a compile check without the library. Open before release: matching misses standard spelling against Uthmani text (needs an imla'i match field); Android WebView lacks TextDetector and Web Speech, so scan, listen and playback need native plugins (and CAMERA/RECORD_AUDIO permissions). No device testing yet.
+Quran Lens & Live (1.2.6): offline Tesseract OCR, spelling-tolerant matching and the native QuranVoice plugin. Open: device tests with real mushaf pages, recitation, earbuds and XR glasses; listening on iOS; Roman Urdu needs a permitted text.
 
 Words & grammar includes original word-level trees for surahs 1, 108 and 112, supported active paradigms and corpus examples. Run ./tools/release.sh --check before publication.
 

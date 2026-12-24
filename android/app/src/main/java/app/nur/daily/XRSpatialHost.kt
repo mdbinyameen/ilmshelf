@@ -8,13 +8,21 @@ import android.view.WindowManager
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.xr.compose.platform.LocalSession
+import androidx.xr.compose.platform.LocalSpatialCapabilities
 import androidx.xr.compose.spatial.Subspace
 import androidx.xr.compose.subspace.SpatialPanel
 import androidx.xr.compose.subspace.layout.SubspaceModifier
@@ -22,6 +30,7 @@ import androidx.xr.compose.subspace.layout.height
 import androidx.xr.compose.subspace.layout.movable
 import androidx.xr.compose.subspace.layout.resizable
 import androidx.xr.compose.subspace.layout.width
+import androidx.xr.scenecore.scene
 
 /** Hosts the existing Capacitor WebView inside an Android XR spatial panel. */
 object XRSpatialHost {
@@ -51,28 +60,42 @@ object XRSpatialHost {
 
 @Composable
 private fun XRSpatialRoot(webView: WebView) {
-    Subspace {
-        SpatialPanel(
-            modifier = SubspaceModifier
-                .width(1024.dp)
-                .height(720.dp)
-                .movable()
-                .resizable(),
-        ) {
-            XRPanelContent(webView)
+    val scene = LocalSession.current?.scene
+    // Subspace content is only drawn in Full Space. Home Space needs a flat panel.
+    if (LocalSpatialCapabilities.current.isSpatialUiEnabled) {
+        Subspace {
+            SpatialPanel(
+                modifier = SubspaceModifier
+                    .width(1024.dp)
+                    .height(720.dp)
+                    .movable()
+                    .resizable(),
+            ) {
+                XRPanelContent(webView, "Shared space") { scene?.requestHomeSpaceMode() }
+            }
         }
+    } else {
+        XRPanelContent(webView, "Full space") { scene?.requestFullSpaceMode() }
     }
 }
 
 @Composable
-private fun XRPanelContent(webView: WebView) {
+private fun XRPanelContent(webView: WebView, mode: String, switchMode: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent,
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { webView },
-        )
+        Column(Modifier.fillMaxSize()) {
+            Button(onClick = switchMode, modifier = Modifier.align(Alignment.End).padding(8.dp)) {
+                Text(mode)
+            }
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                factory = {
+                    (webView.parent as? ViewGroup)?.removeView(webView)
+                    webView
+                },
+            )
+        }
     }
 }

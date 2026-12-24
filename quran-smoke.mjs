@@ -30,7 +30,7 @@ try {
     await p.getByRole("heading", { name: "Study the Quran", exact: true }).waitFor();
     await p.locator(".quranModeCard").filter({ hasText: "Arabic reading" }).click();
     const verse = p.locator(".verseStudy").first();
-    const line = verse.locator("p");
+    const line = verse.locator("p").first();
     await line.waitFor();
     const label = p.locator(".paging b").first();
     const check = async (n) => {

@@ -9,8 +9,8 @@
     "sync": "npm run build && cap sync",
     "smoke": "npm run build && node smoke.mjs",
     "library": "python3 tools/download.py && python3 tools/library.py && python3 tools/verify.py && npm run commentary && npm run shelf",
-    "prebuild": "node tools/prepare.mjs",
-    "predev": "node tools/prepare.mjs",
+    "prebuild": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
+    "predev": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "commentary": "python3 tools/tafsir.py && python3 tools/tafheem.py && sh tools/recover.sh && python3 tools/commentary.py",
     "shelf": "sh tools/shelf.sh",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
@@ -34,12 +34,14 @@
     "@fontsource/noto-nastaliq-urdu": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.2",
     "@huggingface/tokenizers": "0.2.0",
+    "@tesseract.js-data/ara": "^1.0.0",
     "adhan": "^4.4.6",
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sql.js": "^1.17.0"
+    "sql.js": "^1.17.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",

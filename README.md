@@ -60,7 +60,7 @@ Use Node 22.12 or later. Run `npm run test:core` to check the app before generat
 
 ## Release from this Mac
 
-Run `./tools/release.sh --check` for local tests, browser checks and a web build. With the generated library and native toolchains installed, `./tools/release.sh --signed` selects the next patch, generates notes, builds a signed Play bundle locally, pushes main including local commits and publishes the GitHub test artifacts. It does not upload to Google Play. Set the four upload environment variables described in [Play submission](docs/play-submission.md). Omit `--signed` for GitHub only. An explicit version and `--notes-file` are optional. The script can resume an exact pending six-file bump. Review any other changes first.
+Run `./tools/release.sh --check` for local tests, browser checks and a web build. With the generated library and native toolchains installed, `./tools/release.sh --signed` selects the next patch, generates notes, builds a signed Play bundle locally, pushes main including local commits and publishes the GitHub test artifacts. For an automated release, run `./tools/release.sh VERSION --bump`, merge that change, then start the **Release IlmShelf** workflow from GitHub Actions. It does not upload to Google Play. Set the four upload environment variables described in [Play submission](docs/play-submission.md). Omit `--signed` for GitHub only. An explicit version and `--notes-file` are optional. The script can resume an exact pending six-file bump. Review any other changes first.
 
 Run `npm run sync` after changing web code, data or artwork. This compiles the frontend and copies the bundled files into both native projects. The checked-in assets can be regenerated using `node artwork.mjs`.
 
@@ -83,6 +83,10 @@ The Android APK is an Android XR differentiated app for Android XR headsets and 
 
 The XR panel starts in Home Space, labelled AR space for the shared or passthrough experience. Its mode control requests Full Space, labelled VR space, when the user wants IlmShelf to take over the environment. The same control requests Home Space again. Android XR owns the system passthrough and environment behavior, so IlmShelf does not request camera access or duplicate XR tracking permissions.
 
+### Quran Lens & Live (beta)
+
+Open the menu and choose **Quran Lens & Live**. It finds a verse from a photo, a recitation or typed Arabic, then shows the packaged QuranEnc translation and can speak it. Photos are read on the device with Tesseract. Listening uses the phone's speech recognition service and works in the Android app only. Sound follows the system output, including Bluetooth earbuds. When several verses are possible, the reader chooses. Recognition on real mushaf pages, recitation, earbuds and XR glasses still needs device testing.
+
 ### iOS
 
 Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcode. For a physical device, choose your development team and configure signing. The supplied simulator ZIP is for Apple Silicon and can be expanded and installed by dragging App.app onto a running iOS simulator.
@@ -94,7 +98,6 @@ Use Books to browse the catalog, search across books, continue reading or manage
 The Quran landing screen now separates Arabic reading, Arabic with translations, Tajweed colors, and word-by-word grammar. Translation controls include English, Urdu, both languages and Arabic only. Roman Urdu is not offered until a reviewed edition is available.
 
 - Quran Arabic and verse-aligned translations come from QuranEnc using Hafs Uthmani text, Rowwad English v1.0.22, and Muhammad Junagarhi Urdu v1.1.3. The reader omits footnote markup. See the in-app Sources page for attribution and version details.
-- [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) is a full offline page edition with its own original pagination.
 - The readable [digital Ibn Kathir edition](https://github.com/spa5k/tafsir_api/tree/main/tafsir/en-tafisr-ibn-kathir) groups commentary by ayah. Volume boundaries follow the ten printed titles. The separate PDF index preserves page numbering. The digital edition is not a verbatim conversion of the scans. Printed volume 10 page 526 has a manual transcription.
 - For existing installations that already imported both tafsir and hadith, run `npm run shelf` to generate the new catalog and page images. A clean `npm run library` includes this step. Use `node tools/print.mjs` with Playwright Chromium, then `python3 tools/merge.py` with pypdf to generate the optional searchable reading PDF. Generated editions remain outside Git.
 
@@ -160,7 +163,7 @@ Run npm test, npm run build and node learning-smoke.mjs for the core logic and n
 
 Open **Books** and search for a phrase, passage or reference such as `2:255`. You can also open book results from Smart search. IlmShelf combines BM25 with compact multilingual passage embeddings. Each result opens its source page, verse or hadith. Scan-derived text is labelled. The search does not generate answers.
 
-The search files are built from the local book catalog with `tools/hybrid-index.py`. Install NumPy and `tokenizers==0.21.4` in the Python environment and place `model.safetensors` and `tokenizer.json` from [MinishLab's multilingual Potion model](https://huggingface.co/minishlab/potion-multilingual-128M) in `library/hybrid`. Run the script from the project root. Its generated files belong in `public/hybrid` and are bundled by the mobile build. Older installations without the generated index use the original book text search.
+`npm run library` builds the search files last with `tools/hybrid-index.py`, after downloading a pinned copy of [MinishLab's multilingual Potion model](https://huggingface.co/minishlab/potion-multilingual-128M). Rebuild them whenever the catalog or a text changes. A stale index points to missing books. The files belong in `public/hybrid`.
 
 Embedding model attribution goes to MinishLab and contributors. IlmShelf uses the first 96 dimensions of the MIT-licensed model and stores quantized vectors. Exact verse and hadith lookups remain available without model inference.
 

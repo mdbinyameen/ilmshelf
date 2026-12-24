@@ -1,38 +1,44 @@
-name: Release IlmShelf after merged PR
+name: Release IlmShelf
 
+# Started by hand, so merging a pull request never publishes on its own.
+# The version comes from the files on the branch (tools/release.sh --bump).
 on:
-  pull_request:
-    types: [closed]
-    branches: [main]
-  # Manual dispatch is intentionally fixed to the internal track for recovery.
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the GitHub release (off = build and verify only)
+        type: boolean
+        default: false
+      play_upload:
+        description: Also upload to the Google Play internal track
+        type: boolean
+        default: false
 
 concurrency:
-  group: ilmshelf-release-main
+  group: ilmshelf-release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: write
-  pull-requests: read
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
-    runs-on: macos-15
-    timeout-minutes: 120
+    runs-on: macos-26
+    timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
       ILMSHELF_PLAY_PACKAGE: app.nur.daily
-      ILMSHELF_PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && 'internal' || vars.ILMSHELF_PLAY_TRACK || 'internal' }}
       ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
       ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
       ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
-      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
-      - name: Check out the merged default branch
-        uses: actions/checkout@v4
+      - name: Publishing is only allowed from main
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: exit 1
+
+      - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -48,32 +54,72 @@ jobs:
       - name: Prepare signing and Play credentials
         env:
           KEYSTORE_B64: ${{ secrets.ILMSHELF_UPLOAD_KEYSTORE_B64 }}
+          # Optional. Without it, test APKs get a new key and cannot update an installed app.
+          DEBUG_KEYSTORE_B64: ${{ secrets.ILMSHELF_DEBUG_KEYSTORE_B64 }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           test -n "$KEYSTORE_B64"
           test -n "$PLAY_SERVICE_ACCOUNT_JSON"
+          umask 077
+          mkdir -p "$HOME/.android"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/ilmshelf-upload.p12"
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          else
+            echo "::warning::No ILMSHELF_DEBUG_KEYSTORE_B64 secret. These test APKs cannot update an installed test build."
+          fi
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
-          chmod 600 "$RUNNER_TEMP/ilmshelf-upload.p12" "$RUNNER_TEMP/play-service-account.json"
           echo "ILMSHELF_UPLOAD_KEYSTORE=$RUNNER_TEMP/ilmshelf-upload.p12" >> "$GITHUB_ENV"
           echo "ILMSHELF_PLAY_SERVICE_ACCOUNT=$RUNNER_TEMP/play-service-account.json" >> "$GITHUB_ENV"
 
-      - name: Install project dependencies
-        run: npm ci
+      - run: npm ci
+      - run: npx playwright install chromium
 
-      - name: Install PDF and Python tools
-        run: brew install poppler uv
-
-      - name: Cache downloaded Tafsir source
-        uses: actions/cache@v4
+      - name: Restore the generated library
+        id: library
+        uses: actions/cache/restore@v4
         with:
-          path: library/tafsir/digital
-          key: ilmshelf-tafsir-${{ hashFiles('tools/digital.py') }}
+          path: |
+            public/books
+            public/hadith
+            public/hybrid
+            public/quran
+            public/research
+            public/tafsir
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
 
-      - name: Build the reviewed offline library
-        run: npm run library
+      - name: Build the offline library
+        if: steps.library.outputs.cache-hit != 'true'
+        run: |
+          brew install poppler uv
+          npm run library
+          # Sources are no longer needed and the runner disk is small.
+          rm -rf library
 
-      - name: Run release automation
-        run: ./tools/release.sh --signed --play-upload --play-track "$ILMSHELF_PLAY_TRACK"
+      - name: Save the generated library
+        if: steps.library.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            public/books
+            public/hadith
+            public/hybrid
+            public/quran
+            public/research
+            public/tafsir
+          key: ${{ steps.library.outputs.cache-primary-key }}
+
+      - name: Build, verify and release
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          PLAY_UPLOAD: ${{ inputs.play_upload }}
+        run: |
+          set -- --prepared --signed
+          notes="docs/release-notes/$(sed -n 's/.*versionName "\(.*\)".*/\1/p' android/app/build.gradle).md"
+          if [ -f "$notes" ]; then set -- "$@" --notes-file "$notes"; fi
+          if [ "$PUBLISH" != true ]; then set -- "$@" --dry-run
+          elif [ "$PLAY_UPLOAD" = true ]; then set -- "$@" --play-upload --play-track internal; fi
+          ./tools/release.sh "$@"
 
       - name: Remove temporary credentials
         if: always()

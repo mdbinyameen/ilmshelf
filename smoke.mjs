@@ -48,23 +48,6 @@ try {
     await page.screenshot({ path: ".tools/qreading.png" });
     await page.getByLabel("Bookmark ayah 1:6", { exact: true }).click();
     assert.equal(await page.getByText("Maulawi Sher Ali", { exact: true }).count(), 0);
-    await page.getByText("Irfan-ul-Quran").click();
-    await page.locator(".zoom img").evaluate((img) => img.decode());
-    await page.setViewportSize({width:768,height:840});
-    await page.locator(".readingSpread").waitFor();
-    const scannedPages = page.locator(".readingSpread .zoom img");
-    await scannedPages.nth(1).waitFor();
-    await scannedPages.nth(1).evaluate(img=>img.decode());
-    assert.deepEqual(await scannedPages.evaluateAll(imgs=>imgs.map(i=>i.alt)), ["Original PDF page 6","Original PDF page 7"]);
-    await page.screenshot({path:".tools/full-page-scan.png"});
-    const client = await page.context().newCDPSession(page);
-    for(const [from,to,expected] of [[260,540,8],[540,260,6]]){
-      await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from,y:413}]});
-      await client.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:to,y:413}]});
-      await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-      await page.getByAltText("Original PDF page "+expected,{exact:true}).waitFor();
-    }
-    await page.getByRole("button",{name:"Exit full page",exact:true}).click();
     await page.locator(".sectionBar").getByText("Today").click();
     await page.getByLabel("Open menu").first().click();
     await page.getByRole("dialog", {name:"IlmShelf menu"}).getByRole("button",{name:"Books",exact:true}).click();

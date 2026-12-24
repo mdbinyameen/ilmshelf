@@ -1,0 +1,17 @@
+.finderOptions, .finderActions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.finderOptions label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.finderOptions select { min-height: 44px; padding: 0 10px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.finderCheck input { width: 22px; height: 22px; accent-color: var(--green); }
+.finderActions .action { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; color: white; background: var(--solid); cursor: pointer; }
+.finderActions .action[aria-disabled="true"], .finderActions .action:disabled { opacity: 0.55; }
+.finderActions .action:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.finderActions input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.finderActions button:not(.action) { padding: 0 12px; color: var(--green); }
+.finderSearch { display: flex; gap: 8px; margin: 16px 0; }
+.finderSearch input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; font: 22px Amiri, serif; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
+.finderSearch button { min-width: 48px; border-radius: 14px; background: var(--soft); }
+.finderCandidate { display: block; width: 100%; margin: 8px 0; padding: 12px; text-align: start; border: 1px solid var(--line); border-radius: 14px; }
+.finderCandidate span { display: block; font: 22px/1.9 Amiri, serif; text-align: right; }
+.finderVerse { margin: 16px 0; padding: 18px; text-align: start; border-radius: 18px; background: var(--soft); }
+.finderVerse [lang="ar"] { font: 28px/2 Amiri, serif; }
+.finderVerse [lang="ur"] { font: 20px/2.2 "Noto Nastaliq Urdu", serif; }

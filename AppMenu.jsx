@@ -1,12 +1,8 @@
 import React from "react";
-import {createPortal} from "react-dom";
-import QuranAI from "./features/quran-ai/Panel.jsx";
-import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap } from "lucide-react";
+import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap, ScanSearch } from "lucide-react";
 
 export default function AppMenu({ drawer, readerName, hasWear, downloads, openDrawerPage }) {
-  const [showAI,setShowAI]=React.useState(false);
-  return (<>
-    {showAI && createPortal(<QuranAI onClose={()=>setShowAI(false)}/>,document.body)}
+  return (
     <dialog
       ref={drawer}
       className="homeDrawer"
@@ -53,7 +49,9 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
       <button onClick={() => openDrawerPage(4)}>
         <LibraryBig /> Books
       </button>
-      <button onClick={()=>{drawer.current.close();setShowAI(true)}}>Quran Lens &amp; Live (beta)</button>
+      <button onClick={() => openDrawerPage(12)}>
+        <ScanSearch /> Quran Lens &amp; Live (beta)
+      </button>
       <button onClick={() => openDrawerPage(11)}>
         <GraduationCap /> Quran learning
       </button>
@@ -72,5 +70,5 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
         <Shield /> Sources and licences
       </button>
     </dialog>
-  </>);
+  );
 }

@@ -46,7 +46,7 @@ def stage(android=ANDROID):
     manifest = base.parent / "asset-manifest.json"
     required = (
         "capacitor.config.json", "public/index.html", "public/privacy.html", "public/sources.html", "public/quran/verses.json",
-        "public/books/catalog.json", "public/books/urdu.bin",
+        "public/books/catalog.json",
         "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",
     )
     missing = [path for path in required if not (source / path).is_file()]

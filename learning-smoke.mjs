@@ -40,7 +40,8 @@ try {
       (await p.locator(".digest").innerText()).slice(0, 340),
     );
     if (q.startsWith("Can")) {
-      assert.equal(await p.locator(".sources h3").count(), 4);
+      // Quran, Hadith and Tafsir. Copied fatwa answers are no longer packaged.
+      assert.equal(await p.locator(".sources h3").count(), 3);
       assert.ok(await p.locator(".digest").evaluate((summary) =>
         Boolean(summary.compareDocumentPosition(document.querySelector(".researchLinks")) &
           Node.DOCUMENT_POSITION_FOLLOWING),

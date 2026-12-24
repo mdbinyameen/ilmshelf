@@ -69,6 +69,21 @@ def access_token(service_account):
         return json.loads(response.read())["access_token"]
 
 
+def publish(root, edit_id, track_url, token, track, code):
+    """Commit the edit. Play accepts only draft releases until an app's first review."""
+    for status in ("completed", "draft"):
+        try:
+            request(track_url, token, "PUT", json.dumps({
+                "track": track,
+                "releases": [{"versionCodes": [code], "status": status}],
+            }).encode(), "application/json")
+            request(f"{root}/{edit_id}:commit", token, "POST", b"{}", "application/json")
+            return status
+        except RuntimeError as error:
+            if status == "draft" or "draft app" not in str(error):
+                raise
+
+
 def upload(package, bundle, version_code, track, service_account, dry_run=False):
     if track not in TRACKS:
         raise RuntimeError(f"Unsupported Play track: {track}")
@@ -100,12 +115,8 @@ def upload(package, bundle, version_code, track, service_account, dry_run=False)
     if uploaded_code != str(version_code):
         raise RuntimeError(f"Uploaded versionCode {uploaded_code} differs from expected {version_code}")
     track_url = f"{root}/{edit_id}/tracks/{urllib.parse.quote(track, safe='')}"
-    request(track_url, token, "PUT", json.dumps({
-        "track": track,
-        "releases": [{"versionCodes": [uploaded_code], "status": "completed"}],
-    }).encode(), "application/json")
-    request(f"{root}/{edit_id}:commit", token, "POST", b"{}", "application/json")
-    print(f"Uploaded Play versionCode {uploaded_code} to {track}")
+    status = publish(root, edit_id, track_url, token, track, uploaded_code)
+    print(f"Uploaded Play versionCode {uploaded_code} to {track} ({status})")
 
 
 def main():

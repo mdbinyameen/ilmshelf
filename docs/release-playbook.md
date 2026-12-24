@@ -195,31 +195,20 @@ Merge the PR into `main` through GitHub.
 
 ## 11. Automated post-merge release
 
-After a PR is merged into `main`, the release workflow:
+Merging a pull request does not publish anything.
 
-1. Checks out the merged main branch.
-2. Installs Node and Java.
-3. Installs Poppler and `uv` for the offline library build.
-4. Generates the offline library.
-5. Runs release validation.
-6. Builds and signs the Android AAB.
-7. Publishes GitHub release assets.
-8. Checks duplicate Play version codes.
-9. Uploads the AAB to the configured Play track.
+1. In the release branch run `./tools/release.sh VERSION --bump` and commit the version files.
+2. Optional: start **Release IlmShelf** on that branch with both boxes off. This builds and verifies everything without publishing.
+3. Merge the pull request.
+4. Start **Release IlmShelf** on `main` with **publish** on. Turn on **play_upload** to also upload to Internal testing.
 
-The current repository variable is:
-
-```text
-ILMSHELF_PLAY_TRACK=internal
-```
-
-The workflow uploads to **Internal testing**, not production. Google Play review and production-access requirements remain separate.
+Test APKs from GitHub Actions can update an installed test build only if the optional `ILMSHELF_DEBUG_KEYSTORE_B64` secret holds the same debug keystore. Otherwise publish the test APKs from the Mac that has that key with `./tools/release.sh --prepared`. The generated library is cached between runs. If only the Play upload fails, use the recovery command at the top of this guide. An app that Google has not reviewed yet receives a draft release, which you roll out in Play Console.
 
 ## 12. Verify after merge
 
 Check:
 
-- GitHub → Actions → `Release IlmShelf after merged PR`
+- GitHub → Actions → `Release IlmShelf`
 - GitHub → Releases
 - Google Play Console → Testing → Internal testing
 - Phone and Wear OS tester opt-in links

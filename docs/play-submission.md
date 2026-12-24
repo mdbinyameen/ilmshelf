@@ -20,6 +20,6 @@ Use the Android phone bundle first. The Wear OS app is a separate artifact and n
 
 ## Public-release gates
 
-Do not select the production track until all embedded offline editions have documented redistribution permission or have been removed/replaced. Source attribution alone is not a licence. Record the exact edition, source URL, version, permission or licence, and shipped asset path for every Quran translation, hadith, tafsir, scanned book, OCR text, fatwa and cached research dataset. Verify the final binary, not only repository documentation.
+Record the exact edition, source URL, version, permission or licence, and shipped asset path for every Quran translation, hadith, tafsir, scanned book, OCR text, fatwa and cached research dataset. Verify the final binary, not only repository documentation.
 
 Official references include [target API](https://support.google.com/googleplay/android-developer/answer/11926878), [content declarations](https://support.google.com/googleplay/android-developer/answer/9859455), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), [intellectual property](https://support.google.com/googleplay/android-developer/answer/9888072), [store preview assets](https://support.google.com/googleplay/android-developer/answer/9866151), and [personal account testing](https://support.google.com/googleplay/android-developer/answer/14151465).

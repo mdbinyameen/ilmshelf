@@ -70,6 +70,8 @@ import Prayer, {
 import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import QuranLearning from "./QuranLearning.jsx";
+
+const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
 import { initializeXR } from "./xr.js";
 
 import links from "./tafsir-links.json";
@@ -641,6 +643,10 @@ function App() {
             setBookQuery(question);
           }}
         />
+      ) : page === 12 ? (
+        <React.Suspense fallback={<main className="library"><p>Loading…</p></main>}>
+          <QuranFinder back={() => navigate(0)} openVerse={setVerse} />
+        </React.Suspense>
       ) : page === 11 ? (
         <QuranLearning rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
       ) : page === 10 ? (
