@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption;
 /** Saves the exact inputs to Pair for replay, along with its decisions. */
 final class MotionTrace {
     static final String FILE_NAME = "prayer-trace.csv";
-    static final String VERSION = "# nibras-motion-trace,2";
+    static final String VERSION = "# ilmshelf-motion-trace,2";
     static final String V1_COLUMNS = "sensor_seconds,gravity_x,gravity_y,gravity_z,"
             + "rotation_w,rotation_x,rotation_y,rotation_z,moving,altitude_m,passive,"
             + "next_before,next_after,bows,sujood,rakats,extra_sujood,takbir";
