@@ -255,10 +255,10 @@ class Replay {
     private static void missedStep() {
         p = new Pair(new double[][]{stand, bow, down, sitting(30), armsDown});
         pose(stand,30); pose(bow,20); pose(stand,15); pose(down,30);
-        // The second Sujood was missed. Qiyam and Ruku must start a new rakat.
+        // The second Sujood was missed. The next Ruku proves the first rakat is over.
         pose(stand,30); pose(bow,20); pose(stand,15);
         pose(down,30); pose(sitting(30),20); pose(down,30);
-        assert p.rakats == 1 && p.bows == 2 && p.sujood == 3 && p.extraSujood == 0
+        assert p.rakats == 2 && p.bows == 2 && p.sujood == 3 && p.extraSujood == 0
                 : "Missed Sujood recovery counted " + p.rakats + " rakats, " + p.bows
                 + " Ruku, " + p.sujood + " Sujood and " + p.extraSujood + " extra";
         assert p.uncertainAtEnd() == 1 : "Missing Sujood must flag exactly one uncertain rakat";

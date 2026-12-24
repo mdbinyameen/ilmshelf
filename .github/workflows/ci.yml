@@ -38,6 +38,8 @@ jobs:
           classes="$(mktemp -d)"
           javac -d "$classes" android/wear/src/main/java/app/nur/watch/{Pair,Calibration}.java watch/tests/Replay.java
           java -ea -cp "$classes" app.nur.watch.Replay
+          javac -cp "$classes" -d "$classes" watch/tests/PrayerStress.java
+          java -ea -cp "$classes" app.nur.watch.PrayerStress 0.95
       - name: Compile Android phone with the test web build
         run: |
           npx cap sync android
