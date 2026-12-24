@@ -581,13 +581,13 @@ export default function Books({
             <div className="quranToolbar">
               {bookbar}
               <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {["Read", "Translations", "Tajweed", "Words & grammar"].map((mode) => (
+                {[["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["roman", "Roman Urdu"], ["tajweed", "Tajweed"], ["words", "Words + grammar"]].map(([option, label]) => (
                   <button
-                    key={mode}
-                    aria-pressed={studyMode === mode}
-                    onClick={() => setStudyMode(mode)}
+                    key={option}
+                    aria-pressed={quranOptions.includes(option)}
+                    onClick={() => setQuranOptions(quranOptions.includes(option) ? quranOptions.filter((item) => item !== option) : [...quranOptions, option])}
                   >
-                    {mode}
+                    {label}
                   </button>
                 ))}
               </div>
@@ -822,12 +822,14 @@ function Reader({
     [error, fail] = useState(false),
     [size, resize] = storage("nur.size", 1),
     [lang, choose] = storage("nur.language", "Both");
+  const [quranOptions, setQuranOptions] = storage("nur.quranOptions", ["arabic", "english", "urdu"]);
   const [zoom, setZoom] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const readingSize = displaySettings?.size ?? size;
-  const readingLanguage = studyMode === "Read" ? "Arabic only" : displaySettings?.lang ?? lang;
+  const readingLanguage = quranOptions.includes("english") && quranOptions.includes("urdu") ? "Both" : quranOptions.includes("english") ? "English" : quranOptions.includes("urdu") ? (quranOptions.includes("roman") ? "Urdu + Roman Urdu" : "Urdu") : "Arabic only";
+  const activeStudyMode = quranOptions.includes("tajweed") ? "Tajweed" : quranOptions.includes("words") ? "Words & grammar" : "Read";
   useEffect(() => {
     const ctrl = new AbortController();
     async function load() {
@@ -1090,8 +1092,11 @@ function Reader({
             {isQ ? (
               <select
                 aria-label="Translations"
-                value={lang}
-                onChange={(e) => choose(e.target.value)}
+                value={readingLanguage}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu + Roman Urdu" ? ["arabic", "urdu", "roman"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
+                }}
               >
                 {["Both", "English", "Urdu", "Urdu + Roman Urdu", "Arabic only"].map((s) => (
                   <option key={s}>{s}</option>
@@ -1228,7 +1233,7 @@ function Reader({
                   arabic={data[ayah - 1][0]}
                   key={loc.study?.word}
                   initialWord={loc.study?.word}
-                  mode={studyMode === "Translations" ? "Read" : studyMode}
+                  mode={activeStudyMode}
                   onVerse={(s, a, word, from) =>
                     open(
                       { ...versePlace(book, s, a), study: { word } },

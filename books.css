@@ -258,13 +258,15 @@
   border-bottom: 0;
 }
 .quranToolbar .studyTabs {
-  max-width: 440px;
+  max-width: 100%;
   margin-inline: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  display: flex;
+  overflow-x: auto;
+  justify-content: flex-start;
 }
 .quranToolbar .studyTabs button {
-  padding-inline: 8px;
+  flex: 0 0 auto;
+  padding-inline: 10px;
 }
 .ayahActions {
   display: flex;
