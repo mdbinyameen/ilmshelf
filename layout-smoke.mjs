@@ -18,6 +18,35 @@ try {
     await p.evaluate(() => document.fonts.ready);
     await p.screenshot({ path: ".tools/" + name + ".png" });
   };
+  // The menu matches the page it opens on.
+  for (const colorScheme of ["dark", "light"]) {
+    await p.emulateMedia({ colorScheme });
+    await click("Open menu");
+    const [menu, page] = await p.evaluate(() => [".homeDrawer", ".todayLayout"].map((name) => getComputedStyle(document.querySelector(name)).backgroundColor));
+    assert.equal(menu, page);
+    // Every other page shares the dark colours.
+    if (colorScheme === "dark") assert.equal(await p.evaluate(() => { const el = document.body.appendChild(document.createElement("i")); el.style.background = "var(--paper)"; const color = getComputedStyle(el).backgroundColor; el.remove(); return color; }), page);
+    await click("Close menu");
+  }
+  // The heart check-in answers with an ayah and keeps nothing.
+  const stored = () => p.evaluate(() => JSON.stringify({ ...localStorage }));
+  await p.locator(".heartLine").waitFor();
+  const before = await stored();
+  await click("Sad");
+  assert.match(await p.locator(".heartSource").innerText(), /94:6/);
+  assert.equal(await p.locator(".heartCare").count(), 1);
+  // The feed follows the feeling: chosen ayahs, duas, hadith and stories first, no quiz or history.
+  assert.equal(await p.locator(".heart + article").count(), 1);
+  assert.equal(await p.getByRole("button", { name: "Mix", exact: true }).getAttribute("aria-pressed"), "false");
+  const kinds = await p.locator(".deck > article").evaluateAll((list) => list.slice(0, 10).map((el) => el.classList[0]));
+  assert.ok(kinds.length === 10 && !kinds.includes("t3") && !kinds.includes("t4"), kinds.join());
+  assert.equal(await p.locator(".heart + article .category").innerText(), "Ayah");
+  await click("Another ayah");
+  assert.match(await p.locator(".heartSource").innerText(), /12:86.*Yaqub/);
+  assert.equal(await stored(), before);
+  await p.locator(".heartBack").click();
+  assert.equal(await p.locator(".heart").count(), 0);
+  await p.locator(".heartLine").waitFor();
   await p.locator(".date").first().click();
   await p.getByLabel("Choose deck date").fill("2026-12-20");
   await p.getByLabel("Next month").click();
@@ -53,7 +82,7 @@ try {
     await p.waitForFunction(() => Boolean(document.querySelector(".todayCover")) === (innerWidth >= 660));
     const topics = p.getByRole("group", { name: "Feed topics" });
     for (const topic of ["Ayah", "Fact", "Quiz"]) {
-      await topics.getByRole("button", { name: topic, exact: true }).locator("svg").waitFor();
+      await topics.getByRole("button", { name: topic, exact: true }).waitFor();
     }
     const header = await p.locator(".feedBar header").evaluate((el) => ({
       width: el.clientWidth, scrollWidth: el.scrollWidth,
@@ -61,19 +90,17 @@ try {
     assert.ok(header.scrollWidth <= header.width + 1, JSON.stringify({ width, height, header }));
     assert.equal(await p.locator(".homeSearch").count(), 1);
     assert.equal(await p.locator(".todayLayout .hero").count(), 0);
-    const links = p.getByRole("group", { name: "Library shortcuts" });
-    assert.deepEqual(
-      (await links.getByRole("button").allTextContents()).map((label) => label.trim()),
-      ["Books", "Saved", "Explore"],
-    );
-    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "y mandatory");
+    // One row of choices above the feed. Everything else is in the menu.
+    assert.equal(await p.locator('.deck > [role="group"]').count(), 1);
+    // The greeting stays on one line.
+    assert.ok(await p.locator(".skyWords h1").evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < parseFloat(getComputedStyle(el).fontSize) * 1.6));
+    assert.equal(await p.locator(".deck > .feedTopics + article").count(), 1);
+    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "none");
     if (width >= 660) {
       const cover = await p.locator(".todayCover").boundingBox();
-      const card = await p.locator(".deck article").first().boundingBox();
-      assert.ok(Math.abs(cover.width - card.width) <= 1);
-      const shortcuts = await p.locator(".coverLinks").boundingBox();
-      assert.ok(shortcuts.y + shortcuts.height <= cover.y + cover.height);
-      assert.ok(Math.abs(cover.x + cover.width + card.x - width) <= 1);
+      const deck = await p.locator(".deck").boundingBox();
+      assert.ok(cover.x + cover.width <= deck.x + 1);
+      assert.ok(deck.x + deck.width <= width + 1);
     }
     if (width === 360) {
       await shot("phone7");
@@ -87,13 +114,25 @@ try {
       assert.equal(bytes.readUInt32BE(16), 1080);
       assert.equal(bytes.readUInt32BE(20), 1920);
       await image.saveAs(".tools/today-ayah-share.png");
+      await deck.evaluate((el) => el.scrollTo(0, 0));
       await deck.focus();
-      await deck.press("ArrowDown");
-      await p.waitForFunction(() => {
-        const deck = document.querySelector(".deck");
-        const second = deck.querySelectorAll("article")[1];
-        return Math.abs(deck.scrollTop - second.offsetTop + deck.firstElementChild.offsetTop) < 2;
-      });
+      for (const index of [0, 1]) {
+        await deck.press("ArrowDown");
+        await p.waitForFunction((index) => {
+          const deck = document.querySelector(".deck");
+          const card = deck.querySelectorAll("article")[index];
+          return Math.abs(deck.scrollTop - card.offsetTop + parseFloat(getComputedStyle(deck).scrollPaddingTop)) < 2;
+        }, index);
+      }
+      const count = () => deck.locator("article").count();
+      for (let i = 0; i < 12; i++) {
+        const before = await count();
+        await deck.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        await p.waitForFunction((before) => document.querySelectorAll(".deck > article").length > before, before);
+      }
+      const titles = (await deck.locator("article .reading").allTextContents()).slice(5, 105);
+      assert.ok(new Set(titles).size >= 95, "Repeated cards: " + new Set(titles).size);
+      assert.ok(await deck.locator(".pause").count() >= 4);
       await click("Back to first card");
       await p.waitForFunction(() => document.querySelector(".deck").scrollTop === 0);
     }
@@ -104,6 +143,37 @@ try {
       await p.emulateMedia({colorScheme: "light"});
     }
   }
+  // The glass lens follows a tap and can be dragged to another section.
+  await p.setViewportSize({ width: 390, height: 844 });
+  const section = (name) => p.locator("nav button").filter({ hasText: name });
+  const lensOn = (name) => p.waitForFunction((name) => {
+    const lens = document.querySelector("nav .glassLens").getBoundingClientRect();
+    const on = document.querySelector("nav [aria-current]");
+    return on?.textContent === name && Math.abs(on.getBoundingClientRect().left - lens.left) < 1;
+  }, name);
+  assert.match(await p.locator("nav").evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
+  await section("Quran").click();
+  await lensOn("Quran");
+  const from = await section("Quran").boundingBox(), to = await section("Duas").boundingBox();
+  await p.mouse.move(from.x + 30, from.y + 25);
+  await p.mouse.down();
+  await p.mouse.move(to.x + to.width / 2, to.y + 25, { steps: 6 });
+  await p.mouse.up();
+  await lensOn("Duas");
+  // The page starts below the top bar and passes underneath it.
+  assert.ok(await p.evaluate(() => {
+    const bar = document.querySelector(".sectionBar"), main = bar.nextElementSibling;
+    main.scrollTo(0, 0);
+    const clear = main.querySelector("h1").getBoundingClientRect().top >= bar.getBoundingClientRect().bottom;
+    return clear && main.getBoundingClientRect().top <= bar.getBoundingClientRect().top + 1;
+  }));
+  // The end of a page can be read above the bar.
+  assert.ok(await p.locator("#root > main").evaluate((main) => {
+    main.scrollTo(0, main.scrollHeight);
+    const last = [...main.querySelectorAll("button, p, small")].filter((el) => el.offsetHeight).at(-1);
+    return last.getBoundingClientRect().bottom <= document.querySelector("nav").getBoundingClientRect().top;
+  }));
+  await click("Today");
   await p.setViewportSize({ width: 768, height: 800 });
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
     "Quran",
@@ -112,30 +182,18 @@ try {
     "Prayers",
   ]);
   await click("Quran");
-  await p.getByText("1. Al-Fatihah", { exact: true }).waitFor();
   await p.locator(".chapter").first().click();
-  await p.locator(".prose [lang=ar]").first().waitFor();
-  await p.locator(".readingSpread").waitFor();
-  await p.locator(".fullPageReader .prose [lang=ar]").first().waitFor();
+  await p.locator(".bookFlow [data-ayah]").first().waitFor();
   assert.equal(await p.locator("nav").isVisible(), false);
   await click("Reading settings");
   await p.getByLabel("Page color").selectOption("Sepia");
   await p.getByLabel("Larger text").click();
   await click("Reading settings");
-  const leaves = p.locator(".readingSpread .leafNumber");
-  await leaves.nth(1).waitFor();
-  assert.deepEqual(await leaves.allTextContents(), ["Al-Fatihah · 1:1", "Al-Fatihah · 1:2"]);
-  const first = await leaves.first().boundingBox(),
-    second = await leaves.nth(1).boundingBox();
-  assert.ok(first.x > second.x && Math.abs(first.y - second.y) < 10);
   await shot("full-page-quran");
-  await p.getByRole("button", { name: "Next", exact: true }).first().click();
-  await p.locator(".fullPageReader .prose [lang=ar]").first().waitFor();
-  await p.getByText("Al-Fatihah · 1:3", { exact: true }).first().waitFor();
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.locator(".readingSpread").waitFor({ state: "detached" });
+  await p.locator(".quranBook").waitFor({ state: "detached" });
   await p.setViewportSize({ width: 768, height: 800 });
-  await p.locator(".readingSpread .leafNumber").nth(1).waitFor();
+  await p.locator(".quranBook").waitFor();
   await click("Reading settings");
   await p.getByLabel("Page color").selectOption("Paper");
   await click("Exit full page");

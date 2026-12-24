@@ -1,6 +1,7 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import { gunzipSync, strFromU8 } from "fflate";
 import { fold, get } from "./database.js";
+import { originalIndex } from "./text-normalization.js";
 import {
   bm25,
   exactReference,
@@ -281,7 +282,7 @@ async function searchIndex(root, books, query) {
       const volume = book.vols[vi];
       const normalized = fold(text);
       const phrase = normalized.indexOf(fold(query));
-      const pos = phrase < 0 ? 0 : phrase;
+      const pos = phrase < 0 ? 0 : originalIndex(text, normalized, phrase);
       // Keep preview boundaries in the displayed excerpt and keep citations bound to this page.
       return {
         id: book.id,

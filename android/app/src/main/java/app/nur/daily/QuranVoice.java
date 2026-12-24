@@ -1,7 +1,11 @@
 package app.nur.daily;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,10 +40,26 @@ public class QuranVoice extends Plugin {
     private SpeechRecognizer recognizer;
     private boolean wanted;
     private int failures;
+    /** The microphone waits while the translation plays through a speaker. */
+    private boolean muted;
+    private String partial = "";
+    private final Runnable starter = this::startRecognizer;
     private TextToSpeech speech;
     private boolean speechReady;
     private PluginCall speaking;
     private String utterance;
+
+    /** Earbuds were taken out or disconnected: never carry on through the speaker. */
+    private final BroadcastReceiver unplugged = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (speech != null) speech.stop();
+            finishSpeaking(null);
+        }
+    };
+
+    @Override public void load() {
+        getContext().registerReceiver(unplugged, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+    }
 
     @PluginMethod
     public void support(PluginCall call) {
@@ -78,7 +98,8 @@ public class QuranVoice extends Plugin {
     }
 
     private void startRecognizer() {
-        if (!wanted || speaking != null) return;
+        if (!wanted || muted) return;
+        partial = "";
         if (recognizer == null) {
             recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
             recognizer.setRecognitionListener(new Listener());
@@ -87,13 +108,15 @@ public class QuranVoice extends Plugin {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
         recognizer.startListening(intent);
     }
 
     private void restart(long delay) {
-        main.postDelayed(this::startRecognizer, delay);
+        main.removeCallbacks(starter);
+        main.postDelayed(starter, delay);
     }
 
     private void state(boolean active, String message) {
@@ -121,15 +144,23 @@ public class QuranVoice extends Plugin {
         });
     }
 
+    /** Sends the words so far, and once more when the phrase has ended. */
+    private void heard(Bundle results, boolean finished) {
+        ArrayList<String> texts = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        if (!wanted || texts == null || texts.isEmpty() || texts.get(0).isEmpty()) return;
+        String text = texts.get(0);
+        if (!finished && text.equals(partial)) return;
+        partial = text;
+        JSObject data = new JSObject();
+        data.put("text", text);
+        data.put("finished", finished);
+        notifyListeners("heard", data);
+    }
+
     private class Listener implements RecognitionListener {
         @Override public void onResults(Bundle results) {
             failures = 0;
-            ArrayList<String> texts = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            if (wanted && texts != null && !texts.isEmpty()) {
-                JSObject data = new JSObject();
-                data.put("text", texts.get(0));
-                notifyListeners("heard", data);
-            }
+            heard(results, true);
             restart(250);
         }
 
@@ -167,7 +198,7 @@ public class QuranVoice extends Plugin {
         @Override public void onRmsChanged(float rms) {}
         @Override public void onBufferReceived(byte[] buffer) {}
         @Override public void onEndOfSpeech() {}
-        @Override public void onPartialResults(Bundle partial) {}
+        @Override public void onPartialResults(Bundle results) { heard(results, false); }
         @Override public void onEvent(int type, Bundle params) {}
     }
 
@@ -179,32 +210,39 @@ public class QuranVoice extends Plugin {
             call.reject("No translation to play.");
             return;
         }
+        float rate = Math.max(0.5f, Math.min(2f, call.getFloat("rate", 1f)));
         main.post(() -> {
             finishSpeaking(null);
             speaking = call;
-            // Do not let the microphone hear the translation.
-            if (recognizer != null) recognizer.cancel();
+            // The microphone must not hear the translation from a speaker. Earbuds keep it private,
+            // so listening goes on and nothing recited in the meantime is missed.
+            AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (LensDevices.earbuds(audio).isEmpty()) {
+                muted = true;
+                if (recognizer != null) recognizer.cancel();
+            }
             if (speech != null && speechReady) {
-                play(text, language);
+                play(text, language, rate);
                 return;
             }
             if (speech != null) speech.shutdown();
             speech = new TextToSpeech(getContext(), status -> main.post(() -> {
                 speechReady = status == TextToSpeech.SUCCESS;
                 if (speaking != call) return;
-                if (speechReady) play(text, language);
+                if (speechReady) play(text, language, rate);
                 else finishSpeaking("Text-to-speech is not available on this phone.");
             }));
         });
     }
 
-    private void play(String text, String language) {
+    private void play(String text, String language, float rate) {
         int available = speech.setLanguage(language.equals("ur") ? new Locale("ur", "PK") : Locale.UK);
         if (available < TextToSpeech.LANG_AVAILABLE) {
             finishSpeaking("Install the " + (language.equals("ur") ? "Urdu" : "English")
                 + " voice in your phone’s text-to-speech settings.");
             return;
         }
+        speech.setSpeechRate(rate);
         String id = Long.toString(System.nanoTime());
         utterance = id;
         speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -239,7 +277,10 @@ public class QuranVoice extends Plugin {
         if (call == null) return;
         if (error == null) call.resolve();
         else call.reject(error);
-        restart(400);
+        if (muted) {
+            muted = false;
+            restart(400);
+        }
     }
 
     @PluginMethod
@@ -262,6 +303,7 @@ public class QuranVoice extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        getContext().unregisterReceiver(unplugged);
         endListening(null);
         main.removeCallbacksAndMessages(null);
         if (speech != null) speech.shutdown();

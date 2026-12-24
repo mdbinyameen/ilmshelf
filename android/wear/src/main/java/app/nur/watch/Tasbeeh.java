@@ -348,8 +348,8 @@ public class Tasbeeh extends Activity {
         countButton.setEnabled(!practicing);
         if (gestureSensors != null) autoStatus.setText("Pinch thumb and index twice");
         else if (mode == TasbeehService.COUNTING) autoStatus.setText("Auto counting");
-        else if (prefs.getBoolean("tasbeehPaused", false)) autoStatus.setText("Auto paused");
         else if (!calibrationStatus.isEmpty()) autoStatus.setText(calibrationStatus);
+        else if (prefs.getBoolean("tasbeehPaused", false)) autoStatus.setText("Auto paused");
         else if (prefs.getBoolean("tasbeehSensorError", false)) autoStatus.setText("Auto unavailable · tap to count");
         else autoStatus.setText(calibrated ? "" : "Wear on your counting wrist to calibrate");
         autoStatus.setVisibility(autoStatus.length() == 0 ? View.GONE : View.VISIBLE);

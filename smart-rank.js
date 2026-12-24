@@ -1,6 +1,7 @@
 import { fold } from "./text-normalization.js";
 import { expandRomanUrdu } from "./hybrid-ranking.js";
 import { findTopic } from "./topic-guide.js";
+import { findKnowledge, wantsFact } from "./knowledge.js";
 
 const synonyms = [
   "pray praying prayed prays prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
@@ -129,7 +130,7 @@ export function parse(query) {
   return groups;
 }
 
-export function languageOf(text) {
+function languageOf(text) {
   if (!/[\u0600-\u06ff]/.test(text)) return "en";
   return /[ٹڈڑںےہگچپ]/.test(text) ? "ur" : "ar";
 }
@@ -245,10 +246,12 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
       if (id !== undefined) semantic.set(id, place.score);
     }
   }
-  const topic = findTopic(groups, query);
+  const known = findKnowledge(query);
+  const guide = findTopic(groups, query);
+  const topic = !guide?.fact && known.entry ? factTopic(known.entry) : guide;
   // A topic that covers only part of the question is a hint, not the answer.
   const matched = topic ? groups.filter((g) => topic.match.some((words) => words.some((w) => g.words.has(w) || g.word === w))).length : 0;
-  const sure = matched > groups.length / 2 || Boolean(topic?.alone) && matched * 2 === groups.length;
+  const sure = Boolean(topic?.fact) || matched > groups.length / 2 || Boolean(topic?.alone) && matched * 2 === groups.length;
   const key = new Map();
   const phrases = new Map();
   for (const [i, ref] of (topic?.quran || []).entries()) {
@@ -316,8 +319,16 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
     if (rows.length) results.push({ key: kind, total: Math.max(strong, Math.min(ranked.length, offset + rows.length)), rows });
   }
   results.sort((a, b) => kinds.indexOf(a.key) - kinds.indexOf(b.key));
-  return { results, topic: topic?.title, answer: offset ? null : compose(results, groups, sure ? topic : null, language), terms: groups.map((g) => g.word) };
+  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query)), events: known.events }, terms: groups.map((g) => g.word) };
 }
+
+const factTopic = ({ title, text, refs }) => ({
+  title, fact: text, match: [], alone: true,
+  quran: refs.filter(({ place }) => /^\d/.test(place)).map(({ place }) => place),
+  hadith: refs.filter(({ place }) => !/^\d/.test(place)).map(({ place }) => place),
+  phrases: refs.filter(({ place }) => /^\d/.test(place)).flatMap(({ hints }) => hints),
+  words: Object.fromEntries(refs.filter(({ place, hints }) => !/^\d/.test(place) && hints.length).map(({ place, hints }) => [place, hints[0]])),
+});
 
 const COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const verseStart = (surah) => COUNTS.slice(0, surah - 1).reduce((sum, n) => sum + n, 0);
@@ -347,11 +358,14 @@ const explains = (source, refs) => {
   });
 };
 
-/** The answer quotes the library. It never writes a ruling of its own. */
-function compose(results, groups, topic, language) {
+/** The answer quotes the library or states a listed fact. It never writes a ruling of its own. */
+function compose(results, groups, topic, language, factOnly) {
+  // A passage that only shares a word does not say who, when, where or how many.
+  if (factOnly && !topic) return { fact: "", points: [], confident: false };
   const pick = (kind, most) => {
     let rows = results.find((group) => group.key === kind)?.rows || [];
     const top = rows[0]?.rank ?? 0;
+    if (topic?.fact) rows = rows.filter((row) => row.key);
     // Checked references answer alone. Otherwise a quotation must contain the question's own words.
     if (topic && kind !== "Tafsir" && topic[kind.toLowerCase()].length) rows = rows.filter((row) => row.key);
     else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.75));
@@ -370,5 +384,5 @@ function compose(results, groups, topic, language) {
   };
   const points = [...pick("Quran", 3), ...pick("Hadith", 3), ...pick("Tafsir", 1)];
   const covered = Math.max(0, ...points.map((point) => point.coverage));
-  return { points, confident: points.some((point) => point.key) || points.length > 0 && (groups.length < 2 ? covered === 1 : covered >= 0.75) };
+  return { fact: topic?.fact || "", points, confident: Boolean(topic?.fact) || points.some((point) => point.key) || points.length > 0 && (groups.length < 2 ? covered === 1 : covered >= 0.75) };
 }

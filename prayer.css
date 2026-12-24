@@ -2,12 +2,12 @@
   overflow: auto;
   flex: 1;
   padding: calc(var(--top) + 12px) 5% 26px;
-  background: linear-gradient(var(--soft), var(--paper) 340px);
+  background: var(--paper);
 }
 .prayers h1,
 .prayers h2 {
   margin: 0;
-  font: 28px "Source Serif 4";
+  font: 28px "Literata Variable";
 }
 .prayers .line,
 .prtabs {
@@ -18,7 +18,6 @@
 }
 .prayers .line > button {
   width: auto;
-  min-width: 36px;
 }
 .prayers button {
   width: 100%;
@@ -39,7 +38,7 @@
 .prayers .action,
 .prayers button[aria-pressed="true"] {
   color: white;
-  background: #125949;
+  background: var(--solid);
   border-radius: 14px;
 }
 .prayers .panel {
@@ -54,7 +53,7 @@
   text-align: center;
 }
 .prayers strong {
-  font: 58px "Source Serif 4";
+  font: 58px "Literata Variable";
   color: var(--green);
 }
 .prayers small,

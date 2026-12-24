@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 import { lessons } from "./course.js";
+import { daily } from "./content.js";
 const server = await preview({ preview: { host: "127.0.0.1", port: 4197, strictPort: true } });
 const browser = await chromium.launch();
 try {
@@ -46,8 +47,42 @@ try {
   await click("Learn Quran Arabic");
   await p.getByText("1 of 24 done", { exact: false }).waitFor();
 
+  const ayah = p.locator(".lessonArabic");
+  await p.getByRole("button", { name: "Memorisation", exact: true }).click();
+  await p.locator(".lessonActions select").nth(0).selectOption("111");
+  await p.locator(".lessonActions select").nth(1).selectOption("1");
+  const complete = await ayah.innerText();
+  await click("Hide every other word");
+  await click("Hide the full ayah");
+  assert.match(await ayah.innerText(), /^[… ]+$/);
+  await click("Reveal ayah");
+  assert.equal(await ayah.innerText(), complete);
+  await p.getByRole("button", { name: "Ayah review", exact: true }).click();
+  await p.getByText("Bookmark an ayah in the Quran reader", { exact: false }).waitFor();
+  await p.evaluate(() => localStorage.setItem("nur.pages", JSON.stringify([{ id: "quran", vi: 0, at: 2, ayah: 255 }])));
+  await p.reload();
+  await p.locator(".t0 .parallel").first().waitFor();
   await click("Open menu");
-  await click("Stories of the prophets");
+  await click("Learn Quran Arabic");
+  await p.getByRole("button", { name: "Ayah review", exact: true }).click();
+  await click("Add 1 bookmarked ayah");
+  await p.getByText("Quran 2:255").waitFor();
+  await click("Remembered");
+  await p.getByText("No reviews are due right now.").waitFor();
+
+  // The Muslim card must open Sahih Muslim, not the same number in Bukhari.
+  const day = new Date(2026, 11, 20);
+  while (!daily(day)[1].source.includes("Muslim")) day.setDate(day.getDate() + 1);
+  await p.clock.setFixedTime(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12));
+  await p.reload();
+  await p.locator(".t1 .source").first().click();
+  await p.getByText("Hadith 6602", { exact: true }).waitFor();
+  assert.equal(await p.getByLabel("Choose volume").inputValue(), "muslim");
+  await p.getByText("Kindness is not to be found", { exact: false }).waitFor();
+  await click("Today");
+
+  await click("Open menu");
+  await click("Prophets, Seerah & Sahabah");
   assert.equal(await p.locator(".storyPath li").count(), 25);
   await shot("prophets");
   await fits("prophets");
@@ -59,7 +94,7 @@ try {
   await p.waitForFunction(() => document.querySelectorAll(".storyControls i")[1].className === "on");
   await fits("story");
   await click("All prophets");
-  await click("Seerah timeline");
+  await click("Seerah");
   assert.equal(await p.locator(".seerahPath li").count(), 20);
   await shot("seerah");
   await fits("seerah");

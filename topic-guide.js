@@ -1,3 +1,5 @@
+import { fold } from "./text-normalization.js";
+
 /**
  * Key references for common questions. Each line: title | words that must match
  * (all groups, "," between groups and "/" between alternatives) | Quran | a phrase
@@ -106,25 +108,53 @@ Creation of humans|creation/created/embryo,man/human/humans/embryo|23:14 15:26 9
 The Prophet Muhammad|muhammad,who/mercy/character/last|33:21 33:40 21:107|messenger;mercy|bukhari:3535
 `.trim().split("\n");
 
-export const topics = lines.map((line) => {
-  const [title, match, quran, phrases, hadith] = line.split("|");
+/**
+ * Plain facts, mostly counts, that no single passage states. Same columns, then
+ * the fact. Every word of the question must be listed here, so a fact is never
+ * shown for a different question. A "+" group lists words that may also appear.
+ */
+const facts = `
+How many prophets|prophets/messengers/nabi/anbiya/rasul/نبی/انبیاء/پیغمبر/رسول/الأنبياء/الرسل/نبي,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد/names/list/named,+mentioned/sent/came|4:164 40:78|mentioned;some we have not||The Quran names 25 prophets by the usual count: Adam, Idris, Nuh, Hud, Salih, Ibrahim, Lut, Ismail, Ishaq, Yaqub, Yusuf, Ayyub, Shuayb, Musa, Harun, Dhul-Kifl, Dawud, Sulayman, Ilyas, Al-Yasa, Yunus, Zakariyya, Yahya, Isa and Muhammad. It also says that other messengers were sent whose stories were not told, so it gives no total. Reports with a total such as 124,000 exist, but scholars differ over whether they are authentic.
+How many prophets|prophet/messenger,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد,+mentioned/sent/came|4:164 40:78|mentioned;some we have not||The Quran names 25 prophets by the usual count: Adam, Idris, Nuh, Hud, Salih, Ibrahim, Lut, Ismail, Ishaq, Yaqub, Yusuf, Ayyub, Shuayb, Musa, Harun, Dhul-Kifl, Dawud, Sulayman, Ilyas, Al-Yasa, Yunus, Zakariyya, Yahya, Isa and Muhammad. It also says that other messengers were sent whose stories were not told, so it gives no total. Reports with a total such as 124,000 exist, but scholars differ over whether they are authentic.
+The first prophet|prophet/prophets/messenger/nabi/rasul/نبی/پیغمبر/نبي/رسول,first/pehla/pehle/پہلا/پہلے/أول/اول,+sent/earth|2:31 3:33|adam|bukhari:3340~first amongst|Adam was the first prophet. Nuh is called the first messenger sent to the people of the earth.
+The last prophet|prophet/prophets/messenger/nabi/rasul/نبی/پیغمبر/نبي/رسول,last/final/seal/aakhri/akhri/آخری/آخر/خاتم,+sent|33:40|seal|bukhari:3535~last of the prophets|Muhammad ﷺ is the last prophet.
+Surahs in the Quran|surah/surahs/sura/suras/chapters/سورتیں/سورت/سورة/سور,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد||||The Quran has 114 surahs.
+Ayahs in the Quran|ayah/ayahs/ayat/ayaat/verses/آیات/آیت/آية/آيات,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد||||The Quran has 6,236 ayahs in the numbering this app uses. Other traditional numberings divide the same text a little differently.
+Parts of the Quran|juz/para/paras/siparah/sipara/ajza/پارے/سپارے/جزء/أجزاء,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد||||The Quran is divided into 30 parts, called juz or para.
+The five daily prayers|pray/prayer/prayers/salah/salat/namaz/namazein/نماز/نمازیں/صلاة/الصلوات/صلوات,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد,+times/time/day/daily/every/each/obligatory/compulsory/fard/farz/five/din/فرض/دن|||bukhari:46~five times bukhari:1395~five prayers|Five prayers are obligatory every day: Fajr, Dhuhr, Asr, Maghrib and Isha.
+Rakats in the daily prayers|rakat/rakats/rakah/rakahs/rakaat/raka/rakaats/رکعت/رکعات/رکعتیں/ركعة/ركعات,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد,+fajr/dhuhr/zuhr/zuhur/asr/maghrib/isha/فجر/ظہر/عصر/مغرب/عشاء/prayer/prayers/pray/salah/salat/namaz/نماز/fard/farz/فرض/obligatory/daily/day/each/every|||bukhari:350|The obligatory prayers are Fajr 2, Dhuhr 4, Asr 4, Maghrib 3 and Isha 4 rakats. Sunnah and Witr prayers are extra. On a journey the prayers of 4 are shortened to 2.
+How many angels|angel/angels/farishte/فرشتے/ملائكة/الملائكة,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد|74:31|none knows||The Quran gives no total number of angels. Only Allah knows it.
+`.trim().split("\n");
+
+const fillers = "allah god hain hai ka ki ke mein me tha the kaun total".split(" ");
+
+export const topics = [...facts, ...lines].map((line) => {
+  const [title, match, quran, phrases, hadith, fact = ""] = line.split("|");
+  const groups = match.split(",");
   const list = (text, by = " ") => text.split(by).filter(Boolean);
   return {
     title,
-    match: match.split(",").map((group) => group.split("/")),
+    fact,
+    match: groups.filter((group) => group[0] !== "+").map((group) => group.split("/")),
+    known: new Set([...fillers, ...match.replace(/\+/g, "").split(/[,/]/)].map(fold)),
     quran: list(quran),
     phrases: list(phrases, ";"),
-    hadith: list(hadith).map((ref) => ref.split("~")[0]),
-    words: Object.fromEntries(list(hadith).filter((ref) => ref.includes("~")).map((ref) => ref.split("~"))),
+    hadith: list(hadith, / (?=[a-z]+:)/).map((ref) => ref.split("~")[0]),
+    words: Object.fromEntries(list(hadith, / (?=[a-z]+:)/).filter((ref) => ref.includes("~")).map((ref) => ref.split("~"))),
   };
 });
 
 /** The most specific topic whose every word group is in the question. */
 export function findTopic(groups, query) {
   const raw = new Set(query.toLowerCase().match(/[\p{L}]+/gu) || []);
+  const folded = new Set(fold(query).match(/[\p{L}]+/gu) || []);
+  const fact = topics.find((topic) => topic.fact &&
+    topic.match.every((group) => group.some((word) => folded.has(fold(word)))) &&
+    groups.every((group) => topic.known.has(group.word)));
+  if (fact) return { ...fact, alone: true };
   const has = (word) => raw.has(word) || groups.some((group) => group.words.has(word) || group.word === word);
   const found = topics
-    .filter((topic) => topic.match.every((group) => group.some(has)))
+    .filter((topic) => !topic.fact && topic.match.every((group) => group.some(has)))
     .sort((a, b) => b.match.length - a.match.length);
   // Two equally specific topics mean the question is about how they relate.
   return found.length ? { ...found[0], alone: found[1]?.match.length !== found[0].match.length } : null;

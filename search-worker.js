@@ -6,17 +6,12 @@ import {
   versePlace,
 } from "./library-data.js";
 import { fold } from "./database.js";
+import { originalIndex } from "./text-normalization.js";
 import { bookSearch } from "./hybrid-search.js";
 // Match normalized text but display the original script and diacritics.
 function excerpt(text, pos) {
-  let lo = 0,
-    hi = text.length;
-  while (lo < hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (fold(text.slice(0, mid)).length < pos) lo = mid + 1;
-    else hi = mid;
-  }
-  return text.slice(Math.max(0, lo - 30), lo + 86).trim();
+  const start = originalIndex(text, fold(text), pos);
+  return text.slice(Math.max(0, start - 30), start + 86).trim();
 }
 let latest;
 self.onmessage = async ({ data: { books, query, request } }) => {

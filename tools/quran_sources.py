@@ -4,9 +4,8 @@ Arabic (Hafs Uthmani), English (Rowwad) and Urdu (Junagarhi) come directly from
 QuranEnc, matching public/quran/translation-sources.json. The generated JSON is an internal build format and
 preserves the publisher text without edits.
 """
-import json, re, subprocess
+import json, subprocess
 from pathlib import Path
-from archive_files import fetch
 
 root = Path("library/quran")
 root.mkdir(exist_ok=True, parents=True)

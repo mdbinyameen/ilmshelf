@@ -1,6 +1,15 @@
 import React from "react";
 import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
 
+const pages = [
+  ["Books", 4, LibraryBig],
+  ["Prophets, Seerah & Sahabah", 13, Route],
+  ["Quran Lens", 12, ScanSearch],
+  ["Learn Quran Arabic", 11, GraduationCap],
+  ["Explore", 1, Compass],
+  ["Saved", 2, Bookmark],
+];
+
 export default function AppMenu({ drawer, readerName, hasWear, downloads, openDrawerPage }) {
   return (
     <dialog
@@ -36,31 +45,19 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
         </span>
         <ChevronRight size={17} />
       </button>
-      <button onClick={() => openDrawerPage(1)}>
-        <Compass /> Explore
-      </button>
+      {pages.map(([label, page, Icon]) => (
+        <button key={page} onClick={() => openDrawerPage(page)}>
+          <Icon /> {label}
+        </button>
+      ))}
+      <hr />
       {hasWear && (
-        <button className="drawerWatch" aria-label="Watch setup" onClick={() => openDrawerPage(9)}>
+        <button className="drawerWatch" aria-label="Watch" onClick={() => openDrawerPage(9)}>
           <Watch size={19} />
-          <span>Watch setup<small>Install and sync your watch</small></span>
+          <span>Watch<small>Send readings and prayer times, see prayer reports, install</small></span>
           <ChevronRight size={17} />
         </button>
       )}
-      <button onClick={() => openDrawerPage(4)}>
-        <LibraryBig /> Books
-      </button>
-      <button onClick={() => openDrawerPage(12)}>
-        <ScanSearch /> Quran Lens &amp; Live (beta)
-      </button>
-      <button onClick={() => openDrawerPage(11)}>
-        <GraduationCap /> Learn Quran Arabic
-      </button>
-      <button onClick={() => openDrawerPage(13)}>
-        <Route /> Stories of the prophets
-      </button>
-      <button onClick={() => openDrawerPage(2)}>
-        <Bookmark /> Saved
-      </button>
       {downloads && (
         <button onClick={() => openDrawerPage(10)}>
           <LibraryBig /> Library downloads

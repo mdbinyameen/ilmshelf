@@ -1,13 +1,39 @@
-# Phone app and content
+# App
 
-React, Vite and Capacitor. main.jsx owns navigation and the daily deck. Look in profiles.js for scoped settings, feed.js and scenes.js for cards, wide.css for foldable overrides. Feed choices belong on Today. Fatwas have their own tab. Books, Saved, Explore, Profiles and Watch live in the drawer.
+The code layout is in `docs/development.md`. These are the points that are easy to get wrong.
 
-Prayer.jsx opens Times, Qibla, Count in that order. Books.jsx and page-turn.js handle RTL two-page Quran spreads and single-column digital tafsir. Test narrow phones and unfolded screens around 760 px in both themes.
+- `main.jsx` chooses screens by page number. When adding a page, check that opening an ayah from it still works and that Back returns to it.
+- Read and write saved data through `app-storage.js` and `profiles.js`. Direct `localStorage` use loses data on phones.
+- Keep the old `nur` and `nibras` names in keys, events and paths.
+- Test at 360 px, about 760 px (unfolded) and in both themes. Arabic and Urdu books turn pages from right to left.
+- Remove footnote markers with `verse-text.js` before showing QuranEnc text.
+- Ayah 32:3 shows plain Arabic in Tajweed view because its source markup is broken.
+- Hadith editions number their entries differently. Never match them by a fixed offset. The English Sahih Muslim is a separate database.
 
-VerseStudy.jsx uses public/study packets from tools/quran_study.py. Tanzil supplies the Arabic text and QuranEnc supplies the meanings. Preserve their attribution, version and update requirements. Ayah 32:3 falls back to plain Arabic because of malformed source markup.
+## Look and settings
 
-Hadith.jsx and Learning.jsx handle editions. Sahih Muslim's English edition has 7,458 entries with independent numbering. Keep the Urdu edition and labelled summaries distinct. Never align by a guessed numerical offset. tools/muslim_english.py builds the separate database. tools/hadith_shelf.py generates additional classics. Check source numbers against SQLite row IDs.
+- Dark mode is navy and gold on every page. Use the colour variables in `style.css` and `home.css`. `--green` is the action colour, and is gold in dark mode.
+- Keep one row of topics at the top of Today and one row of sections at the bottom. The user removed extra icon rows because they were confusing.
+- Ayahs have no box or coloured background. A short gold line closes them.
+- The page stays cream or navy. Only the bars are glass, frosted or clear (`data-glass`). Write `-webkit-backdrop-filter` before `backdrop-filter`, or the build drops the standard one.
+- The glass top bar lies over the page. A new page needs the spacer in `glass.css`, or its first line is hidden.
+- The Arabic in the Quran is always on. The script for Urdu is one app-wide setting. Show Urdu text with `<Urdu>`, and use `urduText` when sharing.
+- A new saved setting belongs in `profileKeys` in `app-storage.js`, and in `settingShapes` in `preferences.js` to be in backups.
+- Android shows the window, not the page, behind its status and navigation bars. `system-bars.js` colours them.
+- Do not use `canvas.toBlob` while a page is animating. The browser can hold it back for seconds.
 
-Search uses search-worker.js, hybrid-search.js and research-worker.js. Large data under library/ and parts of public/ are ignored. Check tools/prepare.mjs before trying to regenerate assets.
+## Backup
 
-Use npm test and the relevant layout-smoke.mjs, prayer-smoke.mjs, learning-smoke.mjs or hybrid-smoke.mjs with node after npm run build.
+`auto-backup.js` saves when the app opens and when it is left, only if something changed. It keeps the derived key and never the passphrase. The location is never in a backup. Keep the backup text in `public/privacy.html` correct.
+
+## Smart search
+
+`research-worker.js` finds passages, `smart-rank.js` orders and shortens them, and `topic-guide.js` maps common questions to checked references. It only quotes. An honest "No direct answer found" is better than a loose match. After a change, run `topic-guide.test.js` and try questions the topic guide does not cover.
+
+## Quran Lens
+
+The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct.
+
+## Library
+
+`public/hybrid` must match the book catalog. After changing texts, run `npm run shelf`. The build refuses a library that contains IslamQA.info answers.

@@ -52,6 +52,7 @@ try {
   });
   await page.goto("http://127.0.0.1:4185/");
   await page.getByText("Full library not downloaded", { exact: true }).waitFor();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/notice.png" });
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await page.getByText("Downloading the full library (about 90 MB)").waitFor();
   assert.ok((await page.evaluate(() => window.packCalls)).includes("retry"));

@@ -1,16 +1,23 @@
 // Arabic OCR that runs on the device. The photo is never uploaded.
 let ready;
 function engine() {
-  ready ??= import("tesseract.js").then(({ createWorker, OEM }) =>
-    createWorker("ara", OEM.LSTM_ONLY, {
+  ready ??= import("tesseract.js").then(async ({ createWorker, OEM, PSM }) => {
+    const worker = await createWorker("ara", OEM.LSTM_ONLY, {
       workerPath: "/ocr/worker.min.js", corePath: "/ocr", langPath: "/ocr",
       gzip: false, workerBlobURL: false, cacheMethod: "none",
-    })).catch((error) => { ready = null; throw error; });
+    });
+    // One block of lines. Automatic layout finds nothing in most close-ups of a page.
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+    return worker;
+  }).catch((error) => { ready = null; throw error; });
   return ready;
 }
 
-export async function readArabic(file) {
-  const image = await createImageBitmap(file);
+/** Reads a photo file, or one `area` of a playing camera video. */
+export async function readArabic(source, area) {
+  const image = area
+    ? await createImageBitmap(source, area.x, area.y, area.width, area.height)
+    : await createImageBitmap(source);
   const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);

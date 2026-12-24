@@ -19,8 +19,6 @@ abstract class NibrasTile extends TileService {
     // Also used by the watch activities.
     static final int BACKGROUND = 0xff172324;
     static final int SURFACE = 0xff223231;
-    static final int MINT = 0xffc6decf;
-    static final int GOLD = 0xffeac193;
     static final int CREAM = 0xfff7efdf;
 
     static final int INK = 0xff172324;

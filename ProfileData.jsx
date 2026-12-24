@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { decryptBackup, encryptBackup, isEncryptedBackup, maxBackupSize, minimumPassphraseLength } from "./backup-encryption.js";
+import { autoBackup, saveAutoBackup, startAutoBackup, stopAutoBackup, supportsAutoBackup } from "./auto-backup.js";
 import { scoped } from "./profiles.js";
 import {
   profileBackup,
@@ -16,6 +17,22 @@ export default function ProfileData({ onRestore }) {
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [auto, setAuto] = useState(autoBackup);
+  const ready = [...passphrase.trim()].length >= minimumPassphraseLength;
+
+  async function changeAuto(action) {
+    setBusy(true);
+    setStatus("");
+    try {
+      setAuto(await action() ?? null);
+    } catch (error) {
+      setAuto(autoBackup());
+      if (!/cancel|abort/i.test(error.message)) setStatus(error.message || "Could not change automatic backup.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function exportBackup() {
     setBusy(true);
@@ -70,7 +87,7 @@ export default function ProfileData({ onRestore }) {
     } finally {
       setBusy(false);
     }
-    if (!window.confirm("Replace this profile’s bookmarks, reading position, and prayer history with this backup?")) return;
+    if (!window.confirm("Replace this profile’s bookmarks, reading position, prayer history, Arabic learning progress and settings with this backup?")) return;
     setBusy(true);
     try {
       await restoreProfileBackup(scoped, records);
@@ -85,13 +102,13 @@ export default function ProfileData({ onRestore }) {
     <section>
       <h2>Profile backup</h2>
       <p>
-        Includes bookmarks, reading position and prayer history. Keep the passphrase
-        somewhere safe so you can restore your backup.
+        Includes bookmarks, reading position, prayer history, Arabic learning progress and settings. Your location is
+        not included. Nobody can open a backup without its passphrase, so keep it somewhere safe.
       </p>
       <label>
         Backup passphrase
         <input
-          type="password"
+          type={shown ? "text" : "password"}
           autoComplete="off"
           value={passphrase}
           onChange={(event) => setPassphrase(event.target.value)}
@@ -99,12 +116,40 @@ export default function ProfileData({ onRestore }) {
           maxLength={1024}
         />
       </label>
-      <p>Use at least {minimumPassphraseLength} characters when exporting.</p>
+      <button className="showPassphrase" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? "Hide" : "Show"} passphrase</button>
+      <p>Use at least {minimumPassphraseLength} characters.</p>
+      {supportsAutoBackup() && (
+        <div className="autoBackup">
+          <h3>Automatic backup</h3>
+          {auto ? (
+            <>
+              <p role="status">
+                {auto.failed
+                  ? `Could not save to ${auto.name}. IlmShelf tries again each time you open or leave the app. If this stays, turn it off and pick a new file.`
+                  : `On. Saving to ${auto.name}.`}
+                {auto.saved && ` Last saved ${new Date(auto.saved).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`}
+              </p>
+              <div className="profileActions">
+                <button disabled={busy} onClick={() => changeAuto(() => saveAutoBackup(true))}>Back up now</button>
+                <button disabled={busy} onClick={() => changeAuto(stopAutoBackup)}>Turn off</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>Enter a passphrase, then pick where to keep the file, such as Google Drive. IlmShelf updates it when something changes. No login is needed.</p>
+              <div className="profileActions">
+                <button disabled={busy || !ready} onClick={() => changeAuto(() => startAutoBackup(passphrase))}>Turn on automatic backup</button>
+              </div>
+            </>
+          )}
+          <h3>One backup now</h3>
+        </div>
+      )}
       {Capacitor.getPlatform() === "android" && (
         <p>Choose Google Drive or another destination in the share menu to keep a copy off this device.</p>
       )}
       <div className="profileActions">
-        <button disabled={busy || [...passphrase.trim()].length < minimumPassphraseLength} onClick={exportBackup}>
+        <button disabled={busy || !ready} onClick={exportBackup}>
           Export encrypted backup
         </button>
         <button

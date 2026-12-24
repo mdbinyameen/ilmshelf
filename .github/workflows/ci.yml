@@ -27,6 +27,7 @@ jobs:
       # The prayer UI does not need the private/generated book library.
       - run: npx vite build
       - run: node prayer-reliability-smoke.mjs
+      - run: node backup-smoke.mjs
       - run: ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs
       - run: node library-downloads-smoke.mjs
       - uses: actions/setup-java@v4

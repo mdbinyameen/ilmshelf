@@ -15,3 +15,47 @@
 .finderVerse { margin: 16px 0; padding: 18px; text-align: start; border-radius: 18px; background: var(--soft); }
 .finderVerse [lang="ar"] { font: 28px/2 Amiri, serif; }
 .finderVerse [lang="ur"] { font: 20px/2.2 "Noto Nastaliq Urdu", serif; }
+
+.lensTabs { display: flex; gap: 6px; margin-block: 12px 16px; }
+#root .lensTabs button { flex: 1 1 0; min-width: 0; min-height: 60px; flex-direction: column; gap: 5px; border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+#root .lensTabs button[aria-pressed="true"] { color: var(--green); background: var(--soft); }
+#root .lensCamera { width: 100%; min-height: 168px; flex-direction: column; gap: 6px; padding: 20px; border-radius: 20px; color: #fff; background: linear-gradient(#14142c99, #14142cd9), url(/scenes/book-twilight.webp) 50% 60% / cover; font-size: 14px; line-height: 1.4; text-align: center; }
+.lensCamera b { font-size: 20px; }
+.lensSettings { max-width: 560px; }
+.lensDevice { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--soft); font-size: 14px; line-height: 1.45; }
+.lensDevice b { display: block; font-size: 17px; }
+.lensDevice svg { flex: none; color: var(--muted); }
+.lensDevice[data-on="true"] svg { color: var(--green); }
+.lensSettings label { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; border-block-end: 1px solid var(--line); font-size: 16px; }
+.lensSettings select { min-height: 44px; max-width: 55%; padding: 0 10px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.lensSettings input { flex: none; width: 24px; height: 24px; accent-color: var(--green); }
+#root .lensButton { width: 100%; min-height: 50px; margin-block: 12px; gap: 9px; border-radius: 14px; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--soft); }
+#root .lensButton.main { color: #fff; background: var(--solid); }
+.lensKinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block-end: 12px; }
+#root .lensKinds button { min-width: 0; min-height: 76px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 12px; border-radius: 16px; border: 2px solid var(--line); font-size: 13px; line-height: 1.35; text-align: start; color: var(--muted); }
+#root .lensKinds button[aria-pressed="true"] { border-color: var(--green); }
+.lensKinds b { font-size: 16px; color: var(--ink); }
+
+.liveCamera, .glassesView { position: fixed; inset: 0; z-index: 30; color: #fff; background: #000; }
+.liveCamera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cameraGuide { position: absolute; border: 2px solid #ffe9b0; border-radius: 16px; box-shadow: 0 0 0 100vmax #0007; }
+.cameraTop { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: calc(var(--top) + 8px) 10px 8px; }
+.cameraTop span { flex: 1; font-size: 15px; line-height: 1.35; }
+#root :is(.liveCamera, .glassesView) button { min-width: 48px; min-height: 48px; padding-inline: 12px; gap: 8px; border-radius: 24px; color: #fff; background: #ffffff2e; }
+#root .cameraTop button[aria-pressed="true"] { color: #2a2036; background: #ffe9b0; }
+.cameraResult { position: absolute; inset: auto 0 0; max-height: 44%; overflow: auto; background: #14142cf2; border-radius: 20px 20px 0 0; }
+.cameraResult:not(:empty) { padding: 16px 18px calc(var(--bottom) + 10px); }
+#root .cameraResult p { margin: 6px 0; color: #fff; font-size: 18px; line-height: 1.45; }
+#root .cameraResult [lang="ar"] { font: 25px/1.9 Amiri, serif; }
+#root .cameraResult [lang="ur"] { font: 20px/2 Amiri, serif; }
+.glassesView { display: flex; flex-direction: column; padding: calc(var(--top) + 24px) 28px calc(var(--bottom) + 24px); overflow: auto; }
+.glassesWords { display: grid; gap: 0.5em; width: 100%; max-width: 40em; margin: auto; font-size: calc(24px * var(--glasses)); line-height: 1.45; text-align: center; }
+.glassesView[data-place="top"] .glassesWords { margin-block-start: 0; }
+.glassesView[data-place="bottom"] .glassesWords { margin-block-end: 0; }
+.glassesWords [lang="ar"] { font: 1.35em/1.8 Amiri, serif; }
+.glassesWords [lang="ur"] { font: 1em/2 Amiri, serif; }
+.glassesWords small { margin: 0; font-size: max(14px, 0.6em); color: #ffe9b0; }
+.glassesControls { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px calc(var(--bottom) + 14px); background: #000; font-size: 14px; }
+.cameraStrip { flex: none; align-self: center; width: min(70vw, 460px); margin-block: 14px 84px; }
+.cameraStrip video { display: block; width: 100%; aspect-ratio: 3.4; object-fit: cover; border: 1px solid #ffffff80; border-radius: 10px; }
+.lensLive { margin-block: 8px 18px; padding: 4px 16px 14px; border: 1px solid var(--border); border-radius: 16px; }

@@ -1,3 +1,4 @@
+import { Urdu } from "./Urdu.jsx";
 import React, { useState, useEffect } from "react";
 import { tajweedWords } from "./tajweed-words.js";
 import { unpack } from "./library-data";
@@ -429,7 +430,7 @@ function AdvancedGrammar({
   );
 }
 
-function coloured(spans) {
+export function coloured(spans) {
   return spans.map(([rule, text], i) =>
     rule ? (
       <span key={i} data-rule={tone(rule)} title={rules[rule]}>
@@ -544,9 +545,7 @@ function WordStudy({
                     {word}
                   </span>
                   {urdu ? (
-                    <span dir="rtl" lang="ur">
-                      {urdu}
-                    </span>
+                    <Urdu as="span">{urdu}</Urdu>
                   ) : (
                     urdu === "" && <small>No separate Urdu gloss</small>
                   )}

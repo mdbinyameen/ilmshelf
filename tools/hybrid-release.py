@@ -3,7 +3,6 @@ import gzip
 import json
 import os
 from pathlib import Path
-import shutil
 
 source = Path("public")
 target = Path(".tools/release-public")

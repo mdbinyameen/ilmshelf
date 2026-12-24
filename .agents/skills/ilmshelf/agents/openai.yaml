@@ -1,4 +1,4 @@
 interface:
   display_name: "IlmShelf"
-  short_description: "Continue IlmShelf phone, watch and library development"
-  default_prompt: "Use $ilmshelf to continue work from the current project state."
+  short_description: "Build, test and release the IlmShelf phone, XR and watch apps"
+  default_prompt: "Use $ilmshelf to continue work on IlmShelf from its current state."

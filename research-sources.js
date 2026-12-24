@@ -1,7 +1,4 @@
-// IslamQA.info is an external reference only. IslamQA.org is a different
-// provider; its existing directory remains separate from the offline corpus.
-export const islamQAInfoURL = "https://islamqa.info/en";
-
+// IslamQA.info is an external reference only. Its answers must not be stored.
 export function isExternalOnlyResearchSource(source, url) {
   if (/^islamqa\.info/i.test(source || "")) return true;
   try {

@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 import urllib.parse
 
-from download import books, files, item, root, valid
+from archive_files import valid
+from download import books, files, item, root
 
 out = pathlib.Path("public/hadith")
 out.mkdir(parents=True, exist_ok=True)

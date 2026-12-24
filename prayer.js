@@ -59,7 +59,7 @@ export function schedule(
     sunrise: t.sunrise,
   };
 }
-export function totals(rows) {
+function totals(rows) {
   return types.map((t) =>
     rows.reduce((n, r) => n + (r.type === t ? r.count : 0), 0),
   );
@@ -107,7 +107,7 @@ export function detector() {
     return { phase };
   };
 }
-export function distance([a, b], [c, d]) {
+function distance([a, b], [c, d]) {
   const r = Math.PI / 180;
   return (
     12742 *

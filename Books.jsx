@@ -22,6 +22,11 @@ import {
   Quote,
   Maximize,
   Minimize,
+  Languages,
+  List,
+  Palette,
+  RectangleHorizontal,
+  Settings2,
 } from "lucide-react";
 import { get, fold } from "./database";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
@@ -29,7 +34,12 @@ import { Translation } from "./Learning";
 import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
 import page6472 from "./tools/6472.txt?raw";
+import QuranHome from "./QuranHome.jsx";
+import { Urdu, urduText } from "./Urdu.jsx";
+import QuranBook from "./QuranBook.jsx";
+import QuranScroll from "./QuranScroll.jsx";
 import "./books.css";
+import "./quran.css";
 const collections = [
   ["All books", LibraryBig],
   ["Tafsir", BookOpen],
@@ -133,7 +143,7 @@ function Results({ books, query, open }) {
                 .filter(Boolean)
                 .join(" · ")}
             </small>
-            <span dir="auto">{hit.preview}</span>
+            <Preview text={hit.preview} />
           </button>
         ))}
         <small role="status">
@@ -155,7 +165,7 @@ function Results({ books, query, open }) {
             {r.hits.map((hit, i) => (
               <button className="match" key={i} onClick={() => open(hit)}>
                 <b>{hit.label}</b>
-                <span dir="auto">{hit.preview}</span>
+                <Preview text={hit.preview} />
               </button>
             ))}
             {r.total > 25 && (
@@ -231,6 +241,7 @@ export default function Books({
   pin,
   shareText,
   openStories,
+  openLearning,
 }) {
   const [shelf, selectShelf] = useState("All books");
   const showAll = shelf === "All books";
@@ -250,8 +261,7 @@ export default function Books({
   useEffect(() => setFullPage(null), [wide, desktop, loc?.id, !!loc?.at]);
   const bookColor = storage("nur.pageColor", "Paper");
   const quranColor = storage("nur.quranPageColor", "Follow app");
-  const [studyMode, setStudyMode] = storage("nur.quranStudyMode", "Read");
-  const [quranOptions, setQuranOptions] = storage("nur.quranOptions", ["ayah", "arabic", "english", "urdu"]);
+  const [quranOptions, setQuranOptions] = storage("nur.quranOptions", ["ayah", "english", "urdu"]);
   const [tafsirId, setTafsirId] = storage("nur.tafsir", "ibn");
   const [request, reload] = useState(0);
   useEffect(() => {
@@ -330,28 +340,35 @@ export default function Books({
     );
   };
   const quranReading = book?.kind === "quran" && Boolean(loc.at);
+  // Whole-surah reading: facing pages when unfolded, otherwise one running text.
+  const words = quranOptions.includes("words");
+  const bookPages = quranReading && focused && wide && !words;
+  const surahText = quranReading && !bookPages && !words && quranOptions.includes("fullSurah");
   const bookbar = book && (
     <div className="bookbar">
-      <button onClick={goBack}>
-        <ArrowLeft size={18} />
-        {history.length || initialPlace
+      <button onClick={goBack} aria-label={quranReading ? "Back" : undefined}>
+        <ArrowLeft size={quranReading ? 22 : 18} />
+        {!quranReading && (history.length || initialPlace
           ? "Back"
           : reference
             ? "Back to ayah " + reference.split("/").pop()
-            : "Books"}
+            : "Books")}
       </button>
+      {quranReading && <strong>{names[loc.at - 1]}</strong>}
       {loc.at && (
         <>
-          <button onClick={() => open({ id: book.id, vi: loc.vi })}>
-            <LibraryBig size={18} />
-            Index
+          <button aria-label="Index" title="Index" onClick={() => open({ id: book.id, vi: loc.vi })}>
+            {quranReading ? <List size={22} /> : <LibraryBig size={18} />}
+            {!quranReading && "Index"}
           </button>
           <button
+            aria-label={focused ? "Exit full page" : "Full page"}
+            title={focused ? "Exit full page" : "Full page"}
             aria-pressed={focused}
             onClick={() => setFullPage(!focused)}
           >
             {focused ? <Minimize size={18} /> : <Maximize size={18} />}
-            {focused ? "Exit full page" : "Full page"}
+            {!quranReading && (focused ? "Exit full page" : "Full page")}
           </button>
           {!quranReading && (
             <button
@@ -480,6 +497,9 @@ export default function Books({
               {shelf === "Seerat un Nabi" && (
                 <button className="storiesLink" onClick={() => openStories("seerah")}>Open the seerah timeline</button>
               )}
+              {shelf === "Stories of the Sahaba" && (
+                <button className="storiesLink" onClick={() => openStories("sahabah")}>Open the stories of 29 companions</button>
+              )}
               {showAll && last && (
                 <>
                   <h3>Continue reading</h3>
@@ -560,24 +580,10 @@ export default function Books({
           {quranReading ? (
             <div className="quranToolbar">
               {bookbar}
-              <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["tajweed", "Tajweed"], ["words", "Words & grammar"]].map(([option, label]) => (
-                  <button
-                    key={option}
-                    aria-pressed={quranOptions.includes(option)}
-                    onClick={() => {
-                      if (option === "ayah" || option === "fullSurah") return setQuranOptions([...quranOptions.filter((item) => item !== "ayah" && item !== "fullSurah"), option]);
-                      const exclusive = option === "tajweed" ? "words" : option === "words" ? "tajweed" : null;
-                      setQuranOptions(quranOptions.includes(option) ? quranOptions.filter((item) => item !== option) : [...quranOptions.filter((item) => item !== exclusive), option]);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <QuranView options={quranOptions} setOptions={setQuranOptions} paged={bookPages} />
             </div>
           ) : bookbar}
-          <h2>{book.title}</h2>
+          {book.kind !== "quran" && <h2>{book.title}</h2>}
           {alternative && !focused && (
             <div className="editionNote">
               <small>
@@ -617,13 +623,13 @@ export default function Books({
               />
             </aside>
           )}
-          {!loc.at && book.kind === "quran" && (
-            <QuranModes mode={studyMode} setMode={setStudyMode} open={open} />
-          )}
           {loc.at ? (
             <Reader
-              key={placeKey(loc)}
+              key={bookPages || surahText ? (bookPages ? "pages/" : "text/") + loc.at : placeKey(loc)}
               {...{
+                bookPages,
+                surahText,
+                keepPlace: (ayah) => setLoc((old) => ({ ...old, ayah })),
                 book,
                 books,
                 loc,
@@ -632,7 +638,6 @@ export default function Books({
                 focused,
                 pageColor,
                 setPageColor,
-                studyMode,
                 quranOptions,
                 setQuranOptions,
                 tafsirId,
@@ -642,6 +647,8 @@ export default function Books({
                 shareText,
               }}
             />
+          ) : book.kind === "quran" ? (
+            <QuranIndex {...{ book, last, pins, open, openLearning }} />
           ) : (
             <Index {...{ book, loc, move, open }} />
           )}
@@ -679,9 +686,6 @@ function Index({ book, loc, move, open }) {
         set={set}
         placeholder="Find a chapter or search this book"
       />
-      {book.kind === "quran" && /^\d+:\d+$/.test(query) && (
-        <JumpVerse query={query} open={open} />
-      )}
       {!query && !verseBook(book) && (
         <button
           className="start"
@@ -717,6 +721,22 @@ function Index({ book, loc, move, open }) {
     </>
   );
 }
+function QuranIndex({ book, last, pins, open, openLearning }) {
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState([]);
+  const list = React.useMemo(() => [book], [book]);
+  useEffect(() => {
+    quran().then(setRows).catch(() => {});
+  }, []);
+  return (
+    <QuranHome
+      {...{ rows, last, pins, open, openLearning, query, setQuery }}
+      search={<Filter value={query} set={setQuery} placeholder="Surah, 2:255 or a word" />}
+      jump={/^\d+:\d+$/.test(query) && <JumpVerse query={query} open={open} />}
+      results={query.trim() && <Results books={list} query={query} open={open} />}
+    />
+  );
+}
 function JumpVerse({ query, open }) {
   const [n, a] = query.split(":").map(Number);
   const [max, set] = useState([]);
@@ -732,34 +752,38 @@ function JumpVerse({ query, open }) {
     </button>
   ) : null;
 }
-function QuranModes({ mode, setMode, open }) {
-  const modes = [
-    ["Read", "Arabic reading", "Read the Hafs Arabic text with page and ayah navigation."],
-    ["Translations", "Arabic + translation", "Compare the English and Urdu translations."],
-    ["Tajweed", "Tajweed colors", "See local Tajweed rules highlighted word by word."],
-    ["Words & grammar", "Word by word + grammar", "Tap words for Urdu glosses, roots and morphology."],
-  ];
+// The Arabic is always shown. Urdu letters or Roman Urdu is a setting in Profiles.
+const viewOptions = [
+  ["ayah", "Ayah mode", "Ayah", RectangleHorizontal],
+  ["fullSurah", "Full surah", "Surah", ScrollText],
+  ["english", "English", "English", "A"],
+  ["urdu", "Urdu", "Urdu", "اُ"],
+  ["tajweed", "Tajweed", "Tajweed", Palette],
+  ["words", "Words & grammar", "Words", Languages],
+];
+const Preview = ({ text }) => /[ٹڈڑںےہ]/.test(text)
+  ? <Urdu as="span">{text.replace(/\[\d+\]/g, "")}</Urdu>
+  : <span dir="auto">{text}</span>;
+// Word study needs one ayah at a time.
+const studyWords = (options) => [...options.filter((item) => !["ayah", "fullSurah", "tajweed"].includes(item)), "ayah", "words"];
+/** The only place that chooses how the Quran looks. */
+function QuranView({ options, setOptions, paged }) {
+  function toggle(option) {
+    if (option === "ayah" || option === "fullSurah")
+      return setOptions([...options.filter((item) => !["ayah", "fullSurah", option === "fullSurah" && "words"].includes(item)), option]);
+    if (options.includes(option)) return setOptions(options.filter((item) => item !== option));
+    if (option === "words") return setOptions(studyWords(options));
+    setOptions([...options.filter((item) => option !== "tajweed" || item !== "words"), option]);
+  }
   return (
-    <section className="quranModes" aria-labelledby="quran-study-heading">
-      <h2 id="quran-study-heading">Study the Quran</h2>
-      <p>Choose a reading surface. All text and study notes are stored on this device.</p>
-      <div className="quranModeGrid">
-        {modes.map(([value, title, description]) => (
-          <button
-            key={value}
-            className="quranModeCard"
-            aria-pressed={mode === value}
-            onClick={() => {
-              setMode(value);
-              open({ id: "quran", vi: 0, at: 1, ayah: 1 });
-            }}
-          >
-            <strong>{title}</strong>
-            <small>{description}</small>
-          </button>
-        ))}
-      </div>
-    </section>
+    <div className="quranView" role="group" aria-label="Quran study mode">
+      {viewOptions.filter(([option]) => !paged || !["ayah", "fullSurah"].includes(option)).map(([option, label, short, Icon]) => (
+        <button key={option} aria-label={label} title={label} aria-pressed={options.includes(option)} onClick={() => toggle(option)}>
+          {typeof Icon === "string" ? <i aria-hidden="true" lang={option === "urdu" ? "ur" : "en"}>{Icon}</i> : <Icon size={20} />}
+          <span aria-hidden="true">{short}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 function Paragraphs({ text }) {
@@ -782,46 +806,29 @@ function Paragraphs({ text }) {
   });
 }
 function QuranContent({ data, at, ayah, book, loc, activeStudyMode, quranOptions, open }) {
-  const fullSurah = quranOptions.includes("fullSurah");
-  const rows = fullSurah ? data : [data[ayah - 1]];
-  const showArabic = quranOptions.includes("arabic") || activeStudyMode !== "Read";
-  const showEnglish = quranOptions.includes("english");
-  const showUrdu = quranOptions.includes("urdu");
+  const [arabic, english, urdu] = data[ayah - 1];
   return (
-    <div className={fullSurah ? "surahFlow" : "ayahFlow"}>
-      {rows.map((row, index) => {
-        if (!row) return null;
-        const number = fullSurah ? index + 1 : ayah;
-        const selected = number === ayah;
-        return (
-          <article className={"surahAyah" + (!fullSurah ? " verseStudy" : "") + (selected ? " selected" : "")} id={`quran-${at}-${number}`} key={number}>
-            {fullSurah && (
-              <button className="surahAyahRef" onClick={() => document.getElementById(`quran-${at}-${number}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                Quran {at}:{number}
-              </button>
-            )}
-            {showArabic && (selected && activeStudyMode !== "Read" ? (
-              <VerseStudy
-                surah={at}
-                ayah={number}
-                arabic={row[0]}
-                initialWord={loc.study?.word}
-                mode={activeStudyMode}
-                onVerse={(s, a, word, from) => open({ ...versePlace(book, s, a), study: { word } }, { ...loc, study: { word: from } })}
-              />
-            ) : (
-              <p className="surahArabic" lang="ar" dir="rtl">{row[0]}</p>
-            ))}
-            {showEnglish && <p lang="en">{row[1]}</p>}
-            {showUrdu && <p lang="ur" dir="rtl">{row[2]}</p>}
-          </article>
-        );
-      })}
+    <div className="surahAyah verseStudy">
+      {activeStudyMode !== "Read" ? (
+        <VerseStudy
+          surah={at}
+          ayah={ayah}
+          arabic={arabic}
+          initialWord={loc.study?.word}
+          mode={activeStudyMode}
+          onVerse={(s, a, word, from) => open({ ...versePlace(book, s, a), study: { word } }, { ...loc, study: { word: from } })}
+        />
+      ) : <p className="surahArabic" lang="ar" dir="rtl">{arabic}</p>}
+      {quranOptions.includes("english") && <p lang="en">{english}</p>}
+      {quranOptions.includes("urdu") && <Urdu>{urdu}</Urdu>}
     </div>
   );
 }
 
 function Reader({
+  bookPages = false,
+  surahText = false,
+  keepPlace,
   book,
   books,
   loc,
@@ -832,7 +839,6 @@ function Reader({
   setPageColor,
   facing = false,
   displaySettings,
-  studyMode,
   quranOptions,
   setQuranOptions,
   tafsirId,
@@ -851,6 +857,7 @@ function Reader({
     [size, resize] = storage("nur.size", 1),
     [lang, choose] = storage("nur.language", "Both");
   const [zoom, setZoom] = useState(false);
+  const [basmala, setBasmala] = useState("");
   const [showTools, setShowTools] = useState(false);
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
@@ -861,7 +868,9 @@ function Reader({
     const ctrl = new AbortController();
     async function load() {
       if (kind === "quran") {
-        const chapter = (await quran(ctrl.signal))[at - 1];
+        const chapters = await quran(ctrl.signal);
+        const chapter = chapters[at - 1];
+        setBasmala(chapters[0][0][0]);
         if (!chapter?.[ayah - 1]) throw new Error("Ayah unavailable");
         return chapter;
       }
@@ -914,7 +923,7 @@ function Reader({
     book.id === "urdu" ||
     (!v.lang && kind === "scan");
   const spread =
-    focused && wide && !facing && !isD && book.original !== "tafheem" &&
+    focused && wide && !facing && !isD && !bookPages && book.original !== "tafheem" &&
     document.documentElement.dataset.xr !== "true";
   const index = isD ? data.indexOf(group) : number - min;
   const pageCount = isD ? data.length : max - min + 1;
@@ -1023,41 +1032,18 @@ function Reader({
     </div>
   );
   const details = () => open({ id: "printed", vi: 9, at: 6472 });
-  const shareAyah = () => {
-    const [arabic, english, urdu] = data[ayah - 1];
-    const text = [
-      "Quran · " + names[at - 1] + " " + at + ":" + ayah,
-      arabic,
-      ["Both", "English"].includes(readingLanguage) ? english + " — QuranEnc Rowwad, v1.0.22" : "",
-      ["Both", "Urdu"].includes(readingLanguage) ? urdu + " — QuranEnc Muhammad Junagarhi, v1.1.3" : "",
-      "https://quran.com/" + at + "/" + ayah,
-    ].filter(Boolean).join("\n");
-    shareText(text);
-  };
-  return (
+  const settings = (
     <>
-      {!facing && (
-        <>
-          <small>
-            {verse
-              ? isD
-                ? "Digital edition · " + v.name
-                : "Hafs Uthmani Arabic · QuranEnc"
-              : numbered
-                ? toc[0]
-                : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
-          </small>
-          {!spread && pager}
-          {focused && (
+          {(focused || isQ) && (
             <button
               className="readerSettings"
               aria-expanded={showTools}
               onClick={() => setShowTools(!showTools)}
             >
-              Reading settings
+              <Settings2 size={18} /> Reading settings
             </button>
           )}
-          <div className="bookTools" hidden={focused && !showTools}>
+          <div className="bookTools" hidden={(focused || isQ) && !showTools}>
             {focused && (
               <select
                 aria-label="Page color"
@@ -1116,20 +1102,6 @@ function Reader({
               />
               <button>Go</button>
             </form>
-            {isQ && focused ? (
-              <select
-                aria-label="Translations"
-                value={readingLanguage}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
-                }}
-              >
-                {["Both", "English", "Urdu", "Arabic only"].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            ) : null}
             {kind !== "facsimile" && !scan && (focused || !isQ) && (
               <>
                 <button
@@ -1147,6 +1119,62 @@ function Reader({
               </>
             )}
           </div>
+    </>
+  );
+  const shareAyah = (ayah) => {
+    const [arabic, english, urdu] = data[ayah - 1];
+    const text = [
+      "Quran · " + names[at - 1] + " " + at + ":" + ayah,
+      arabic,
+      ["Both", "English"].includes(readingLanguage) ? english + " — QuranEnc Rowwad, v1.0.22" : "",
+      ["Both", "Urdu"].includes(readingLanguage) ? urduText(urdu) + " — QuranEnc Muhammad Junagarhi, v1.1.3" : "",
+      "https://quran.com/" + at + "/" + ayah,
+    ].filter(Boolean).join("\n");
+    shareText(text);
+  };
+  if (bookPages || surahText) {
+    const View = bookPages ? QuranBook : QuranScroll;
+    return (
+      <>
+        {settings}
+        <View
+          rows={data}
+          options={quranOptions}
+          size={size}
+          turnSurah={(delta) => {
+            const n = at + delta;
+            if (n < 1 || n > 114) return;
+            if (delta > 0 || surahText) return move(versePlace(book, n, 1));
+            quran().then((all) => move(versePlace(book, n, all[n - 1].length)));
+          }}
+          bookmark={toggleBookmark}
+          share={shareAyah}
+          tafsir={(n) => open(versePlace(selectedTafsir, at, n))}
+          study={(n) => {
+            setQuranOptions(studyWords(quranOptions));
+            move(versePlace(book, at, n));
+          }}
+          {...(bookPages ? { gestures, goTo: goto } : { keepPlace })}
+          {...{ basmala, at, ayah, isMarked }}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      {!facing && (
+        <>
+          <small>
+            {verse
+              ? isD
+                ? "Digital edition · " + v.name
+                : "Hafs Uthmani Arabic · QuranEnc"
+              : numbered
+                ? toc[0]
+                : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
+          </small>
+          {!spread && pager}
+          {settings}
         </>
       )}
       <div
@@ -1242,16 +1270,14 @@ function Reader({
                     title="Bookmark ayah"
                     onClick={() => toggleBookmark(loc)}
                   >
-                    <Bookmark size={19} fill={isMarked(loc) ? "currentColor" : "none"} />
-                    <span>{isMarked(loc) ? "Bookmarked" : "Bookmark"}</span>
+                    <Bookmark size={21} fill={isMarked(loc) ? "currentColor" : "none"} />
                   </button>
                   <button
                     aria-label={"Share ayah " + at + ":" + ayah}
                     title="Share ayah"
-                    onClick={shareAyah}
+                    onClick={() => shareAyah(ayah)}
                   >
-                    <Share2 size={19} />
-                    <span>Share</span>
+                    <Share2 size={21} />
                   </button>
                 </div>
                 <QuranContent data={data} at={at} ayah={ayah} book={book} loc={loc} activeStudyMode={activeStudyMode} quranOptions={quranOptions} open={open} />
@@ -1359,9 +1385,7 @@ function Reader({
                     )
                       .split(/\n\n+/)
                       .map((text, i) => (
-                        <p key={i} lang="ur" dir="rtl">
-                          {text}
-                        </p>
+                        <Urdu key={i}>{text}</Urdu>
                       ))
                   : !book.original && <small>Urdu unavailable</small>}
               </>
@@ -1423,7 +1447,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
-            {...{ studyMode, quranOptions, setQuranOptions, tafsirId, setTafsirId, isMarked, toggleBookmark, shareText }}
+            {...{ quranOptions, setQuranOptions, tafsirId, setTafsirId, isMarked, toggleBookmark, shareText }}
           />
         )}
       </div>

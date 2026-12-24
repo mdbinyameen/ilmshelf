@@ -36,12 +36,11 @@ try {
     assert.ok((await page.locator(".prose").innerText()).includes("فَإِنَّ"));
     await page.getByText("Back", { exact: true }).click();
     await page.getByText("Back to ayah 94:5").click();
-    const nav = (label) =>
-      page.getByRole("navigation").getByText(label, { exact: true }).click();
     await page.getByLabel("Open menu").first().click();
     await page.getByRole("dialog", {name:"IlmShelf menu"}).getByRole("button",{name:"Books",exact:true}).click();
     await page.getByText("The Holy Quran", { exact: false }).first().click();
-    await page.getByText("1. Al-Fatihah", { exact: true }).click();
+    await page.locator(".surahRow").first().click();
+    await page.getByRole("button", { name: "Reading settings" }).click();
     await page.getByLabel("Jump to").fill("6");
     await page.getByText("Go", { exact: true }).click();
     await page.getByText(/Guide us to the straight path/).waitFor();
@@ -73,7 +72,7 @@ try {
     await page.getByText("Back", { exact: true }).click();
     await page.getByRole("button", { name: "Al-Fatihah · Ayah 6", exact: true }).click();
     await page.getByRole("button", { name: "Bookmark ayah 1:6", exact: true }).click();
-    await page.getByText("Back", { exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByText("Save a card for later").waitFor();
     await page.getByLabel("Open menu").first().click();
     await page.locator(".homeDrawer").getByText("Explore").click();
@@ -84,7 +83,6 @@ try {
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    for (let i = 0; i < 4; i++) await page.locator(".next").nth(i).click();
     await find(".choices button").click();
     await find(".correct").waitFor();
     await page.reload();

@@ -1,11 +1,24 @@
-# Build and release
+# Builds and releases
 
-Local Mac toolchain uses JAVA_HOME at .tools/amazon-corretto-21.jdk/Contents/Home and ANDROID_HOME at .tools/sdk under the project root. Check paths first. Run npm run build, then npx cap copy android or npx cap copy ios for changed web assets. In android/ run ./gradlew :app:assembleDebug :wear:assembleDebug :wear:lintDebug. Verify APKs with Android build-tools apksigner. Use the same signing key for phone and watch.
+Follow `docs/development.md` to build and `docs/releasing.md` to release. These are the extra checks.
 
-For Xcode use ios/App/App.xcodeproj scheme App with iOS Simulator and watch/NibrasWatch.xcodeproj scheme NibrasWatch with watchOS Simulator. Verify simulator platform and signature, zip each .app with ditto -c -k --keepParent and test both archives.
+## Before a release
 
-When the user requests a release, check origin, main, latest GitHub release and version codes. Update both Gradle modules, iOS project, watch/Info.plist and watch/project.yml. Inspect staged files for generated databases, credentials and missing new assets. Check repository tracking of public/study, public/classics and public/scenes.
+- Look at open pull requests and running workflows. Old branches can publish by themselves.
+- Run the library tests, all browser checks, the watch replays and both Android builds.
+- Run `python3 tools/public_release_audit.py`.
+- Check the staged files for generated data, credentials and missing images.
+- Run `./tools/release.sh --prepared --dry-run` first.
 
-Usual GitHub repository is mdbinyameen/ilmshelf. Release assets are IlmShelf-debug.apk, IlmShelf-WearOS.apk, IlmShelf-iOS-Simulator.zip, IlmShelf-watchOS-Simulator.zip, the signed AAB when requested, and SHA256SUMS. Wait for all writes to finish before hashing. Target the full pushed SHA. Check for an existing draft on retry. Compare all remote sizes and digests before publishing. Confirm the tag, branch and published status. Preserve older releases unless explicitly asked to delete them.
+## Signing
 
-For automated publication, follow section 11 of `docs/release-playbook.md`. The workflow uploads only to `internal`. The upload client checks that the candidate version code is newer than every code returned by the current Play edit before committing the edit.
+- Phone and watch must use the same key.
+- Testers can update only if the key matches the previous release. Compare with `apksigner verify --print-certs`.
+- GitHub cannot make matching APKs without the optional test key secret. Publish from the Mac that has the key.
+
+## After a release
+
+- Compare the file hashes on GitHub with the local files.
+- Confirm the tag points to the intended commit on `main`.
+- Check that the workflows on `main` pass and that no other release run started.
+- Keep older releases unless the user asks to delete them.

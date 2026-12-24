@@ -1,3 +1,4 @@
+import { Urdu } from "./Urdu.jsx";
 import PrayerReminderSettings from "./PrayerReminderSettings.jsx";
 import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
 import { setStorage } from "./app-storage.js";
@@ -5,7 +6,7 @@ import { hijriDate, hijriParts } from "./hijri.js";
 import { daily } from "./content.js";
 import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
-import { prayers, Invocations } from "./Learning";
+import { prayers } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { Motion } from "@capacitor/motion";
@@ -44,12 +45,13 @@ import {
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
 const native = Capacitor.isNativePlatform();
-export const hasWear = Capacitor.getPlatform() === "android";
+const hasWear = Capacitor.getPlatform() === "android";
 const hasAppleWatch = Capacitor.getPlatform() === "ios";
 export const supportsWatch = hasWear || hasAppleWatch;
+export const openStore = () => Native.openWatchStore();
 export const syncWatch = (kind, data) =>
   Native.sendWatch({ kind, payload: JSON.stringify(data) });
-export function WatchSettings({ config }) {
+function WatchSettings({ config }) {
   const [delay, setDelay] = useState(0);
   const [message, setMessage] = useState("");
   async function send(clear) {
@@ -164,7 +166,7 @@ export function WatchPage({ send }) {
   async function openWatchStore() {
     setInstallMessage("");
     try {
-      await Native.openWatchStore();
+      await openStore();
     } catch {
       setInstallMessage("Couldn’t open Google Play from IlmShelf.");
     }
@@ -172,7 +174,7 @@ export function WatchPage({ send }) {
   return (
     <main className="prayers watchPage">
       <h1>
-        <Watch /> Watch setup
+        <Watch /> Watch
       </h1>
       {hasWear && (
         <section className="panel watchInstall" aria-labelledby="watch-install-title">
@@ -344,7 +346,7 @@ function Counter({ save, saveDraft, draft, suggested, today, rows }) {
     return (
       <div className="panel counter">
         <b>
-          {watch.active ? "Live" : "Review"} · Galaxy Watch · {watch.name}
+          {watch.active ? "Live" : "Review"} · {hasAppleWatch ? "Apple Watch" : "Galaxy Watch"} · {watch.name}
         </b>
         <div className="line dial">
           <strong>{watch.rakats}</strong> rakats
@@ -554,9 +556,7 @@ export function Duas() {
               {ar}
             </p>
             <p>{en}</p>
-            <p dir="rtl" lang="ur">
-              {ur}
-            </p>
+            <Urdu>{ur}</Urdu>
           </div>
         );
       })}
@@ -814,10 +814,12 @@ export default function Prayer({ initial = "Times" }) {
     return wait ? saved.then(() => true, () => false) : true;
   };
   const savePrayer = (entry, clearDraft = false) => update((current) => {
-    const records = current.logs[key] || [];
+    // A watch prayer belongs to the day it began, even when saved after midnight.
+    const target = entry.watchStart ? day(new Date(entry.watchStart)) : key;
+    const records = current.logs[target] || [];
     const logs = entry.watchStart && records.some((row) => row.watchStart === entry.watchStart)
       ? current.logs
-      : { ...current.logs, [key]: [...records, entry] };
+      : { ...current.logs, [target]: [...records, entry] };
     const drafts = { ...current.drafts };
     if (clearDraft) delete drafts[key];
     return { logs, drafts };

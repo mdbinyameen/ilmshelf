@@ -1,4 +1,5 @@
 import hashlib
+import json
 import pathlib
 import subprocess
 import urllib.parse
@@ -9,6 +10,17 @@ def valid(p, meta):
         return False
     with p.open("rb") as f:
         return hashlib.file_digest(f, "sha1").hexdigest() == meta["sha1"]
+
+
+def metadata(item, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    manifest = folder / "metadata.json"
+    if not manifest.exists():
+        subprocess.run(
+            ["curl", "-fsSL", "https://archive.org/metadata/" + item, "-o", manifest],
+            check=True,
+        )
+    return json.loads(manifest.read_text())
 
 
 def fetch(name, *, root, files, item, data):

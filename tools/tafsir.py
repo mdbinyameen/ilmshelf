@@ -1,22 +1,13 @@
 """Import the ten-volume English Ibn Kathir scan from Internet Archive."""
 
-import json
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from archive_files import fetch
+from archive_files import fetch, metadata
 
 item = "TafsirIbnKathirVolume0110English_201702"
 folder = Path("library/tafsir")
-folder.mkdir(parents=True, exist_ok=True)
-manifest = folder / "metadata.json"
-if not manifest.exists():
-    subprocess.run(
-        ["curl", "-fsSL", "https://archive.org/metadata/" + item, "-o", manifest],
-        check=True,
-    )
-data = json.loads(manifest.read_text())
+data = metadata(item, folder)
 files = {x["name"]: x for x in data["files"]}
 pdf = next(
     n for n, f in files.items() if n.endswith(".pdf") and f["source"] == "original"

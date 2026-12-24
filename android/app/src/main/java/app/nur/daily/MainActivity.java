@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScanReader.class);
         registerPlugin(XRBridge.class);
         registerPlugin(QuranVoice.class);
+        registerPlugin(LensDevices.class);
+        registerPlugin(BackupFile.class);
         if (BuildConfig.NIBRAS_PLAY_DELIVERY) registerPlugin(LibraryPacks.class);
         super.onCreate(state);
         if (BuildConfig.NIBRAS_PLAY_DELIVERY) {

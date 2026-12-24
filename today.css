@@ -66,7 +66,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   background: transparent;
   color: var(--today-ink);
   line-height: 1.25;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 #root .feedBar .date small {
   color: var(--today-muted);
@@ -93,8 +93,8 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 6px 0;
-  border-radius: 9px;
+  inset: 0;
+  border-radius: 99px;
 }
 .feedTopics button[aria-pressed="true"] {
   color: var(--today-accent);
@@ -105,16 +105,6 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 }
 .feedTopics button:not([aria-pressed="true"]):hover::before {
   background: var(--today-ground);
-}
-@media (width < 660px) {
-  .feedTopics button {
-    flex-direction: column;
-    gap: 2px;
-    min-height: 46px;
-    line-height: 1.15;
-  }
-  .feedTopics button::before { inset-block: 2px; }
-  .feedTopics button svg { width: 16px; height: 16px; }
 }
 
 .todayLayout {
@@ -129,7 +119,6 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   min-width: 0;
   padding: var(--today-inset);
   background: transparent;
-  scroll-snap-type: none;
   scroll-padding-top: var(--today-inset);
 }
 .todayLayout .deck:focus-visible {
@@ -314,11 +303,9 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   border-radius: 15px;
   color: var(--today-ink);
   background: var(--today-paper);
-  scroll-snap-align: none;
 }
 .todayLayout .deck > .t0 {
   border-color: var(--today-verse-edge);
-  background: var(--today-verse);
 }
 .todayLayout .deck article > section {
   margin: 0;
@@ -548,66 +535,15 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 }
 
 @media (min-width: 1080px) {
-  #root:not(:has(.fullPageReader)) {
-    --today-rail: clamp(183px, 14vw, 208px);
-    padding-inline-start: var(--today-rail);
-  }
-  .feedBar header {
-    position: static;
-    justify-content: flex-start;
-  }
-  .feedBar .brand {
-    position: absolute;
-    inset-inline-start: 11px;
-    top: calc(var(--top) + 5px);
-    font-size: 24px;
-  }
-  #root > .sectionBar {
-    position: absolute;
-    z-index: 2;
-    inset: var(--top) auto auto 0;
-    width: var(--today-rail);
-    padding: 5px 10px;
-  }
   #root .books.inReader:not(.fullPageReader) {
     --reader-index-width: clamp(180px, 18vw, 260px);
     padding-inline-start: calc(var(--reader-index-width) + 36px);
   }
   #root .books.inReader:not(.fullPageReader) .readerIndex {
-    inset-inline-start: calc(var(--today-rail) + 16px);
+    inset-inline-start: 16px;
     width: var(--reader-index-width);
-    top: calc(var(--top) + 20px);
+    top: calc(var(--top) + 76px);
     bottom: calc(var(--bottom) + 20px);
-  }
-  #root:not(:has(.fullPageReader)) > nav {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--today-rail);
-    align-items: stretch;
-    justify-content: flex-start;
-    flex-direction: column;
-    gap: 5px;
-    padding: calc(var(--top) + 73px) 12px 12px;
-    border-inline-end: 1px solid var(--today-edge, var(--line));
-    border-block-start: 0;
-    background: var(--today-paper, var(--paper));
-  }
-  #root:not(:has(.fullPageReader)) > nav button {
-    flex: none;
-    max-width: none;
-    align-items: center;
-    justify-content: flex-start;
-    flex-direction: row;
-    gap: 10px;
-    padding-inline: 12px;
-    border-radius: 10px;
-    font-size: 15px;
-  }
-  #root:not(:has(.fullPageReader)) > nav button:is(:hover, [aria-current]) {
-    background: var(--today-tint, var(--soft));
-  }
-  #root:not(:has(.fullPageReader)) > nav button[aria-current]::before {
-    content: none;
   }
 }
 
@@ -687,7 +623,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 @media (width < 660px) {
   #root .feedBar .brand { min-width: 0; flex: 1; }
   #root .feedBar .homeReturn { font-size: 20px; white-space: nowrap; }
-  #root .feedBar .date { max-width: 126px; }
+  #root .feedBar .date { max-width: 142px; padding-inline: 4px; }
   #root .feedBar .date span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #root .feedBar .date b { flex: none; }
 }

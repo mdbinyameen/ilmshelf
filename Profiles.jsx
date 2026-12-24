@@ -1,9 +1,10 @@
+import { UrduChoice } from "./Urdu.jsx";
 import React, { useState } from "react";
 import { Check, CircleUserRound } from "lucide-react";
 import ProfileData from "./ProfileData.jsx";
 import { active, profiles } from "./profiles.js";
 
-export default function Profiles({ mode, setMode, useProfile, onRestore }) {
+export default function Profiles({ mode, setMode, glass, setGlass, useProfile, onRestore }) {
   const [profileName, setProfileName] = useState("");
   return (
     <main className="library profilesPage">
@@ -72,7 +73,15 @@ export default function Profiles({ mode, setMode, useProfile, onRestore }) {
             </button>
           ))}
         </div>
+        <h2>Glass bars</h2>
+        <div className="themes">
+          {["Frosted", "Clear"].map((kind) => (
+            <button key={kind} aria-pressed={kind === glass} onClick={() => setGlass(kind)}>{kind}</button>
+          ))}
+        </div>
+        <p className="urduNote">Frosted is easier to read. Clear shows more of the page behind the top and bottom bars.</p>
       </section>
+      <UrduChoice />
     </main>
   );
 }

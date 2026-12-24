@@ -16,12 +16,12 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-export async function ayahImage({ arabic, meaning, reference }) {
+async function ayahImage({ arabic, meaning, reference }) {
   if (!arabic || !meaning || !reference) throw new Error("Ayah not available.");
   await Promise.all([
     document.fonts.load('80px Amiri', arabic),
-    document.fonts.load('48px "Source Serif 4"', meaning),
-    document.fonts.load('32px "DM Sans"', "IlmShelf"),
+    document.fonts.load('48px "Literata Variable"', meaning),
+    document.fonts.load('32px "Figtree Variable"', "IlmShelf"),
   ]);
 
   const canvas = document.createElement("canvas");
@@ -48,7 +48,7 @@ export async function ayahImage({ arabic, meaning, reference }) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#e6b584";
-  ctx.font = '36px "DM Sans", sans-serif';
+  ctx.font = '36px "Figtree Variable", sans-serif';
   ctx.fillText("IlmShelf", center, 172);
   ctx.fillStyle = "#f6e8d4";
   ctx.fillText(reference, center, 239, 830);
@@ -63,7 +63,7 @@ export async function ayahImage({ arabic, meaning, reference }) {
     ctx.font = arabicSize + "px Amiri, serif";
     arLines = wrap(ctx, arabic, 824);
     ctx.direction = "ltr";
-    ctx.font = meaningSize + 'px "Source Serif 4", serif';
+    ctx.font = meaningSize + 'px "Literata Variable", serif';
     enLines = wrap(ctx, meaning, 824);
     height = arLines.length * arabicSize * 1.45 + enLines.length * meaningSize * 1.42 + 94;
     if (height <= 1280) break;
@@ -87,14 +87,14 @@ export async function ayahImage({ arabic, meaning, reference }) {
 
   ctx.direction = "ltr";
   ctx.fillStyle = "#fff5e2";
-  ctx.font = meaningSize + 'px "Source Serif 4", serif';
+  ctx.font = meaningSize + 'px "Literata Variable", serif';
   const meaningLineHeight = meaningSize * 1.42;
   for (const line of enLines) {
     ctx.fillText(line, center, y + meaningLineHeight / 2);
     y += meaningLineHeight;
   }
   ctx.fillStyle = "#e6b584";
-  ctx.font = '30px "DM Sans", sans-serif';
+  ctx.font = '30px "Figtree Variable", sans-serif';
   ctx.fillText("English meaning · QuranEnc Rowwad v1.0.22", center, 1739);
 
   return canvas;
@@ -102,21 +102,21 @@ export async function ayahImage({ arabic, meaning, reference }) {
 
 export async function shareAyahImage(verse) {
   const canvas = await ayahImage(verse);
+  // Not toBlob: browsers hold it back for seconds while the page is animating.
+  const png = canvas.toDataURL("image/png").split(",")[1];
   const filename = "ilmshelf-ayah-" + verse.id.replace(":", "-") + ".png";
   if (Capacitor.isNativePlatform()) {
     const { uri } = await Filesystem.writeFile({
       path: "ayah-cards/" + filename,
       directory: Directory.Cache,
-      data: canvas.toDataURL("image/png").split(",")[1],
+      data: png,
       recursive: true,
     });
     await Share.share({ title: verse.reference, files: [uri] });
     return "shared";
   }
 
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Could not create the image.");
-  const file = new File([blob], filename, { type: blob.type });
+  const file = new File([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))], filename, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: verse.reference });

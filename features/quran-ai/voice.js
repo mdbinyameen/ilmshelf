@@ -9,10 +9,11 @@ export async function voiceSupport() {
   return { listen: false, speak: !!globalThis.speechSynthesis };
 }
 
-// Calls onText for each finished phrase. Returns a function that stops listening.
+// Calls onText(text, finished) while a phrase is being recited and once at its end.
+// Returns a function that stops listening.
 export async function listen({ onText, onState }) {
   const handles = await Promise.all([
-    Native.addListener("heard", ({ text }) => onText(text)),
+    Native.addListener("heard", ({ text, finished }) => onText(text, finished)),
     Native.addListener("listening", ({ active, message }) => onState(active, message)),
   ]);
   const release = () => handles.forEach((handle) => handle.remove());
@@ -26,10 +27,10 @@ export async function listen({ onText, onState }) {
 }
 
 // The system plays this through connected earbuds, headphones or the speaker.
-export async function speak(text, language) {
+export async function speak(text, language, rate = 1) {
   const locale = locales[language];
   if (!locale || !text?.trim()) throw new Error("No translation to play.");
-  if (native()) return Native.speak({ text, language: locale });
+  if (native()) return Native.speak({ text, language: locale, rate });
   const voice = globalThis.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith(locale));
   if (!voice) throw new Error(`This device has no ${language} voice installed.`);
   speechSynthesis.cancel();
@@ -37,6 +38,7 @@ export async function speak(text, language) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
+    utterance.rate = rate;
     utterance.onend = resolve;
     utterance.onerror = (e) => (["canceled", "interrupted"].includes(e.error) ? resolve() : reject(new Error(e.error)));
     speechSynthesis.speak(utterance);

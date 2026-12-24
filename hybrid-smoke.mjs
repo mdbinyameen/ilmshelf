@@ -36,7 +36,7 @@ try {
   await hits.first().getByText("The Holy Quran", { exact: true }).waitFor();
   assert.match(await hits.first().innerText(), /2:255.*Reference/);
   await hits.first().click();
-  await page.getByText(/2:255/).first().waitFor();
+  await page.locator('[data-ayah="255"][aria-current]').waitFor();
   await page.getByRole("button", { name: "Exit full page" }).click();
   await page.getByLabel("Open menu").first().click();
   await page

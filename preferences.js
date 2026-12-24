@@ -49,6 +49,42 @@ const shapes = {
     (value.drafts === undefined || dateMap(value.drafts, draft)),
 };
 const backupKeys = Object.keys(shapes);
+// Added after the first backup format, so older files may not have them.
+const learningShapes = {
+  "quran.course": (value) =>
+    object(value) &&
+    Array.isArray(value.done) && value.done.every(count) &&
+    object(value.cards) &&
+    Object.values(value.cards).every((card) =>
+      object(card) && Number.isFinite(card.gap) && Number.isFinite(card.due)) &&
+    [1, 2, 3, 5, 7].includes(value.pace),
+  "quran.review": (value) =>
+    Array.isArray(value) &&
+    value.every((item) =>
+      object(item) && /^\d{1,3}:\d{1,3}$/.test(item.id) &&
+      Number.isFinite(item.due) && Number.isFinite(item.interval)),
+};
+const oneOf = (...values) => (value) => values.includes(value);
+const word = (value) => typeof value === "string" && value.length > 0 && value.length <= 40;
+// How the app looks and reads. An unknown value is left out, never an error.
+const settingShapes = {
+  appearance: oneOf("System", "Light", "Dark"),
+  "nur.glass": oneOf("Frosted", "Clear"),
+  "nur.urdu": oneOf("Urdu", "Roman"),
+  "nur.pageColor": word,
+  "nur.quranPageColor": word,
+  "nur.quranOptions": (value) => Array.isArray(value) && value.length < 20 && value.every(word),
+  "nur.size": (value) => Number.isFinite(value) && value >= 0.5 && value <= 3,
+  "nur.language": word,
+  "nur.tafsir": word,
+  feedTopics: (value) => Array.isArray(value) && value.length < 20 && value.every(count),
+  "quran.lens": object,
+};
+// Kept beside the prayer log. The saved location and reminders are left out.
+const prayerSettings = (value) => Object.fromEntries(
+  Object.entries({ method: word, highLatitudeRule: word, hanafi: (on) => typeof on === "boolean" })
+    .filter(([key, valid]) => valid(value?.[key])).map(([key]) => [key, value[key]]),
+);
 const defaults = {
   "nur.saved": [],
   "nur.pages": [],
@@ -102,8 +138,12 @@ export function profileBackup(scope) {
       readProfilePreference(scope, key, defaults[key]),
     ]),
   );
-  const { logs, drafts } = readPrayers(scope);
-  records.prayers = { logs, drafts };
+  const { logs, drafts, ...prayers } = readPrayers(scope);
+  records.prayers = { logs, drafts, ...prayerSettings(prayers) };
+  for (const [key, valid] of Object.entries({ ...learningShapes, ...settingShapes })) {
+    const value = readPreference(scope(key), null, valid);
+    if (value !== null) records[key] = value;
+  }
   return JSON.stringify(
     { format: "IlmShelf profile backup", version: 1, records },
     null,
@@ -117,7 +157,9 @@ export function parseProfileBackup(text) {
     backup?.format !== "IlmShelf profile backup" ||
     backup.version !== 1 ||
     !object(backup.records) ||
-    !backupKeys.every((key) => shapes[key](backup.records[key]))
+    !backupKeys.every((key) => shapes[key](backup.records[key])) ||
+    !Object.entries(learningShapes).every(([key, valid]) =>
+      backup.records[key] === undefined || valid(backup.records[key]))
   ) {
     throw new Error("This file is not a supported IlmShelf profile backup.");
   }
@@ -127,12 +169,19 @@ export function parseProfileBackup(text) {
   records.prayers = {
     logs: records.prayers.logs || {},
     drafts: records.prayers.drafts || {},
+    ...prayerSettings(records.prayers),
   };
+  for (const key of Object.keys(learningShapes)) {
+    if (backup.records[key] !== undefined) records[key] = backup.records[key];
+  }
+  for (const [key, valid] of Object.entries(settingShapes)) {
+    if (valid(backup.records[key])) records[key] = backup.records[key];
+  }
   return records;
 }
 
 export function restoreProfileBackup(scope, records) {
-  return writeStorage(Object.fromEntries(backupKeys.map((key) => [
+  return writeStorage(Object.fromEntries(Object.keys(records).map((key) => [
     scope(key),
     JSON.stringify(key === "prayers" ? { ...readPrayers(scope), ...records.prayers } : records[key]),
   ])));

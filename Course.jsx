@@ -9,7 +9,7 @@ import names from "./tools/surah-names.json" with { type: "json" };
 
 const KEY = "quran.course";
 const empty = { done: [], cards: {}, pace: 3 };
-export function readCourse() {
+function readCourse() {
   const saved = readProfilePreference(scoped, KEY, empty);
   return { ...empty, ...saved, done: Array.isArray(saved.done) ? saved.done : [], cards: saved.cards || {} };
 }

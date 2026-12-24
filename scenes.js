@@ -38,7 +38,7 @@ export function scene(card) {
     return ["oasis", "lake", "garden", "peace", "stars"][
       Number(card.id.split(":")[1]) % 5
     ];
-  if (/^(verse|quiz|fact)-/.test(card.id)) {
+  if (/^(verse|quiz|fact|hadith|know|story)-/.test(card.id)) {
     for (const [word, art] of [
       [/sea|ship|ocean/i, "harbour"],
       [/water|river|rain/i, "lake"],

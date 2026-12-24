@@ -1,8 +1,13 @@
+import { Urdu } from "./Urdu.jsx";
 import { Parallel } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
+// Quotations come in several languages. Urdu follows the reader's choice of script.
+const Quote = ({ as: Tag = "p", text, ...rest }) => lang(text) === "ur"
+  ? <Urdu as={Tag} {...rest}>{text}</Urdu>
+  : <Tag dir="auto" lang={lang(text)} {...rest}>{text}</Tag>;
 export default function Research({
   exit,
   initial = "All",
@@ -126,20 +131,21 @@ export default function Research({
         <button onClick={() => again(retry + 1)}>
           Unable to search · Retry
         </button>
-      ) : !rows.length ? (
+      ) : !rows.length && !data.answer?.fact && !data.answer?.events?.length ? (
         <p role="status">No matches. Try fewer keywords or a different language.</p>
       ) : (
         <>
           {data.answer && choice === "All" && (
             <section className="digest answer" aria-live="polite" aria-busy={Boolean(data.refining)}>
-              <h2>{data.answer.points.length ? data.topic || "What the sources say" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
-              {!data.answer.points.length && (
+              <h2>{data.answer.fact || data.answer.points.length ? data.topic || "What the sources say" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
+              {data.answer.fact && <p className="answerFact">{data.answer.fact}</p>}
+              {!data.answer.fact && !data.answer.points.length && (
                 <p className="answerNote">No passage here answers this directly. The closest matches are below.</p>
               )}
               <ol>
                 {data.answer.points.map((point) => (
                   <li key={point.id} className={"answerPoint " + point.kind.toLowerCase()}>
-                    <blockquote dir="auto" lang={lang(point.quote)}>{point.quote.replace(/\[\d+\]/g, "").replace(/([:;])(?=[A-Z"])/g, "$1 ")}</blockquote>
+                    <Quote as="blockquote" text={point.quote.replace(/\[\d+\]/g, "").replace(/([:;])(?=[A-Z"])/g, "$1 ")} />
                     <button className="citation" onClick={() => reveal(point.id)}>
                       {point.source}
                       {point.grade && <span className="grade">{point.grade}</span>}
@@ -147,8 +153,21 @@ export default function Research({
                   </li>
                 ))}
               </ol>
-              {data.answer.points.length > 0 && <small>
-                These are exact quotations, not a fatwa. Open a source to read it in full, and ask a scholar about your own situation.
+              {data.answer.events?.length > 0 && (
+                <div className="answerEvents">
+                  <h3>In history</h3>
+                  <ul>
+                    {data.answer.events.map((event) => (
+                      <li key={event.when + event.text}>
+                        <b>{event.when}</b> {event.title && event.title + ": "}{event.text}
+                        <small>{event.url ? <a href={event.url} target="_blank" rel="noreferrer">{event.source}</a> : event.source}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {(data.answer.fact || data.answer.points.length > 0) && <small>
+                {data.answer.fact ? "This summary was written for IlmShelf and is not a fatwa. Any quotations are exact." : "These are exact quotations, not a fatwa."} Open a source to read it in full, and ask a scholar about your own situation.
               </small>}
             </section>
           )}
@@ -164,15 +183,13 @@ export default function Research({
                       <details key={r.id} id={"source-" + r.id}>
                         <summary>
                           <small>{r.source}{r.grade && <span className={"grade" + (/weak/.test(r.grade) ? " weak" : "")}>{r.grade}</span>}</small>
-                          <span dir="auto" lang={lang(r.preview)}>{r.preview.replace(/\[\d+\]/g, "")}</span>
+                          <Quote as="span" text={r.preview.replace(/\[\d+\]/g, "")} />
                         </summary>
                         <p className="sourceTitle" dir="auto">{r.title}</p>
                         {r.info && <p dir="auto">{r.info}</p>}
                         {key === "Tafsir" && <Parallel source={r.source} />}
                         {r.body.split(/\n\s*\n/).map((text, i) => (
-                          <p key={i} dir="auto" lang={lang(text)}>
-                            {text}
-                          </p>
+                          <Quote key={i} text={text} />
                         ))}
                         {r.url && (
                           <a href={r.url} target="_blank" rel="noreferrer">

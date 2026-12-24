@@ -161,6 +161,8 @@ const hadith = [
   title,
   text,
   source: n === 2594 ? "Sahih Muslim 2594a" : "Sahih al-Bukhari " + n,
+  // The packaged Muslim edition numbers this narration 6602.
+  place: n === 2594 ? ["muslim", "6602"] : ["bukhari", String(n)],
   url: "https://sunnah.com/" + (n === 2594 ? "muslim:2594a" : "bukhari:" + n),
 }));
 const lessons = [
