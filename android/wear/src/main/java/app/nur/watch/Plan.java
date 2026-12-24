@@ -71,7 +71,7 @@ public class Plan extends BroadcastReceiver {
                 return;
             }
         } catch (JSONException error) {
-            android.util.Log.w("Nibras", "Cannot read prayer schedule", error);
+            android.util.Log.w("IlmShelf", "Cannot read prayer schedule", error);
         }
     }
 
