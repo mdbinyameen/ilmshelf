@@ -21,7 +21,9 @@ try {
   await phone.goto(url);
   const click = (name) =>
     phone.getByRole("button", { name, exact: true }).click();
-  await click("Prayers");
+  const clickMain = (name) =>
+    phone.getByRole("navigation", { name: "Main sections" }).getByRole("button", { name, exact: true }).click();
+  await clickMain("Prayers");
   await click("Use current location");
   await phone.getByText("Finding location…").waitFor();
   await click("Count");
@@ -50,7 +52,7 @@ try {
   await click("Count");
   assert.equal(await phone.locator(".dial strong").first().innerText(), "1");
   await phone.reload();
-  await click("Prayers");
+  await clickMain("Prayers");
   await click("Count");
   assert.equal(await phone.locator(".dial strong").first().innerText(), "1");
   assert.equal(
@@ -117,7 +119,7 @@ try {
   const errors = [];
   polar.on("pageerror", (error) => errors.push(error.message));
   await polar.goto(url);
-  await polar.getByRole("button", { name: "Prayers", exact: true }).click();
+  await polar.getByRole("navigation", { name: "Main sections" }).getByRole("button", { name: "Prayers", exact: true }).click();
   await polar.getByText(/Some prayer times are unavailable/).waitFor();
   assert.equal(
     await polar
