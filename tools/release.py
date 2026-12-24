@@ -39,7 +39,7 @@ def checks():
 
 def ensure_synced_main():
     try:
-        ensure_synced_main()
+        run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
     except subprocess.CalledProcessError as exc:
         head = run("git", "rev-parse", "HEAD", capture=True)
         remote = run("git", "rev-parse", "origin/main", capture=True)
