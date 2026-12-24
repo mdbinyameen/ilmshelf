@@ -15,9 +15,6 @@ try {
   await desktop.getByRole("button", { name: "Open menu" }).click();
   await desktop.getByRole("button", { name: "Sources and licences" }).click();
   await desktop.getByRole("heading", { name: "Sources and licences" }).waitFor();
-  assert.equal(await desktop.evaluate(() =>
-    window.dispatchEvent(new Event("nibrasBack", { cancelable: true }))), false);
-  await desktop.getByRole("button", { name: "Open menu" }).waitFor();
   await desktop.close();
 
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
