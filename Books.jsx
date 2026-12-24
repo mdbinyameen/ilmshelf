@@ -457,9 +457,9 @@ export default function Books({
               {shelf === "Hadith" &&
                 books
                   .filter(
-                    (b, i) =>
-                      (i >= 6 && i < 24) ||
-                      (i >= 25 && !b.collection) ||
+                    (b) =>
+                      (["numbered", "scan"].includes(b.kind) && b.id !== "text-tafheem") ||
+                      (b.kind === "imported" && !b.collection) ||
                       b.collection === "Hadith studies",
                   )
                   .map((b) => row(b, { id: b.id }, b.desc))}
@@ -511,7 +511,7 @@ export default function Books({
               )}
               {(showAll || shelf === "Stories of the Prophets") && (
                 <div className="prophetShelf">
-                  {showAll && <h3>Prophetic history</h3>}
+                  {showAll && books.some((b) => b.collection === "Prophetic history") && <h3>Prophetic history</h3>}
                   {books
                     .filter((b) => b.collection === "Prophetic history")
                     .map((b) => row(b, { id: b.id }, b.desc))}

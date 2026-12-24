@@ -61,7 +61,6 @@ try {
       .waitFor({ timeout: 90000 });
     await page.locator(".match").first().click({ timeout: 10000 });
     await page.getByText(/Guide us to the straight path/).waitFor();
-    await page.getByText("Exit full page").click();
     await page.locator(".sectionBar").getByText("Today").click();
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");

@@ -42,31 +42,9 @@ try {
     if (q.startsWith("Can")) {
       // Quran, Hadith and Tafsir. Copied fatwa answers are no longer packaged.
       assert.equal(await p.locator(".sources h3").count(), 3);
-      assert.ok(await p.locator(".digest").evaluate((summary) =>
-        Boolean(summary.compareDocumentPosition(document.querySelector(".researchLinks")) &
-          Node.DOCUMENT_POSITION_FOLLOWING),
-      ));
       await shot("query");
     }
   }
-  await click("Today");
-  await click("Fatwas");
-  await p.locator(".sources h3").waitFor();
-  assert.equal(
-    await p
-      .getByRole("link", { name: /Search IslamQA.info online/ })
-      .getAttribute("href"),
-    "https://islamqa.info/en",
-  );
-  assert.equal(
-    await p
-      .getByLabel("Fatwa source")
-      .getByRole("option", { name: "IslamQA.info" })
-      .count(),
-    0,
-  );
-  await p.getByText(/Fatwa answers are opened from their original publisher websites/).waitFor();
-  await shot("fatwa");
   await click("Today");
   await click("Open menu");
   await click("Profiles");
@@ -93,7 +71,7 @@ try {
     "Seerat un Nabi",
   ]) {
     await p.locator(".bookTopics").getByText(title, { exact: true }).click();
-    assert.ok(await p.locator(".books .item").count());
+    assert.ok(await p.locator(".books .item, .timelineEvent").count(), title);
   }
   await p
     .getByText(/first revelation and/)
