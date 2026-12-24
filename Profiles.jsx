@@ -1,10 +1,10 @@
 import { UrduChoice } from "./Urdu.jsx";
 import React, { useState } from "react";
-import { Check, CircleUserRound } from "lucide-react";
+import { Check, CircleUserRound, Trash2 } from "lucide-react";
 import ProfileData from "./ProfileData.jsx";
 import { active, profiles } from "./profiles.js";
 
-export default function Profiles({ mode, setMode, glass, setGlass, useProfile, onRestore }) {
+export default function Profiles({ mode, setMode, glass, setGlass, useProfile, deleteProfile, onRestore }) {
   const [profileName, setProfileName] = useState("");
   return (
     <main className="library profilesPage">
@@ -58,6 +58,9 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, o
             </button>
           ))}
         </div>
+        {active !== "default" && (
+          <button className="deleteProfile" onClick={deleteProfile}><Trash2 size={18} /> Delete this profile</button>
+        )}
       </section>
       <ProfileData onRestore={onRestore} />
       <section>
