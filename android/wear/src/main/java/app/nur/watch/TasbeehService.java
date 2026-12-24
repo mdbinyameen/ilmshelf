@@ -58,7 +58,7 @@ public class TasbeehService extends Service {
         detector = new TasbeehMotion(profile);
         detector.suppressThrough(SystemClock.elapsedRealtimeNanos() / 1e9 + .33);
         wakeLock = getSystemService(PowerManager.class)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nibras:Tasbeeh");
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "IlmShelf:Tasbeeh");
         wakeLock.acquire(SESSION_MS + 5000);
         current = this;
         setCounting();
