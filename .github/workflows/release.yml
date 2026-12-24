@@ -63,6 +63,12 @@ jobs:
       - name: Install PDF and Python tools
         run: brew install poppler uv
 
+      - name: Cache downloaded Tafsir source
+        uses: actions/cache@v4
+        with:
+          path: library/tafsir/digital
+          key: ilmshelf-tafsir-\${{ hashFiles('tools/digital.py') }}
+
       - name: Build the reviewed offline library
         run: npm run library
 
