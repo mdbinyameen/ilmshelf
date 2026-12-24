@@ -3,6 +3,7 @@ dist/
 .tools/
 *.log
 .DS_Store
+**/xcuserdata/
 builds/
 *.jks
 *.keystore
