@@ -581,11 +581,11 @@ export default function Books({
             <div className="quranToolbar">
               {bookbar}
               <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {[["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["roman", "Roman Urdu"], ["tajweed", "Tajweed"], ["words", "Words + grammar"]].map(([option, label]) => (
+                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["roman", "Roman Urdu"], ["tajweed", "Tajweed"], ["words", "Words + grammar"]].map(([option, label]) => (
                   <button
                     key={option}
                     aria-pressed={quranOptions.includes(option)}
-                    onClick={() => setQuranOptions(quranOptions.includes(option) ? quranOptions.filter((item) => item !== option) : [...quranOptions, option])}
+                    onClick={() => option === "ayah" || option === "fullSurah" ? setQuranOptions([...quranOptions.filter((item) => item !== "ayah" && item !== "fullSurah"), option]) : setQuranOptions(quranOptions.includes(option) ? quranOptions.filter((item) => item !== option) : [...quranOptions, option])}
                   >
                     {label}
                   </button>
@@ -795,6 +795,47 @@ function Paragraphs({ text }) {
     );
   });
 }
+function QuranContent({ data, at, ayah, book, activeStudyMode, quranOptions, open }) {
+  const fullSurah = quranOptions.includes("fullSurah");
+  const rows = fullSurah ? data : [data[ayah - 1]];
+  const showArabic = quranOptions.includes("arabic") || activeStudyMode !== "Read";
+  const showEnglish = quranOptions.includes("english");
+  const showUrdu = quranOptions.includes("urdu");
+  const showRoman = quranOptions.includes("roman") && showUrdu;
+  return (
+    <div className={fullSurah ? "surahFlow" : "ayahFlow"}>
+      {rows.map((row, index) => {
+        if (!row) return null;
+        const number = fullSurah ? index + 1 : ayah;
+        const selected = number === ayah;
+        return (
+          <article className={"surahAyah" + (selected ? " selected" : "")} id={`quran-${at}-${number}`} key={number}>
+            {fullSurah && (
+              <button className="surahAyahRef" onClick={() => document.getElementById(`quran-${at}-${number}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                Quran {at}:{number}
+              </button>
+            )}
+            {showArabic && (selected && activeStudyMode !== "Read" ? (
+              <VerseStudy
+                surah={at}
+                ayah={number}
+                arabic={row[0]}
+                mode={activeStudyMode}
+                onVerse={(s, a, word, from) => open({ ...versePlace(book, s, a), study: { word } }, { id: book.id, vi: 0, at, ayah: from || number })}
+              />
+            ) : (
+              <p className="surahArabic" lang="ar" dir="rtl">{row[0]}</p>
+            ))}
+            {showEnglish && <p lang="en">{row[1]}</p>}
+            {showUrdu && <p lang="ur" dir="rtl">{row[2]}</p>}
+            {showRoman && <p className="romanUrdu" lang="ur-Latn">{romanUrdu(row[2])}</p>}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
 function Reader({
   book,
   books,
@@ -1227,39 +1268,7 @@ function Reader({
                     <span>Share</span>
                   </button>
                 </div>
-                <VerseStudy
-                  surah={at}
-                  ayah={ayah}
-                  arabic={data[ayah - 1][0]}
-                  key={loc.study?.word}
-                  initialWord={loc.study?.word}
-                  mode={activeStudyMode}
-                  onVerse={(s, a, word, from) =>
-                    open(
-                      { ...versePlace(book, s, a), study: { word } },
-                      { ...loc, study: { word: from } },
-                    )
-                  }
-                />
-                {["Both", "English"].includes(readingLanguage) && (
-                  <>
-            <small>QuranEnc Rowwad · v1.0.22</small>
-                    <p lang="en">{data[ayah - 1][1]}</p>
-                  </>
-                )}
-                {["Both", "Urdu", "Urdu + Roman Urdu"].includes(readingLanguage) && (
-                  <>
-            <small>QuranEnc Muhammad Junagarhi · v1.1.3</small>
-                    <p lang="ur" dir="rtl">
-                      {data[ayah - 1][2]}
-                    </p>
-                    {readingLanguage === "Urdu + Roman Urdu" && (
-                      <p className="romanUrdu" lang="ur-Latn">
-                        {romanUrdu(data[ayah - 1][2])}
-                      </p>
-                    )}
-                  </>
-                )}
+                <QuranContent data={data} at={at} ayah={ayah} book={book} activeStudyMode={activeStudyMode} quranOptions={quranOptions} open={open} />
                 {tafsirBooks.length > 1 && (
                   <label className="tafsirPicker">
                     Tafsir edition

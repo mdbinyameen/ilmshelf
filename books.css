@@ -293,6 +293,11 @@
 .verseStudy {
   margin-bottom: 20px;
 }
+.surahFlow { display: grid; gap: 12px; }
+.surahAyah { scroll-margin-top: 96px; padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
+.surahAyah.selected { background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.surahAyahRef { min-height: 30px; color: var(--green); font-size: 12px; font-weight: 600; }
+.surahArabic { font: 29px/2 Amiri, serif; color: var(--ink); text-align: right; }
 .studyTabs,
 .ruleKey {
   display: flex;
