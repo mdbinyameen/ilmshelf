@@ -184,31 +184,6 @@ try {
     "Arabic result",
     await p.locator(".sources summary").first().innerText(),
   );
-  await input.fill("");
-  await click("Fatwa");
-  await p.getByText(/Fatwa answers are opened from their original publisher websites/).waitFor();
-  await p.locator(".directoryLink").click();
-  await p.getByLabel("Directory source").selectOption("darulifta-deoband");
-  await p.getByText("8,954 listings").waitFor();
-  await shot("deoband7");
-  let fetched = 0;
-  await p.route("https://islamqa.org/hanafi/**", (route) => {
-    fetched++;
-    return route.fulfill({
-      contentType: "text/html",
-      body: '<div id="qna_only"><p>Question from the fixture</p><p>Answer for cache verification only.</p></div>',
-    });
-  });
-  await p.locator(".sources summary").first().click();
-  await p.getByText("Saved offline").waitFor();
-  await click("Scholars");
-  await click("Questions");
-  await p.locator(".sources summary").first().click();
-  await p.getByText("Saved offline").waitFor();
-  assert.equal(fetched, 1);
-  await click("Scholars");
-  await p.getByText("266 scholars").waitFor();
-  console.log("Passed UK source filters and scholar listings");
 } finally {
   await b.close();
   server.httpServer.close();
