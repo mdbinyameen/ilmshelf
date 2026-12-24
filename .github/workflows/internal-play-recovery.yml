@@ -2,20 +2,27 @@ name: Recover IlmShelf internal Play release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Optional release version (defaults to the next patch)
+        required: false
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  internal-release:
+  release:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     env:
       ILMSHELF_PLAY_PACKAGE: app.nur.daily
       ILMSHELF_PLAY_TRACK: internal
       ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
       ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
       ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
-      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
+      ILMSHELF_PLAY_SERVICE_ACCOUNT: ${{ runner.temp }}/play-service-account.json
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +49,7 @@ jobs:
       - name: Prepare signing and Play credentials
         env:
           KEYSTORE_B64: ${{ secrets.ILMSHELF_UPLOAD_KEYSTORE_B64 }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           test -n "$KEYSTORE_B64"
           test -n "$PLAY_SERVICE_ACCOUNT_JSON"
@@ -49,21 +57,19 @@ jobs:
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
           chmod 600 "$RUNNER_TEMP/ilmshelf-upload.p12" "$RUNNER_TEMP/play-service-account.json"
           echo "ILMSHELF_UPLOAD_KEYSTORE=$RUNNER_TEMP/ilmshelf-upload.p12" >> "$GITHUB_ENV"
-          echo "ILMSHELF_PLAY_SERVICE_ACCOUNT=$RUNNER_TEMP/play-service-account.json" >> "$GITHUB_ENV"
 
-      - name: Build web assets and stage the offline library
+      - name: Build the reviewed offline library
         run: |
           npm ci
           npm run library
-          npm run build
 
-      - name: Build and sign the Play bundle
-        working-directory: android
-        run: ./gradlew --no-daemon -PnibrasPlayDelivery=true :app:verifyPlayBundle
-
-      - name: Upload the internal bundle
+      - name: Run the signed internal release automation
         run: |
-          python3 tools/play_upload.py             --package "$ILMSHELF_PLAY_PACKAGE"             --bundle android/app/build/outputs/bundle/release/app-release.aab             --version-code 49             --track internal             --service-account "$ILMSHELF_PLAY_SERVICE_ACCOUNT"
+          if [ -n "${{ inputs.version }}" ]; then
+            ./tools/release.sh "${{ inputs.version }}" --signed --play-upload --play-track internal
+          else
+            ./tools/release.sh --signed --play-upload --play-track internal
+          fi
 
       - name: Remove temporary credentials
         if: always()
