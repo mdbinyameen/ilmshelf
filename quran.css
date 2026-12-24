@@ -1,0 +1,80 @@
+/* Quran home */
+.quranHome h1 { margin-block: 4px 12px; }
+#root .quranContinue { width: 100%; justify-content: flex-start; gap: 14px; padding: 18px; border-radius: 18px; color: #fff; background: linear-gradient(90deg, #14142cd9, #14142c80), url(/scenes/book-twilight.webp) 50% 62% / cover; text-align: start; }
+.quranContinue span { flex: none; font-size: 14px; }
+.quranContinue b { display: block; font-size: 19px; }
+#root .quranContinue .quranContinueArabic { margin-left: auto; font: 26px/1.6 Amiri, serif; }
+.quranTabs { display: flex; gap: 6px; margin-block: 14px 4px; }
+.quranTabs button { flex: 1 1 0; min-width: 0; min-height: 56px; flex-direction: column; gap: 4px; padding-inline: 0; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.quranTabs button[aria-pressed="true"] { color: var(--ink); background: var(--soft); }
+.surahGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); column-gap: 28px; }
+#root .books .surahRow { gap: 14px; min-height: 64px; padding: 8px 0; }
+#root .surahRow .surahNumber { flex: 0 0 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.surahRow .surahName { font-size: 17px; font-weight: 600; }
+.surahRow .surahName small { display: block; margin: 0; font-weight: 400; color: var(--muted); }
+#root .surahRow span[lang="ar"] { flex: none; font: 23px/1.6 Amiri, serif; }
+#root .books .learnRow { min-height: 72px; text-align: start; }
+.learnRow b { display: block; font-size: 17px; }
+.learnRow small { display: block; margin: 0; color: var(--muted); }
+.juzPart { break-inside: avoid; padding-block-end: 10px; border-block-end: 1px solid var(--line); }
+#root .books .juzPart .chapter { border: 0; }
+.juzSurahs { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 52px; }
+#root .juzSurahs button { min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 13.5px; color: var(--ink); background: var(--soft); }
+
+/* One icon bar for how the Quran looks */
+#root .quranToolbar .bookbar { gap: 2px; }
+#root .quranToolbar .bookbar button { flex: none; min-width: 44px; margin: 0; }
+.quranToolbar .bookbar strong { flex: 1; font: 400 21px/1.2 "Literata Variable", serif; }
+.quranView { display: flex; gap: 2px; max-width: 620px; margin-inline: auto; }
+.quranView button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 52px; border-radius: 12px; color: var(--muted); font-size: 11.5px; }
+.quranView i { height: 20px; font: 600 19px/20px "Figtree Variable", Amiri, serif; }
+.quranView i:lang(ur) { font: 19px/14px Amiri, serif; }
+.quranView button[aria-pressed="true"] { color: var(--ink); background: var(--soft); font-weight: 600; }
+.quranView button[aria-pressed="true"] :is(svg, i) { color: var(--green); }
+
+/* Facing pages */
+.quranBook { --gap: clamp(36px, 7vw, 84px); }
+.bookFrame { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; background: linear-gradient(90deg, transparent 46%, #0000000d 49.6%, #00000024 50%, #0000000d 50.4%, transparent 54%); }
+.bookFlow { column-count: 2; column-gap: var(--gap); column-fill: auto; }
+#root :is(.bookFlow, .quranScroll) p { margin: 0; color: var(--ink); }
+#root .bookText[lang="ar"] { font: calc(28px * var(--scale))/2.05 Amiri, serif; text-align: justify; }
+#root .bookText:is([lang="en"], [lang="ur-Latn"]) { font: calc(17px * var(--scale))/1.6 "Literata Variable", serif; text-align: start; }
+#root .bookText[lang="ur"] { font: calc(19px * var(--scale))/2.05 Amiri, serif; text-align: start; }
+.passage { display: grid; gap: 10px; padding-block-end: 22px; }
+.bookFlow .passage { display: block; }
+.ayahNumber { margin-inline-end: 3px; color: var(--gold); font: 600 0.68em/1 "Figtree Variable", sans-serif; }
+.bookEnd { position: absolute; top: 0; right: 0; height: 1px; }
+.bookAyah { cursor: pointer; border-radius: 6px; }
+.bookAyah[aria-current] { background: color-mix(in srgb, var(--gold) 13%, transparent); }
+.bookAyah.picked { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.ayahMark { color: var(--gold); font-size: 0.72em; white-space: nowrap; }
+.bookSurah { position: relative; isolation: isolate; break-inside: avoid; display: grid; justify-items: center; gap: 2px; margin-block-end: 18px; text-align: center; }
+/* The surah title sits in an illuminated band, as in a printed mushaf. */
+.surahBand { position: relative; isolation: isolate; width: 100%; padding: 12px 20px 14px; border-radius: 12px; color: #fff; background: radial-gradient(90% 160% at 50% 50%, #17504a, #0c2f2e); }
+html[data-theme="Dark"]:not([data-xr="true"]) .surahBand { background: radial-gradient(90% 160% at 50% 50%, #373f74, #1d2139); }
+.surahBand::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.34; background: url(/pattern.svg) 50% 50% / 52px; mask: linear-gradient(90deg, #000 8%, transparent 42% 58%, #000 92%); }
+.surahBand::after { content: ""; position: absolute; inset: 5px; z-index: -1; border: 1px solid #f3d591a6; border-radius: 8px; }
+.surahBand b { display: block; font-size: 27px; font-weight: 400; line-height: 1.6; }
+#root .surahBand small { margin: 0; color: #f3d591; }
+.bookSurah small { color: var(--muted); }
+#root .bookSurah p { font-size: calc(24px * var(--scale)); line-height: 1.8; }
+#root .quranBook .bookPaging { margin: 8px auto 0; }
+.ayahBar { display: flex; align-items: center; justify-content: center; gap: 4px; margin-block-start: 6px; }
+.ayahBar b { padding-inline: 10px; font-variant-numeric: tabular-nums; }
+.ayahBar button { min-width: 62px; min-height: 48px; flex-direction: column; gap: 2px; border-radius: 12px; font-size: 12px; color: var(--ink); }
+.ayahBar button[aria-pressed="true"] { background: var(--soft); }
+.quranScroll { max-width: 720px; margin-inline: auto; }
+.quranScroll .ayahBar { position: sticky; bottom: -16px; margin: 0 -6px; padding-block: 6px 14px; background: var(--paper); border-block-start: 1px solid var(--line); }
+.surahEnd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 18px 28px; }
+#root .surahEnd button { min-height: 48px; padding-inline: 14px; gap: 6px; border-radius: 24px; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--soft); }
+.surahEnd .nextSurah { margin-inline-start: auto; }
+#root .books.fullPageReader:has(.quranBook) { overflow: hidden; padding-inline: clamp(18px, 4vw, 60px); padding-block-end: max(6px, var(--bottom)); }
+.fullPageReader:has(.quranBook) .readerSettings { min-height: 36px; margin-block: 2px 0; }
+
+/* Reading one ayah or a full surah on a phone */
+.books:not(.fullPageReader) .readerSettings { min-height: 40px; margin: 0; padding: 0; color: var(--muted); font-size: 13px; }
+.bookTools[hidden] { display: none; }
+#root .ayahActions { margin: 0; }
+#root .ayahActions button { min-width: 46px; padding: 0; justify-content: center; border: 0; border-radius: 50%; }
+.fullPageReader .quranScroll .ayahBar { bottom: calc(-24px - var(--bottom)); padding-block-end: calc(18px + var(--bottom)); }
+@media (width < 420px) { .quranView button { font-size: 10.5px; } }

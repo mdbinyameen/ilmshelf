@@ -1,24 +1,15 @@
 """Fetch original PDFs and their page OCR, verifying each file against the IA manifest."""
 
 import concurrent.futures
-import json
 import pathlib
-import subprocess
 import sys
 
 from archive_files import fetch as download_file
-from archive_files import valid as valid
+from archive_files import metadata
 
 root = pathlib.Path("library")
-root.mkdir(exist_ok=True)
 item = "all-hadith-books-pdf"
-manifest = root / "metadata.json"
-if not manifest.exists():
-    subprocess.run(
-        ["curl", "-fsSL", "https://archive.org/metadata/" + item, "-o", manifest],
-        check=True,
-    )
-data = json.loads(manifest.read_text())
+data = metadata(item, root)
 files = {x["name"]: x for x in data["files"]}
 books = [
     k for k, v in files.items() if k.endswith(".pdf") and v["source"] == "original"

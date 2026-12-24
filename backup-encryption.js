@@ -15,7 +15,7 @@ function bytes(encoded) {
   return Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
 }
 
-async function deriveKey(passphrase, salt, usage) {
+async function deriveKey(passphrase, salt, usage, extractable = false) {
   const material = await crypto.subtle.importKey(
     "raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"],
   );
@@ -23,7 +23,7 @@ async function deriveKey(passphrase, salt, usage) {
     { name: "PBKDF2", hash: "SHA-256", iterations, salt },
     material,
     { name: "AES-GCM", length: 256 },
-    false,
+    extractable,
     [usage],
   );
 }
@@ -31,13 +31,31 @@ async function deriveKey(passphrase, salt, usage) {
 export const minimumPassphraseLength = 12;
 export const maxBackupSize = 10_000_000;
 
-export async function encryptBackup(text, passphrase) {
+async function newKey(passphrase, extractable) {
   if ([...passphrase.trim()].length < minimumPassphraseLength) {
     throw new Error("Choose a longer backup passphrase.");
   }
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { salt, key: await deriveKey(passphrase, salt, "encrypt", extractable) };
+}
+
+export async function encryptBackup(text, passphrase) {
+  return seal(text, await newKey(passphrase));
+}
+
+/** What automatic backup keeps, so the passphrase itself is never stored. */
+export async function keepKey(passphrase) {
+  const { salt, key } = await newKey(passphrase, true);
+  return { salt: base64(salt), key: base64(new Uint8Array(await crypto.subtle.exportKey("raw", key))) };
+}
+
+export async function encryptWithKept(text, kept) {
+  const key = await crypto.subtle.importKey("raw", bytes(kept.key), "AES-GCM", false, ["encrypt"]);
+  return seal(text, { salt: bytes(kept.salt), key });
+}
+
+async function seal(text, { salt, key }) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt, "encrypt");
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
   const backup = JSON.stringify({
     format, version: 1, salt: base64(salt), iv: base64(iv),

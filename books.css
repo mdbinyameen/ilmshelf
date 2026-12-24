@@ -92,10 +92,10 @@
 }
 .bookbar {
   position: sticky;
-  top: -2px;
+  top: calc(var(--head) - 2px);
+  box-shadow: 0 -4px var(--paper);
   background: var(--paper);
   z-index: 2;
-  box-shadow: 0 -70px var(--paper);
 }
 .bookbar button:first-child {
   margin-right: auto;
@@ -133,14 +133,14 @@
 }
 .prose h4 {
   font:
-    600 calc(21px * var(--scale))/1.4 "Source Serif 4",
+    600 calc(21px * var(--scale))/1.4 "Literata Variable",
     serif;
   color: var(--green);
   margin: 18px 0 8px;
 }
 .prose p {
   font:
-    calc(19px * var(--scale))/1.62 "Source Serif 4",
+    calc(19px * var(--scale))/1.62 "Literata Variable",
     Amiri,
     serif;
   margin: 7px 0 19px;
@@ -230,7 +230,8 @@
 .quranToolbar {
   position: sticky;
   z-index: 3;
-  top: 0;
+  top: var(--head);
+  box-shadow: 0 -6px var(--paper);
   padding: 0 0 7px;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
@@ -239,18 +240,6 @@
   position: static;
   box-shadow: none;
   border-bottom: 0;
-}
-.quranToolbar .studyTabs {
-  max-width: 100%;
-  margin-inline: auto;
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  justify-content: flex-start;
-}
-.quranToolbar .studyTabs button {
-  flex: 0 0 auto;
-  padding-inline: 10px;
 }
 .ayahActions {
   display: flex;
@@ -279,10 +268,6 @@
   border-radius: 14px;
   margin-bottom: 20px;
 }
-.surahFlow { display: grid; gap: 12px; }
-.surahAyah { scroll-margin-top: 96px; padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
-.surahAyah.selected { background: color-mix(in srgb, var(--soft) 55%, transparent); }
-.surahAyahRef { min-height: 30px; color: var(--green); font-size: 12px; font-weight: 600; }
 .surahArabic { font: 29px/2 Amiri, serif; color: var(--ink); text-align: right; }
 .studyTabs,
 .ruleKey {
@@ -327,19 +312,19 @@
   font-size: 13px;
   gap: 10px;
 }
-.verseStudy [data-rule="length"] {
+:is(.verseStudy, .quranScroll) [data-rule="length"] {
   color: light-dark(#b22c38, #ff9ba8);
 }
-.verseStudy [data-rule="echo"] {
+:is(.verseStudy, .quranScroll) [data-rule="echo"] {
   color: light-dark(#145db0, #94caff);
 }
-.verseStudy [data-rule="silent"] {
+:is(.verseStudy, .quranScroll) [data-rule="silent"] {
   color: light-dark(#686666, #c5c4c2);
 }
-.verseStudy [data-rule="nasal"] {
+:is(.verseStudy, .quranScroll) [data-rule="nasal"] {
   color: light-dark(#047543, #6cebaa);
 }
-.verseStudy [data-rule="merge"] {
+:is(.verseStudy, .quranScroll) [data-rule="merge"] {
   color: light-dark(#8546aa, #e0aefb);
 }
 
@@ -422,38 +407,4 @@
 }
 .morphology > div > span {
   display: block;
-}
-
-.quranModes {
-  margin: 8px 0 24px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--soft);
-}
-.quranModes h2 { margin: 0; }
-.quranModes > p { margin: 6px 0 14px; }
-.quranModeGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.quranModeCard {
-  display: block;
-  min-height: 94px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--paper);
-  text-align: left;
-}
-.quranModeCard[aria-pressed="true"] {
-  border-color: var(--green);
-  box-shadow: inset 0 0 0 2px var(--green);
-}
-.quranModeCard strong,
-.quranModeCard small { display: block; }
-.quranModeCard small { margin-top: 6px; line-height: 1.4; }
-@media (max-width: 440px) {
-  .quranModeGrid { grid-template-columns: 1fr; }
 }

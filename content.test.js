@@ -132,3 +132,15 @@ test("translation note markers are hidden without touching bracketed words", () 
   assert.equal(withoutNoteMarks("ایک [2] ہے۔[10]"), "ایک ہے۔");
   assert.equal(withoutNoteMarks("recite [the Quran] 7:1"), "recite [the Quran] 7:1");
 });
+
+test("every hadith card opens an entry that exists in its own collection", generatedAssets, async () => {
+  const { gunzipSync } = await import("node:zlib");
+  const { readFileSync } = await import("node:fs");
+  const book = (id) => JSON.parse(gunzipSync(readFileSync("public/research/eng-" + id + ".bin")));
+  const books = { bukhari: book("bukhari"), muslim: book("muslim") };
+  for (const card of groups[1]) {
+    const [id, number] = card.place;
+    assert.match(card.source, id === "muslim" ? /Muslim/ : /Bukhari/);
+    assert.ok(books[id][number]?.trim(), card.source);
+  }
+});

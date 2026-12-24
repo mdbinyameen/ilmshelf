@@ -38,11 +38,11 @@ export default function WatchReports({ bridge }) {
         .filter((report) => report.start > cutoff)
         .sort((a, b) => b.start - a.start)
         .slice(0, 200);
-      await setStorage(key, JSON.stringify(recent));
+      if (JSON.stringify(recent) !== JSON.stringify(saved)) await setStorage(key, JSON.stringify(recent));
       setReports(recent);
       setStatus("");
     } catch {
-      setStatus("Watch reports unavailable. Check your Wear OS connection.");
+      setStatus("Watch reports unavailable. Check your watch connection.");
     }
   }
 
@@ -90,6 +90,7 @@ export default function WatchReports({ bridge }) {
           manual,
           interrupted,
           extraSujood,
+          uncertainRakats,
           rakats,
           bows,
           sujood,
@@ -125,6 +126,7 @@ export default function WatchReports({ bridge }) {
               </details>
             )}
             {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}
+            {uncertainRakats > 0 && <p>Uncertain rakats · {uncertainRakats}. Check this count.</p>}
             <p>
               {manual ? "Manual start" : "Automatic start"}
               {interrupted ? " · Sensor interrupted" : ""}

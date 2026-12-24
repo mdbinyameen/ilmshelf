@@ -1,7 +1,27 @@
 # Contributing to IlmShelf
 
-Run `npm ci`, `npm run test:core`, and `npx vite build` before submitting changes. The generated library is optional for these checks. See the [README](README.md) for building and testing the complete library.
+## Code
 
-For a reading correction, include the ayah or book, exact edition, page or entry number, and a source for the proposed correction. Use the reader’s **Report a mistake** link to fill in the reference. Leave personal details out of public issues. Changes to Arabic text, translations, religious summaries, or quiz answers should cite the source and receive qualified editorial review before publication.
+1. Create a branch from `main`.
+2. Make the change and run the checks that need no library:
 
-Keep third-party texts, scans and recordings out of commits unless their specific edition permits redistribution and its conditions are recorded. The project currently declares `UNLICENSED`; third-party material follows its own terms.
+   ```sh
+   npm ci
+   npm run test:core
+   npx vite build
+   ```
+
+3. Run the browser checks for the screens you changed. The [development guide](docs/development.md#tests) lists them.
+4. Open a pull request. Merging does not publish a release.
+
+## Corrections to texts
+
+Use **Report a mistake** in the reader, or open an issue. Include the ayah or book, the edition, the page or entry number, and a source for the correction. Issues are public, so leave out personal details.
+
+Changes to Arabic text, translations, religious summaries or quiz answers must cite a source and be checked by a qualified reviewer before publication.
+
+## Third-party material
+
+Do not commit texts, scans or recordings unless that edition allows redistribution. Record its terms in [content sources](docs/content-sources.md). A book being free to download does not make it free to republish.
+
+Never commit keystores, passwords, service account files or personal data.

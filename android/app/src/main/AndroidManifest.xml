@@ -7,6 +7,10 @@
     <!-- Used only while the reader taps Listen in Quran Lens & Live. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Used only while the live camera of Quran Lens is open. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <!-- Optional so the same mobile APK remains installable on phones. -->
     <uses-feature android:name="android.software.xr.api.spatial" android:required="false" />

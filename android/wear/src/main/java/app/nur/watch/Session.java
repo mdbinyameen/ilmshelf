@@ -58,12 +58,34 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private final Runnable timeout = new Runnable() {
         @Override public void run() {
             // Never cut off a prayer that began near the end of the listening window.
-            if (scheduled && pair != null && pair.bows > 0 && !idle()) {
+            // The same holds for a long prayer started by hand, such as Taraweeh.
+            if ((scheduled || manual && !tracing) && pair != null && pair.bows > 0 && !idle()) {
                 lock.acquire(3 * 60_000L);
                 handler.postDelayed(this, 2 * 60_000L);
-            } else stopSelf();
+            } else if (!continueWithNextPrayer()) stopSelf();
         }
     };
+
+    /** The next prayer's alarm is ignored while this service runs, so take that prayer over here. */
+    private boolean continueWithNextPrayer() {
+        SharedPreferences prefs = Plan.store(this);
+        if (!scheduled || !prefs.getBoolean("auto", false)) return false;
+        // The alarm and this timeout can fall in the same second.
+        long now = System.currentTimeMillis() + 2000;
+        org.json.JSONObject next = Plan.openWindow(this, now);
+        if (next == null || next.optLong("at") <= prefs.getLong("lastArmedAt", 0)) return false;
+        closeReport(SystemClock.elapsedRealtime(), false);
+        name = next.optString("name");
+        until = next.optLong("until");
+        prefs.edit().putLong("lastArmedAt", next.optLong("at")).apply();
+        pair = load(prefs, true);
+        long duration = Math.max(1000, until - System.currentTimeMillis());
+        lock.acquire(duration + 5000L);
+        handler.postDelayed(timeout, duration);
+        report();
+        CounterSnapshot.refresh(this);
+        return true;
+    }
     private long until;
 
     /** Long recitation is normal while standing, so wait longer there. */

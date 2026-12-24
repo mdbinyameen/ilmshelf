@@ -1,6 +1,6 @@
 import names from "./tools/surah-names.json" with { type: "json" };
 
-export const stories = [
+const stories = [
   [
     "Adam",
     "2:31",

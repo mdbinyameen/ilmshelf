@@ -6,15 +6,15 @@ const font = (name, filename) =>
   "@font-face{font-family:" +
   name +
   ";src:url(data:font/woff2;base64," +
-  fs.readFileSync("node_modules/@fontsource/" + filename).toString("base64") +
+  fs.readFileSync("node_modules/" + filename).toString("base64") +
   ")}";
 const css =
-  font("Amiri", "amiri/files/amiri-arabic-400-normal.woff2") +
-  font("Source", "source-serif-4/files/source-serif-4-latin-400-normal.woff2") +
+  font("Amiri", "@fontsource/amiri/files/amiri-arabic-400-normal.woff2") +
+  font("Literata", "@fontsource-variable/literata/files/literata-latin-wght-normal.woff2") +
   `
 @page{size:A4;margin:22mm 21mm 21mm}
-body{margin:0;color:#143433;font:12pt/1.46 Source,Amiri,serif}h1,h2,header{break-after:avoid}h1{font-size:24pt;font-weight:400;margin:0 0 15pt}h2,header{font:600 10pt Arial;color:#8b6128;letter-spacing:1px;margin:18pt 0 8pt}header{border-bottom:1px solid #a88659;padding:0 0 8pt;margin:0 0 12pt}
-p{orphans:2;widows:2;margin:5pt 0}p[dir=rtl]{font:17pt/1.75 Amiri,Source;text-align:right;color:#00594a;margin:9pt 0}
+body{margin:0;color:#143433;font:12pt/1.46 Literata,Amiri,serif}h1,h2,header{break-after:avoid}h1{font-size:24pt;font-weight:400;margin:0 0 15pt}h2,header{font:600 10pt Arial;color:#8b6128;letter-spacing:1px;margin:18pt 0 8pt}header{border-bottom:1px solid #a88659;padding:0 0 8pt;margin:0 0 12pt}
+p{orphans:2;widows:2;margin:5pt 0}p[dir=rtl]{font:17pt/1.75 Amiri,Literata;text-align:right;color:#00594a;margin:9pt 0}
 `;
 const browser = await chromium.launch();
 fs.mkdirSync(".tools/print", { recursive: true });

@@ -11,3 +11,15 @@ export function fold(s) {
     .trim()
     .toLowerCase();
 }
+
+/** Normalizing drops or widens some characters, so find the same place in the shown text. */
+export function originalIndex(text, normalized, index) {
+  if (normalized.length === text.length) return index;
+  let low = 0, high = text.length;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (fold(text.slice(0, middle)).length <= index) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}

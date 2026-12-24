@@ -1,0 +1,184 @@
+// Quran Lens sections, saved settings, the Roman Urdu setting, and duas from every collection.
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+const server = await preview({ preview: { host: "127.0.0.1", port: 0, strictPort: true } });
+const url = "http://127.0.0.1:" + server.httpServer.address().port;
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+try {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  p.setDefaultTimeout(8000);
+  p.on("pageerror", (error) => { throw error; });
+  const button = (name) => p.getByRole("button", { name, exact: true }).first();
+  await p.goto(url);
+  await p.getByRole("button", { name: "Open menu" }).first().click();
+  await button("Quran Lens").click();
+  await button("Earbuds").click();
+  await p.getByLabel("Voice speed").selectOption("0.8");
+  await p.getByLabel("Speak the translation when a verse is found").check();
+  await button("Glasses").click();
+  await p.getByLabel("Text size").selectOption("1.35");
+  await button("Open glasses view").click();
+  await p.getByRole("dialog", { name: "Glasses view" }).waitFor();
+  await p.evaluate(() => window.dispatchEvent(new Event("nibrasReaderBack", { cancelable: true })));
+  await p.getByRole("dialog", { name: "Glasses view" }).waitFor({ state: "detached" });
+  await p.locator('.lensKinds button', { hasText: "XR glasses" }).click();
+  await p.getByLabel("Window").selectOption("solid");
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("quran.lens")));
+  assert.deepEqual([saved.rate, saved.automatic, saved.size, saved.window], [0.8, true, 1.35, "solid"]);
+  await button("Find a verse").click();
+  await p.locator(".lensCamera:enabled").click();
+  await p.waitForFunction(() => document.querySelector("video")?.srcObject?.active);
+  await p.evaluate(() => { window.track = document.querySelector("video").srcObject.getTracks()[0]; });
+  await button("Close camera").click();
+  await p.waitForFunction(() => window.track.readyState === "ended");
+  await p.getByLabel("Arabic verse").fill("قل هو الله احد");
+  await button("Find verse").click();
+  await p.locator(".finderVerse h2").filter({ hasText: "112:1" }).waitFor();
+
+  await button("Duas").click();
+  const books = p.locator(".duasPage .filters button");
+  assert.equal(await books.count(), 8);
+  for (const name of ["Muslim", "Abu Dawud", "Tirmidhi", "Nasai", "Ibn Majah"]) {
+    await books.filter({ hasText: name }).click();
+    await p.locator(".hadithDuas details").first().waitFor();
+    await p.locator(".hadithDuas details summary").first().click();
+    await p.locator('.hadithDuas details[open] p[lang="ar"]').waitFor();
+  }
+  await books.filter({ hasText: "All hadith" }).click();
+  await p.getByLabel("Search duas").fill("sleep");
+  assert.ok(await p.locator(".hadithDuas details").count() > 5);
+
+  // The Urdu script is one setting in Profiles. The reader always shows the Arabic and has one Urdu button.
+  await p.getByRole("button", { name: "Open menu" }).first().click();
+  await button("Profiles").click();
+  await button("Roman Urdu").click();
+  await button("Quran").click();
+  await p.locator(".surahRow").first().click();
+  assert.deepEqual((await p.locator(".quranView button").allInnerTexts()).map((text) => text.trim().split("\n").at(-1)), ["Ayah", "Surah", "English", "Urdu", "Tajweed", "Words"]);
+  await p.locator(".surahArabic").waitFor();
+  await p.locator('.prose p[lang="ur-Latn"]').filter({ hasText: "Shuru karta hoon Allah Taala ke naam se" }).waitFor();
+  assert.equal(await p.locator('.prose p[lang="ur"]').count(), 0);
+  await button("Full surah").click();
+  await p.locator('.bookText[lang="ur-Latn"]').filter({ hasText: "Hum sirf teri hi ibadat karte hain" }).waitFor();
+  // The choice is for the whole app and stays after a restart.
+  await p.reload();
+  await button("Duas").click();
+  await books.filter({ hasText: "Muslim" }).click();
+  await p.locator(".hadithDuas details summary").first().click();
+  await p.locator('.hadithDuas details[open] p[lang="ur-Latn"]').waitFor();
+  await p.evaluate(() => sessionStorage.setItem("toProfiles", "1"));
+  await p.reload();
+  assert.equal(await button("Roman Urdu").getAttribute("aria-pressed"), "true");
+  // Glass bars: the choice changes the blur at once and stays after a restart.
+  const blur = () => p.locator("nav").evaluate((el) => parseFloat(getComputedStyle(el).backdropFilter.match(/blur\((.+?)px/)[1]));
+  const frosted = await blur();
+  await button("Clear").click();
+  assert.ok(await blur() < frosted);
+  await p.evaluate(() => sessionStorage.setItem("toProfiles", "1"));
+  await p.reload();
+  await button("Clear").waitFor();
+  assert.equal(await button("Clear").getAttribute("aria-pressed"), "true");
+  assert.ok(await blur() < frosted);
+  await button("Frosted").click();
+  await button("Urdu letters").click();
+  await button("Duas").click();
+  await p.locator('p[lang="ur"]').first().waitFor();
+  assert.equal(await p.locator('p[lang="ur-Latn"]').count(), 0);
+  // Whole stories: every Quran passage and hadith opens in place.
+  await p.getByRole("button", { name: "Open menu" }).first().click();
+  await button("Prophets, Seerah & Sahabah").click();
+  assert.equal(await p.locator(".storyPath li").count(), 25);
+  await p.locator(".storyPath button").nth(5).click();
+  const sources = p.locator(".storySources details");
+  await sources.filter({ hasText: "Sahih al-Bukhari 3364" }).waitFor();
+  assert.ok(await sources.count() > 20);
+  await sources.filter({ hasText: "Surah Al-Anbya" }).locator("summary").click();
+  await p.locator(".passageAyah").nth(22).waitFor();
+  assert.equal(await p.locator(".passageAyah").count(), 23);
+  await button("All prophets").click();
+  await button("Sahabah").click();
+  assert.equal(await p.locator(".storyPath li").count(), 29);
+  await p.locator(".storyPath button").nth(8).click();
+  await sources.first().locator("summary").click();
+  await sources.first().locator('p[lang="ar"]').waitFor();
+  await button("All companions").click();
+  await button("Seerah").click();
+  await p.locator(".seerahPath li").nth(4).locator("summary", { hasText: "Read the hadith" }).click();
+  await p.getByText("Sahih al-Bukhari 3", { exact: true }).waitFor();
+  console.log("Lens, duas and Roman Urdu checks passed");
+
+  // Live translation with a stand-in for Android's speech service and voice.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  phone.setDefaultTimeout(8000);
+  phone.on("pageerror", (error) => { throw error; });
+  await phone.goto(url);
+  await phone.getByRole("button", { name: "Open menu" }).first().waitFor();
+  await phone.evaluate(() => {
+    window.androidBridge = { postMessage() {} };
+    window.spoken = [];
+    const listeners = {}, method = (name, rtype = "promise") => ({ name, rtype });
+    const shared = [method("addListener", "callback"), method("removeListener", "callback")];
+    Object.assign(window.Capacitor, {
+      PluginHeaders: [
+        { name: "QuranVoice", methods: [...shared, ...["support", "listen", "stopListening", "speak", "silence"].map((name) => method(name))] },
+        { name: "LensDevices", methods: [...shared, method("status"), method("openSettings")] },
+      ],
+      nativeCallback(plugin, name, options, callback) {
+        if (name === "addListener") listeners[options.eventName] = callback;
+        return Promise.resolve("1");
+      },
+      nativePromise(plugin, name, options) {
+        if (name === "support") return Promise.resolve({ listen: true, speak: true });
+        if (name === "status") return Promise.resolve({ earbuds: "Test buds", display: "" });
+        if (name === "listen") window.hearing = true;
+        if (name === "stopListening") window.hearing = false;
+        if (name === "speak") {
+          window.spoken.push(options.text);
+          return new Promise((done) => { window.finishSpeaking = done; });
+        }
+        if (name === "silence") window.finishSpeaking?.();
+        return Promise.resolve({});
+      },
+    });
+    window.hear = (text, finished = false) => listeners.heard({ text, finished });
+  });
+  const tap = (name) => phone.getByRole("button", { name, exact: true }).first().click();
+  await tap("Open menu");
+  await tap("Quran Lens");
+  await tap("Earbuds");
+  await tap("Start live translation");
+  await phone.waitForFunction(() => window.hearing);
+  const heading = (name) => phone.locator(".lensLive h2").filter({ hasText: name }).waitFor();
+  // Nothing below is marked as finished: the reciter has not paused yet.
+  await phone.evaluate(() => window.hear("قل هو الله احد"));
+  await heading("112:1");
+  await phone.evaluate(() => window.hear("قل هو الله احد الله الصمد"));
+  await heading("112:2");
+  await phone.evaluate(() => window.hear("قل هو الله احد الله الصمد لم يلد ولم يولد"));
+  await heading("112:3");
+  if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/live.png" });
+  // The first translation is not cut off. The newest verse follows it.
+  assert.equal(await phone.evaluate(() => window.spoken.length), 1);
+  await phone.evaluate(() => window.finishSpeaking());
+  await phone.waitForFunction(() => window.spoken.length === 2);
+  assert.match(await phone.evaluate(() => window.spoken[1]), /beg/i);
+  await tap("Stop live translation");
+  await phone.waitForFunction(() => !window.hearing);
+  // Mirror glasses: listening, then the phone camera, in the same view.
+  await tap("Glasses");
+  await tap("Open glasses view");
+  await tap("Listen");
+  await phone.evaluate(() => window.hear("قل هو الله احد"));
+  await phone.locator(".glassesWords small").filter({ hasText: "112:1" }).waitFor();
+  await tap("Camera");
+  await phone.waitForFunction(() => document.querySelector(".cameraStrip video")?.srcObject?.active);
+  assert.equal(await phone.evaluate(() => window.hearing), false);
+  await phone.evaluate(() => { window.track = document.querySelector("video").srcObject.getTracks()[0]; });
+  await phone.locator(".glassesView").click({ position: { x: 20, y: 20 } });
+  await tap("Close");
+  await phone.waitForFunction(() => window.track.readyState === "ended");
+} finally {
+  await browser.close();
+  await server.close();
+}

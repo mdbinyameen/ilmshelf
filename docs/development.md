@@ -1,0 +1,122 @@
+# Development
+
+IlmShelf is a React and Vite app packaged with Capacitor for Android and iOS. The Wear OS app is Java and the Apple Watch app is Swift. The app ID is `app.nur.daily`.
+
+Some folders, storage keys and build options still use the old names `nur` and `nibras`. Keep them. Renaming them would break updates, saved data or watch pairing.
+
+## Requirements
+
+- Node 22.12 or later
+- For Android: JDK 21 and Android SDK 36
+- For iOS and Apple Watch: a Mac with Xcode
+- For the library: Python 3.11 or later, `curl`, Poppler, `uv` and about 7 GB of free space
+
+## Build the library
+
+`npm run build` stops if the library is missing. Generate it once:
+
+```sh
+npm ci
+npm run library
+```
+
+This downloads the sources into `library/`, builds the databases and writes the app files under `public/`. Both are ignored by Git. Later runs reuse verified downloads.
+
+The search index in `public/hybrid` must match the books. `npm run library` builds it last. If you change a text or the catalog, rebuild it with `npm run shelf`.
+
+`npm run dev` starts the app in a browser. It also needs the library. `npx vite build` skips that check, but the result has no books.
+
+## Build the apps
+
+Run `npm run sync` after changing web code or data. It builds the web app and copies it into both native projects.
+
+```sh
+export JAVA_HOME=/path/to/jdk-21
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+npm run sync
+cd android
+./gradlew :app:assembleDebug :wear:assembleDebug :wear:lintDebug
+```
+
+| App | Output |
+| --- | --- |
+| Phone and XR | `android/app/build/outputs/apk/debug/app-debug.apk` |
+| Wear OS | `android/wear/build/outputs/apk/debug/wear-debug.apk` |
+
+Install with `adb -s SERIAL install -r FILE`. Sign both with the same key or they will not pair.
+
+`tools/local-verify.sh` tests, builds and installs on every connected device. It expects a JDK in `.tools/amazon-corretto-21.jdk`. It sends the watch APK only to `emulator-5556` and the phone APK to everything else, so check `adb devices` first.
+
+For iPhone, run `npx cap open ios` and choose the **App** scheme. It includes the Apple Watch app and the widget. For the watch alone, use the **NibrasWatch** scheme in `watch/NibrasWatch.xcodeproj`. Do not force the iPhone SDK on the watch target. Device builds need your signing team on every target and the App Group `group.app.nur.daily` on App and PrayerWidget.
+
+## Tests
+
+| Command | Checks | Needs library |
+| --- | --- | --- |
+| `npm run test:core` | Logic, without library content | No |
+| `npm test` | Logic and generated content | Yes |
+| `python3 -m unittest discover -s tools -p '*_test.py'` | Release and library tools | No |
+| `python3 tools/public_release_audit.py` | Permissions, privacy text and leaked secrets | No |
+
+Browser checks use Playwright. Install it once with `npx playwright install chromium`. Build the app, then run the ones you need with `node`:
+
+| File | Covers |
+| --- | --- |
+| `smoke.mjs` | Main screens |
+| `layout-smoke.mjs` | Narrow, wide and folding layouts |
+| `quran-smoke.mjs` | Quran reader and word study |
+| `course-smoke.mjs` | Arabic course and timelines |
+| `learning-smoke.mjs` | Hadith, duas and book browsing |
+| `hybrid-smoke.mjs` | Book search |
+| `prayer-smoke.mjs`, `prayer-reliability-smoke.mjs` | Prayer screens and counting |
+| `wear-smoke.mjs` | Phone side of watch sync, with a simulated watch |
+| `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
+| `backup-smoke.mjs` | Automatic backup and the Watch page, with a simulated Android phone |
+| `library-downloads-smoke.mjs` | Play download screen |
+| `play-search-smoke.mjs` | Search with Play packs. Stage the Play assets first |
+
+Without the library, `library-downloads-smoke.mjs`, `prayer-reliability-smoke.mjs` and `ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs` still work after `npx vite build`.
+
+Watch replay commands are in the [watch guide](../watch/README.md#test-the-counter). All motion tests use simulated movement. They do not replace a test on a wrist.
+
+## Automated checks
+
+Pull requests run three workflows:
+
+- `ci.yml` runs the checks that need no library, the watch replay and an Android compile.
+- `main-policy.yml` confirms the change came through a pull request.
+- `codeql.yml` scans Swift, Java, JavaScript, Python and the workflows. GitHub's default CodeQL setup must stay off, because it blocks this one.
+
+## Code layout
+
+| Area | Files |
+| --- | --- |
+| Navigation | `main.jsx`, `AppMenu.jsx`, `GlassBar.jsx`, `glass.css`, `system-bars.js` |
+| Today | `TodayIntro.jsx`, `home.css`, `feed.js`, `endless-feed.js`, `content.js`, `knowledge.js`, `scenes.js` |
+| Feelings on Today | `Heart.jsx`, `heart.js` |
+| Quran reader | `QuranHome.jsx`, `QuranText.jsx`, `QuranScroll.jsx`, `QuranBook.jsx`, `VerseStudy.jsx`, `quran.css` |
+| Tafsir, hadith and books | `Books.jsx`, `Hadith.jsx`, `page-turn.js` |
+| Duas | `duas.js`, `dua-list.json`, `Learning.jsx` |
+| Urdu and Roman Urdu | `Urdu.jsx`, `urdu-roman.js`, `public/roman-words.json` |
+| Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js` |
+| Book search | `hybrid-search.js`, `hybrid-ranking.js`, `search-worker.js` |
+| Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
+| Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
+| Quran Lens | `features/quran-ai/`, `QuranVoice.java`, `LensDevices.java` |
+| Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
+| Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
+| Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |
+| Watch sync | `watch-sync.js`, `WatchReports.jsx`, `PrayerBridge.java` |
+| Android XR | `XRSpatialHost.kt`, `XRBridge.java`, `xr.js`, `xr.css` |
+| Wear OS | `android/wear/src/main/java/app/nur/watch/` |
+| Apple Watch | `watch/Sources/` |
+
+Android phone sources are in `android/app/src/main/java/app/nur/daily/`.
+
+The XR version shows the same web app in a movable panel. It starts in Home Space and can switch to Full Space. Its manifest features are optional, so the same APK installs on phones.
+
+`npm run build` ends with `tools/packaged-books.mjs`, which removes page pictures of books that are not in the catalog, so they are never packaged.
+
+To change how a word is spelled in Roman Urdu, edit `public/roman-words.json`. To regenerate `dua-list.json`, run `node tools/duas.mjs`.
+
+To regenerate the card illustrations after editing `scenes.js`, run `node tools/scenes.mjs`.

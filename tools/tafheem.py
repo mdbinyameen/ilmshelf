@@ -1,22 +1,13 @@
 """Download the six original Urdu Tafheem volumes and their OCR indexes."""
 
-import json
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from archive_files import fetch
+from archive_files import fetch, metadata
 
 folder = Path("library/tafheem")
-folder.mkdir(parents=True, exist_ok=True)
 item = "tafheem-urdu"
-manifest = folder / "metadata.json"
-if not manifest.exists():
-    subprocess.run(
-        ["curl", "-fsSL", "https://archive.org/metadata/" + item, "-o", manifest],
-        check=True,
-    )
-data = json.loads(manifest.read_text())
+data = metadata(item, folder)
 files = {x["name"]: x for x in data["files"]}
 books = sorted(
     n for n, m in files.items() if n.endswith(".pdf") and m["source"] == "original"

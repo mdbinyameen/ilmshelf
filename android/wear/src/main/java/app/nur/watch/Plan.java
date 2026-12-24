@@ -86,24 +86,30 @@ public class Plan extends BroadcastReceiver {
         return prefs.getBoolean("auto", false) ? null : "Off";
     }
 
-    // Enabling Auto from the open app can still catch a recently started prayer window.
-    static void armCurrent(Context context) {
-        SharedPreferences prefs = store(context);
-        if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
-        long now = System.currentTimeMillis();
+    /** The newest prayer whose listening window is open, as {name, at, until}, or null. */
+    static JSONObject openWindow(Context context, long now) {
         try {
-            JSONArray list = new JSONArray(prefs.getString("plan", "[]"));
+            JSONArray list = new JSONArray(store(context).getString("plan", "[]"));
             for (int i = list.length() - 1; i >= 0; i--) {
                 JSONObject prayer = list.getJSONObject(i);
                 long at = prayer.getLong("at");
                 if (at > now) continue;
                 long until = listenUntil(context, list, i);
-                if (now < until) arm(context, prayer.getString("name"), at, until);
-                return;
+                return now < until ? new JSONObject().put("name", prayer.getString("name"))
+                        .put("at", at).put("until", until) : null;
             }
         } catch (JSONException error) {
             android.util.Log.w("IlmShelf", "Cannot read prayer schedule", error);
         }
+        return null;
+    }
+
+    // Enabling Auto from the open app can still catch a recently started prayer window.
+    static void armCurrent(Context context) {
+        SharedPreferences prefs = store(context);
+        if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
+        JSONObject prayer = openWindow(context, System.currentTimeMillis());
+        if (prayer != null) arm(context, prayer.optString("name"), prayer.optLong("at"), prayer.optLong("until"));
     }
 
     private static void arm(Context context, String name, long at, long until) {

@@ -80,41 +80,6 @@ export function feed(d, length, verses = [], study) {
   return result;
 }
 
-// Keep the original daily order, then mix in the additional reading collections.
-export function chooseFeed(date, length, verses, extras, chosen, study) {
-  const offset = Math.abs(dayNumber(date));
-  const pools = [...groups, ...extras];
-  if (study) {
-    pools[2] = [...study.facts, ...groups[2]];
-    pools[4] = [...study.quizzes, ...groups[4]];
-  }
-  const enabled = chosen.filter((t) => pools[t]?.length);
-  if (!enabled.length) return feed(date, length, verses, study);
-  const cards = [];
-  const first = daily(date);
-  const extra = (t, i) => pools[t][(offset + i) % pools[t].length];
-  for (let i = 0; cards.length < length; i++) {
-    for (const t of enabled) {
-      if (cards.length >= length) break;
-      if (t >= 5 || (study && (t === 2 || t === 4))) cards.push(extra(t, i));
-      else if (t === 0 && i >= groups[0].length && verses.length)
-        cards.push(verses[(offset + i - groups[0].length) % verses.length]);
-      else {
-        const q = pools[t],
-          start = q.findIndex((c) => c.id === first[t].id);
-        const c = i ? q[(start + i) % q.length] : first[t];
-        cards.push({
-          ...c,
-          review: i >= q.length,
-          fallback: t === 3 && !anniversaries(date).includes(c),
-        });
-      }
-    }
-  }
-  return cards;
-}
-
-
 // Keep the daily ayah first, followed by a supplication and the short learning cards.
 export function todayMix(cards, date, duas) {
   const fallback = groups[0].find((card) => card.source.endsWith("20:114"));

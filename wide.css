@@ -16,7 +16,6 @@
   font-size: 14px;
 }
 #root .date small {
-  color: #fff;
   font-size: 12px;
   font-weight: 400;
 }
@@ -54,7 +53,7 @@
 #root .hijriPanel .line {
   margin-bottom: 10px;
   font:
-    20px "Source Serif 4",
+    20px "Literata Variable",
     serif;
 }
 #root .prtabs {
@@ -92,8 +91,7 @@
   font-size: 23px;
   margin-top: 24px;
 }
-.research small,
-.research .credits {
+.research small {
   font-size: 14px;
   line-height: 1.55;
 }
@@ -109,7 +107,7 @@
 }
 .digest p {
   font:
-    18px/1.55 "Source Serif 4",
+    18px/1.55 "Literata Variable",
     Amiri,
     serif;
   margin: 6px 0;
@@ -296,7 +294,7 @@
   }
   .prMenu {
     position: sticky;
-    top: 0;
+    top: var(--head);
   }
   #root .prtabs {
     grid-template-columns: 1fr 1fr;
@@ -418,30 +416,8 @@
   width: 100%;
   margin-top: 10px;
 }
-.directoryLink {
-  font-weight: 600;
-  color: var(--green);
-  font-size: 14px;
-  text-align: left;
-}
-.directory .modes {
-  margin-top: 15px;
-}
-.directory .sources summary span:first-letter {
-  text-transform: uppercase;
-}
-.directory .sources details details {
-  padding-inline-start: 16px;
-}
 .research .sources {
   overflow-wrap: anywhere;
-}
-.researchLinks {
-  margin-block-start: 24px;
-  border-block-start: 1px solid var(--line);
-}
-.researchLinks p {
-  margin-block-start: 0;
 }
 #root .research .sources .paging small {
   color: var(--muted);
@@ -502,9 +478,6 @@
   background: var(--paper);
   color: var(--ink);
 }
-.homeDrawer::backdrop {
-  background: #001c32aa;
-}
 #root .homeDrawer > button {
   width: 100%;
   min-height: 54px;
@@ -515,6 +488,7 @@
   font-weight: 600;
   border-radius: 14px;
 }
+.homeDrawer hr { margin: 10px 12px; border: 0; border-top: 1px solid var(--line); }
 .homeDrawer > button:hover {
   background: var(--soft);
 }
@@ -527,7 +501,7 @@
 .drawerHead {
   padding: 0 6px 20px;
   font:
-    26px "Source Serif 4",
+    26px "Literata Variable",
     serif;
 }
 .drawerHead img,
@@ -648,7 +622,7 @@
 }
 .fullPageReader > h2 {
   text-align: center;
-  font-family: "Source Serif 4", serif;
+  font-family: "Literata Variable", serif;
 }
 .fullPageReader > small {
   display: block;
@@ -791,7 +765,7 @@
 }
 .profilesPage h2 {
   font:
-    21px "Source Serif 4",
+    21px "Literata Variable",
     serif;
   margin: 0 0 6px;
 }
@@ -986,12 +960,12 @@
   outline: 1px solid var(--line);
   outline-offset: 4px;
   padding: 18px clamp(12px, 2vw, 30px);
-  background: linear-gradient(var(--soft), transparent 210px);
+  background: var(--paper);
 }
 .books[data-reader="quran"] .leafNumber {
   color: var(--green);
   font:
-    17px "Source Serif 4",
+    17px "Literata Variable",
     serif;
   border-bottom: 1px solid var(--line);
   padding-bottom: 12px;
@@ -1055,7 +1029,7 @@
 }
 .watchPage .watchReports strong {
   display: block;
-  font: 600 16px/1.5 "DM Sans", sans-serif;
+  font: 600 16px/1.5 "Figtree Variable", sans-serif;
   margin-block: 8px;
 }
 .watchPage .watchReports :is(h3,p) {

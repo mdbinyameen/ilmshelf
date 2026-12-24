@@ -18,7 +18,7 @@ try {
   const shot = (name) => p.screenshot({ path: ".tools/" + name + "8.png" });
   await p.locator(".t0 .parallel").first().waitFor();
   await shot("today");
-  await click("Search and library shortcuts");
+  await click("Search");
   await p
     .getByLabel("Smart search query")
     .first()
@@ -27,6 +27,13 @@ try {
   const box = p.getByLabel("Search the library", { exact: true });
   assert.equal(await box.inputValue(), "prayer while travelling");
   assert.equal(await p.locator(":focus").textContent(), "Smart search");
+  await box.fill("how many prophets");
+  await p.locator(".answerFact").getByText("names 25 prophets", { exact: false }).waitFor();
+  await p.locator(".digest[aria-busy=false]").waitFor();
+  assert.deepEqual(await p.locator(".answerPoint .citation").allTextContents(), ["Quran · 4:164", "Quran · 40:78"]);
+  await shot("fact");
+  await box.fill("how many surahs are in the quran");
+  await p.locator(".answerFact").getByText("114 surahs", { exact: false }).waitFor();
   for (const q of [
     "Can I shorten my prayers while travelling?",
     "What is the fatwa about paying zakat on gold?",
@@ -79,16 +86,13 @@ try {
     .click();
   await p.locator(".typeset").first().waitFor();
   await click("Duas");
-  await click("Bukhari · 105");
-  assert.equal(
-    (await p.locator("details").evaluateAll((x) => x.length)) ||
-      (await p
-        .locator("details")
-        .first()
-        .waitFor()
-        .then(() => p.locator("details").count())),
-    105,
-  );
+  await click("Bukhari · 106");
+  const reports = p.locator(".hadithDuas details");
+  await reports.first().waitFor();
+  assert.equal(await reports.count(), 40);
+  await click("Show more");
+  await click("Show more");
+  assert.equal(await reports.count(), 106);
   await click("Hadith");
   await p.locator("p[lang=en]").first().waitFor();
   await p.waitForFunction(

@@ -36,6 +36,8 @@ test("quotations are exact text from the source", () => {
 test("every key reference exists and is about its topic", { skip: !installed && "library not built" }, () => {
   const verses = JSON.parse(readFileSync(file("quran/verses.json")));
   const refs = unpack("hybrid/refs.bin");
+  assert.equal(verses.length, 114);
+  assert.equal(verses.flat().length, 6236);
   for (const topic of topics) {
     for (const ref of topic.quran) {
       const [surah, ayah] = ref.split(":").map(Number);
@@ -69,4 +71,34 @@ test("answers stay on the question or say there is none", { skip: !installed && 
   assert.match((await ask("how to do wudu"))[0].quote, /wash your faces/);
   assert.ok((await ask("rights of parents")).some((p) => p.source === "Quran · 17:23"));
   assert.ok((await ask("Can I shorten my prayers while travelling?")).some((p) => p.source === "Sahih al-Bukhari · 1090"));
+});
+
+test("counting questions get their fact, and other questions do not", () => {
+  const fact = (query) => findTopic(parse(query), query)?.fact || "";
+  for (const query of ["how many prophets", "How many prophets are there in Islam?", "how many prophet are there",
+    "how many prophets are mentioned in the Quran", "names of the prophets", "kitne nabi hain", "کتنے نبی ہیں", "كم عدد الأنبياء"])
+    assert.match(fact(query), /names 25 prophets/, query);
+  assert.match(fact("who was the first prophet"), /Adam/);
+  assert.match(fact("last prophet"), /last prophet/);
+  assert.match(fact("how many surahs are in the quran"), /114/);
+  assert.match(fact("how many ayahs in quran"), /6,236/);
+  assert.match(fact("how many juz"), /30/);
+  assert.match(fact("how many times do we pray in a day"), /Five/);
+  assert.match(fact("how many rakats in fajr"), /Fajr 2/);
+  assert.match(fact("how many angels"), /Only Allah/);
+  for (const query of ["how many wives did the prophet have", "how many children did the prophet have", "last sermon of the prophet",
+    "how many hajj did the prophet perform", "names of the prophet", "how many prophets were killed", "how many verses in surah baqarah",
+    "prayer times", "how many rakats in taraweeh", "first revelation to the prophet", "how many wives allowed"])
+    assert.equal(fact(query), "", query);
+});
+
+test("a fact is shown with only its own references", { skip: !installed && "library not built" }, async () => {
+  const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
+  const ask = async (query) => (await smartSearch({ query, read, meaning })).answer;
+  const prophets = await ask("how many prophets");
+  assert.deepEqual(prophets.points.map((point) => point.source), ["Quran · 4:164", "Quran · 40:78"]);
+  assert.match((await ask("who was the first prophet")).points.at(-1).quote, /first amongst/);
+  assert.match((await ask("last prophet")).points.at(-1).quote, /last of the Prophets/);
+  assert.match((await ask("how many prayers a day")).points[0].quote, /five times/);
+  assert.deepEqual((await ask("how many surahs")).points, []);
 });

@@ -1,17 +1,40 @@
-# Development state
+# State
 
-Quran Lens & Live (1.2.6): offline Tesseract OCR, spelling-tolerant matching and the native QuranVoice plugin. Open: device tests with real mushaf pages, recitation, earbuds and XR glasses; listening on iOS; Roman Urdu needs a permitted text.
+Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
-Words & grammar includes original word-level trees for surahs 1, 108 and 112, supported active paradigms and corpus examples. Run ./tools/release.sh --check before publication.
+## Not yet verified on real devices
 
-IlmShelf Android phone is 1.2.0 (42) at baseline d23ab4e. Core browser tests use a library-free Vite build. Run ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs for simulated verse recovery and node library-downloads-smoke.mjs for simulated Play delivery. Full library, native AAB and Play device checks remain pending. Older build results below are historical.
+- Wear OS rakat counting. In 1.2.6 the counter was rebuilt after a Galaxy Watch 7 counted 2 of 4 rakats. Simulated prayers are about 96% exact. No recording from a wrist exists yet.
+- Automatic start on Wear OS through a whole prayer time, including battery use.
+- Automatic Tasbeeh. An earlier version counted nothing on a Galaxy Watch 7.
+- Quran Lens with a real mushaf page, live recitation, earbuds or glasses. Live translation was tested with typed text and simulated speech and camera.
+- Automatic backup to Google Drive. Saving to a file, restarting and a deleted file were tested on an Android 15 emulator.
+- How smooth the glass bars are on a phone.
+- Android XR on a headset or glasses. Only the emulator was used.
+- Google Play pack delivery.
 
-Galaxy Watch 7 physical testing previously missed the fourth Sujood. Wear OS now requires five calibrated poses, uses per-user heights when available, and flags incomplete rakats when a confirmed Qiyam and Ruku resynchronize tracking. Manual and trace sessions require Qiyam first. All 900 synthetic four-rakat combinations and existing replay scenarios pass. Real normal- and fast-paced four-rakat CSVs are still needed for height and dwell tuning. See [the watch guide](../../../../watch/README.md) for trace export and replay.
+## Known gaps
 
-Wear OS includes prayer, Ayah & Hadith, and Tasbeeh tiles. Tasbeeh uses 15-count rounds and a foreground service during an active auto session. The debug recorder exports labeled raw accelerometer, gyro and linear acceleration traces through ADB. The user reported zero detected prayer and Tasbeeh events on their Galaxy Watch 7. Synthetic tests passed, but actual sensor traces and the watch’s system gesture support are still pending.
+- The Apple Watch counter did not get the 1.2.6 improvements.
+- Quran Lens listening works only on Android.
+- Phone-connected display glasses are not supported.
+- Roman Urdu is made by the app from the Urdu text, with a list of about 7,500 words. A published Roman Urdu edition needs permission.
+- Speech stops when the phone is locked.
+- Automatic backup is for Android only.
+- The 1.2.6 APK contains page pictures of two books that are no longer listed. New builds leave them out.
+- The Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
+- Rights are not confirmed for every book and dataset. This blocks a public store release.
+- If the stored app data on the phone is damaged, the recovery screen only offers a reload.
+- Profiles can be added but not deleted.
 
-Quran pages turn by swipe or paging buttons. Words & grammar uses public/study/word-notes.bin for Urdu, grammar and linked form/root occurrences. QuranEnc supplies no separate Urdu gloss for 280 of 77,429 words. npm test and node quran-smoke.mjs passed. Android APK signature verified, physical testing pending.
+## Fixed after 1.2.6, not released
 
-Quran full page now defaults to Follow app with a separate profile setting (nur.quranPageColor). Browser checks passed for live dark/light changes, manual Paper override, folding and unfolding. Verified dark-mode build artifact.
+- New Today, Quran reader, stories, duas, Quran Lens, glass bars, dark theme, fonts, Roman Urdu and automatic backup.
+- Ordinary Android phones used the Android XR theme.
+- The watch did not arm the next prayer when the previous prayer's listening ended at the same moment, and it stopped prayers started by hand after 45 minutes.
 
-Full morphology now expands offline using the 114 regenerated study packets. Words & grammar and Tajweed links preserve the tab and exact word. npm test (15 tests) and Quran smoke checks at 360 and 768 px passed, including cross-surah Back. Verified signature and study packets in the morphology build artifact. Physical testing pending.
+## Release
+
+- 1.2.6 is on GitHub and was published from a Mac. It is not on Google Play.
+- The release workflow has not completed a full run on GitHub.
+- Old branches still contain a `release.yml` that publishes when their pull request is merged. Merging 1.2.6 started such runs, and they were cancelled. See `docs/releasing.md`.

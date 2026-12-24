@@ -6,6 +6,7 @@
     "test": "node --test",
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node tools/packaged-books.mjs",
     "sync": "npm run build && cap sync",
     "smoke": "npm run build && node smoke.mjs",
     "library": "python3 tools/download.py && python3 tools/library.py && python3 tools/verify.py && npm run commentary && npm run shelf",
@@ -29,10 +30,10 @@
     "@capacitor/motion": "^8.0.1",
     "@capacitor/preferences": "^8.0.2",
     "@capacitor/share": "^8.0.3",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
     "@fontsource/amiri": "^5.3.1",
-    "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/noto-nastaliq-urdu": "^5.3.1",
-    "@fontsource/source-serif-4": "^5.3.2",
     "@huggingface/tokenizers": "0.2.0",
     "@tesseract.js-data/ara": "^1.0.0",
     "adhan": "^4.4.6",
@@ -46,7 +47,6 @@
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",
     "playwright": "^1.66.1",
-    "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "vite": "^8.4.4"
   },

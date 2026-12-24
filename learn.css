@@ -6,6 +6,9 @@
 .citation { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--green); font-weight: 600; text-align: start; }
 .grade { display: inline-block; margin-inline-start: 6px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 12px; font-weight: 600; }
 .grade.weak { color: var(--gold); }
+.answerFact { font-size: 17px; line-height: 1.55; }
+.answerEvents ul { display: grid; gap: 12px; margin-block: 8px 14px; }
+.answerEvents small { display: block; margin-top: 2px; color: var(--muted); }
 .answerNote { color: var(--muted); font-size: 14px; }
 .sourceTitle { margin: 6px 0; font-weight: 600; }
 
@@ -41,7 +44,7 @@
 .courseVocabulary { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .courseVocabulary div { padding: 8px 12px; border-radius: 12px; background: var(--soft); }
 .courseVocabulary dd { margin: 0; color: var(--muted); }
-.coursePrompt { font: 28px/1.6 "Source Serif 4", Amiri, serif; text-align: center; }
+.coursePrompt { font: 28px/1.6 "Literata Variable", Amiri, serif; text-align: center; }
 .courseOptions { display: grid; gap: 10px; }
 .courseOptions button { min-height: 54px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; color: var(--ink); background: var(--paper); opacity: 1; }
 #root .courseOptions .right { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
@@ -55,14 +58,15 @@
 .storyPath { position: relative; display: grid; gap: 14px; }
 .storyPath::before { content: ""; position: absolute; inset-block: 20px; inset-inline-start: 19px; width: 2px; background: var(--line); }
 .storyPath li { position: relative; padding-inline-start: 52px; }
-.storyPath li, .story { --tone: hsl(calc(150 + var(--turn)) 34% 28%); }
-.storyPath button { width: 100%; display: grid; justify-items: start; gap: 4px; padding: 16px 18px; text-align: start; color: #fff; border-radius: 20px; background: linear-gradient(135deg, var(--tone), hsl(calc(190 + var(--turn)) 38% 18%)); }
+.storyPath li, .story { --tone: hsl(calc(150 + var(--turn)) 34% 28%); --tone-deep: hsl(calc(190 + var(--turn)) 38% 17%); }
+html[data-theme="Dark"] :is(.storyPath li, .story) { --tone: #373f74; --tone-deep: #1d2139; }
+.storyPath button { width: 100%; display: grid; justify-items: start; gap: 4px; padding: 16px 18px; text-align: start; color: #fff; border-radius: 20px; background: linear-gradient(135deg, var(--tone), var(--tone-deep)); }
 .storyPath button :is(span, small, b) { color: #fff; }
 .storyPath b { font-size: 20px; }
 .storyPath b small { font-weight: 400; }
 .storyPath .storyName { justify-self: end; margin-bottom: -34px; font: 34px/1.4 Amiri, serif; }
 .storyPath .storyNumber { position: absolute; inset-inline-start: 0; top: 18px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-weight: 600; background: var(--tone); border: 3px solid var(--paper); }
-.storyHead { margin: 12px 0; padding: 26px 20px; text-align: center; border-radius: 24px; color: #fff; background: linear-gradient(150deg, var(--tone), hsl(calc(190 + var(--turn)) 38% 16%)); }
+.storyHead { margin: 12px 0; padding: 26px 20px; text-align: center; border-radius: 24px; color: #fff; background: linear-gradient(150deg, var(--tone), var(--tone-deep)); }
 .storyHead :is(h1, p, span) { color: #fff; margin: 4px 0; }
 .storyHead .storyName { display: block; font: 58px/1.35 Amiri, serif; }
 .storyTrack { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -99,3 +103,28 @@
 .answer h2 { margin-top: 0; text-align: start; }
 .answerPoint > p { max-width: none; margin-inline: 0; padding: 0; text-align: start; }
 #root .research .sources .sourceTitle { font-weight: 400; }
+
+/* Duas from the hadith collections */
+.hadithDuas { grid-column: 1 / -1; max-width: 760px; }
+.hadithDuas summary { line-height: 1.5; }
+.hadithDuas summary b { display: block; font-size: 13px; color: var(--green); }
+
+/* One ayah on its own page */
+#root .pageSurface .surahAyah.verseStudy { padding: 10px 4px 0; border: 0; background: none; }
+.pageSurface .surahAyah.verseStudy::after { content: ""; display: block; width: 44px; height: 1px; margin: 26px auto 14px; background: var(--gold); opacity: .7; }
+.hadithDuas summary { display: block; }
+.duasPage .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#root .duasPage .filters button { flex: none; width: auto; min-height: 44px; padding-inline: 14px; white-space: nowrap; }
+
+/* Full tellings under each story */
+#root .storySources { margin: 22px 0; text-align: start; }
+#root .storySources :is(h2, p, summary, small) { text-align: start; margin-inline: 0; max-width: none; }
+#root .storySources h2 { margin-block: 26px 12px; font-size: 24px; }
+#root .storySources details.panel { margin: 0 0 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--soft); }
+#root .storySources p[lang="ar"], #root .storySources p[lang="ur"] { text-align: right; }
+.storyPath li:has(.storyName) b { max-width: 70%; }
+.storySources summary { cursor: pointer; }
+.storySources p { font-size: 17px; line-height: 1.65; white-space: pre-line; }
+.storySources p[lang="ar"] { font: 24px/2 Amiri, serif; }
+.passageAyah { padding-block: 10px; border-bottom: 1px solid var(--border); }
+.passageAyah sup { font-weight: 600; color: var(--gold-ink, var(--green)); }

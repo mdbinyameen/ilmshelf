@@ -143,3 +143,11 @@ html[data-xr="true"] .deck section,
 html[data-xr="true"] .library {
   min-height: 100%;
 }
+
+/* Chosen in Quran Lens → Glasses. */
+html[data-xr="true"][data-xr-window="solid"] #root {
+  --xr-glass: #f3f3f0;
+  --xr-glass-strong: #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

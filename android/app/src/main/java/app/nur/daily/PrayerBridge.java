@@ -4,7 +4,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import android.view.WindowManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import androidx.core.view.WindowCompat;
 import android.hardware.*;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.DataItem;
@@ -164,5 +167,37 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
             else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             call.resolve();
         });
+    }
+    /** The strips behind Android's status and navigation bars. They show the window, not the web page. */
+    @PluginMethod public void systemBars(PluginCall call) {
+        final int top, bottom;
+        try {
+            top = Color.parseColor(call.getString("top", ""));
+            bottom = Color.parseColor(call.getString("bottom", ""));
+        } catch (IllegalArgumentException e) {
+            call.reject("Unknown colour");
+            return;
+        }
+        boolean darkTop = call.getBoolean("darkTop", false), darkBottom = call.getBoolean("darkBottom", false);
+        getActivity().runOnUiThread(() -> {
+            var window = getActivity().getWindow();
+            window.getDecorView().setBackground(new Halves(top, bottom));
+            var bars = WindowCompat.getInsetsController(window, window.getDecorView());
+            bars.setAppearanceLightStatusBars(!darkTop);
+            bars.setAppearanceLightNavigationBars(!darkBottom);
+            call.resolve();
+        });
+    }
+    private static final class Halves extends Drawable {
+        private final Paint top = new Paint(), bottom = new Paint();
+        Halves(int top, int bottom) { this.top.setColor(top); this.bottom.setColor(bottom); }
+        @Override public void draw(Canvas canvas) {
+            Rect area = getBounds();
+            canvas.drawRect(area.left, area.top, area.right, area.centerY(), top);
+            canvas.drawRect(area.left, area.centerY(), area.right, area.bottom, bottom);
+        }
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 }

@@ -1,3 +1,4 @@
+import { Urdu } from "./Urdu.jsx";
 import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
@@ -12,13 +13,13 @@ import {
   BookOpen,
 } from "lucide-react";
 import { get, fold, loadBook } from "./database.js";
-export default function Hadith({ initialQuery = "" }) {
+export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
   const [catalog, setCatalog] = useState([]),
     [kind, setKind] = useState("numbered"),
-    [id, setId] = useState("bukhari");
+    [id, setId] = useState(initialBook);
   const [db, setDb] = useState(null),
     [error, setError] = useState(false),
-    [query, setQuery] = useState(initialQuery),
+    [query, setQuery] = useState(initialNumber),
     [results, setResults] = useState([]),
     [pos, setPos] = useState(0);
   const wide = useSpreadWidth();
@@ -349,9 +350,7 @@ export default function Hadith({ initialQuery = "" }) {
                 {!scans &&
                   !alternate &&
                   (urdu?.trim() ? (
-                    <p lang="ur" dir="rtl">
-                      {urdu}
-                    </p>
+                    <Urdu>{urdu}</Urdu>
                   ) : (
                     <p>Urdu translation unavailable.</p>
                   ))}

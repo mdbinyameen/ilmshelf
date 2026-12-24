@@ -5,7 +5,7 @@ const key = "ilmshelf.state.v1";
 const profileKeys = [
   "appearance", "feedTopics", "prayers", "nur.saved", "nur.pages", "nur.reading",
   "nur.quiz", "nur.pageColor", "nur.quranPageColor", "nur.quranStudyMode",
-  "nur.size", "nur.language",
+  "nur.size", "nur.language", "nur.urdu", "nur.glass",
 ];
 const globalKeys = [
   "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore",

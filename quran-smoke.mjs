@@ -6,6 +6,98 @@ const server = await preview({
 });
 const url = "http://127.0.0.1:" + server.httpServer.address().port;
 const browser = await chromium.launch();
+// Folded: the whole surah is one running text, and the place is remembered.
+async function checkContinuous(p, button) {
+  const text = p.locator('.quranScroll .bookText[lang="ar"]');
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("nur.reading"))?.ayah);
+  await button("Full surah").tap();
+  await button("English").tap();
+  await button("Urdu").tap();
+  await text.waitFor();
+  assert.equal(await text.count(), 1);
+  assert.equal(await text.locator("[data-ayah]").count(), 7);
+  // Ayahs share lines instead of starting new ones.
+  assert.ok(await text.evaluate((el) => {
+    const boxes = [...el.querySelectorAll("[data-ayah]")].map((ayah) => [...ayah.getClientRects()]);
+    return boxes.slice(1).some((rects, i) => Math.abs(rects[0].top - boxes[i].at(-1).top) < 12);
+  }));
+  await p.locator(".nextSurah").tap();
+  await text.locator('[data-ayah="286"]').waitFor();
+  // Tajweed colours the running text too, not only a single ayah.
+  await button("Tajweed").tap();
+  await text.locator("[data-rule]").first().waitFor();
+  assert.ok(await text.evaluate((el) => new Set([...el.querySelectorAll("[data-rule]")].map((part) => getComputedStyle(part).color)).size) >= 3);
+  await button("Tajweed").tap();
+  await p.waitForTimeout(500); // the view ignores its own scrolling for a moment
+  await p.locator("main").evaluate((el) => el.scrollTo(0, 6000));
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("nur.reading"))?.ayah > 5);
+  const ayah = await stored();
+  assert.ok(await p.locator("main").evaluate((el) => el.scrollTop > 5900));
+  await button("English").tap();
+  await p.locator('.quranScroll .bookText[lang="en"]').first().waitFor();
+  const top = await p.locator(`[data-ayah="${ayah}"]`).evaluate((el) => el.getClientRects()[0].top);
+  assert.ok(top > 0 && top < 810, "Lost the place: " + top);
+  await p.locator(`[data-ayah="${ayah}"]`).tap();
+  await button("Share ayah 2:" + ayah).waitFor();
+  await button("Urdu").tap();
+  await button("Index").tap();
+  await p.locator(".surahRow").first().tap();
+  await button("Ayah mode").tap();
+}
+// Unfolded: facing pages, right page first, text flowing from one to the next.
+async function checkBook(p, button) {
+  const pages = p.locator(".bookPaging b");
+  const ayah = (n) => p.locator(`[data-ayah="${n}"]`);
+  await ayah(1).waitFor();
+  assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
+  assert.equal(await button("Ayah mode").count(), 0);
+  await button("English").tap();
+  await button("Urdu").tap();
+  await button("Index").tap();
+  await p.locator(".surahRow").nth(1).tap();
+  await pages.filter({ hasText: /^Al-Baqarah · 1 of \d+$/ }).waitFor();
+  const frame = await p.locator(".bookFrame").boundingBox();
+  const visible = () => p.locator("[data-ayah]").evaluateAll((list, frame) => list
+    .map((el) => [Number(el.dataset.ayah), el.getClientRects()[0]])
+    .filter(([, box]) => box.left >= frame.x - 2 && box.right <= frame.x + frame.width + 2)
+    .map(([n, box]) => [n, box.left > frame.x + frame.width / 2 ? "right" : "left"]), frame);
+  const tapAyah = async (n) => {
+    // Playwright's own boundingBox is wrong inside scrolled columns.
+    const box = await ayah(n).locator(".ayahMark").evaluate((el) => el.getBoundingClientRect().toJSON());
+    await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const opening = await visible();
+  assert.equal(opening[0][1], "right");
+  assert.equal(opening.at(-1)[1], "left");
+  await button("Next").tap();
+  await pages.filter({ hasText: /· 2 of/ }).waitFor();
+  const following = await visible();
+  assert.equal(following[0][0], opening.at(-1)[0] + 1);
+  const n = following[0][0];
+  await tapAyah(n);
+  const bookmark = button("Bookmark ayah 2:" + n);
+  await bookmark.tap();
+  assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+  await button("Share ayah 2:" + n).tap();
+  await p.waitForFunction(() => window.sharedAyah);
+  assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/2/" + n + "$"));
+  await button("Close ayah actions").tap();
+  await button("Tajweed").tap();
+  await p.locator(".bookFlow [data-rule]").first().waitFor();
+  await pages.filter({ hasText: /· 2 of/ }).waitFor();
+  await p.keyboard.press("ArrowRight");
+  await pages.filter({ hasText: /· 1 of/ }).waitFor();
+  await p.keyboard.press("ArrowRight");
+  await pages.filter({ hasText: "Al-Fatihah" }).waitFor();
+  await p.keyboard.press("ArrowLeft");
+  await pages.filter({ hasText: "Al-Baqarah · 1 of" }).waitFor();
+  await tapAyah(2);
+  await button("Words").tap();
+  await p.locator(".verseStudy .wordRow").first().waitFor();
+  await button("Words & grammar").tap();
+  await ayah(2).waitFor();
+  console.log("Quran checks passed 768");
+}
 try {
   for (const width of [360, 768]) {
     const p = await browser.newPage({
@@ -27,8 +119,26 @@ try {
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).first();
     await button("Quran").click();
-    await p.getByRole("heading", { name: "Study the Quran", exact: true }).waitFor();
-    await p.locator(".quranModeCard").filter({ hasText: "Arabic reading" }).click();
+    await p.locator(".surahRow").first().waitFor();
+    assert.equal(await p.locator(".surahRow").count(), 114);
+    assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 0);
+    await button("Juz (Para)").click();
+    assert.equal(await p.locator(".juzPart").count(), 30);
+    assert.match(await p.locator(".juzPart").nth(1).innerText(), /From Al-Baqarah 2:142/);
+    assert.equal(await p.locator(".juzPart").nth(29).locator(".juzSurahs button").count(), 37);
+    await button("Learn").click();
+    await p.locator(".learnRow").filter({ hasText: "Memorisation" }).click();
+    await p.getByRole("heading", { name: "Learn Quran Arabic" }).waitFor();
+    assert.equal(await p.locator('.learningModes [aria-pressed="true"]').innerText(), "Memorisation");
+    await button("Quran").click();
+    await button("Surah").click();
+    await p.locator(".surahRow").first().click();
+    if (width === 768) {
+      await checkBook(p, button);
+      await p.close();
+      continue;
+    }
+    await checkContinuous(p, button);
     const verse = p.locator(".verseStudy").first();
     const line = verse.locator("p").first();
     await line.waitFor();
@@ -42,7 +152,7 @@ try {
       await verse.waitFor();
     };
     await check(1);
-    const ayah = width === 768 ? 2 : 1;
+    const ayah = 1;
     const bookmark = button("Bookmark ayah 1:" + ayah);
     await bookmark.tap();
     assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
@@ -50,7 +160,7 @@ try {
     await p.waitForFunction(() => window.sharedAyah);
     assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/1/" + ayah + "$"));
     assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
-    if (width === 360) {
+    {
       const report = p.getByRole("link", { name: /Report a mistake/ }).first();
       assert.match(new URL(await report.getAttribute("href")).searchParams.get("body"), /Quran 1:1/);
     }
@@ -65,11 +175,11 @@ try {
           return [style.colorScheme, style.backgroundColor, style.color];
         }),
         theme === "Dark"
-          ? ["dark", "rgb(17, 35, 34)", "rgb(241, 239, 224)"]
-          : ["light", "rgb(255, 253, 247)", "rgb(18, 61, 61)"],
+          ? ["dark", "rgb(19, 22, 41)", "rgb(241, 238, 252)"]
+          : ["light", "rgb(252, 246, 233)", "rgb(18, 61, 61)"],
       );
     }
-    if (width < 580) await button("Full page").tap();
+    await button("Full page").tap();
     await checkTheme("Dark");
     await p.emulateMedia({ colorScheme: "light" });
     await checkTheme("Light");
@@ -87,10 +197,10 @@ try {
     await button("Exit full page").tap();
     await button("Full page").tap();
     await checkTheme("Dark");
-    if (width < 580) await button("Exit full page").tap();
+    await button("Exit full page").tap();
     for (const side of [0.02, 0.5, 0.98]) {
       const box = await p
-        .locator(".pageSurface,.readingSpread")
+        .locator(".pageSurface")
         .first()
         .boundingBox();
       const text = await line.boundingBox();
@@ -149,12 +259,12 @@ try {
     await verse.getByText("Grammar · 1:3:1").waitFor();
     await check(3);
     await button("Next").tap();
-    const step = width > 580 ? 2 : 1;
+    const step = 1;
     await check(3 + step);
     assert.equal(await button("Tajweed").getAttribute("aria-pressed"), "true");
     await button("Previous").tap();
     await check(3);
-    if (width === 360) {
+    {
       await button("Next").tap();
       await check(4);
       await button("Next").tap();
@@ -189,15 +299,13 @@ try {
       });
     }
     await check(3 + step);
-    await p.setViewportSize({ width: width === 360 ? 768 : 360, height: 810 });
-    if (width === 768) await button("Full page").tap();
+    await p.setViewportSize({ width: 768, height: 810 });
     await checkTheme("Dark");
     await p.goto(url);
-    if (width === 768) await button("Search and library shortcuts").tap();
-    await button("Continue reading Al-Fatihah · Ayah " + (3 + step)).tap();
+    await button("Continue: Al-Fatihah · Ayah " + (3 + step)).tap();
     await check(3 + step);
     await p.goto(url);
-    if (width === 768) await button("Search and library shortcuts").tap();
+    await button("Open menu").tap();
     await button("Saved").tap();
     await button("Al-Fatihah · Ayah " + ayah).tap();
     await check(ayah);

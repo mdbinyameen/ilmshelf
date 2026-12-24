@@ -1,0 +1,97 @@
+import { UrduWords, useUrdu } from "./Urdu.jsx";
+import React, { useEffect, useState } from "react";
+import { Bookmark, BookOpenText, Languages, Share2, X } from "lucide-react";
+import names from "./tools/surah-names.json";
+import { arabicNames } from "./QuranHome.jsx";
+import { unpack } from "./library-data";
+import { coloured } from "./VerseStudy.jsx";
+
+const digits = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+/** Tajweed colours for a surah, or null until they are needed and loaded. */
+export function useTajweed(at, on) {
+  const [colours, set] = useState(null);
+  useEffect(() => {
+    if (!on) return;
+    const ctrl = new AbortController();
+    unpack("/study/" + at + ".bin", ctrl.signal).then(set).catch(() => {});
+    return () => ctrl.abort();
+  }, [on, at]);
+  return on ? colours : null;
+}
+
+/** Ayahs grouped into passages of a few lines, so a translation stays near its Arabic. */
+export function passages(rows) {
+  const groups = [];
+  let length = Infinity;
+  rows.forEach(([arabic], i) => {
+    if (length > 420) {
+      groups.push([]);
+      length = 0;
+    }
+    groups.at(-1).push(i);
+    length += arabic.length;
+  });
+  return groups;
+}
+
+/** A whole surah as running text. Only the first language carries `data-ayah`. */
+export function SurahText({ rows, basmala, at, options, colours, picked, opened, pick }) {
+  const { words } = useUrdu();
+  const shown = [["arabic", 0, "ar"], ["english", 1, "en"], ["urdu", 2, words ? "ur-Latn" : "ur"]]
+    .filter(([name]) => name === "arabic" || options.includes(name));
+  const ayah = (i, column, lead) => {
+    const n = i + 1;
+    const text = !column && colours?.[i]?.[0]?.length ? coloured(colours[i][0]) : column === 2 && words ? <UrduWords text={rows[i][2]} words={words} /> : rows[i][column];
+    return (
+      <span
+        key={n}
+        data-ayah={lead ? n : undefined}
+        role={lead ? "button" : undefined}
+        tabIndex={lead ? -1 : undefined}
+        aria-label={lead ? `Ayah ${at}:${n}` : undefined}
+        aria-current={opened === n ? "true" : undefined}
+        className={"bookAyah" + (picked === n ? " picked" : "")}
+        onClick={() => pick(picked === n ? null : n)}
+      >
+        {column === 1 || (column === 2 && words) ? <><sup className="ayahNumber">{n}</sup>{text} </> : <>{text} <span className="ayahMark" aria-hidden="true">﴿{digits(n)}﴾</span> </>}
+      </span>
+    );
+  };
+  return (
+    <>
+      <div className="bookSurah">
+        <div className="surahBand">
+          <b lang="ar">سورة {arabicNames[at - 1]}</b>
+          <small dir="ltr">{at}. {names[at - 1]}</small>
+        </div>
+        {at !== 1 && at !== 9 && <p lang="ar">{basmala}</p>}
+      </div>
+      {(shown.length > 1 ? passages(rows) : [rows.map((_, i) => i)]).map((group) => (
+        <div className="passage" key={group[0]}>
+          {shown.map(([name, column, lang], lead) => (
+            <p key={name} className="bookText" lang={lang} dir={lang === "en" || lang === "ur-Latn" ? "ltr" : "rtl"}>
+              {group.map((i) => ayah(i, column, !lead))}
+            </p>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function AyahBar({ at, picked, close, isMarked, bookmark, share, tafsir, study }) {
+  const place = { id: "quran", vi: 0, at, ayah: picked };
+  return (
+    <div className="ayahBar" role="group" aria-label={`Ayah ${at}:${picked} actions`}>
+      <b>{at}:{picked}</b>
+      <button aria-label={`Bookmark ayah ${at}:${picked}`} aria-pressed={isMarked(place)} onClick={() => bookmark(place)}>
+        <Bookmark size={20} fill={isMarked(place) ? "currentColor" : "none"} />Save
+      </button>
+      <button aria-label={`Share ayah ${at}:${picked}`} onClick={() => share(picked)}><Share2 size={20} />Share</button>
+      <button onClick={() => tafsir(picked)}><BookOpenText size={20} />Tafsir</button>
+      <button onClick={() => study(picked)}><Languages size={20} />Words</button>
+      <button aria-label="Close ayah actions" onClick={close}><X size={20} /></button>
+    </div>
+  );
+}

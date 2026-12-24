@@ -88,7 +88,7 @@ try {
   await p.evaluate(() => (window.live = { ...window.live, sujood: 1 }));
   await p.getByText("1 bows · 1 sujood").waitFor();
   await p.getByLabel("Open menu").first().click();
-  await p.getByRole("button", { name: "Watch setup", exact: true }).click();
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
   if (apple) {
     await p.getByRole("heading", { name: "Install IlmShelf on Apple Watch" }).waitFor();
     await p.getByText("IlmShelf is installed on your paired Apple Watch.").waitFor();
@@ -128,7 +128,7 @@ try {
   assert.equal(await report.count(), 1);
   await p.reload();
   await p.getByLabel("Open menu").first().click();
-  await p.getByRole("button", { name: "Watch setup", exact: true }).click();
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
   await report.waitFor();
   console.log(
     `Passed ${apple ? "iPhone" : "Android"} watch setup, sync and report flow with a mock watch`,

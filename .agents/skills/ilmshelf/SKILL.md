@@ -1,27 +1,27 @@
 ---
 name: ilmshelf
-description: Resume development, debugging, testing or releases for IlmShelf in the IslamicApps repository, including its Android, iOS, Wear OS and watchOS apps.
+description: Develop, debug, test or release IlmShelf, the offline Islamic library for Android, Android XR, iOS, Wear OS and watchOS. Use for any work in this repository.
 ---
 
 # IlmShelf
 
-Run project commands from the repository root. Check `git log -1 --oneline` and `git status -sb | head -30`. Preserve pending work. Trust current files over older notes.
+Work from the repository root. Start with `git status -sb` and `git log -3 --oneline`, and keep any unfinished work you find. The code is the authority. If a document disagrees with it, fix the document.
 
-Read only the relevant references here.
+Read only what the task needs:
 
-- For continuity, current test builds or open issues, see [state](references/state.md).
-- For the Galaxy Watch 7 counter, tiles, calibration and sync, see [watch](references/watch.md).
-- For the phone UI, Fold reader, multilingual content and search, see [app](references/app.md).
-- For packaging or publishing, see [builds](references/builds.md).
+- [State](references/state.md): what is unverified or unfinished
+- [App](references/app.md): traps in the phone app, search and content
+- [Watch](references/watch.md): traps in the counter and sync
+- [Builds](references/builds.md): building, testing and releasing
 
-The repository supports Android phone, Wear OS, iOS, and watchOS builds. The
-`release.yml` workflow is started by hand. It builds and verifies the committed
-version, and publishes from `main` only when asked. Merging never publishes.
+The user guides are in `README.md`, `watch/README.md` and `docs/`. Do not repeat them here.
 
-The Play upload path is opt-in through `./tools/release.sh --signed
---play-upload --play-track internal`. Keep credentials outside the repository.
-Required setup and branch protection are documented in
-[main-branch-protection](../../docs/main-branch-protection.md). Do not create
-or rotate credentials from this skill.
+## Rules
 
-Use targeted searches. Avoid dumping generated libraries, build logs or chat history. After meaningful changes, replace stale facts in the state note with verified results and unresolved issues. Keep it short. A previous release request does not authorize future publication.
+- Publish, push to `main`, or upload to Google Play only when the user asks for that release. An earlier request does not cover a later one.
+- Never create, change or print credentials.
+- Never add copyrighted text or scans without permission to republish. See `docs/content-sources.md`.
+- Treat religious content with care. Quote it with its source, do not generate it, and say when no scholar has reviewed it.
+- Say whether a result came from a simulation, an emulator or a real device.
+- Do not print generated libraries or full build logs. Search them.
+- After meaningful work, update `references/state.md`. Remove what is no longer true.

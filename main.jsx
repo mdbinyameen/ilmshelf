@@ -2,34 +2,37 @@ import excludedEditions from "./excluded-editions.json";
 import AppMenu from "./AppMenu.jsx";
 import CalendarSheet from "./CalendarSheet.jsx";
 import ReportReading from "./ReportReading.jsx";
-import TodayIntro from "./TodayIntro.jsx";
+import { Sky } from "./TodayIntro.jsx";
 import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
 import { studyCards } from "./quran-study.js";
-import { chooseFeed, feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
-import { duaCards, Invocations, Answer } from "./Learning";
+import { feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
+import { Heart, Moods, Pause } from "./Heart.jsx";
+import { endless, moodFeed, factCards, hadithCards, storyCards } from "./endless-feed.js";
+import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
+import { watchAutoBackup } from "./auto-backup.js";
+import { paintSystemBars } from "./system-bars.js";
+import { duaBooks, duaCount, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
 import { scoped, profiles, active, initializeActiveProfile } from "./profiles.js";
 import { readProfilePreference, readPrayers } from "./preferences.js";
 import Profiles from "./Profiles.jsx";
+import { Urdu } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
 import { initializeStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
-  Layers,
   Watch,
   Moon,
   HandHeart,
   Bookmark,
   CalendarDays,
   Share2,
-  ArrowUpRight,
   ChevronRight,
   ChevronsUp,
-  ArrowDown,
   ImageIcon,
   BookOpen,
   BookMarked,
@@ -45,9 +48,8 @@ import {
 } from "lucide-react";
 import { Share } from "@capacitor/share";
 import { Capacitor } from "@capacitor/core";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/source-serif-4/latin-400.css";
+import "@fontsource-variable/figtree";
+import "@fontsource-variable/literata";
 import "@fontsource/amiri/arabic-400.css";
 import {
   groups,
@@ -59,9 +61,12 @@ import {
 import "./style.css";
 import "./wide.css";
 import "./today.css";
+import "./home.css";
+import "./glass.css";
 import "./xr.css";
 import Prayer, {
   WatchPage,
+  openStore,
   publishWidget,
   Duas,
   supportsWatch,
@@ -71,6 +76,7 @@ import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import QuranLearning from "./QuranLearning.jsx";
 import Stories from "./Stories.jsx";
+import GlassBar from "./GlassBar.jsx";
 import "./learn.css";
 
 const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
@@ -116,6 +122,12 @@ function useLocal(key, initial) {
   return [v, set];
 }
 import { hijriDate } from "./hijri.js";
+const tabs = [
+  [8, "Quran", BookOpen],
+  [3, "Hadith", BookMarked],
+  [6, "Duas", HandHeart],
+  [5, "Prayers", Moon],
+];
 function App() {
   const [wide, setWide] = useState(
     () => matchMedia("(min-width: 660px)").matches,
@@ -127,15 +139,21 @@ function App() {
     return () => media.removeEventListener("change", resize);
   }, []);
   const [mode, setMode] = useLocal("appearance", "System");
+  const [savedGlass, setGlass] = useLocal("nur.glass", "Frosted");
+  const glass = savedGlass === "Clear" ? "Clear" : "Frosted";
+  useEffect(() => { document.documentElement.dataset.glass = glass; }, [glass]);
   const [awayFromTop, setAwayFromTop] = useState(false);
   const [limit, extend] = useState(10);
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
+  const [hadith, loadHadith] = useState([]);
+  const [hadithDuas, loadHadithDuas] = useState([]);
   const sheet = useRef();
   const [quranRows, setQuranRows] = useState(null);
   const [sharingImage, setSharingImage] = useState(false);
   const [storedTopics, choose] = useLocal("feedTopics", []);
-  const chosen = storedTopics.filter((t) => t >= 0 && t < 6);
+  const [mood, setMood] = useState(null);
+  const chosen = mood ? [] : storedTopics.filter((t) => t >= 0 && t < 6);
   const readerName = profiles()[active];
   const [profilePage, profilesOpen] = useState(
     () => {
@@ -144,7 +162,7 @@ function App() {
   );
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [bookQuery, setBookQuery] = useState("");
-  const [hadithQuery, setHadithQuery] = useState("");
+  const [hadithPlace, setHadithPlace] = useState();
   const drawer = useRef();
   useEffect(() => {
     try { sessionStorage.removeItem("toProfiles"); } catch {}
@@ -165,7 +183,8 @@ function App() {
   }
   const [extras, extra] = useState([[], []]);
   const [translations, translate] = useState({});
-  const [invocations, showInvocations] = useState(false);
+  // "quran", "" for every hadith collection, or one collection.
+  const [duaSource, showDuas] = useState("quran");
   const [research, study] = useState(false);
   useEffect(() => {
     if (!supportsPrayerReminders) return;
@@ -179,6 +198,7 @@ function App() {
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
+  useEffect(watchAutoBackup, []);
   const logs = readPrayers(scoped).logs;
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -208,6 +228,8 @@ function App() {
             : ur[c.source.split(" ").at(-1)];
         translate(map);
         extra([duaCards(rows), []]);
+        loadHadith(hadithCards(await unpack("/research/eng-bukhari.bin")));
+        loadHadithDuas(duaFeed(await loadDuas(Object.keys(duaBooks))));
       })
       .catch(() =>
         toast("Extra verses unavailable. Showing saved library cards."),
@@ -216,6 +238,7 @@ function App() {
 
   const [shelfKey, resetShelf] = useState(0);
   const [verse, setVerse] = useState(null);
+  const [learning, setLearning] = useState("course");
   const [readingPlace, setReadingPlace] = useState(null);
   const [lastReading, setLastReading] = useLocal("nur.reading", null);
   const [readingBookmarks, setReadingBookmarks] = useLocal("nur.pages", []);
@@ -270,12 +293,17 @@ function App() {
     return () => document.removeEventListener("visibilitychange", send);
   }, [now, translations, studyPool]);
   const selected = date || now,
+    moodCards = mood ? moodFeed(mood, { verses, hadith, duas: extras[0], hadithDuas }) : [],
     cards = open
       ? [open]
-      : chosen.length
-        ? chooseFeed(selected, limit, verses, extras, chosen, studyPool)
-        : todayMix(feed(selected, limit, verses, studyPool), selected, extras[0]);
-  const feedKey = iso(selected) + open?.id + chosen.join(",");
+      : mood
+      ? [...moodCards, ...endless(selected, Math.max(0, limit - moodCards.length), { verses, hadith, study: studyPool, duas: extras[0], hadithDuas })]
+      : [
+          ...todayMix(feed(selected, 5, verses, studyPool), selected, extras[0])
+            .filter((card) => !chosen.length || chosen.includes(card.type)),
+          ...endless(selected, limit, { verses, hadith, study: studyPool, duas: extras[0], hadithDuas }, chosen),
+        ].filter((card, i, all) => i < 5 || !all.slice(0, 5).some(({ id }) => id === card.id));
+  const feedKey = iso(selected) + open?.id + mood + chosen.join(",");
   useEffect(
     () => setAwayFromTop(false),
     [feedKey, page, profilePage, research, verse, readingPlace],
@@ -292,7 +320,7 @@ function App() {
   function grow(e) {
     const el = e.currentTarget;
     setAwayFromTop(el.scrollTop > 100);
-    if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 3)
+    if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 4)
       extend((n) => n + 10);
   }
   function toast(s) {
@@ -307,7 +335,7 @@ function App() {
       i === undefined ? start : scroller?.querySelectorAll(":scope > article")[i];
     if (!start || !target) return;
     scroller.scrollTo({
-      top: target.offsetTop - start.offsetTop,
+      top: i === undefined ? 0 : target.offsetTop - (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0),
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
@@ -364,7 +392,8 @@ function App() {
               [...all, ...extras.flat()].find((c) => c.id === id) ||
               verses.find((c) => c.id === id) ||
               studyPool?.quizzes.find((c) => c.id === id) ||
-              studyPool?.facts.find((c) => c.id === id),
+              studyPool?.facts.find((c) => c.id === id) ||
+              [...hadith, ...hadithDuas, ...factCards, ...storyCards].find((c) => c.id === id),
           )
           .filter(Boolean)
       : [...all, ...extras.flat()]
@@ -381,13 +410,14 @@ function App() {
     study(false);
     setSubmittedSearch("");
     setBookQuery("");
-    if (i !== 3) setHadithQuery("");
+    setHadithPlace();
     profilesOpen(false);
     if (i === 4 || i === 8) resetShelf((x) => x + 1);
     setVerse(null);
     setReadingPlace(null);
     setOpen(null);
     setPage(i === 7 ? 0 : i);
+    setLearning("course");
     setQuery("");
     setFilter(-1);
     if (!i) setDate(null);
@@ -424,6 +454,16 @@ function App() {
     if (destination === "profiles") profilesOpen(true);
   }
   const onHome = !page && !open && !verse && !readingPlace && !research && !profilePage;
+  const underSky = onHome && !wide && !awayFromTop;
+  useEffect(() => {
+    const paint = () => { if (!document.hidden) paintSystemBars({ sky: underSky, home: onHome }); };
+    paint();
+    const theme = new MutationObserver(paint);
+    theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    // Android puts its own colours back when the phone's theme changes.
+    document.addEventListener("visibilitychange", paint);
+    return () => { theme.disconnect(); document.removeEventListener("visibilitychange", paint); };
+  }, [underSky, onHome]);
   const readingLabel = (place) => place.id === "quran"
     ? surahNames[place.at - 1] + " · Ayah " + place.ayah
     : place.title || "Last opened page";
@@ -479,7 +519,7 @@ function App() {
       c.type === 4 ? c.title : c.ar || summary(c),
       c.excerpt ? "Verse excerpt" : "",
       c.type === 4 ? c.choices.join(" / ") : c.text,
-      c.type === 1 ? "Hadith summary" : "",
+      c.type === 1 && !c.exact ? "Hadith summary" : "",
       c.source,
       c.url,
       c.credit
@@ -507,25 +547,50 @@ function App() {
     }
   }
   function openCardReference(c) {
-    if (c.type === 1) {
-      const number = c.source.match(/(\d+[a-z]?)$/i)?.[1] || "";
+    if (c.place) {
       navigate(3);
-      setHadithQuery(number);
+      setHadithPlace(c.place);
     }
   }
-  const homeIntro = (
-    <TodayIntro
+  const showMood = (next) => { extend(10); setMood(next); };
+  const sky = (
+    <Sky
       readerName={readerName}
       search={(question) => { setSubmittedSearch(question); study("all"); }}
+      openPrayers={() => navigate(5)}
       lastReading={lastReading && !excludedEditions.includes(lastReading.id) && readingLabel(lastReading)}
-      continueReading={() => { setReadingPlace(lastReading); }}
-      navigate={navigate}
-    />
+      continueReading={() => setReadingPlace(lastReading)}
+    >
+      <Moods mood={mood} choose={showMood} />
+    </Sky>
+  );
+  const showTopics = (topics) => {
+    extend(10);
+    setMood(null);
+    choose(topics);
+    requestAnimationFrame(() => go(0));
+  };
+  const topicBar = (
+    <GlassBar className={"feedTopics" + (chosen.length < 2 ? " oneTopic" : "")} role="group" aria-label="Feed topics"
+      chosen={mood || chosen.length > 1 ? -1 : chosen.length ? chosen[0] + 1 : 0}>
+      <button aria-pressed={!mood && !chosen.length} onClick={() => showTopics([])}>
+        Mix
+      </button>
+      {types.slice(0, 6).map((label, i) => (
+        <button
+          key={i}
+          aria-pressed={chosen.includes(i)}
+          onClick={() => showTopics(chosen.includes(i) ? chosen.filter((x) => x !== i) : [...chosen, i])}
+        >
+          {label}
+        </button>
+      ))}
+    </GlassBar>
   );
   return (
     <>
       {onHome && (
-        <div className="feedBar">
+        <div className={"feedBar" + (awayFromTop ? " solid" : "")}>
           <header>
             <div className="brand">
               <button
@@ -549,8 +614,8 @@ function App() {
               </button>
             </div>
             {!wide && (
-              <button className="todayShortcutsButton" aria-label="Search and library shortcuts"
-                onClick={() => document.querySelector(".todayInline input")?.focus()}>
+              <button className="todayShortcutsButton" aria-label="Search"
+                onClick={() => { go(); document.querySelector(".homeSearch input")?.focus({ preventScroll: true }); }}>
                 <Search size={20} />
               </button>
             )}
@@ -577,38 +642,6 @@ function App() {
               )}
             </button>
           </header>
-          <div className="feedTopics" role="group" aria-label="Feed topics">
-            <button
-              aria-pressed={!chosen.length}
-              onClick={() => {
-                extend(10);
-                choose([]);
-                go();
-              }}
-            >
-              <Layers size={17} aria-hidden="true" /> Mix
-            </button>
-            {types.slice(0, 6).map((label, i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={i}
-                  aria-pressed={chosen.includes(i)}
-                  onClick={() => {
-                    extend(10);
-                    choose(
-                      chosen.includes(i)
-                        ? chosen.filter((x) => x !== i)
-                        : [...chosen, i],
-                    );
-                  }}
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
         </div>
       )}
       {!onHome && (
@@ -629,7 +662,7 @@ function App() {
       {page !== 10 && <LibraryDownloads />}
       <AppRecovery key={JSON.stringify([page, profilePage, research, verse, readingPlace?.id, open?.id])} home={() => navigate(0)}>
       {profilePage ? (
-        <Profiles mode={mode} setMode={setMode} useProfile={switchProfile} onRestore={returnToProfiles} />
+        <Profiles {...{ mode, setMode, glass, setGlass }} useProfile={switchProfile} onRestore={returnToProfiles} />
       ) : research ? (
         <Research
           key={String(research)}
@@ -649,10 +682,10 @@ function App() {
         />
       ) : page === 12 && !verse ? (
         <React.Suspense fallback={<main className="library"><p>Loading…</p></main>}>
-          <QuranFinder back={() => navigate(0)} openVerse={setVerse} />
+          <QuranFinder back={() => navigate(0)} openVerse={setVerse} openStore={openStore} />
         </React.Suspense>
       ) : page === 11 && !verse ? (
-        <QuranLearning rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
+        <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
       ) : page === 13 && !verse ? (
         <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
       ) : page === 10 ? (
@@ -663,19 +696,23 @@ function App() {
         <main className="prayers duasPage">
           <h1>Duas</h1>
           <div className="filters">
-            {["Quran · 71", "Bukhari · 105"].map((t, i) => (
+            {[
+              ["quran", "Quran", extras[0].length],
+              ["", "All hadith", Object.keys(duaBooks).reduce((sum, book) => sum + duaCount(book), 0)],
+              ...Object.entries(duaBooks).map(([book, [name]]) => [book, name, duaCount(book)]),
+            ].map(([key, name, count]) => (
               <button
-                key={t}
-                aria-pressed={invocations === !!i}
-                className={invocations === !!i ? "active" : ""}
-                onClick={() => showInvocations(!!i)}
+                key={key}
+                aria-pressed={duaSource === key}
+                className={duaSource === key ? "active" : ""}
+                onClick={() => showDuas(key)}
               >
-                {t}
+                {name}{count > 0 && " · " + count}
               </button>
             ))}
           </div>
           <div className="duaGrid">
-            {invocations ? <Invocations /> : <Duas />}
+            {duaSource === "quran" ? <Duas /> : <HadithDuas book={duaSource} openHadith={(place) => { navigate(3); setHadithPlace(place); }} />}
           </div>
         </main>
       ) : page === 5 && !verse ? (
@@ -694,6 +731,7 @@ function App() {
         >
           <Books
             openStories={(view) => { storyView(view); navigate(13); }}
+            openLearning={(mode) => { setReadingPlace(null); setVerse(null); navigate(11); setLearning(mode); }}
             reference={verse}
             initialPlace={readingPlace}
             initialQuery={bookQuery}
@@ -717,7 +755,7 @@ function App() {
             <main className="library placeholder">Opening library…</main>
           }
         >
-          <Hadith initialQuery={hadithQuery} />
+          <Hadith place={hadithPlace} key={hadithPlace?.join()} />
         </React.Suspense>
       ) : page && !open ? (
         <main className="library">
@@ -806,8 +844,7 @@ function App() {
         </main>
       ) : (
         <div className={onHome ? "todayLayout" : "singleReading"}>
-          {onHome && wide && <aside className="todayCover">{homeIntro}</aside>}
-          {onHome && !wide && <div className="todayInline">{homeIntro}</div>}
+          {onHome && wide && <aside className="todayCover">{sky}</aside>}
           <main
             className="deck"
             aria-label={onHome ? "Today’s readings" : undefined}
@@ -816,6 +853,16 @@ function App() {
             ref={deck}
             key={feedKey}
           >
+            {onHome && (
+              <div className="homeTop">
+                {!wide && sky}
+                {date && <h2 className="readingHeading">{short(selected)}</h2>}
+              </div>
+            )}
+            {onHome && topicBar}
+            {onHome && mood && (
+              <Heart mood={mood} rows={quranRows} openAyah={(ref) => setVerse("quran/" + ref)} close={() => showMood(null)} />
+            )}
             {cards.map((card, i) => {
               const c = card.type === 0 && !card.excerpt ? fullAyah(card, quranRows) : card;
               let Icon = icons[c.type],
@@ -832,9 +879,15 @@ function App() {
                 </button>
               );
               return (
+                <React.Fragment key={c.id + "-" + i}>
+                {onHome && moodCards.length > 0 && i === moodCards.length && (
+                  <div className="pause"><h2>That was everything chosen for this feeling.</h2><div>The usual mix carries on below.</div></div>
+                )}
+                {onHome && i > 0 && i % 12 === 0 && !(moodCards.length && Math.abs(i - moodCards.length) < 3) && (
+                  <Pause index={i / 12 - 1} sendSalam={() => shareText("Assalamu alaikum. You came to mind today, and I made dua for you. How are you, really?")} />
+                )}
                 <article
-                  key={c.id + "-" + i}
-                  className={"t" + c.type}
+                  className={"t" + c.type + (c.exact ? " exact" : "")}
                   aria-label={types[c.type]}
                 >
                   {!onHome && (
@@ -854,6 +907,9 @@ function App() {
                       )}
                     </div>
                   )}
+                  {onHome && (c.story || c.type === 3) && (
+                    <img className="cardArt" src={"/scenes/" + illustrations[i] + ".webp"} alt="" loading="lazy" />
+                  )}
                   <section>
                     <div className="reading">
                       <div className="readingLabel">
@@ -861,7 +917,9 @@ function App() {
                           <Icon size={17} aria-hidden="true" />
                           {c.review
                             ? "Review · " + types[c.type]
-                            : open || (i >= 5 && c.type !== 3)
+                            : c.story
+                              ? "Story of " + c.person
+                            : open || mood || (i >= 5 && c.type !== 3)
                               ? types[c.type]
                               : c.fallback
                                 ? "From Islamic history"
@@ -890,7 +948,7 @@ function App() {
                         </>
                       ) : (
                         <>
-                          {c.type === 5 && (
+                          {c.type === 5 && c.ar && (
                             <p className="arabic" dir="rtl" lang="ar">
                               {c.ar}
                             </p>
@@ -932,8 +990,8 @@ function App() {
                                 <p>
                                   <b>
                                     {picked === c.answer
-                                      ? "Correct!"
-                                      : "Answer — " + c.answer + "."}
+                                      ? "Yes, that’s it."
+                                      : "Not quite. It is " + c.answer + "."}
                                   </b>{" "}
                                   {c.text}
                                 </p>
@@ -942,7 +1000,7 @@ function App() {
                           ) : (
                             <p>{c.text}</p>
                           )}
-                          {c.type === 1 && <small>Hadith summary</small>}
+                          {c.type === 1 && !c.exact && <small>Hadith summary</small>}
                         </>
                       )}
                       {(c.ur || translations[c.id]) && (
@@ -950,9 +1008,7 @@ function App() {
                           <summary>
                             {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
                           </summary>
-                          <p lang="ur" dir="rtl">
-                            {c.ur || translations[c.id]}
-                          </p>
+                          <Urdu>{c.ur || translations[c.id]}</Urdu>
                         </details>
                       )}
                       {c.ref && (!quiz || picked) ? (
@@ -965,7 +1021,7 @@ function App() {
                       ) : c.type === 0 ? (
                         !onHome && verseSource
                       ) : (
-                        (!quiz || picked) && (c.type === 1 ? (
+                        (!quiz || picked) && (c.place ? (
                           <button className="source" onClick={() => openCardReference(c)}>
                             {c.source} <ChevronRight size={15} />
                           </button>
@@ -1023,13 +1079,6 @@ function App() {
                           <ImageIcon />
                         </button>
                       )}
-                      {!open && (
-                        <button className="next" onClick={() => go(i + 1)}>
-                          <ArrowDown size={18} />
-                          Next{" "}
-                          {types[cards[i + 1]?.type]?.toLowerCase() || "card"}
-                        </button>
-                      )}
                       <button
                         aria-label={kept ? "Remove bookmark" : "Save card"}
                         aria-pressed={kept}
@@ -1047,6 +1096,7 @@ function App() {
                     </footer>
                   </section>
                 </article>
+                </React.Fragment>
               );
             })}
           </main>
@@ -1069,13 +1119,9 @@ function App() {
         logs={logs}
         events={events}
       />
-      <nav aria-label="Main sections">
-        {[
-          [8, "Quran", BookOpen],
-          [3, "Hadith", BookMarked],
-          [6, "Duas", HandHeart],
-          [5, "Prayers", Moon],
-        ].map(([destination, label, Icon]) => (
+      <GlassBar as="nav" aria-label="Main sections" chosen={tabs.findIndex(([destination]) => destination === currentTab)}
+        onSlide={(index) => navigate(tabs[index][0])}>
+        {tabs.map(([destination, label, Icon]) => (
           <button
             key={label}
             aria-current={currentTab === destination ? "page" : undefined}
@@ -1085,7 +1131,7 @@ function App() {
             {label}
           </button>
         ))}
-      </nav>
+      </GlassBar>
       <div className="appToast" role="status">{notice}</div>
     </>
   );

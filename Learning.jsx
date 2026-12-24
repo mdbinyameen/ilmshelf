@@ -1,6 +1,9 @@
+import { Urdu } from "./Urdu.jsx";
 import { isExternalOnlyResearchSource } from "./research-sources";
 import React, { useEffect, useState } from "react";
 import { digital, unpack } from "./library-data";
+import { loadBook } from "./database";
+import { duaBooks, duaReports } from "./duas.js";
 export const prayers = [
   [2, 127, "Acceptance"],
   [2, 128, "Submission"],
@@ -89,47 +92,64 @@ export function duaCards(rows) {
     };
   });
 }
-export function Invocations() {
-  const [rows, set] = useState([]),
-    [q, search] = useState("");
+const english = {};
+/** Supplication reports of the chosen collections, loaded once. */
+export const loadDuas = (books) => Promise.all(books.map((book) =>
+  (english[book] ??= unpack("/research/eng-" + book + ".bin")
+    .then((text) => duaReports(book, text))
+    .catch((error) => { delete english[book]; throw error; })))).then((lists) => lists.flat());
+
+const originals = {};
+export function Originals({ book, number }) {
+  const [text, set] = useState(null);
   useEffect(() => {
-    unpack("/research/invocations.bin")
-      .then(set)
-      .catch(() => set(null));
-  }, []);
-  const list = rows?.filter((r) =>
-    r.join(" ").toLowerCase().includes(q.trim().toLowerCase()),
-  );
+    let active = true;
+    (originals[book] ??= loadBook("/hadith/" + book + ".bin").catch((error) => { delete originals[book]; throw error; }))
+      .then((db) => active && set(db.exec("SELECT arabic,urdu FROM readings WHERE number=?", [number])[0]?.values[0] || []))
+      .catch(() => active && set([]));
+    return () => { active = false; };
+  }, [book, number]);
+  if (!text) return <small>Opening the Arabic…</small>;
   return (
-    <div style={{ gridColumn: "1/-1" }}>
-      <h2>Invocations · Sahih al-Bukhari</h2>
-      <p>Book 80 · Supplications, etiquette and related reports</p>
+    <>
+      {text[0] ? <p dir="rtl" lang="ar">{text[0]}</p> : <small>The Arabic is not available for this report.</small>}
+      {text[1] && <Urdu>{text[1]}</Urdu>}
+    </>
+  );
+}
+
+export function HadithDuas({ book, openHadith }) {
+  const [reports, set] = useState([]);
+  const [query, search] = useState("");
+  const [opened, open] = useState(null);
+  const [limit, extend] = useState(40);
+  useEffect(() => {
+    let active = true;
+    set([]);
+    extend(40);
+    loadDuas(book ? [book] : Object.keys(duaBooks)).then((list) => active && set(list)).catch(() => active && set(null));
+    return () => { active = false; };
+  }, [book]);
+  const found = reports?.filter((report) => (report.source + " " + report.text).toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className="hadithDuas">
       <label className="search">
-        <input
-          type="search"
-          placeholder="Search invocations"
-          value={q}
-          onChange={(e) => search(e.target.value)}
-        />
+        <input type="search" aria-label="Search duas" placeholder="Search: morning, sleep, travel, forgive…" value={query}
+          onChange={(e) => { search(e.target.value); extend(40); }} />
       </label>
-      {!list
-        ? "Unable to load"
-        : !list.length
-          ? "No reports found"
-          : list.map(([n, ar, en, ur]) => (
-              <details key={n} className="panel">
-                <summary>
-                  Hadith {n} · {en.slice(0, 92)}…
-                </summary>
-                <p dir="rtl" lang="ar">
-                  {ar}
-                </p>
-                <p>{en}</p>
-                <p dir="rtl" lang="ur">
-                  {ur}
-                </p>
-              </details>
-            ))}
+      {!found ? <p>These duas could not be loaded.</p>
+        : !reports.length ? <p>Opening the duas…</p>
+        : !found.length ? <p>No dua matches that.</p>
+        : <small>{found.length} reports. Narrations graded weak are left out.</small>}
+      {found?.slice(0, limit).map((report) => (
+        <details key={report.id} className="panel" onToggle={(e) => e.currentTarget.open && open(report.id)}>
+          <summary><b>{report.source} · {report.grade}</b>{report.text.replace(/^[^:]{0,90}:\s*/, "").slice(0, 110)}…</summary>
+          {opened === report.id && <Originals book={report.book} number={report.number} />}
+          <p>{report.text}</p>
+          <button onClick={() => openHadith(report.place)}>Open in {duaBooks[report.book][1]}</button>
+        </details>
+      ))}
+      {found?.length > limit && <button className="start" onClick={() => extend(limit + 40)}>Show more</button>}
     </div>
   );
 }
@@ -170,10 +190,10 @@ export function Translation({ book, number, verse, urdu, jump }) {
         ? "Tafheem · Urdu · " + verse
         : "Ibn Kathir · English · " + verse
       : "English · Hadith API";
-  const content = (
+  const content = urdu && value ? <Urdu style={{ whiteSpace: "pre-line" }}>{value}</Urdu> : (
     <p
-      dir={urdu && value ? "rtl" : "auto"}
-      lang={urdu ? "ur" : "en"}
+      dir="auto"
+      lang="en"
       style={{ whiteSpace: "pre-line" }}
     >
       {value || rendering || "No English text in this edition."}

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { prophets, seerah } from "./prophets.js";
+import { closeQuote } from "./duas.js";
+import { unpack } from "./library-data.js";
+import { Originals } from "./Learning.jsx";
+import { Urdu } from "./Urdu.jsx";
+import { companions, passages, prophetReports, seerahReports } from "./story-sources.js";
 import names from "./tools/surah-names.json" with { type: "json" };
 
 const label = (ref) => names[ref.split(":")[0] - 1] + " " + ref;
@@ -15,6 +20,75 @@ function Quote({ reference, rows, openVerse }) {
         <p>{verse[1].replace(/\[\d+\]/g, "")}</p>
       </blockquote>}
       <button className="citation" onClick={() => openVerse(surah, ayah)}><BookOpen size={16} /> Read {label(reference)}</button>
+    </div>
+  );
+}
+
+/** One telling in the Quran, opened in place. */
+function Passage({ range, rows, openVerse }) {
+  const [shown, show] = useState(false);
+  const [surah, first, last] = range.split(/[:-]/).map(Number);
+  return (
+    <details className="panel" onToggle={(e) => show(e.currentTarget.open)}>
+      <summary><b>Surah {names[surah - 1]}</b>{first === last ? `Ayah ${first}` : `Ayahs ${first} to ${last}`}</summary>
+      {shown && rows[surah - 1]?.slice(first - 1, last).map(([arabic, english, urdu], i) => (
+        <div className="passageAyah" key={i}>
+          <p lang="ar" dir="rtl">{arabic}</p>
+          <p><sup>{first + i}</sup> {english.replace(/\[\d+\]/g, "")}</p>
+          <Urdu>{urdu.replace(/\[\d+\]/g, "")}</Urdu>
+        </div>
+      ))}
+      <button className="citation" onClick={() => openVerse(surah, first)}><BookOpen size={16} /> Read in the Quran</button>
+    </details>
+  );
+}
+
+let bukhari;
+/** Exact reports from Sahih al-Bukhari. */
+function Reports({ numbers }) {
+  const [text, set] = useState(null);
+  const [opened, open] = useState(null);
+  useEffect(() => {
+    let active = true;
+    (bukhari ??= unpack("/research/eng-bukhari.bin").catch((error) => { bukhari = undefined; throw error; }))
+      .then((value) => active && set(value)).catch(() => active && set(false));
+    return () => { active = false; };
+  }, []);
+  if (text === false) return <p>The hadith could not be opened. Add the hadith library, then try again.</p>;
+  if (!text) return <p>Opening the hadith…</p>;
+  return numbers.filter((n) => text[n]).map((n) => {
+    const report = closeQuote(text[n]);
+    const start = report.replace(/^[^:]{0,90}:\s*/, "");
+    return (
+      <details key={n} className="panel" onToggle={(e) => e.currentTarget.open && open(n)}>
+        <summary><b>Sahih al-Bukhari {n}</b>{start.length > 120 ? start.slice(0, start.lastIndexOf(" ", 120)) + "…" : start}</summary>
+        <p>{report}</p>
+        {opened === n && <Originals book="bukhari" number={n} />}
+      </details>
+    );
+  });
+}
+function Event({ numbers }) {
+  const [shown, show] = useState(false);
+  return (
+    <details className="hadithDuas storySources" onToggle={(e) => e.target === e.currentTarget && show(e.currentTarget.open)}>
+      <summary>Read the hadith ({numbers.length})</summary>
+      {shown && <Reports numbers={numbers} />}
+    </details>
+  );
+}
+function Companion({ person, close, go }) {
+  const next = companions[person.number];
+  return (
+    <div className="story" style={{ "--turn": person.number * 12 }}>
+      <button onClick={close}><ArrowLeft size={16} /> All companions</button>
+      <div className="storyHead">
+        <span className="storyName" lang="ar" dir="rtl">{person.arabic}</span>
+        <h1>{person.name}</h1>
+        <p>{person.about}</p>
+      </div>
+      <section className="hadithDuas storySources"><Reports numbers={person.reports} /></section>
+      {next && <button className="start" onClick={() => go(person.number)}>Next: {next.name}</button>}
     </div>
   );
 }
@@ -58,6 +132,11 @@ function Story({ prophet, rows, openVerse, close, go }) {
           ? <button aria-label="Next chapter" onClick={() => show(at + 1)}><ChevronRight /></button>
           : <button aria-label="Next prophet" disabled={prophet.number === prophets.length} onClick={() => go(prophet.number)}><ChevronRight /></button>}
       </nav>
+      <section className="hadithDuas storySources">
+        <h2>The full story in the Quran</h2>
+        {passages[prophet.id].map((range) => <Passage key={range} {...{ range, rows, openVerse }} />)}
+        {prophetReports[prophet.id] && <><h2>In the hadith</h2><Reports numbers={prophetReports[prophet.id]} /></>}
+      </section>
       {prophet.number < prophets.length && <button className="start" onClick={() => go(prophet.number)}>Next: {prophets[prophet.number].name}</button>}
     </div>
   );
@@ -82,21 +161,40 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
   };
   if (open !== null) return (
     <main className="library stories" ref={main}>
-      <Story key={open} prophet={prophets[open]} rows={rows} openVerse={openVerse} close={() => choose(null)} go={select} />
+      {view === "sahabah"
+        ? <Companion key={open} person={companions[open]} close={() => choose(null)} go={select} />
+        : <Story key={open} prophet={prophets[open]} rows={rows} openVerse={openVerse} close={() => choose(null)} go={select} />}
     </main>
   );
   return (
     <main className="library stories" ref={main}>
       <button onClick={back}><ArrowLeft size={16} /> Back</button>
-      <h1>{view === "prophets" ? "Stories of the prophets" : "Life of the Prophet ﷺ"}</h1>
+      <h1>{{ prophets: "Stories of the prophets", seerah: "Life of the Prophet ﷺ", sahabah: "Stories of the Sahabah" }[view]}</h1>
       <div className="filters">
-        <button aria-pressed={view === "prophets"} className={view === "prophets" ? "active" : ""} onClick={() => show("prophets")}>25 prophets</button>
-        <button aria-pressed={view === "seerah"} className={view === "seerah" ? "active" : ""} onClick={() => show("seerah")}>Seerah timeline</button>
+        {[["prophets", "Prophets"], ["seerah", "Seerah"], ["sahabah", "Sahabah"]].map(([id, label]) => (
+          <button key={id} aria-pressed={view === id} className={view === id ? "active" : ""} onClick={() => show(id)}>{label}</button>
+        ))}
       </div>
-      <p>{view === "prophets"
-        ? "The prophets named in the Quran, in their traditional order. The Quran gives no dates for them."
-        : "Early years are estimates and differ between sources. Each event links to a related verse."}</p>
-      {view === "prophets" ? (
+      <p>{{
+        prophets: "The 25 prophets named in the Quran, in their traditional order. Each has a short telling, then every main Quran passage and related hadith in full.",
+        seerah: "Early years are estimates and differ between sources. Each event links to a related verse and to hadith from Sahih al-Bukhari.",
+        sahabah: "The companions in the exact words of Sahih al-Bukhari, mostly from its chapters on their merits.",
+      }[view]}</p>
+      {view === "sahabah" ? (
+        <ol className="storyPath">
+          {companions.map((person, i) => (
+            <li key={person.id} style={{ "--turn": person.number * 12 }}>
+              <button onClick={() => select(i)}>
+                <span className="storyNumber">{person.number}</span>
+                <span className="storyName" lang="ar" dir="rtl">{person.arabic}</span>
+                <b>{person.name}</b>
+                <span>{person.about}</span>
+                <small>{person.reports.length} hadith</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : view === "prophets" ? (
         <ol className="storyPath">
           {prophets.map((prophet, i) => (
             <li key={prophet.id} style={{ "--turn": prophet.number * 14 }}>
@@ -106,14 +204,14 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
                 <b>{prophet.name}{prophet.english !== prophet.name && !/link/i.test(prophet.english) && <small> {prophet.english}</small>}</b>
                 <span>{prophet.about}</span>
                 <small><MapPin size={13} /> {prophet.people}</small>
-                <small>Named {prophet.mentions} times in the Quran · {prophet.chapters.length} chapters</small>
+                <small>Named {prophet.mentions} times in the Quran · {prophet.chapters.length} short chapters · {passages[prophet.id].length} Quran passages{prophetReports[prophet.id] ? ` · ${prophetReports[prophet.id].length} hadith` : ""}</small>
               </button>
             </li>
           ))}
         </ol>
       ) : (
         <ol className="seerahPath">
-          {seerah.map((event) => (
+          {seerah.map((event, i) => (
             <li key={event.id}>
               <time>{event.year}</time>
               <div>
@@ -121,6 +219,7 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
                 <small><MapPin size={13} /> {event.place}</small>
                 <p>{event.text}</p>
                 <details><summary>Related verse</summary><Quote reference={event.ref} rows={rows} openVerse={keep} /></details>
+                {seerahReports[i].length > 0 && <Event numbers={seerahReports[i]} />}
               </div>
             </li>
           ))}

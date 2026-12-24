@@ -4,15 +4,14 @@
 }
 :root {
   --ink: #123d3d;
-  --paper: #fffdf7;
-  --muted: #687774;
+  --paper: #fcf6e9;
   --gold: #966624;
   --green: #116655;
   --line: #e8e6dd;
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   font:
-    16px "DM Sans",
+    16px "Figtree Variable",
     sans-serif;
   color: var(--ink);
   background: #e2e9e6;
@@ -109,7 +108,7 @@ header {
 .brand {
   white-space: nowrap;
   font:
-    clamp(21px, 6.5vw, 28px) "Source Serif 4",
+    clamp(21px, 6.5vw, 28px) "Literata Variable",
     serif;
   letter-spacing: -1px;
 }
@@ -120,7 +119,6 @@ header {
   position: relative;
   font-size: 13px;
   font-weight: 600;
-  min-height: 44px;
 }
 section {
   z-index: 1;
@@ -178,7 +176,7 @@ h1,
 h2,
 .year {
   font:
-    30px/1.22 "Source Serif 4",
+    30px/1.22 "Literata Variable",
     serif;
   margin: 0;
   text-wrap: balance;
@@ -202,7 +200,6 @@ h2,
 p {
   font-size: 18px;
   line-height: 1.55;
-  color: #415351;
   margin: 15px 0;
   text-wrap: pretty;
 }
@@ -252,7 +249,6 @@ nav button {
   flex-direction: column;
   font-size: 12px;
   gap: 4px;
-  color: #687775;
 }
 nav button[aria-current] {
   font-weight: 600;
@@ -529,9 +525,10 @@ nav button[aria-current] svg {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.tafsir p[lang="en"] {
+:is(.tafsir, .hadith) p[lang="en"] {
+  text-align: start;
   font:
-    19px/1.65 "Source Serif 4",
+    19px/1.65 "Literata Variable",
     serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -549,22 +546,6 @@ nav button[aria-current] svg {
 }
 .tafsir .modes button {
   font-size: 13px;
-}
-.offlineScan {
-  margin: 8px 0 20px;
-  background: #f1f1e8;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.offlineScan summary {
-  padding: 13px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.offlineScan img {
-  display: block;
-  width: 100%;
 }
 
 /* Shared reading surfaces */
@@ -594,8 +575,6 @@ p {
   object-fit: cover;
 }
 .date {
-  background: #061d3280;
-  padding: 0 11px;
   border-radius: 22px;
 }
 header {
@@ -643,7 +622,6 @@ footer button[aria-pressed="true"] {
 }
 .search,
 .modes,
-.offlineScan,
 .books .start,
 .read-tafsir {
   background: var(--soft);
@@ -718,17 +696,19 @@ footer button[aria-pressed="true"] {
 }
 html[data-theme="Dark"] {
   color-scheme: dark;
-  --paper: #112322;
-  --ink: #f1efe0;
-  --green: #8ee1c0;
-  --muted: #b4cac3;
-  --line: #324b46;
-  --gold: #efbf73;
-  --soft: #203c37;
-  --field: #182f2c;
-  --border: #47645e;
-  --copy: #d1dfd9;
-  background: #091616;
+  /* The same navy and gold as Today. --green is the action colour, whatever its hue. */
+  --paper: #131629;
+  --ink: #f1eefc;
+  --green: #f8c46c;
+  --muted: #b3afce;
+  --line: #343956;
+  --gold: #f8c46c;
+  --soft: #2b2f4e;
+  --field: #1d2139;
+  --border: #474d72;
+  --solid: #51489a;
+  --copy: #d8d5ea;
+  background: #0b0d1a;
   .choices button {
     color: var(--muted);
   }
@@ -852,7 +832,7 @@ html[data-theme="Dark"] {
 .daySheet h3 {
   margin: 24px 0 12px;
   font:
-    22px "Source Serif 4",
+    22px "Literata Variable",
     serif;
 }
 .themes {
@@ -959,3 +939,6 @@ html[data-theme="Dark"] {
 .irab b { font:24px Amiri,serif; }
 .irab button[aria-pressed=true] { background:var(--soft); color:var(--green); }
 .irab summary,.observed summary { cursor:pointer; padding-block:12px; color:var(--green); font-weight:600 }
+#root p[lang="ur-Latn"] { font-family: "Literata Variable", serif; font-size: calc(18px * var(--scale, 1)); line-height: 1.65; text-align: left; }
+.quotedArabic { font-family: Amiri, serif; font-size: 1.15em; line-height: 1.9; }
+.urduNote { font-size: 14px; color: var(--muted); }

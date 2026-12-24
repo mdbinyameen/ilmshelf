@@ -1,29 +1,51 @@
+import { Urdu } from "../../Urdu.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, ImageIcon, Mic, Search, Square, Volume2 } from "lucide-react";
+import { Bluetooth, Camera, Glasses as GlassesIcon, Headphones, ImageIcon, Mic, ScanSearch, Search, Square, Volume2 } from "lucide-react";
 import { quran } from "../../library-data.js";
 import names from "../../tools/surah-names.json";
-import { createMatcher } from "./core.js";
+import { createFollower, createMatcher, matchReading } from "./core.js";
 import { closeOcr, readArabic } from "./ocr.js";
+import { canSeeDevices, openDeviceSettings, useAwake, useDevices } from "./devices.js";
+import { GlassesSettings, GlassesView } from "./Glasses.jsx";
+import LiveCamera from "./LiveCamera.jsx";
+import { readLensSettings, saveLensSettings } from "./settings.js";
 import { listen, silence, speak, voiceSupport } from "./voice.js";
 import "./panel.css";
 
-export default function QuranAI({ back, openVerse }) {
+export default function QuranAI({ back, openVerse, openStore }) {
   const [rows, setRows] = useState(null);
   const [support, setSupport] = useState({});
-  const [language, setLanguage] = useState("English");
-  const [automatic, setAutomatic] = useState(false);
+  const [tab, showTab] = useState("find");
+  const [view, setView] = useState(null); // "camera", "glasses" or neither
+  const [settings, setSettings] = useState(readLensSettings);
+  const { language, automatic } = settings;
+  const change = (part) => {
+    const next = { ...settings, ...part };
+    setSettings(next);
+    saveLensSettings(next);
+  };
+  const devices = useDevices();
   const [status, setStatus] = useState("Loading the Quran…");
   const [candidates, setCandidates] = useState([]);
   const [verse, setVerse] = useState(null);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
-  const alive = useRef(true), stop = useRef(null), prefs = useRef({});
-  prefs.current = { automatic, language };
+  const [reading, setReading] = useState(false); // the camera inside the glasses view
+  const [live, setLive] = useState(false); // listening and speaking together
+  const alive = useRef(true), stop = useRef(null), starting = useRef(0), prefs = useRef({});
+  const shown = useRef(null), lastRead = useRef(null);
+  const talking = useRef(false), upNext = useRef(null);
+  useAwake(listening);
+  // Without earbuds the translation stays silent, so it never surprises a mosque or a room.
+  const mayPlay = (automatic || live) && (!settings.earbudsOnly || !devices || Boolean(devices.earbuds));
+  prefs.current = { ...settings, mayPlay };
 
   const stopListening = useCallback(() => {
+    starting.current++;
     const end = stop.current;
     stop.current = null;
-    if (alive.current) setListening(false);
+    upNext.current = null;
+    if (alive.current) { setListening(false); setLive(false); }
     end?.().catch(() => {});
   }, []);
 
@@ -54,28 +76,71 @@ export default function QuranAI({ back, openVerse }) {
   }, [stopListening]);
 
   const match = useMemo(() => rows && createMatcher(rows), [rows]);
+  const follow = useRef(null);
   const play = async (item) => {
     try {
       const chosen = prefs.current.language;
-      await speak(chosen === "Urdu" ? item.urdu : item.english, chosen);
+      await speak(chosen === "Urdu" ? item.urdu : item.english, chosen, prefs.current.rate);
     } catch (error) {
       if (alive.current) setStatus(error.message);
     }
   };
-  const accept = (text) => {
-    if (!alive.current) return;
-    const found = match(text);
+  // A reciter does not wait. Finish the translation being spoken, then go to the newest verse.
+  const announce = async (item) => {
+    upNext.current = item;
+    if (talking.current) return;
+    talking.current = true;
+    while (upNext.current) {
+      const current = upNext.current;
+      upNext.current = null;
+      await play(current);
+    }
+    talking.current = false;
+  };
+  const quiet = () => { upNext.current = null; silence(); };
+  const playNow = (item) => { upNext.current = null; play(item); };
+  const hear = (text, finished) => {
+    if (!alive.current || !follow.current) return;
+    const found = follow.current(text, finished);
+    if (!found) {
+      if (finished && !shown.current) accept(text, "speech");
+      return;
+    }
+    if (found === shown.current) return;
+    shown.current = found;
+    setCandidates([]);
+    setVerse(found);
+    setStatus("Listening…");
+    if (prefs.current.mayPlay) announce(found);
+  };
+  const accept = (text, source = "typed") => {
+    if (!alive.current || !match) return;
+    const found = source === "typed" ? match(text) : matchReading(match, text);
+    if (source === "camera") {
+      // Two readings in a row must agree before the verse on screen changes.
+      const again = found.verse && found.verse === lastRead.current;
+      lastRead.current = found.verse;
+      if (found.verse && found.verse === shown.current) return setStatus("Verse found");
+      if (found.verse && !again) return setStatus("Checking… hold still");
+      if (!found.verse) {
+        if (shown.current) return setStatus("Showing the last verse. Move to the next line.");
+        setCandidates(found.candidates.slice(0, 3));
+        return setStatus(found.candidates.length ? "It may be one of these. Tap the right one, or hold closer." : "Hold one line of the Quran inside the frame.");
+      }
+    }
     // Keep the last verse on screen when a phrase is not recognised.
     if (found.status === "unknown") return setStatus("No verse recognised. Try a longer or clearer part.");
     setCandidates(found.status === "ambiguous" ? found.candidates : []);
     setVerse(found.verse);
+    shown.current = found.verse;
     setStatus(found.verse ? "Verse found" : found.candidates.length === 1
       ? "This may be the verse. Tap it to confirm."
       : "More than one verse is possible. Choose the right one.");
-    if (found.verse && prefs.current.automatic) play(found.verse);
+    if (found.verse && prefs.current.mayPlay) playNow(found.verse);
   };
-  const acceptRef = useRef(accept);
+  const acceptRef = useRef(accept), hearRef = useRef(hear);
   acceptRef.current = accept;
+  hearRef.current = hear;
 
   const scan = async (event) => {
     const file = event.target.files?.[0];
@@ -85,73 +150,154 @@ export default function QuranAI({ back, openVerse }) {
     setStatus("Reading the Arabic on this device…");
     try {
       const text = await readArabic(file);
-      accept(text);
+      accept(text, "photo");
     } catch {
       if (alive.current) setStatus("This photo could not be read. Try again with better light.");
     } finally {
       if (alive.current) setBusy(false);
     }
   };
-  const start = async () => {
+  const closeView = () => { setView(null); setReading(false); stopListening(); quiet(); };
+  // Back closes the camera or glasses view before leaving the page.
+  useEffect(() => {
+    if (!view) return;
+    const close = (event) => { event.preventDefault(); closeView(); };
+    window.addEventListener("nibrasReaderBack", close);
+    return () => window.removeEventListener("nibrasReaderBack", close);
+  }, [view, stopListening]);
+  const forget = () => { setVerse(null); setCandidates([]); shown.current = lastRead.current = null; };
+  const start = async (together = false) => {
+    const attempt = ++starting.current;
+    forget();
+    setReading(false);
+    follow.current = createFollower(match);
+    setLive(together);
     setListening(true);
     setStatus("Listening…");
     try {
       const end = await listen({
-        onText: (text) => acceptRef.current(text),
+        onText: (text, finished) => hearRef.current(text, finished),
         onState: (active, message) => {
           if (!alive.current) return;
           if (message) setStatus(message);
           if (!active) stopListening();
         },
       });
-      if (alive.current) stop.current = end;
+      if (alive.current && attempt === starting.current) stop.current = end;
       else await end();
     } catch (error) {
-      if (!alive.current) return;
+      if (!alive.current || attempt !== starting.current) return;
       setListening(false);
+      setLive(false);
       setStatus(error.message);
     }
   };
 
+  const translation = verse && (language === "Urdu"
+    ? <Urdu>{verse.urdu}</Urdu> : <p lang="en">{verse.english}</p>);
+  const languages = (
+    <label>Translation
+      <select value={language} onChange={(e) => change({ language: e.target.value })}>
+        <option>English</option><option>Urdu</option>
+      </select>
+    </label>
+  );
+  const choices = candidates.map((item) => (
+        <button className="finderCandidate" key={item.surah + ":" + item.ayah}
+          onClick={() => { setVerse(item); shown.current = item; setCandidates([]); setStatus("Verse chosen"); }}>
+          <b>{names[item.surah - 1]} {item.surah}:{item.ayah}</b>
+          <span dir="rtl" lang="ar">{item.arabic}</span>
+        </button>
+      ));
+  const verseCard = verse && (
+        <section className="finderVerse">
+          <h2>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</h2>
+          <p dir="rtl" lang="ar">{verse.arabic}</p>
+          {translation}
+          <small>QuranEnc · {language === "Urdu" ? "Muhammad Junagarhi" : "Rowwad Translation Center"}</small>
+          <div className="finderActions">
+            {support.speak && <button className="action" onClick={() => playNow(verse)}><Volume2 size={18} /> Play translation</button>}
+            {support.speak && <button onClick={quiet}>Stop audio</button>}
+            <button onClick={() => openVerse(verse.surah + ":" + verse.ayah)}>Open with tafsir</button>
+          </div>
+        </section>
+      );
   return (
     <main className="library quranFinder">
       <button onClick={back}>Back</button>
-      <h1>Quran Lens &amp; Live</h1>
-      <p>Find a verse from a photo, a recitation or typed Arabic. This is a beta: always check the verse against your mushaf.</p>
-      <div className="finderOptions">
-        <label>Translation
-          <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option>English</option><option>Urdu</option>
-          </select>
-        </label>
-        {support.speak && (
-          <label className="finderCheck">
-            <input type="checkbox" checked={automatic} onChange={(e) => setAutomatic(e.target.checked)} />
-            Speak the translation when a verse is found
+      <h1>Quran Lens</h1>
+      <div className="lensTabs" role="group" aria-label="Quran Lens sections">
+        {[["find", "Find a verse", ScanSearch], ["earbuds", "Earbuds", Headphones], ["glasses", "Glasses", GlassesIcon]].map(([key, label, Icon]) => (
+          <button key={key} aria-pressed={tab === key} onClick={() => showTab(key)}><Icon size={22} />{label}</button>
+        ))}
+      </div>
+      {tab === "earbuds" && (
+        <div className="lensSettings">
+          {support.listen ? (
+            <button className="lensButton main" disabled={!match} aria-pressed={live} onClick={() => { if (live) { stopListening(); quiet(); } else start(true); }}>
+              {live ? <Square size={20} /> : <Mic size={20} />} {live ? "Stop live translation" : "Start live translation"}
+            </button>
+          ) : <p>Live translation of a recitation works in the Android app, on phones with speech recognition.</p>}
+          {live && (
+            <div className="lensLive">
+              <p role="status">{status}</p>
+              {!mayPlay && <small>No earbuds are connected, so the translation is only shown. To hear it, connect them or turn off “Only when earbuds are connected”.</small>}
+              {choices}
+              {verseCard}
+            </div>
+          )}
+          <div className="lensDevice" data-on={Boolean(devices?.earbuds)}>
+            <Headphones size={26} />
+            <span>
+              <b>{devices?.earbuds ? "Connected" : devices ? "No earbuds connected" : "Connect your earbuds"}</b>
+              {devices?.earbuds || "Pair them in your phone’s Bluetooth settings. Sound then plays through them."}
+            </span>
+          </div>
+          {canSeeDevices() && (
+            <button className="lensButton" onClick={() => openDeviceSettings("bluetooth").catch((error) => setStatus(error.message))}>
+              <Bluetooth size={20} /> {devices?.earbuds ? "Change earbuds" : "Connect earbuds"}
+            </button>
+          )}
+          {languages}
+          <label>Voice speed
+            <select value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })}>
+              <option value={0.8}>Slow</option><option value={1}>Normal</option><option value={1.2}>Fast</option>
+            </select>
           </label>
-        )}
-      </div>
-      <div className="finderActions">
-        <label className="action" aria-disabled={!match || busy}>
-          <Camera size={18} aria-hidden="true" /> Take a photo
-          <input type="file" accept="image/*" capture="environment" disabled={!match || busy} onChange={scan} />
-        </label>
-        <label className="action" aria-disabled={!match || busy}>
-          <ImageIcon size={18} aria-hidden="true" /> Choose a photo
-          <input type="file" accept="image/*" disabled={!match || busy} onChange={scan} />
-        </label>
-        {support.listen && (
-          <button className="action" disabled={!match} aria-pressed={listening} onClick={listening ? stopListening : start}>
-            {listening ? <Square size={18} /> : <Mic size={18} />} {listening ? "Stop listening" : "Listen to recitation"}
+          <label className="lensSwitch">Speak the translation when a verse is found
+            <input type="checkbox" checked={automatic} onChange={(e) => change({ automatic: e.target.checked })} />
+          </label>
+          <label className="lensSwitch">Only when earbuds are connected
+            <input type="checkbox" checked={settings.earbudsOnly} disabled={!automatic && !support.listen} onChange={(e) => change({ earbudsOnly: e.target.checked })} />
+          </label>
+          {support.speak && rows && (
+            <button className="lensButton main" onClick={() => play(rows[1])}><Volume2 size={20} /> Play a test</button>
+          )}
+          <small>Recitation is heard through the phone’s microphone, so keep the phone near the reciter. Your phone’s speech service may send that audio to its provider.</small>
+          {!live && <p role="status">{status === "Ready" ? "" : status}</p>}
+        </div>
+      )}
+      {tab === "glasses" && (
+        <div className="lensSettings">
+          <GlassesSettings {...{ settings, change, devices, openStore }} openView={() => setView("glasses")} />
+        </div>
+      )}
+      {tab === "find" && (
+        <>
+          <button className="lensCamera" disabled={!match || busy} onClick={() => { stopListening(); forget(); setStatus("Hold one line of the Quran inside the frame."); setView("camera"); }}>
+            <Camera size={34} strokeWidth={1.6} /><b>Point your camera</b>Hold it over a line of the Quran and read the translation
           </button>
-        )}
-      </div>
-      <small>
-        Photos are read on this device and are not uploaded.{" "}
-        {support.listen
-          ? "While you listen, your phone’s speech service may send audio to its provider."
-          : "Listening is only available in the Android app on phones with speech recognition."}
-      </small>
+          <div className="finderActions">
+            <label className="action" aria-disabled={!match || busy}>
+              <ImageIcon size={18} aria-hidden="true" /> Choose a photo
+              <input type="file" accept="image/*" disabled={!match || busy} onChange={scan} />
+            </label>
+            {support.listen && (
+              <button className="action" disabled={!match} aria-pressed={listening} onClick={listening ? stopListening : () => start()}>
+                {listening ? <Square size={18} /> : <Mic size={18} />} {listening ? "Stop listening" : "Listen to recitation"}
+              </button>
+            )}
+          </div>
       <form className="finderSearch" onSubmit={(e) => {
         e.preventDefault();
         accept(new FormData(e.currentTarget).get("arabic"));
@@ -160,25 +306,40 @@ export default function QuranAI({ back, openVerse }) {
         <button disabled={!match} aria-label="Find verse"><Search size={18} /></button>
       </form>
       <p role="status">{status}</p>
-      {candidates.map((item) => (
-        <button className="finderCandidate" key={item.surah + ":" + item.ayah}
-          onClick={() => { setVerse(item); setCandidates([]); setStatus("Verse chosen"); }}>
-          <b>{names[item.surah - 1]} {item.surah}:{item.ayah}</b>
-          <span dir="rtl" lang="ar">{item.arabic}</span>
-        </button>
-      ))}
-      {verse && (
-        <section className="finderVerse">
-          <h2>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</h2>
-          <p dir="rtl" lang="ar">{verse.arabic}</p>
-          {language === "Urdu" ? <p dir="rtl" lang="ur">{verse.urdu}</p> : <p lang="en">{verse.english}</p>}
-          <small>QuranEnc · {language === "Urdu" ? "Muhammad Junagarhi" : "Rowwad Translation Center"}</small>
-          <div className="finderActions">
-            {support.speak && <button className="action" onClick={() => play(verse)}><Volume2 size={18} /> Play translation</button>}
-            {support.speak && <button onClick={() => silence()}>Stop audio</button>}
-            <button onClick={() => openVerse(verse.surah + ":" + verse.ayah)}>Open with tafsir</button>
-          </div>
-        </section>
+          <div className="finderOptions">{languages}</div>
+      {choices}
+      {verseCard}
+          <small>
+            Beta: check the verse against your mushaf. The camera and photos are read on this device and are not uploaded or kept.{" "}
+            {support.listen
+              ? "While you listen, your phone’s speech service may send audio to its provider."
+              : "Listening works in the Android app on phones with speech recognition."}
+          </small>
+        </>
+      )}
+      {view === "camera" && (
+        <LiveCamera status={status} close={() => { setView(null); setStatus(shown.current ? "Verse found" : "Ready"); quiet(); }} onText={(text) => acceptRef.current(text, "camera")}>
+          {!verse && candidates.length > 0 && choices}
+          {verse && (
+            <>
+              <b>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</b>
+              <p dir="rtl" lang="ar">{verse.arabic}</p>
+              {translation}
+              <div className="finderActions">
+                {support.speak && <button onClick={() => playNow(verse)}><Volume2 size={20} /> Listen</button>}
+                <button onClick={() => openVerse(verse.surah + ":" + verse.ayah)}>Open with tafsir</button>
+              </div>
+            </>
+          )}
+        </LiveCamera>
+      )}
+      {view === "glasses" && (
+        <GlassesView {...{ verse, settings, status, listening }} canListen={support.listen && Boolean(match)}
+          toggleListening={listening ? stopListening : () => start()}
+          canRead={Boolean(match)} reading={reading} close={closeView}
+          toggleCamera={() => { if (!reading) { stopListening(); forget(); setStatus("Point the phone at a line of the Quran."); } setReading(!reading); }}>
+          {reading && <LiveCamera strip close={() => setReading(false)} onText={(text) => acceptRef.current(text, "camera")} />}
+        </GlassesView>
       )}
     </main>
   );
