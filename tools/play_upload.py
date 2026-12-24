@@ -92,7 +92,8 @@ def upload(package, bundle, version_code, track, service_account, dry_run=False)
         raise RuntimeError(
             f"Play versionCode {version_code} is not newer than existing code {max(existing_codes)}"
         )
-    upload_url = f"{root}/{edit_id}/bundles?uploadType=media"
+    upload_root = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{urllib.parse.quote(package, safe='')}/edits"
+    upload_url = f"{upload_root}/{edit_id}/bundles?uploadType=media"
     with open(bundle, "rb") as stream:
         uploaded = request(upload_url, token, "POST", stream.read(), "application/octet-stream")
     uploaded_code = str(uploaded["versionCode"])
