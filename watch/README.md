@@ -8,7 +8,7 @@ The iPhone app embeds the Apple Watch companion. Once the release is installed, 
 
 Open **Prayer → Settings** to calibrate the five poses, choose the prayer type or enable alerts for synced prayer times. Apple Watch reminders can prompt you at the synced time. Select **Start prayer** to begin motion counting. Open **Prayer → History** for saved sessions and estimated time by position.
 
-For simulator builds, use the **App** scheme in `ios/App/App.xcodeproj` for iPhone and the **NibrasWatch** scheme in `watch/NibrasWatch.xcodeproj` for watchOS. The simulator lets you verify navigation and packaging. Test pairing, transfers and wrist detection on physical devices. Use a signed device archive from the **App** scheme for App Store Connect.
+For simulator builds, use the **App** scheme in `ios/App/App.xcodeproj` for iPhone and the watchOS scheme in `watch/NibrasWatch.xcodeproj`. The simulator lets you verify navigation and packaging. Test pairing, transfers and wrist detection on physical devices. Use a signed device archive from the **App** scheme for App Store Connect.
 
 ## Galaxy Watch 7 and Wear OS
 
