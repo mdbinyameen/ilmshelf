@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: library/tafsir/digital
-          key: ilmshelf-tafsir-\${{ hashFiles('tools/digital.py') }}
+          key: ilmshelf-tafsir-${{ hashFiles('tools/digital.py') }}
 
       - name: Build the reviewed offline library
         run: npm run library
