@@ -32,10 +32,10 @@ public class PrayerActivityListener extends PassiveListenerService {
                     : client.clearPassiveListenerServiceAsync();
             result.addListener(() -> {
                 try { result.get(); }
-                catch (Exception e) { android.util.Log.w("Nibras","Passive activity update unavailable", e); }
+                catch (Exception e) { android.util.Log.w("IlmShelf","Passive activity update unavailable", e); }
             }, context.getMainExecutor());
         } catch (RuntimeException e) {
-            android.util.Log.w("Nibras","Health Services unavailable",e);
+            android.util.Log.w("IlmShelf","Health Services unavailable",e);
         }
     }
 }
