@@ -58,7 +58,7 @@ struct PrayerView: View {
 
 @main struct PrayerWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind:"NibrasPrayer",provider:Provider()) { PrayerView(entry:$0) }
+        StaticConfiguration(kind:"IlmShelfPrayer",provider:Provider()) { PrayerView(entry:$0) }
             .configurationDisplayName("IlmShelf")
             .description("Daily ayah, hadith, Hijri date and prayer totals.")
             .supportedFamilies([.systemMedium,.systemLarge])

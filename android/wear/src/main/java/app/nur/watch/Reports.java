@@ -72,7 +72,7 @@ final class Reports {
             prefs.edit().putString(KEY, recent.toString()).apply();
             sync(context);
         } catch (JSONException malformed) {
-            android.util.Log.w("Nibras", "Could not store watch report", malformed);
+            android.util.Log.w("IlmShelf", "Could not store watch report", malformed);
         }
     }
 
@@ -82,6 +82,6 @@ final class Reports {
         PutDataMapRequest request = PutDataMapRequest.create("/nibras/reports");
         request.getDataMap().putString("payload", payload);
         Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent())
-                .addOnFailureListener(error -> android.util.Log.w("Nibras", "Reports remain queued on watch", error));
+                .addOnFailureListener(error -> android.util.Log.w("IlmShelf", "Reports remain queued on watch", error));
     }
 }

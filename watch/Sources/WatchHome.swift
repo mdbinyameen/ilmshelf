@@ -20,7 +20,7 @@ enum WatchStyle {
     }
 }
 
-@main struct Nibras: App {
+@main struct IlmShelf: App {
     @StateObject private var session = Session()
     @StateObject private var data = WatchData()
 

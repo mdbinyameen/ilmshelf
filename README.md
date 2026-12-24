@@ -11,7 +11,7 @@
 - Android phone and Wear OS APKs are debug signed.
 - iPhone and Apple Watch simulator ZIPs run on Apple Silicon Macs with Xcode.
 
-The app was previously called Nibras. Existing package identifiers, local storage, and watch pairing paths are unchanged by the rebrand. Old tagged releases retain their original names.
+For upgrade compatibility, legacy package identifiers, local storage keys, and watch pairing paths still use former internal identifiers. They are not shown in the IlmShelf app; old tagged releases retain their original names.
 
 ## On-device data and reading tools
 

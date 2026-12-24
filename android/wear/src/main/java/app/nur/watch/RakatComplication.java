@@ -23,7 +23,7 @@ public class RakatComplication extends ComplicationDataSourceService {
             listener.onComplicationData(request.getComplicationType() == ComplicationType.SHORT_TEXT
                     ? data(state.rakats, state.armed ? "Armed" : state.live ? "Live" : "Rakats", true) : null);
         } catch (RemoteException error) {
-            android.util.Log.w("Nibras", "Could not update watch face", error);
+            android.util.Log.w("IlmShelf", "Could not update watch face", error);
         }
     }
 

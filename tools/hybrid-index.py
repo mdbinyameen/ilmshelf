@@ -1,4 +1,4 @@
-"""Build Nibras's offline book passages and quantized multilingual search files."""
+"""Build IlmShelf's offline book passages and quantized multilingual search files."""
 from collections import Counter, defaultdict
 import gzip
 import json

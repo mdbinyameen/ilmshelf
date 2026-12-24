@@ -1,9 +1,9 @@
 ---
-name: nibras
-description: Resume development, debugging, testing or releases for Nibras Islamic Learning in the IslamicApps repository, including its Android, iOS, Wear OS and watchOS apps.
+name: ilmshelf
+description: Resume development, debugging, testing or releases for IlmShelf in the IslamicApps repository, including its Android, iOS, Wear OS and watchOS apps.
 ---
 
-# Nibras
+# IlmShelf
 
 Run project commands from the repository root. Check `git log -1 --oneline` and `git status -sb | head -30`. Preserve pending work. Trust current files over older notes.
 

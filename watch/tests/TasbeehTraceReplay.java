@@ -11,7 +11,7 @@ final class TasbeehTraceReplay {
             throw new IllegalArgumentException("Usage: TasbeehTraceReplay trace.csv [threshold maximum]");
         try (BufferedReader reader = Files.newBufferedReader(Path.of(args[0]))) {
             String header = reader.readLine();
-            if (header == null || !header.startsWith("# nibras-tasbeeh-trace,1,"))
+            if (header == null || !(header.startsWith("# ilmshelf-tasbeeh-trace,1,") || header.startsWith("# nibras-tasbeeh-trace,1,")))
                 throw new IOException("Unknown Tasbeeh trace");
             String[] meta = header.split(",");
             double threshold = Double.parseDouble(args.length == 3 ? args[1] : meta[3]);

@@ -84,7 +84,7 @@ public class TasbeehRecorder extends Activity implements SensorEventListener {
         try {
             writer = Files.newBufferedWriter(pending);
             TasbeehMotion.Profile profile = Tasbeeh.profile(Plan.store(this));
-            writer.write("# nibras-tasbeeh-trace,1," + type + "," + profile.threshold + "," + profile.maximum
+            writer.write("# ilmshelf-tasbeeh-trace,1," + type + "," + profile.threshold + "," + profile.maximum
                     + "\nkind,sensor_ns,x,y,z\n");
         } catch (IOException failure) {
             stop(false);
