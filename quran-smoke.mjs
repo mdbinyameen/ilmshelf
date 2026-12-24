@@ -27,7 +27,8 @@ try {
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).first();
     await button("Quran").click();
-    await button("Arabic reading").click();
+    await p.getByRole("heading", { name: "Study the Quran", exact: true }).waitFor();
+    await p.locator(".quranModeCard").filter({ hasText: "Arabic reading" }).click();
     const verse = p.locator(".verseStudy").first();
     const line = verse.locator("p");
     await line.waitFor();
@@ -158,7 +159,7 @@ try {
       await check(4);
       await button("Next").tap();
       await check(5);
-      await button("Words & grammar").tap();
+      if (await button("Words & grammar").getAttribute("aria-pressed") !== "true") await button("Words & grammar").tap();
       await verse.locator(".wordRow").nth(3).tap();
       await verse.locator(".advancedToggle").tap();
       await verse.locator(".conjugationTable table").waitFor();
@@ -171,7 +172,7 @@ try {
       await button("Previous").tap();
       await check(3);
     }
-    await button("Read").tap();
+    await button("Ayah mode").tap();
     await line.waitFor();
     const session = await p.context().newCDPSession(p);
     const box = await line.boundingBox();
