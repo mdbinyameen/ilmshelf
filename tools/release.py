@@ -184,7 +184,7 @@ def release():
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")
-    run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
+    ensure_synced_main()
     existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
     if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
