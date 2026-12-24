@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFollower, createMatcher, matchReading, normalizeArabic } from "./core.js";
@@ -48,7 +48,9 @@ test("noise alone finds nothing", () => assert.equal(matchReading(match, "سس �
 test("a scrap of letters from a longer verse is not enough", () =>
   assert.equal(matchReading(match, "ءاتوا الزك").verse, null));
 
-const quran = JSON.parse(readFileSync(new URL("../../public/quran/verses.json", import.meta.url)))
+const library = new URL("../../public/quran/verses.json", import.meta.url);
+const built = existsSync(library);
+const quran = (built ? JSON.parse(readFileSync(library)) : [])
   .flatMap((chapter, i) => chapter.map(([arabic], j) => verse(arabic, i + 1, j + 1)));
 const matchAll = createMatcher(quran);
 // Speech results grow word by word, in everyday spelling.
@@ -65,18 +67,18 @@ const recite = (surah, from, to, follow = createFollower(matchAll)) => {
 };
 const span = (surah, from, to) => Array.from({ length: to - from + 1 }, (_, i) => surah + ":" + (from + i));
 
-test("a recitation is followed verse by verse before it ends", () => {
+test("a recitation is followed verse by verse before it ends", { skip: !built && "library not built" }, () => {
   assert.deepEqual(recite(1, 2, 7), span(1, 2, 7));
   assert.deepEqual(recite(2, 255, 257), span(2, 255, 257));
   assert.deepEqual(recite(67, 1, 6), span(67, 1, 6));
 });
-test("repeated verses are followed in their place", () => assert.deepEqual(recite(55, 10, 18), span(55, 10, 18)));
-test("a long verse is found while it is still being recited", () => {
+test("repeated verses are followed in their place", { skip: !built && "library not built" }, () => assert.deepEqual(recite(55, 10, 18), span(55, 10, 18)));
+test("a long verse is found while it is still being recited", { skip: !built && "library not built" }, () => {
   const follow = createFollower(matchAll), words = normalizeArabic(quran.find((v) => v.surah === 2 && v.ayah === 255).arabic).split(" ");
   const at = words.findIndex((_, i) => follow(words.slice(0, i + 1).join(" ")));
   assert.ok(at > 0 && at < words.length / 2, "found after " + (at + 1) + " of " + words.length + " words");
 });
-test("ordinary speech is not taken for a verse", () => {
+test("ordinary speech is not taken for a verse", { skip: !built && "library not built" }, () => {
   const follow = createFollower(matchAll);
   const words = "ذهبت الى السوق لشراء الخبز والحليب صباحا ثم رجعت الى البيت".split(" ");
   words.forEach((_, i) => assert.equal(follow(words.slice(0, i + 1).join(" ")), null));

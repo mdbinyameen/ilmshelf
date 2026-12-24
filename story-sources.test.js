@@ -6,10 +6,11 @@ import { prophets, seerah } from "./prophets.js";
 import { companions, passages, prophetReports, seerahReports } from "./story-sources.js";
 
 const file = (path) => new URL("./public/" + path, import.meta.url);
-const verses = JSON.parse(readFileSync(file("quran/verses.json")));
+const built = existsSync(file("quran/verses.json"));
+const verses = built && JSON.parse(readFileSync(file("quran/verses.json")));
 const plain = (text) => text.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, "").replace(/[ٱأإآ]/g, "ا");
 
-test("every prophet has complete Quran passages that exist and name them", () => {
+test("every prophet has complete Quran passages that exist and name them", { skip: !built && "library not built" }, () => {
   assert.deepEqual(Object.keys(passages).sort(), prophets.map(({ id }) => id).sort());
   const name = { dhulkifl: "الكفل", alyasa: "اليسع", muhammad: "محمد", idris: "ادريس", adam: "ادم|ءادم" };
   for (const { id, arabic } of prophets) {

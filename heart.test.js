@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { feelings, notes } from "./heart.js";
 
-test("every feeling has a picture and ayahs that exist", () => {
-  const rows = JSON.parse(readFileSync(new URL("./public/quran/verses.json", import.meta.url)));
+const verses = new URL("./public/quran/verses.json", import.meta.url);
+const built = existsSync(verses);
+
+test("every feeling has a picture and ayahs that exist", { skip: !built && "library not built" }, () => {
+  const rows = JSON.parse(readFileSync(verses));
   const used = new Set(feelings.flatMap(({ refs }) => refs));
   for (const ref of used) {
     const [surah, ayah] = ref.split(":");
