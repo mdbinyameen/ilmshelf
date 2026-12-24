@@ -1,18 +1,26 @@
 name: Release IlmShelf
 
-# Started by hand, so merging a pull request never publishes on its own.
-# The version comes from the files on the branch (tools/release.sh --bump).
+# Merged PRs publish to GitHub and Google Play Internal testing automatically.
+# Manual runs default to a dry run; production remains an explicit gated choice.
 on:
+  pull_request:
+    types: [closed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the GitHub release (off = build and verify only)
+        description: Publish the GitHub release (manual runs only)
         type: boolean
         default: false
       play_upload:
-        description: Also upload to the Google Play internal track
+        description: Upload the signed AAB to Google Play
         type: boolean
         default: false
+      play_track:
+        description: Google Play track for a manual upload
+        type: choice
+        options: [internal, production]
+        default: internal
 
 concurrency:
   group: ilmshelf-release-${{ github.ref }}
@@ -23,7 +31,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
@@ -33,7 +42,7 @@ jobs:
       ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
     steps:
       - name: Publishing is only allowed from main
-        if: inputs.publish && github.ref != 'refs/heads/main'
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish) && github.ref != 'refs/heads/main'
         run: exit 1
 
       - uses: actions/checkout@v4
@@ -111,14 +120,20 @@ jobs:
 
       - name: Build, verify and release
         env:
-          PUBLISH: ${{ inputs.publish }}
-          PLAY_UPLOAD: ${{ inputs.play_upload }}
+          PUBLISH: ${{ github.event_name == 'pull_request' && 'true' || inputs.publish }}
+          PLAY_UPLOAD: ${{ github.event_name == 'pull_request' && 'true' || inputs.play_upload }}
+          PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'internal' || inputs.play_track }}
+          PLAY_PRODUCTION_ENABLED: ${{ vars.PLAY_PRODUCTION_ENABLED }}
         run: |
+          if [ "$PLAY_TRACK" = production ] && [ "$PLAY_PRODUCTION_ENABLED" != true ]; then
+            echo "Production upload is disabled. Set repository variable PLAY_PRODUCTION_ENABLED=true first."
+            exit 1
+          fi
           set -- --prepared --signed
           notes="docs/release-notes/$(sed -n 's/.*versionName "\(.*\)".*/\1/p' android/app/build.gradle).md"
           if [ -f "$notes" ]; then set -- "$@" --notes-file "$notes"; fi
           if [ "$PUBLISH" != true ]; then set -- "$@" --dry-run
-          elif [ "$PLAY_UPLOAD" = true ]; then set -- "$@" --play-upload --play-track internal; fi
+          elif [ "$PLAY_UPLOAD" = true ]; then set -- "$@" --play-upload --play-track "$PLAY_TRACK"; fi
           ./tools/release.sh "$@"
 
       - name: Remove temporary credentials
