@@ -421,7 +421,7 @@ public class Counter extends Activity  {
         boolean armed = snapshot.armed;
         String prayer = prefs.getString("sessionPrayer", "");
         String sessionLabel = prayer.isEmpty() || prayer.equals(title) ? title : prayer + " · " + title;
-        sessionHeading.setText(running ? sessionLabel + " · rakats" : "Last · " + sessionLabel);
+        sessionHeading.setText(running ? sessionLabel.replace(" · Fard", "") + " · rakats" : "Last · " + sessionLabel);
         int detected = prefs.getInt("sessionRakats", 0);
         int target = prefs.getInt(Session.RAKAT_TARGET, 0);
         if (target > 0) {
