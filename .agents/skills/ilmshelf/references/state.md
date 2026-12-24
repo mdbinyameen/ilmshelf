@@ -1,5 +1,7 @@
 # Development state
 
+Quran Lens & Live (1.2.6): offline Tesseract OCR, spelling-tolerant matching and the native QuranVoice plugin. Open: device tests with real mushaf pages, recitation, earbuds and XR glasses; listening on iOS; Roman Urdu needs a permitted text.
+
 Words & grammar includes original word-level trees for surahs 1, 108 and 112, supported active paradigms and corpus examples. Run ./tools/release.sh --check before publication.
 
 IlmShelf Android phone is 1.2.0 (42) at baseline d23ab4e. Core browser tests use a library-free Vite build. Run ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs for simulated verse recovery and node library-downloads-smoke.mjs for simulated Play delivery. Full library, native AAB and Play device checks remain pending. Older build results below are historical.

@@ -41,8 +41,11 @@ final class WatchRing extends View {
         invalidate();
     }
 
-    void showDailyPrayers(boolean[] logged) {
+    private int currentPrayer = -1;
+
+    void showDailyPrayers(boolean[] logged, int current) {
         loggedPrayers = logged;
+        currentPrayer = current;
         invalidate();
     }
 
@@ -72,14 +75,22 @@ final class WatchRing extends View {
         }
     }
 
-    private void drawDailyPrayers(Canvas canvas, float centerX, float centerY, float outerRadius) {
-        float spacing = paint.getStrokeWidth() * 1.18f;
+    /** One arc per prayer, clockwise from Fajr at the top. */
+    private void drawDailyPrayers(Canvas canvas, float centerX, float centerY, float radius) {
+        bounds.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
+        float slice = 360f / loggedPrayers.length;
+        float stroke = paint.getStrokeWidth();
         for (int i = 0; i < loggedPrayers.length; i++) {
-            float radius = outerRadius - i * spacing;
-            if (radius <= 0) break;
-            bounds.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
-            paint.setColor(loggedPrayers[i] ? prayerColor(i) : 0xff405551);
-            canvas.drawArc(bounds, -86, loggedPrayers[i] ? 360 : 341, false, paint);
+            float start = -90 + i * slice + 5;
+            paint.setStrokeWidth(i == currentPrayer ? stroke * 1.5f : stroke);
+            paint.setColor(loggedPrayers[i] ? prayerColor(i) : NibrasTile.TRACK);
+            canvas.drawArc(bounds, start, slice - 10, false, paint);
+            if (i == currentPrayer && !loggedPrayers[i]) {
+                paint.setStrokeWidth(stroke * .5f);
+                paint.setColor(prayerColor(i));
+                canvas.drawArc(bounds, start, slice - 10, false, paint);
+            }
         }
+        paint.setStrokeWidth(stroke);
     }
 }

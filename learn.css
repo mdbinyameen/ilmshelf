@@ -1,0 +1,101 @@
+/* Search answer, Arabic course, prophets and seerah timelines. */
+.research .digest.answer { border-left: 0; padding: 18px; border-radius: 20px; background: var(--soft); }
+.answer ol, .answer ul { list-style: none; margin: 0; padding: 0; }
+.answerPoint { padding: 14px 0; border-top: 1px solid var(--line); }
+.answerPoint:first-child { border-top: 0; }
+.citation { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--green); font-weight: 600; text-align: start; }
+.grade { display: inline-block; margin-inline-start: 6px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 12px; font-weight: 600; }
+.grade.weak { color: var(--gold); }
+.answerNote { color: var(--muted); font-size: 14px; }
+.sourceTitle { margin: 6px 0; font-weight: 600; }
+
+.courseArabic { font: 26px/1.8 Amiri, serif; }
+.coursePlan { padding: 20px; border-radius: 20px; background: var(--soft); }
+.coursePlan h2 { margin-top: 0; }
+.coursePlan select { min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
+.coursePace { color: var(--muted); }
+.courseBar { height: 8px; margin: 16px 0; border-radius: 9px; background: var(--line); overflow: hidden; }
+.courseBar i { display: block; height: 100%; border-radius: 9px; background: var(--green); transition: width .3s; }
+.course .start, .courseLesson .start, .courseDone .start, .courseResult .start, .story > .start {
+  min-height: 48px; padding: 10px 20px; border-radius: 14px; font-weight: 600; color: var(--paper); background: var(--green);
+}
+.courseList { list-style: none; margin: 20px 0; padding: 0; }
+.courseList button { width: 100%; min-height: 64px; display: grid; grid-template-columns: 36px 1fr 17px; align-items: center; gap: 12px; padding: 10px 4px; text-align: start; border-bottom: 1px solid var(--line); border-radius: 0; }
+.courseList b, .courseList small { display: block; }
+.courseList small { margin-top: 2px; color: var(--muted); }
+.courseNumber { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); font-weight: 600; }
+.courseNumber.done { color: var(--paper); background: var(--green); border-color: var(--green); }
+.courseNote { color: var(--muted); font-size: 14px; }
+.courseLesson h2 { margin: 4px 0; }
+.courseLesson h3 { margin: 28px 0 8px; }
+.courseTerm { display: block; color: var(--gold); }
+.courseGoal { font-weight: 600; }
+.courseTable { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.courseTable th, .courseTable td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: start; font-weight: 400; vertical-align: middle; }
+.courseVerse { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; }
+.courseWords { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0; }
+#root .courseWords button { min-height: 44px; padding: 0 6px; color: var(--ink); font: 27px/1.9 Amiri, serif; border-radius: 10px; }
+#root .courseWords .marked { color: var(--green); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 9px; }
+#root .courseWords [aria-pressed="true"] { background: var(--soft); }
+.courseGloss { min-height: 1.5em; font-weight: 600; }
+.courseVocabulary { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.courseVocabulary div { padding: 8px 12px; border-radius: 12px; background: var(--soft); }
+.courseVocabulary dd { margin: 0; color: var(--muted); }
+.coursePrompt { font: 28px/1.6 "Source Serif 4", Amiri, serif; text-align: center; }
+.courseOptions { display: grid; gap: 10px; }
+.courseOptions button { min-height: 54px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; color: var(--ink); background: var(--paper); opacity: 1; }
+#root .courseOptions .right { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+#root .courseOptions .wrong { border-color: #b3402e; box-shadow: inset 0 0 0 2px #b3402e; }
+.courseResult { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.courseDone { text-align: center; padding: 24px 0; }
+.courseDone strong { font-size: 34px; }
+
+.stories { --hue: calc(150 + var(--turn, 0)); }
+.storyPath, .seerahPath { list-style: none; margin: 20px 0; padding: 0; }
+.storyPath { position: relative; display: grid; gap: 14px; }
+.storyPath::before { content: ""; position: absolute; inset-block: 20px; inset-inline-start: 19px; width: 2px; background: var(--line); }
+.storyPath li { position: relative; padding-inline-start: 52px; }
+.storyPath li, .story { --tone: hsl(calc(150 + var(--turn)) 34% 28%); }
+.storyPath button { width: 100%; display: grid; justify-items: start; gap: 4px; padding: 16px 18px; text-align: start; color: #fff; border-radius: 20px; background: linear-gradient(135deg, var(--tone), hsl(calc(190 + var(--turn)) 38% 18%)); }
+.storyPath button :is(span, small, b) { color: #fff; }
+.storyPath b { font-size: 20px; }
+.storyPath b small { font-weight: 400; }
+.storyPath .storyName { justify-self: end; margin-bottom: -34px; font: 34px/1.4 Amiri, serif; }
+.storyPath .storyNumber { position: absolute; inset-inline-start: 0; top: 18px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-weight: 600; background: var(--tone); border: 3px solid var(--paper); }
+.storyHead { margin: 12px 0; padding: 26px 20px; text-align: center; border-radius: 24px; color: #fff; background: linear-gradient(150deg, var(--tone), hsl(calc(190 + var(--turn)) 38% 16%)); }
+.storyHead :is(h1, p, span) { color: #fff; margin: 4px 0; }
+.storyHead .storyName { display: block; font: 58px/1.35 Amiri, serif; }
+.storyTrack { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.storyTrack::-webkit-scrollbar { display: none; }
+.storyChapter { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: center; padding: 20px; border: 1px solid var(--border); border-radius: 22px; background: var(--soft); }
+.storyChapter h2 { margin: 6px 0; }
+.storyVerse { margin: 14px 0 0; }
+.storyVerse blockquote { margin: 0; padding-inline-start: 14px; border-inline-start: 3px solid var(--gold); }
+.storyVerse [lang="ar"] { font: 25px/2 Amiri, serif; }
+.storyControls { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; }
+.storyControls button { min-width: 48px; min-height: 48px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; }
+.storyControls span { display: flex; gap: 6px; }
+.storyControls i { width: 8px; height: 8px; border-radius: 9px; background: var(--border); transition: width .2s; }
+.storyControls .on { width: 22px; background: var(--green); }
+.seerahPath li { display: grid; grid-template-columns: 62px 1fr; gap: 24px; }
+.seerahPath time { padding-top: 2px; font-weight: 600; color: var(--green); text-align: end; }
+.seerahPath li > div { position: relative; padding: 0 0 26px 22px; border-inline-start: 2px solid var(--line); }
+.seerahPath li > div::before { content: ""; position: absolute; left: -8px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); }
+.seerahPath h2 { margin: 0; font-size: 19px; }
+.seerahPath summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--green); font-weight: 600; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .storyPath li, .seerahPath li > div { animation: storyIn linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    @keyframes storyIn { from { opacity: .3; transform: translateY(24px); } }
+  }
+}
+@media (min-width: 760px) { .storyChapter { flex-basis: 74%; } .courseOptions { grid-template-columns: 1fr 1fr; } }
+.storiesLink { width: 100%; min-height: 56px; margin: 8px 0 16px; border-radius: 16px; font-weight: 600; color: var(--paper); background: var(--green); }
+#root .learningModes { display: flex; gap: 8px; margin: 14px -24px 20px; padding: 2px 24px; overflow-x: auto; scrollbar-width: none; }
+#root .learningModes button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; }
+.courseLesson > button:first-child, .story > button:first-child { justify-content: flex-start; min-height: 44px; }
+.storyPath button { box-sizing: border-box; }
+#root .research .digest.answer { display: block; text-align: start; }
+.answer h2 { margin-top: 0; text-align: start; }
+.answerPoint > p { max-width: none; margin-inline: 0; padding: 0; text-align: start; }
+#root .research .sources .sourceTitle { font-weight: 400; }

@@ -1,24 +1,55 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { BookOpen, Brain, Check, ChevronRight, Clock3, GraduationCap, RotateCcw } from "lucide-react";
+import { BookOpen, Brain, Check, ChevronRight, Clock3, RotateCcw } from "lucide-react";
 import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
 import { setStorage } from "./app-storage.js";
+import Course, { CourseReview, useCourse } from "./Course.jsx";
 import names from "./tools/surah-names.json" with { type: "json" };
 
 const modes = [
-  ["daily", "Five-minute lesson", "One ayah to read, understand and recall."],
-  ["beginner", "Start from zero", "Letters, vowel marks and joining with Quran words."],
+  ["course", "Arabic course", "24 short lessons, with a plan and practice."],
+  ["practice", "Practise my words", "Course words come back before you forget them."],
+  ["beginner", "Letters and vowels", "Cannot read Arabic yet? Start here."],
+  ["daily", "Ayah of the day", "One ayah to read, understand and recall."],
   ["words", "Common words", "Frequent Quran words linked to their ayahs."],
-  ["review", "Spaced review", "Bring back saved words and ayahs before they fade."],
+  ["review", "Ayah review", "Bring back saved ayahs before they fade."],
   ["memorise", "Memorisation", "Hide words, lines and the full ayah progressively."],
 ];
-const beginner = [
-  ["ا", "Alif", "اَلْحَمْدُ"],
-  ["ب", "Ba", "بِسْمِ"],
-  ["ت", "Ta", "تَبَّتْ"],
-  ["م", "Mim", "مَالِكِ"],
-  ["ن", "Nun", "نَاسِ"],
-];
+// Letter, name, sound, then a Quran word that contains it.
+const beginner = `ا|Alif|a long “aa”, or a seat for a vowel|أَحَد
+ب|Ba|b|بِسْم
+ت|Ta|t, soft|تَبَّتْ
+ث|Tha|th as in “think”|ثُمَّ
+ج|Jim|j|جَنَّة
+ح|Ha|a strong breathy h from the throat|حَمْد
+خ|Kha|kh as in Scottish “loch”|خَلَقَ
+د|Dal|d, soft|دِين
+ذ|Dhal|th as in “this”|ذَلِكَ
+ر|Ra|r, lightly rolled|رَبّ
+ز|Zay|z|زَكَاة
+س|Sin|s|سَلَام
+ش|Shin|sh|شَمْس
+ص|Sad|a heavy s|صِرَاط
+ض|Dad|a heavy d from the side of the tongue|أَرْض
+ط|Ta (heavy)|a heavy t|طَعَام
+ظ|Zha|a heavy th as in “this”|عَظِيم
+ع|Ayn|a squeeze in the throat, no English match|عَبْد
+غ|Ghayn|gh, like a gargled r|غَفُور
+ف|Fa|f|فِي
+ق|Qaf|a deep k from the back of the throat|قُلْ
+ك|Kaf|k|كِتَاب
+ل|Lam|l|لَيْل
+م|Mim|m|مَلِك
+ن|Nun|n|نَاس
+ه|Ha (light)|h as in “hat”|هُدًى
+و|Waw|w, or a long “oo”|وَجْه
+ي|Ya|y, or a long “ee”|يَوْم
+ـَ|Fathah|a short “a” above the letter|كَتَبَ
+ـِ|Kasrah|a short “i” below the letter|بِ
+ـُ|Dammah|a short “u” above the letter|هُوَ
+ـْ|Sukun|no vowel: stop on the letter|قُلْ
+ـّ|Shaddah|say the letter twice|رَبِّ
+ـً ـٍ ـٌ|Tanwin|an “n” sound after the vowel|أَحَدٌ`.split("\n").map((row) => row.split("|"));
 const keyFor = (s, a) => `${s}:${a}`;
 const todayIndex = () => Math.floor(Date.now() / 86400000);
 
@@ -53,14 +84,15 @@ function DailyLesson({ rows, openVerse }) {
 
 function Beginner() {
   const [step, setStep] = useState(0);
-  const [letter, name, example] = beginner[step];
+  const [letter, name, sound, example] = beginner[step];
   return <section className="lessonCard beginnerLesson">
-    <small>Lesson {step + 1} of {beginner.length}</small>
+    <small>{step + 1} of {beginner.length}</small>
     <div className="beginnerLetter" lang="ar" dir="rtl">{letter}</div>
     <h2>{name}</h2>
-    <p>Find this letter in a Quran word.</p>
+    <p>Sounds like: {sound}</p>
+    <p>Find it in this Quran word. Listen to a teacher or reciter for the exact sound.</p>
     <p className="lessonArabic" lang="ar" dir="rtl">{example}</p>
-    <button onClick={() => setStep((step + 1) % beginner.length)}><ChevronRight size={17} /> Next letter</button>
+    <div className="lessonActions"><button disabled={!step} onClick={() => setStep(step - 1)}>Previous</button><button onClick={() => setStep((step + 1) % beginner.length)}><ChevronRight size={17} /> Next</button></div>
   </section>;
 }
 
@@ -105,6 +137,7 @@ function Memorise({ rows }) {
 }
 
 export default function QuranLearning({ rows = [], openVerse, back }) {
-  const [mode, setMode] = useState("daily");
-  return <main className="library quranLearning"><button onClick={back}>Back</button><h1>Quran learning</h1><p>Short, local lessons built from the Quran edition on this device.</p><div className="learningModes">{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}><GraduationCap size={18} /><span><b>{title}</b><small>{desc}</small></span></button>)}</div>{mode === "daily" && <DailyLesson rows={rows} openVerse={openVerse} />}{mode === "beginner" && <Beginner />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review rows={rows} openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
+  const [mode, setMode] = useState("course");
+  const [course, update] = useCourse();
+  return <main className="library quranLearning"><button onClick={back}>Back</button><h1>Learn Quran Arabic</h1><div className="learningModes">{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{title}</button>)}</div>{mode !== "course" && <p className="courseNote">{modes.find(([id]) => id === mode)[2]}</p>}{mode === "course" && <Course course={course} update={update} openVerse={openVerse} />}{mode === "practice" && <CourseReview course={course} update={update} />}{mode === "daily" && <DailyLesson rows={rows} openVerse={openVerse} />}{mode === "beginner" && <Beginner />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review rows={rows} openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
 }

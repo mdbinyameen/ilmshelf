@@ -193,6 +193,132 @@ final class Pair {
         phase = armed ? 1 : 0;
     }
 
+    // Prayer order repairs a rakat when one position was missed.
+    private static final double FALSE_SEAT = .5, EXTRA_SEAT = .8, EXTRA_HOLD = 1.3, NEXT_RAKAT = 1.5, FINAL_SIT = 20;
+    private double seatEntered = -1, lastBowAt = -1, skipSince = -1, longSitSince = -1;
+    private boolean unitBowSeen, unitSat, unitCredited;
+    private int skipKind = -1;
+
+    private void startUnit(boolean bowSeen, double t) {
+        unitBowSeen = bowSeen;
+        unitSat = unitCredited = false;
+        longSitSince = -1;
+        if (bowSeen) lastBowAt = t;
+    }
+
+    /** Counts a rakat that the order of prayer proves, and marks it for review. */
+    private void creditUnit() {
+        if (unitCredited) return;
+        rakats++;
+        uncertainRakats++;
+        unitCredited = true;
+    }
+
+    private static double[] blend(double[] mean, double[] v) {
+        if (mean == null) return v;
+        double[] sum = new double[3];
+        for (int i = 0; i < 3; i++) sum[i] = mean[i] + .03 * (v[i] - mean[i]);
+        double n = Math.sqrt(dot(sum, sum));
+        for (int i = 0; i < 3; i++) sum[i] /= n;
+        return sum;
+    }
+
+    /** True when the wrist is where this wearer's sujood was, not where they now sit. */
+    private boolean backOnFloor(double[] v) {
+        return downMean == null || seatMean == null || dot(v, downMean) > dot(v, seatMean) + .004;
+    }
+    private double[] downMean, seatMean, bowMean;
+
+    /** Compares with the bow and sujood already seen in this prayer. */
+    private boolean likeOwnBow(double[] v) {
+        if (bowMean == null || downMean == null) return false;
+        double bow = dot(v, bowMean);
+        return bow > .92 && bow > dot(v, downMean) + .004 && !standing(v);
+    }
+
+    private boolean held(int kind, boolean matching, double hold, double elapsed, double t) {
+        if (!matching) {
+            if (skipKind == kind && t - skipSeen > BRIEF_GAP) skipSince = -1;
+            return false;
+        }
+        if (skipKind != kind || skipSince < 0 || elapsed > BRIEF_GAP) skipSince = t;
+        skipKind = kind;
+        skipSeen = t;
+        return t - skipSince >= hold;
+    }
+    private double skipSeen = -1;
+
+    private boolean low() {
+        double reach = heightDrop(DOWN);
+        return !Double.isFinite(drop) || !Double.isFinite(reach) || reach < .5 || drop > .5 * reach;
+    }
+
+    /** Moves on when the wearer has clearly passed a position that was not recognised. */
+    private boolean skipMissedPosition(double[] v, double[] orientation, boolean moving, double t, double elapsed) {
+        if (learnedOpening || Double.isFinite(learnedDownAltitude) || !hasSeat()) return false;
+        if (v == null || moving) return false;
+        boolean floorNext = phase == 2 || (bows > 0 && (phase == 8 || phase == 0));
+        if (floorNext && held(DOWN, matchesPose(v, DOWN) && !likeOwnBow(v) && low(), phase == 2 ? .5 : .8, elapsed, t)) {
+            if (phase != 2) startUnit(false, t);
+            sujood++;
+            downTilt = v;
+            downOrientation = orientation;
+            matchedPose = DOWN;
+            advance(4, t);
+            return true;
+        }
+        boolean onFloor = phase == 4 || phase == 5;
+        if (onFloor && held(STAND, standing(v) && (!Double.isFinite(heightDrop(DOWN)) || !low() || !Double.isFinite(drop)),
+                NEXT_RAKAT, elapsed, t)) {
+            // Standing up from one sujood without a bow can be a sujood of recitation.
+            if (unitBowSeen || unitSat) creditUnit();
+            confirmQiyam();
+            matchedPose = STAND;
+            advance(8, t);
+            return true;
+        }
+        if (phase == 5 && !unitCredited && matchesPose(v, SIT)) {
+            if (longSitSince < 0) longSitSince = t;
+            // Only Tashahhud lasts this long, so the second sujood has passed.
+            if (t - longSitSince >= FINAL_SIT) creditUnit();
+        } else if (phase != 5 || matchesPose(v, DOWN)) longSitSince = -1;
+        return false;
+    }
+
+    private void advance(int next, double t) {
+        phase = next;
+        lastTransition = t;
+        skipSince = -1;
+        awaitingSeat = false;
+        seatSince = -1;
+        System.arraycopy(seconds, 0, lastConfirmed, 0, seconds.length);
+        clearRecovery();
+        clearEvidence();
+    }
+
+    /** Arms hanging after the last sitting. Within a prayer they hang only after Ruku. */
+    boolean ended;
+    private double hangingSince = -1, hangingSeen = -1;
+
+    private void watchForEnd(double[] v, double t) {
+        if (ended || poses.length <= ARMS_DOWN || learnedOpening || rakats < 2 || phase < 6) return;
+        if (v != null && dot(v, poses[ARMS_DOWN]) > .88 && dot(v, poses[ARMS_DOWN]) > dot(v, poses[STAND]) + .15) {
+            if (hangingSince < 0) hangingSince = t;
+            hangingSeen = t;
+            ended = t - hangingSince >= 5;
+        } else if (v != null && t - hangingSeen > .6) hangingSince = -1;
+    }
+
+    boolean standingNow() { return phase == 1 || phase == 8; }
+
+    /** Call when the session ends, so an unrecognised last sujood does not lose the rakat. */
+    void finish() {
+        if ((phase == 4 || phase == 5) && unitBowSeen && previous - lastTransition > 8) {
+            creditUnit();
+            phase = 6;
+        }
+    }
+
     int phase() { return phase; }
     boolean armed() { return armed; }
     double[][] calibratedPoses() { return originalPoses; }
@@ -209,7 +335,7 @@ final class Pair {
     double altitudeDrop() { return drop; }
     int uncertainAtEnd() { return uncertainRakats + (incomplete() ? 1 : 0); }
 
-    private boolean incomplete() { return phase >= 2 && phase <= 5; }
+    private boolean incomplete() { return phase >= 2 && phase <= 5 && !unitCredited; }
     private boolean hasSeat() { return poses.length > SIT; }
     private boolean standing(double[] v) {
         if (learnedOpening) return dot(v, observedStand) > .93;
@@ -415,10 +541,23 @@ final class Pair {
             downOrientation = orientation;
             return;
         }
+        if (v != null && !moving && t - lastTransition > .5) {
+            if (phase == 2 && !standing(v) && dot(v, poses[BOW]) > .81
+                    && (bowMean == null || dot(v, bowMean) > .95)) bowMean = blend(bowMean, v);
+            if (phase == 4 || phase == 6) downMean = blend(downMean, v);
+            else if ((phase == 5 || phase == 7) && !standing(v) && (phase == 5 || t - lastTransition < 30))
+                seatMean = blend(seatMean, v);
+        }
+        watchForEnd(v, t);
+        if (skipMissedPosition(v, orientation, moving, t, elapsed)) return;
         if (recover(v, moving, t)) {
-            uncertainRakats++;
+            // Each rakat has one bow, so a later bow closes the rakat before it.
+            if (bows == 1 && sujood == 0) bows--; // Hanging arms before Takbir looked like a bow.
+            else if (phase >= 4 || t - lastBowAt > 12) creditUnit();
+            else if (!unitCredited) uncertainRakats++;
             confirmQiyam();
             confirmBow();
+            startUnit(true, t);
             phase = 2;
             lastTransition = t;
             matchedPose = BOW;
@@ -450,9 +589,11 @@ final class Pair {
         int found = EXPECT[phase];
         if (v != null) {
             if (phase == 7 && standing(v)) found = STAND;
-            if (phase == 8 && matchesPose(v, DOWN)) found = DOWN;
+            // With a calibrated seat, skipMissedPosition handles a bow that was not seen.
+            if (phase == 8 && matchesPose(v, DOWN) && (!hasSeat() || learnedOpening)) found = DOWN;
         }
-        boolean match = v != null && (found != EXPECT[phase] || matches(v));
+        boolean match = v != null && (found != EXPECT[phase] || matches(v)
+                || (found == BOW && !learnedOpening && likeOwnBow(v)));
         boolean pressureAssistedDown = false;
         if (!match && !moving && v != null && (found == BOW || found == DOWN)
                 && pressureSupports(v, found)) {
@@ -501,6 +642,7 @@ final class Pair {
             match = (learned && dot(v,seatedTilt) < .985) || leftSeat || dot(v, seatedTilt) < TILT_EXIT
                     || (wristOnlyExit && wrist >= WRIST_RETURN);
         }
+        if (match && phase == 7 && found == DOWN && hasSeat() && !learnedOpening) match = backOnFloor(v);
         // A brief interruption freezes the window. It contributes zero dwell time.
         if (moving || (!match && !rotationOnlySit)) {
             matchedPrevious = false;
@@ -520,7 +662,16 @@ final class Pair {
         matchedPrevious = true;
         double hold = pressureAssistedDown ? .65 : phase == 8 && found == DOWN ? HOLD[3] : HOLD[phase];
         if (learned && !learnedOpening && (found == DOWN || leavingSujood)) hold = Math.max(.45, hold);
+        if (phase == 7 && found == DOWN && hasSeat() && !learnedOpening) hold = Math.max(hold, EXTRA_HOLD);
         if (evidence + 1e-6 < hold) return;
+        if (hasSeat() && !learnedOpening && found == DOWN && (phase == 5 || phase == 7)
+                && t - evidence - seatEntered < (phase == 5 ? FALSE_SEAT : EXTRA_SEAT)) {
+            // The hand moved but the head never left the floor.
+            downTilt = v;
+            downOrientation = orientation;
+            advance(phase - 1, t);
+            return;
+        }
 
         if (phase == 8 && found == DOWN) {
             uncertainRakats++;
@@ -553,6 +704,8 @@ final class Pair {
             if (sawSeat) sitting++;
             awaitingSeat = hasSeat() && !sawSeat && !standing(v);
             seatedTilt = v;
+            seatEntered = t - hold;
+            unitSat = true;
             if (learnedOpening) lastSeatHeight = altitude;
             wristOnlyExit = rotationOnlySit;
         }
@@ -563,6 +716,7 @@ final class Pair {
                 phase = 6;
             } else if (found == BOW) {
                 confirmBow();
+                startUnit(true, t);
                 phase = 2;
             } else {
                 confirmQiyam();
@@ -571,9 +725,15 @@ final class Pair {
             return;
         }
         if (phase == 0) confirmQiyam();
-        if (phase == 1) confirmBow();
+        if (phase == 1) {
+            confirmBow();
+            startUnit(true, t);
+        }
         if (phase == 3 || phase == 5) sujood++;
-        if (phase == 5) rakats++;
+        if (phase == 5) {
+            if (!unitCredited) rakats++;
+            unitCredited = true;
+        }
         phase++;
     }
 }

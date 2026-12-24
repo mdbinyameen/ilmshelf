@@ -3,5 +3,21 @@
         <item name="android:fontFamily">@font/dm_sans</item>
         <item name="android:windowBackground">#172324</item>
         <item name="android:colorAccent">#eac193</item>
+        <item name="android:alertDialogTheme">@style/IlmShelfWatchDialog</item>
+    </style>
+    <style name="IlmShelfWatchDialog" parent="android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:fontFamily">@font/dm_sans</item>
+        <item name="android:windowBackground">#172324</item>
+        <item name="android:colorBackground">#172324</item>
+        <item name="android:colorBackgroundFloating">#172324</item>
+        <item name="android:textColorPrimary">#f7efdf</item>
+        <item name="android:textColorAlertDialogListItem">#f7efdf</item>
+        <item name="android:colorAccent">#eac193</item>
+        <item name="android:windowTitleStyle">@style/IlmShelfWatchDialogTitle</item>
+    </style>
+    <style name="IlmShelfWatchDialogTitle" parent="android:style/TextAppearance.Material.DialogWindowTitle">
+        <item name="android:textColor">#eac193</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:gravity">center</item>
     </style>
 </resources>

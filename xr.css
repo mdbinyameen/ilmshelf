@@ -33,7 +33,7 @@ html[data-xr="true"] #root {
 html[data-xr="true"] #root nav {
   min-height: 72px;
   padding-inline: clamp(24px, 4vw, 64px);
-  background: transparent;
+  background: var(--paper);
 }
 
 html[data-xr="true"] #root nav button,

@@ -130,5 +130,5 @@ export function fullAyah(card, rows) {
   const verse = rows?.[surah - 1]?.[ayah - 1];
   if (!verse) return card;
   const [ar, text, ur] = verse;
-  return { ...card, ar, text, ur, translation: "Saheeh International" };
+  return { ...card, ar, text, ur, translation: "QuranEnc · Rowwad Translation Center" };
 }

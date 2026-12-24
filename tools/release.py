@@ -68,8 +68,6 @@ def resume_release(args):
     tag = "v" + args.version
     data = json.loads(run("gh", "release", "view", tag, "--repo", REPO,
                           "--json", "isDraft,targetCommitish", capture=True))
-    if not data["isDraft"]:
-        raise RuntimeError(f"{tag} is already published")
     output = ROOT / "builds" / tag
     output.mkdir(parents=True, exist_ok=True)
     bundle = output / f"IlmShelf-{tag}.aab"
@@ -84,7 +82,8 @@ def resume_release(args):
         "--version-code", str(args.version_code), "--track", args.play_track,
         "--service-account", service_account,
     ], cwd=ROOT, check=True, env=os.environ.copy())
-    run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
+    if data["isDraft"]:
+        run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
     print(f"Resumed and published https://github.com/{REPO}/releases/tag/{tag}")
 
 def release():
@@ -92,6 +91,9 @@ def release():
     parser.add_argument("version", nargs="?", help="Defaults to next patch version")
     parser.add_argument("--notes-file", type=Path, help="Optional custom release notes")
     parser.add_argument("--check", action="store_true", help="Test and build locally without publishing or changing versions")
+    parser.add_argument("--bump", action="store_true", help="Only write the next version numbers, for a release pull request")
+    parser.add_argument("--prepared", action="store_true", help="Release the version already committed, without committing or pushing to main")
+    parser.add_argument("--dry-run", action="store_true", help="With --prepared, build and verify everything but publish nothing")
     parser.add_argument("--signed", action="store_true", help="Also produce a verified signed local Play AAB before GitHub publication")
     parser.add_argument("--play-upload", action="store_true", help="Upload the signed AAB through the Play Developer API")
     parser.add_argument("--play-track", choices=("internal", "alpha", "beta", "production"),
@@ -106,6 +108,10 @@ def release():
         return
     if args.check and args.signed:
         parser.error("Use --signed for release or --check for local verification")
+    if args.dry_run and not args.prepared:
+        parser.error("Use --dry-run together with --prepared")
+    if args.prepared and (args.bump or args.version):
+        parser.error("--prepared releases the committed version")
     if args.play_upload and not args.signed and not args.resume:
         parser.error("Use --play-upload together with --signed (or --resume)")
     release_paths = {
@@ -132,25 +138,35 @@ def release():
     apple_code = int(re.search(r"CURRENT_PROJECT_VERSION = (\d+)", base["ios/App/App.xcodeproj/project.pbxproj"]).group(1))
     code = apple_code + 1
     major, minor, patch = map(int, old_version.split("."))
+    if args.prepared:
+        next_phone = old_code
+        if wear_code != old_code + 1:
+            raise RuntimeError("Phone and Wear version codes are not a prepared pair")
     if args.version is None:
-        args.version = f"{major}.{minor}.{patch + 1}"
-    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version) or tuple(map(int, args.version.split("."))) <= (major, minor, patch):
+        args.version = old_version if args.prepared else f"{major}.{minor}.{patch + 1}"
+    if not args.prepared and (not re.fullmatch(r"\d+\.\d+\.\d+", args.version) or tuple(map(int, args.version.split("."))) <= (major, minor, patch)):
         parser.error("Choose a version newer than " + old_version)
-    for module in ("app", "wear"):
+    for module in () if args.prepared else ("app", "wear"):
         path = f"android/{module}/build.gradle"
         replace(path, f'versionName "{old_version}"', f'versionName "{args.version}"')
         replace(path, f"versionCode {old_code if module == 'app' else wear_code}", f"versionCode {next_phone if module == 'app' else next_phone + 1}")
-    replace("ios/App/App.xcodeproj/project.pbxproj", f"MARKETING_VERSION = {old_version};", f"MARKETING_VERSION = {args.version};")
-    replace("ios/App/App.xcodeproj/project.pbxproj", f"CURRENT_PROJECT_VERSION = {apple_code};", f"CURRENT_PROJECT_VERSION = {code};")
-    replace("watch/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
-    replace("watch/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
-    replace("watch/Widget/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
-    replace("watch/Widget/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
-    replace("watch/project.yml", f'CFBundleShortVersionString: "{old_version}"', f'CFBundleShortVersionString: "{args.version}"')
-    replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
+    if not args.prepared:
+        replace("ios/App/App.xcodeproj/project.pbxproj", f"MARKETING_VERSION = {old_version};", f"MARKETING_VERSION = {args.version};")
+        replace("ios/App/App.xcodeproj/project.pbxproj", f"CURRENT_PROJECT_VERSION = {apple_code};", f"CURRENT_PROJECT_VERSION = {code};")
+        replace("watch/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
+        replace("watch/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
+        replace("watch/Widget/Info.plist", f"<string>{old_version}</string>", f"<string>{args.version}</string>")
+        replace("watch/Widget/Info.plist", f"<string>{apple_code}</string>", f"<string>{code}</string>")
+        replace("watch/project.yml", f'CFBundleShortVersionString: "{old_version}"', f'CFBundleShortVersionString: "{args.version}"')
+        replace("watch/project.yml", f'CFBundleVersion: "{apple_code}"', f'CFBundleVersion: "{code}"')
     current = {path: (ROOT / path).read_text() for path in release_paths}
     if current != base and current != planned:
         raise RuntimeError("Native edits differ from the expected version bump. No files changed.")
+    if args.bump:
+        for name, text in planned.items():
+            (ROOT / name).write_text(text)
+        print(f"Set version {args.version}, phone {next_phone}, Wear {next_phone + 1}. Commit it in a pull request.")
+        return
     tag = "v" + args.version
     print(f"Preparing {tag}, phone {next_phone}, Wear {next_phone + 1}", flush=True)
     os.environ.pop("ILMSHELF_CORE_TESTS", None)
@@ -179,13 +195,14 @@ def release():
         service_account = Path(os.environ["ILMSHELF_PLAY_SERVICE_ACCOUNT"])
         if not service_account.is_absolute() or not service_account.is_file():
             raise RuntimeError("Provide an absolute Play service-account JSON path")
-    if run("git", "branch", "--show-current", capture=True) != "main":
+    if not args.dry_run and run("git", "branch", "--show-current", capture=True) != "main":
         raise RuntimeError("Switch to main before releasing")
-    if run("git", "remote", "get-url", "origin", capture=True) != f"https://github.com/{REPO}.git":
+    if run("git", "remote", "get-url", "origin", capture=True).removesuffix(".git") != f"https://github.com/{REPO}":
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
     run("git", "fetch", "origin", "main", "--tags")
-    ensure_synced_main()
+    if not args.dry_run:
+        ensure_synced_main()
     existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
     if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
@@ -280,14 +297,20 @@ def release():
     if run("git", "ls-files", "--others", "--exclude-standard", capture=True):
         raise RuntimeError("New untracked files appeared during the build. Review the working tree.")
     changed = set(run("git", "diff", "--name-only", capture=True).splitlines())
-    if changed != release_paths:
-        raise RuntimeError(f"Unexpected worktree changes after the build: {sorted(changed ^ release_paths)}")
-    run("git", "add", "--", *sorted(release_paths))
-    run("git", "diff", "--cached", "--check")
-    print("Staged files:", *sorted(release_paths), sep="\n")
-    run("git", "commit", "-m", f"Release IlmShelf {args.version}")
+    expected = set() if args.prepared else release_paths
+    if changed != expected:
+        raise RuntimeError(f"Unexpected worktree changes after the build: {sorted(changed ^ expected)}")
+    if args.dry_run:
+        print(f"Dry run passed for {tag}. Nothing was published.")
+        return
+    if not args.prepared:
+        run("git", "add", "--", *sorted(release_paths))
+        run("git", "diff", "--cached", "--check")
+        print("Staged files:", *sorted(release_paths), sep="\n")
+        run("git", "commit", "-m", f"Release IlmShelf {args.version}")
     commit = run("git", "rev-parse", "HEAD", capture=True)
-    run("git", "push", "origin", "main")
+    if not args.prepared:
+        run("git", "push", "origin", "main")
     run("gh", "release", "create", tag, *map(lambda name: str(output / name), release_assets), str(sums), "--repo", REPO, "--target", commit, "--title", f"IlmShelf {args.version}", "--notes-file", str(notes), "--draft")
     data = json.loads(run("gh", "release", "view", tag, "--repo", REPO, "--json", "isDraft,targetCommitish,assets", capture=True))
     remote = {a["name"]: a for a in data["assets"]}
@@ -297,6 +320,9 @@ def release():
             raise RuntimeError(f"Remote asset mismatch: {name}. Draft remains unpublished.")
     if not data["isDraft"] or data["targetCommitish"] != commit:
         raise RuntimeError("Draft target mismatch")
+    run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
+    print(f"Published https://github.com/{REPO}/releases/tag/{tag}")
+
     if args.play_upload:
         subprocess.run([
             sys.executable, str(ROOT / "tools/play_upload.py"),
@@ -306,8 +332,6 @@ def release():
             "--track", args.play_track,
             "--service-account", os.environ["ILMSHELF_PLAY_SERVICE_ACCOUNT"],
         ], cwd=ROOT, check=True, env=os.environ.copy())
-    run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
-    print(f"Published https://github.com/{REPO}/releases/tag/{tag}")
 
 
 if __name__ == "__main__":

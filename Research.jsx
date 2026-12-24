@@ -1,14 +1,6 @@
 import { Parallel } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Search } from "lucide-react";
-const languageName = (text) => /[\u0600-\u06ff]/.test(text) ? (/[ٹڈڑںےہ]/.test(text) ? "Urdu" : "Arabic") : "English";
-const buildSummary = (query, rows) => {
-  const snippets = rows.flatMap(({ rows: items }) => items.slice(0, 2).map((r) => r.preview)).filter(Boolean);
-  if (!snippets.length) return "";
-  const clean = snippets.map((x) => x.replace(/\s+/g, " ").trim()).join(" ");
-  const excerpt = clean.length > 360 ? clean.slice(0, 360).replace(/\s+\S*$/, "") + "…" : clean;
-  return "Offline summary for \"" + query + "\" (" + languageName(query) + "). The matching passages focus on " + excerpt;
-};
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
 export default function Research({
@@ -58,6 +50,13 @@ export default function Research({
   }, [q, offset, retry, choice]);
   const rows =
     data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
+  const reveal = (id) => {
+    const element = document.getElementById("source-" + id);
+    if (!element) return;
+    element.open = true;
+    element.scrollIntoView({ block: "start" });
+    element.querySelector("summary").focus({ preventScroll: true });
+  };
   const search = (text) => {
     page(0);
     set(text);
@@ -97,7 +96,6 @@ export default function Research({
               className={choice === x ? "active" : ""}
               onClick={() => {
                 filter(x);
-                select("");
                 page(0);
               }}
             >
@@ -108,13 +106,13 @@ export default function Research({
       {!q.trim() ? (
         <>
           <p>
-            Search Quran, Hadith and Tafsir offline.
+            Ask a question in English, Urdu, Roman Urdu or Arabic. Answers are quoted from the Quran, Hadith and Tafsir on this device.
           </p>
           {[
-            "Fasting in Ramadan",
-            "Prayer while travelling",
-            "Zakat",
-            "طلب العلم",
+            "Can I shorten my prayers while travelling?",
+            "How should I treat my parents?",
+            "What should I do when I feel sad?",
+            "سفر میں نماز قصر",
           ].map((s) => (
             <button key={s} className="item" onClick={() => search(s)}>
               <Search size={17} />
@@ -132,53 +130,43 @@ export default function Research({
         <p role="status">No matches. Try fewer keywords or a different language.</p>
       ) : (
         <>
-          <div className="digest">
-            <h2>{q.trim() ? "Offline answer summary" : "Collection preview"}</h2>
-            <p className="answerSummary">{q.trim() ? buildSummary(q, rows) : "Browse the local collection by topic and source."}</p>
-            <small>
-              This summary is generated from matching offline excerpts. Read the full context and consult a qualified scholar for personal rulings.
-            </small>
-            {rows.map(
-              ({ key, related, rows: [r] }) =>
-                r && (
-                  <div key={key}>
-                    <button
-                      className="citation"
-                      onClick={() => {
-                        const element = document.getElementById(
-                          "source-" + r.id,
-                        );
-                        element.open = true;
-                        element.scrollIntoView({ block: "start" });
-                        element
-                          .querySelector("summary")
-                          .focus({ preventScroll: true });
-                      }}
-                    >
-                      {key === "Quran" ? "" : key + " · "}
-                      {r.source} ↘ {related ? " · Partial match" : ""}
+          {data.answer && choice === "All" && (
+            <section className="digest answer" aria-live="polite" aria-busy={Boolean(data.refining)}>
+              <h2>{data.answer.points.length ? data.topic || "What the sources say" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
+              {!data.answer.points.length && (
+                <p className="answerNote">No passage here answers this directly. The closest matches are below.</p>
+              )}
+              <ol>
+                {data.answer.points.map((point) => (
+                  <li key={point.id} className={"answerPoint " + point.kind.toLowerCase()}>
+                    <blockquote dir="auto" lang={lang(point.quote)}>{point.quote.replace(/\[\d+\]/g, "").replace(/([:;])(?=[A-Z"])/g, "$1 ")}</blockquote>
+                    <button className="citation" onClick={() => reveal(point.id)}>
+                      {point.source}
+                      {point.grade && <span className="grade">{point.grade}</span>}
                     </button>
-                    <p dir="auto" lang={lang(r.preview)}>
-                      {r.preview}
-                    </p>
-                  </div>
-                ),
-            )}
-          </div>
+                  </li>
+                ))}
+              </ol>
+              {data.answer.points.length > 0 && <small>
+                These are exact quotations, not a fatwa. Open a source to read it in full, and ask a scholar about your own situation.
+              </small>}
+            </section>
+          )}
           <div className="sources">
             {rows.map(
               ({ key, total, rows }) =>
                 rows.length > 0 && (
                   <div key={key}>
                     <h3>
-                      {key} · {total} {total === 1 ? "match" : "matches"}
+                      {key}
                     </h3>
                     {rows.map((r) => (
                       <details key={r.id} id={"source-" + r.id}>
                         <summary>
-                          <small>{r.source}</small>
-                          <span dir="auto">{r.title}</span>
+                          <small>{r.source}{r.grade && <span className={"grade" + (/weak/.test(r.grade) ? " weak" : "")}>{r.grade}</span>}</small>
+                          <span dir="auto" lang={lang(r.preview)}>{r.preview.replace(/\[\d+\]/g, "")}</span>
                         </summary>
+                        <p className="sourceTitle" dir="auto">{r.title}</p>
                         {r.info && <p dir="auto">{r.info}</p>}
                         {key === "Tafsir" && <Parallel source={r.source} />}
                         {r.body.split(/\n\s*\n/).map((text, i) => (

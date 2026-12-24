@@ -65,23 +65,6 @@
 .tafsirPicker select {
   margin-top: 6px;
 }
-.interactiveTimeline {
-  margin: 16px 0 24px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--soft);
-}
-.timelineHeading { display: flex; align-items: flex-start; gap: 10px; color: var(--green); }
-.timelineHeading h2 { margin: 0; }
-.timelineHeading p { margin: 4px 0 14px; }
-.timelineRail { border-left: 2px solid var(--line); padding-left: 12px; }
-.timelineEvent { width: 100%; min-height: 68px; padding: 10px 0; gap: 10px; text-align: left; justify-content: flex-start; border-bottom: 1px solid var(--line); }
-.timelineMarker { flex: 0 0 28px; height: 28px; display: grid; place-items: center; margin-left: -27px; border-radius: 50%; background: var(--green); color: white; font-size: 12px; }
-.timelineCopy { min-width: 0; flex: 1; }
-.timelineCopy strong, .timelineCopy small, .timelineCopy span { display: block; }
-.timelineCopy small { color: var(--gold); }
-.timelineCopy span { color: var(--muted); line-height: 1.4; }
 .books .match {
   display: grid;
   gap: 6px;
@@ -261,6 +244,7 @@
   max-width: 100%;
   margin-inline: auto;
   display: flex;
+  flex-wrap: nowrap;
   overflow-x: auto;
   justify-content: flex-start;
 }
@@ -290,7 +274,9 @@
 .ayahActions svg {
   color: inherit;
 }
-.verseStudy {
+.surahAyah.verseStudy {
+  padding-inline: 14px;
+  border-radius: 14px;
   margin-bottom: 20px;
 }
 .surahFlow { display: grid; gap: 12px; }
@@ -468,13 +454,6 @@
 .quranModeCard strong,
 .quranModeCard small { display: block; }
 .quranModeCard small { margin-top: 6px; line-height: 1.4; }
-.romanUrdu {
-  direction: ltr;
-  text-align: left;
-  font-family: "DM Sans", sans-serif;
-  font-size: 17px;
-  line-height: 1.6;
-}
 @media (max-width: 440px) {
   .quranModeGrid { grid-template-columns: 1fr; }
 }

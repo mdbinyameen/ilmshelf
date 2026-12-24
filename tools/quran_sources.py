@@ -1,7 +1,7 @@
 """Acquire Qur'an text and translations from publishers that permit republication.
 
-Arabic text comes verbatim from Tanzil. English and Urdu meanings come directly
-from QuranEnc editions. The generated JSON is an internal build format and
+Arabic (Hafs Uthmani), English (Rowwad) and Urdu (Junagarhi) come directly from
+QuranEnc, matching public/quran/translation-sources.json. The generated JSON is an internal build format and
 preserves the publisher text without edits.
 """
 import json, re, subprocess
@@ -26,23 +26,13 @@ def quranenc(key, dest):
             root / f"{key}-{sura}.json").read_text())
         rows.extend(payload["result"])
     dest.write_text(json.dumps({"translations": [{"text": r["translation"]} for r in rows]}, ensure_ascii=False))
-    return dest
+    return rows
 
-# Tanzil's publisher file is verbatim and must remain unchanged in the archive.
-tanzil = download(
-    "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&marks=true&sajdah=true&tatweel=true&agree=true",
-    root / "tanzil-uthmani.txt",
-)
-verses = []
-for line in tanzil.read_text(encoding="utf-8").splitlines():
-    fields = line.split("|", 2)
-    if len(fields) != 3 or not fields[0].isdigit() or not fields[1].isdigit():
-        continue
-    sura, ayah, text = int(fields[0]), int(fields[1]), fields[2]
-    key = f"{sura}:{ayah}"
-    while len(verses) < sura: verses.append([])
-    verses[sura - 1].append({"verse_key": key, "text_uthmani": text})
-json.dump({"verses": [v for v in verses]}, (root / "uthmani.json").open("w"), ensure_ascii=False)
-
-quranenc("english_saheeh", root / "20.json")
+rows = quranenc("english_rwwad", root / "20.json")
 quranenc("urdu_junagarhi", root / "54.json")
+verses = [
+    {"verse_key": f"{r['sura']}:{r['aya']}", "text_uthmani": r["arabic_text"]}
+    for r in rows
+]
+assert len(verses) == 6236
+(root / "uthmani.json").write_text(json.dumps({"verses": verses}, ensure_ascii=False))

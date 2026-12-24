@@ -106,7 +106,7 @@ assert len(notes) == 6080
 q = json.load(open("public/quran/verses.json"))
 used = set()
 vols = []
-for vi, v in enumerate(catalog[4]["vols"], 1):
+for vi, v in enumerate(next(b for b in catalog if b["id"] == "tafheem")["vols"], 1):
     rows = []
     chapters = []
     for title, page in v["chapters"]:

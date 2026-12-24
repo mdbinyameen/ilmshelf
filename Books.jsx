@@ -3,8 +3,6 @@ import ReportReading from "./ReportReading.jsx";
 import { setStorage } from "./app-storage.js";
 import VerseStudy from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
-import { stories } from "./quran-study.js";
-import Timeline from "./Timeline.jsx";
 import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
@@ -30,7 +28,6 @@ import { digital, quran, volumeDb, versePlace } from "./library-data";
 import { Translation } from "./Learning";
 import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
-import { romanUrdu } from "./roman-urdu.js";
 import page6472 from "./tools/6472.txt?raw";
 import "./books.css";
 const collections = [
@@ -233,6 +230,7 @@ export default function Books({
   pins,
   pin,
   shareText,
+  openStories,
 }) {
   const [shelf, selectShelf] = useState("All books");
   const showAll = shelf === "All books";
@@ -458,9 +456,9 @@ export default function Books({
               {shelf === "Hadith" &&
                 books
                   .filter(
-                    (b, i) =>
-                      (i >= 6 && i < 24) ||
-                      (i >= 25 && !b.collection) ||
+                    (b) =>
+                      (["numbered", "scan"].includes(b.kind) && b.id !== "text-tafheem") ||
+                      (b.kind === "imported" && !b.collection) ||
                       b.collection === "Hadith studies",
                   )
                   .map((b) => row(b, { id: b.id }, b.desc))}
@@ -480,18 +478,7 @@ export default function Books({
                 ),
               )}
               {shelf === "Seerat un Nabi" && (
-                <Timeline
-                  title="Seerat un Nabi · interactive timeline"
-                  description="Select an event to open its bundled Sahih al-Bukhari reading location."
-                  events={passages["Seerat un Nabi"].map(([title, number, at]) => ({
-                    id: title,
-                    title,
-                    reference: `Sahih al-Bukhari ${number}`,
-                    text: "Open the local hadith passage and read it in context.",
-                    place: { id: "bukhari", vi: 0, at },
-                  }))}
-                  open={open}
-                />
+                <button className="storiesLink" onClick={() => openStories("seerah")}>Open the seerah timeline</button>
               )}
               {showAll && last && (
                 <>
@@ -512,20 +499,12 @@ export default function Books({
               )}
               {(showAll || shelf === "Stories of the Prophets") && (
                 <div className="prophetShelf">
-                  {showAll && <h3>Prophetic history</h3>}
+                  {showAll && books.some((b) => b.collection === "Prophetic history") && <h3>Prophetic history</h3>}
                   {books
                     .filter((b) => b.collection === "Prophetic history")
                     .map((b) => row(b, { id: b.id }, b.desc))}
                   {!showAll && (
-                    <Timeline
-                      title="Prophets · interactive timeline"
-                      description="Select a prophet to open the corresponding Quran passage in the local reader."
-                      events={stories.map(([name, ref, text]) => {
-                        const [surah, ayah] = ref.split(":").map(Number);
-                        return { id: ref, title: name, reference: `Quran ${ref}`, text, place: versePlace(books[0], surah, ayah) };
-                      })}
-                      open={open}
-                    />
+                    <button className="storiesLink" onClick={() => openStories("prophets")}>Open the stories of the 25 prophets</button>
                   )}
                 </div>
               )}
@@ -582,7 +561,7 @@ export default function Books({
             <div className="quranToolbar">
               {bookbar}
               <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["roman", "Roman Urdu"], ["tajweed", "Tajweed"], ["words", "Words & grammar"]].map(([option, label]) => (
+                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["tajweed", "Tajweed"], ["words", "Words & grammar"]].map(([option, label]) => (
                   <button
                     key={option}
                     aria-pressed={quranOptions.includes(option)}
@@ -808,7 +787,6 @@ function QuranContent({ data, at, ayah, book, loc, activeStudyMode, quranOptions
   const showArabic = quranOptions.includes("arabic") || activeStudyMode !== "Read";
   const showEnglish = quranOptions.includes("english");
   const showUrdu = quranOptions.includes("urdu");
-  const showRoman = quranOptions.includes("roman") && showUrdu;
   return (
     <div className={fullSurah ? "surahFlow" : "ayahFlow"}>
       {rows.map((row, index) => {
@@ -836,7 +814,6 @@ function QuranContent({ data, at, ayah, book, loc, activeStudyMode, quranOptions
             ))}
             {showEnglish && <p lang="en">{row[1]}</p>}
             {showUrdu && <p lang="ur" dir="rtl">{row[2]}</p>}
-            {showRoman && <p className="romanUrdu" lang="ur-Latn">{romanUrdu(row[2])}</p>}
           </article>
         );
       })}
@@ -878,7 +855,7 @@ function Reader({
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const readingSize = displaySettings?.size ?? size;
-  const readingLanguage = quranOptions.includes("english") && quranOptions.includes("urdu") ? "Both" : quranOptions.includes("english") ? "English" : quranOptions.includes("urdu") ? (quranOptions.includes("roman") ? "Urdu + Roman Urdu" : "Urdu") : "Arabic only";
+  const readingLanguage = quranOptions.includes("english") && quranOptions.includes("urdu") ? "Both" : quranOptions.includes("english") ? "English" : quranOptions.includes("urdu") ? "Urdu" : "Arabic only";
   const activeStudyMode = quranOptions.includes("words") ? "Words & grammar" : quranOptions.includes("tajweed") ? "Tajweed" : "Read";
   useEffect(() => {
     const ctrl = new AbortController();
@@ -1139,16 +1116,16 @@ function Reader({
               />
               <button>Go</button>
             </form>
-            {isQ ? (
+            {isQ && focused ? (
               <select
                 aria-label="Translations"
                 value={readingLanguage}
                 onChange={(e) => {
                   const value = e.target.value;
-                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu + Roman Urdu" ? ["arabic", "urdu", "roman"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
+                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
                 }}
               >
-                {["Both", "English", "Urdu", "Urdu + Roman Urdu", "Arabic only"].map((s) => (
+                {["Both", "English", "Urdu", "Arabic only"].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>

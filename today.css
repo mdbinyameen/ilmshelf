@@ -124,7 +124,6 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   background: var(--today-ground);
   --today-inset: clamp(11px, 2.5vw, 24px);
 }
-.quickNav { display: none; }
 .todayLayout .deck {
   position: relative;
   min-width: 0;
@@ -677,38 +676,6 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   .todayInline .homeSearch { margin: 0; min-height: 42px; }
   .todayInline .coverLinks,
   .todayInline .continueReading { min-height: 38px; margin: 5px 0 0; padding: 4px 8px; }
-  .quickNav {
-    display: flex;
-    gap: 6px;
-    padding: 5px var(--today-inset);
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: var(--today-ground);
-  }
-  .quickNav button {
-    flex: 0 0 auto;
-    min-height: 34px;
-    padding: 0 11px;
-    border: 1px solid var(--today-edge);
-    border-radius: 18px;
-    color: var(--today-action);
-    background: var(--today-paper);
-    font-size: 12px;
-  }
-  .feedTopics {
-    position: fixed;
-    z-index: 4;
-    left: 0;
-    right: 0;
-    bottom: calc(66px + var(--bottom));
-    padding: 5px var(--today-inset);
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: color-mix(in srgb, var(--today-ground) 92%, transparent);
-    border-top: 1px solid var(--today-edge);
-  }
-  .feedTopics button { flex: 0 0 auto; min-height: 34px; padding-inline: 10px; }
-  .todayLayout .deck { padding-bottom: calc(var(--today-inset) + 48px); }
   .feedBar header { gap: 2px; }
   .feedBar .brand { gap: 3px; font-size: 20px; }
   .feedBar .homeReturn { gap: 4px; }

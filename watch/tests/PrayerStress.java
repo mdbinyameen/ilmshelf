@@ -1,0 +1,134 @@
+package app.nur.watch;
+
+import java.util.Random;
+
+/**
+ * Simulated whole prayers with uneven posture, hand shifts and short positions.
+ * This is synthetic. It cannot replace recordings from a real watch.
+ */
+final class PrayerStress {
+    // Up direction in the watch frame: x along the forearm, z out of the display.
+    private static final double[][] POSES = {
+        unit(.20, .90, .38), unit(-.80, .15, .58), unit(-.45, .05, .89), unit(-.17, .05, .98), unit(-.97, .15, .18)
+    };
+    private static final double[] DROPS = {0, .45, 1.10, .80, .30};
+
+    private final Random random;
+    private final Pair pair;
+    private final boolean pressure;
+    private final double[][] habit = new double[5][];
+    private final double[] last = POSES[0].clone();
+    private boolean endedEarly;
+    private double t, height = 50, lastHeight = 50;
+
+    private PrayerStress(long seed, boolean armed) {
+        random = new Random(seed);
+        pressure = random.nextBoolean();
+        // The wearer never repeats the calibrated posture exactly.
+        for (int i = 0; i < 5; i++) habit[i] = near(POSES[i], i == Pair.SIT || i == Pair.DOWN ? 5 : 10);
+        pair = new Pair(POSES, armed, pressure ? DROPS : null, !armed);
+    }
+
+    private static double[] unit(double x, double y, double z) {
+        double n = Math.sqrt(x*x + y*y + z*z);
+        return new double[]{x/n, y/n, z/n};
+    }
+
+    private double[] near(double[] v, double degrees) {
+        double s = Math.toRadians(degrees) * .6;
+        return unit(v[0] + s*random.nextGaussian(), v[1] + s*random.nextGaussian(), v[2] + s*random.nextGaussian());
+    }
+
+    private double between(double low, double high) { return low + (high-low)*random.nextDouble(); }
+
+    private void hold(int pose, double seconds) {
+        hold(near(habit[pose], 3), 50 - DROPS[pose], seconds);
+    }
+
+    private void hold(double[] target, double level, double seconds) {
+        double transit = between(.4, .9);
+        for (double s = 0; s < transit + seconds; s += .02) {
+            double k = Math.min(1, s / transit);
+            double[] v = unit(last[0] + k*(target[0]-last[0]) + .008*random.nextGaussian(),
+                    last[1] + k*(target[1]-last[1]) + .008*random.nextGaussian(),
+                    last[2] + k*(target[2]-last[2]) + .008*random.nextGaussian());
+            height = lastHeight + k*(level-lastHeight) + .03*random.nextGaussian();
+            pair.sample(v, null, k > .15 && k < .85 || random.nextInt(60) == 0, t += .02,
+                    pressure ? height : Double.NaN, false);
+        }
+        System.arraycopy(target, 0, last, 0, 3);
+        lastHeight = level;
+    }
+
+    /** A hand slides on the floor and returns while the head stays down. */
+    private void sujood(double seconds) {
+        double[] down = near(habit[Pair.DOWN], 3);
+        if (random.nextInt(8) == 0) {
+            hold(down, 50 - DROPS[Pair.DOWN], seconds * .5);
+            hold(near(POSES[random.nextBoolean() ? Pair.SIT : Pair.BOW], 8), 50 - DROPS[Pair.DOWN], between(.05, .25));
+            hold(down, 50 - DROPS[Pair.DOWN], seconds * .5);
+        } else hold(down, 50 - DROPS[Pair.DOWN], seconds);
+    }
+
+    private void tashahhud(double seconds) {
+        for (double s = 0; s < seconds; s += 8) {
+            hold(Pair.SIT, 7);
+            if (random.nextInt(4) == 0) hold(near(habit[Pair.DOWN], 6), 50 - DROPS[Pair.SIT], between(.1, .5));
+        }
+        hold(Pair.SIT, 2);
+    }
+
+    private Pair pray(int rakats) {
+        if (pair.armed()) {
+            hold(Pair.ARMS_DOWN, 4);
+            hold(unit(.75, .2, .6), 50.4, .4);
+        }
+        for (int i = 1; i <= rakats; i++) {
+            hold(Pair.STAND, between(8, 40));
+            hold(Pair.BOW, between(1.0, 6));
+            if (random.nextInt(5) == 0) hold(Pair.STAND, between(.4, 3));
+            else hold(Pair.ARMS_DOWN, between(.3, 3));
+            sujood(between(1.5, 7));
+            hold(Pair.SIT, between(.8, 4));
+            sujood(between(1.5, 7));
+            if (i == 2 && rakats > 2) tashahhud(25);
+            if (i == rakats) tashahhud(50);
+        }
+        endedEarly = pair.ended;
+        pair.finish();
+        hold(Pair.ARMS_DOWN, 7);
+        return pair;
+    }
+
+    public static void main(String[] args) {
+        int runs = 1500;
+        double lowest = 1;
+        int early = 0;
+        for (boolean armed : new boolean[]{false, true})
+            for (int rakats = 2; rakats <= 4; rakats++) {
+                int right = 0, extra = 0, over = 0, silent = 0, ended = 0;
+                boolean auto = armed;
+                int length = rakats;
+                PrayerStress[] results = java.util.stream.IntStream.range(0, runs).parallel().mapToObj(seed -> {
+                    PrayerStress prayer = new PrayerStress(seed * 31L + length, auto);
+                    prayer.pray(length);
+                    return prayer;
+                }).toArray(PrayerStress[]::new);
+                for (PrayerStress prayer : results) {
+                    Pair p = prayer.pair;
+                    if (p.ended && !prayer.endedEarly) ended++;
+                    if (prayer.endedEarly) early++;
+                    int counted = p.rakats;
+                    if (counted == rakats) right++;
+                    else if (p.uncertainAtEnd() == 0) silent++;
+                    if (counted > rakats) over++;
+                    if (p.extraSujood > 0) extra++;
+                }
+                lowest = Math.min(lowest, right / (double) runs);
+                System.out.printf("%s %d rakats: %.1f%% exact, %.1f%% too many, %.1f%% false extra sujood, %.1f%% wrong with no warning, %.1f%% end noticed%n",
+                        armed ? "auto  " : "manual", rakats, 100.0*right/runs, 100.0*over/runs, 100.0*extra/runs, 100.0*silent/runs, 100.0*ended/runs);
+            }
+        System.out.println("Ended too early: " + early);
+        if (args.length > 0) assert lowest >= Double.parseDouble(args[0]) : "Accuracy fell to " + lowest;
+    }
+}

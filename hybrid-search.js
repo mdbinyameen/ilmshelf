@@ -118,6 +118,56 @@ function best(scores, limit = 85) {
   }
   return heap.sort((a, b) => b.score - a.score);
 }
+const SMART_BOOKS = ["quran", "ibn", "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah"];
+
+/** Meaning search for Smart search: the closest places, and a way to compare sentences. */
+export async function meaning(query) {
+  for (const root of [FULL, STARTER]) {
+    try {
+      const [meta, locations] = await index(root);
+      const modelRoot = meta.modelRoot === STARTER ? STARTER : root;
+      const [[tokenizer, table, scales, vectors], refs] = await Promise.all([
+        semanticIndex(root, modelRoot),
+        packet(modelRoot, "refs.bin"),
+      ]);
+      const vector = getVector(query, tokenizer, table, scales, meta.dim);
+      if (!vector || vectors.length !== meta.count * meta.dim) return null;
+      const wanted = meta.books.map((id) => SMART_BOOKS.includes(id));
+      const places = new Map();
+      for (let id = 0; id < meta.count; id++) {
+        const place = locations[id];
+        if (!wanted[place[0]]) continue;
+        let score = 0;
+        for (let k = 0, at = id * meta.dim; k < meta.dim; k++) score += vectors[at + k] * vector[k];
+        if (score < 0.3) continue;
+        const key = place[0] + ":" + place[4];
+        if (!(places.get(key)?.score >= score))
+          places.set(key, { book: meta.books[place[0]], label: place[4], at: place[2], ayah: place[3], score });
+      }
+      const nearest = {};
+      for (const place of [...places.values()].sort((a, b) => b.score - a.score)) {
+        const kind = place.book === "quran" ? "Quran" : place.book === "ibn" ? "Tafsir" : "Hadith";
+        const list = (nearest[kind] ??= []);
+        if (list.length < 60) list.push(place);
+      }
+      return {
+        nearest,
+        refs,
+        similarity(text) {
+          const other = getVector(text, tokenizer, table, scales, meta.dim);
+          if (!other) return 0;
+          let score = 0;
+          for (let k = 0; k < meta.dim; k++) score += other[k] * vector[k];
+          return score * 127 * 127;
+        },
+      };
+    } catch {
+      // Try the starter pack, then word search alone.
+    }
+  }
+  return null;
+}
+
 export async function bookSearch(books, query) {
   try {
     return await searchIndex(FULL, books, query);

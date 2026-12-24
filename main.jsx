@@ -70,6 +70,10 @@ import Prayer, {
 import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import QuranLearning from "./QuranLearning.jsx";
+import Stories from "./Stories.jsx";
+import "./learn.css";
+
+const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
 import { initializeXR } from "./xr.js";
 
 import links from "./tafsir-links.json";
@@ -372,6 +376,7 @@ function App() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  const [stories, storyView] = useState("prophets");
   function navigate(i) {
     study(false);
     setSubmittedSearch("");
@@ -414,6 +419,7 @@ function App() {
   }, [page, profilePage, research, verse, readingPlace, open]);
   function openDrawerPage(destination) {
     drawer.current.close();
+    if (destination === 13) storyView("prophets");
     navigate(destination === "profiles" ? 0 : destination);
     if (destination === "profiles") profilesOpen(true);
   }
@@ -571,13 +577,6 @@ function App() {
               )}
             </button>
           </header>
-          <div className="quickNav" role="group" aria-label="Library sections">
-            {[[8, "Quran", BookOpen], [3, "Hadith", BookMarked], [6, "Duas", HandHeart], [5, "Prayers", Moon]].map(([destination, label, Icon]) => (
-              <button key={label} onClick={() => navigate(destination)}>
-                <Icon size={17} /> {label}
-              </button>
-            ))}
-          </div>
           <div className="feedTopics" role="group" aria-label="Feed topics">
             <button
               aria-pressed={!chosen.length}
@@ -648,8 +647,14 @@ function App() {
             setBookQuery(question);
           }}
         />
-      ) : page === 11 ? (
+      ) : page === 12 && !verse ? (
+        <React.Suspense fallback={<main className="library"><p>Loading…</p></main>}>
+          <QuranFinder back={() => navigate(0)} openVerse={setVerse} />
+        </React.Suspense>
+      ) : page === 11 && !verse ? (
         <QuranLearning rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
+      ) : page === 13 && !verse ? (
+        <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
       ) : page === 10 ? (
         <LibraryDownloads manage />
       ) : page === 9 ? (
@@ -688,6 +693,7 @@ function App() {
           }
         >
           <Books
+            openStories={(view) => { storyView(view); navigate(13); }}
             reference={verse}
             initialPlace={readingPlace}
             initialQuery={bookQuery}

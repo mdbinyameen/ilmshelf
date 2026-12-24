@@ -50,10 +50,7 @@ for n, c in enumerate(counts, 1):
         i += 1
     q.append(a)
 write("public/quran/verses.json", q)
-d2 = pdf.open("library/quran/quran-shareef-with-urdu-translation.pdf")
-up = read("tools/urdu-pages.json")
-assert len(d2) == 1048 and len(up) == 114
-assert all(Path(f"public/quran/ur/{n}.webp").is_file() for n in range(1, len(d2) + 1))
+irfan = Path("library/quran/quran-shareef-with-urdu-translation.pdf")
 index = Path("public/books")
 index.mkdir(exist_ok=True)
 
@@ -72,10 +69,6 @@ def datafile(s):
     ).decode()
 
 
-ocr = datafile("searchtext.txt")
-offsets = json.loads(datafile("pageindex.json"))
-assert len(offsets) == len(d2)
-pack("urdu", [ocr[a:b] for a, b, *_ in offsets])
 books = []
 
 
@@ -94,19 +87,30 @@ add(
     [dict(id="quran", name="Arabic · English · Urdu", chapters=surahs(range(1, 115)))],
     "6,236 ayahs · 114 surahs",
 )
-add(
-    "urdu",
-    "Irfan-ul-Quran",
-    "facsimile",
-    [dict(
-        id="urdu",
-        name="Original Urdu PDF",
-        count=len(d2),
-        chapters=surahs(up),
-        juz=[[s, n] for _, s, n in d2.get_toc() if s.startswith("Juz")],
-    )],
-    f"Urdu translation · {len(d2):,} pages",
-)
+if irfan.is_file():
+    d2 = pdf.open(irfan)
+    up = read("tools/urdu-pages.json")
+    assert len(d2) == 1048 and len(up) == 114
+    assert all(Path(f"public/quran/ur/{n}.webp").is_file() for n in range(1, len(d2) + 1))
+    ocr = datafile("searchtext.txt")
+    offsets = json.loads(datafile("pageindex.json"))
+    assert len(offsets) == len(d2)
+    pack("urdu", [ocr[a:b] for a, b, *_ in offsets])
+    add(
+        "urdu",
+        "Irfan-ul-Quran",
+        "facsimile",
+        [dict(
+            id="urdu",
+            name="Original Urdu PDF",
+            count=len(d2),
+            chapters=surahs(up),
+            juz=[[s, n] for _, s, n in d2.get_toc() if s.startswith("Juz")],
+        )],
+        f"Urdu translation · {len(d2):,} pages",
+    )
+else:
+    (index / "urdu.bin").unlink(missing_ok=True)
 breaks = [
     (1, 1),
     (2, 253),

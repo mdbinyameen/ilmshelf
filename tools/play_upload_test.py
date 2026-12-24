@@ -21,6 +21,21 @@ class PlayUploadTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Unsupported Play track"):
             play_upload.upload("app.nur.daily", Path("missing.aab"), 48, "canary", Path("missing.json"), True)
 
+    def test_unreviewed_app_falls_back_to_a_draft_release(self):
+        sent = []
+
+        def fake(url, token, method="GET", body=None, content_type=None):
+            sent.append((url, body))
+            if url.endswith(":commit") and b"completed" in sent[-2][1]:
+                raise RuntimeError("Google Play API 400: Only releases with status draft may be created on draft app.")
+            return {}
+
+        original, play_upload.request = play_upload.request, fake
+        try:
+            self.assertEqual(play_upload.publish("root", "1", "track", "t", "internal", "55"), "draft")
+        finally:
+            play_upload.request = original
+
 
 if __name__ == "__main__":
     unittest.main()

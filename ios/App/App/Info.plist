@@ -6,6 +6,8 @@
   <string>Find local prayer times, Qibla and nearby mosques.</string>
   <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
   <string>Find local prayer times, Qibla and nearby mosques when requested.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>Take a photo of Arabic text to find the Quran verse on this device.</string>
   <key>NSMotionUsageDescription</key>
   <string>Estimate rakats using motion during a session you start.</string>
   <key>CAPACITOR_DEBUG</key>

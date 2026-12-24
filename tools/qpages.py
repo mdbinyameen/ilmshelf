@@ -21,6 +21,9 @@ def page_images(lang, doc):
 
 
 if __name__ == "__main__":
-    doc = fitz.open(root / "quran-shareef-with-urdu-translation.pdf")
-    print(len(doc), len(doc.get_toc()), flush=True)
-    page_images("ur", doc)
+    # The scanned Irfan-ul-Quran edition is optional; nothing downloads it.
+    source = root / "quran-shareef-with-urdu-translation.pdf"
+    if source.is_file():
+        page_images("ur", fitz.open(source))
+    else:
+        print("Skipping the optional Irfan-ul-Quran page edition")

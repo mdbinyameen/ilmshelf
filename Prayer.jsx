@@ -864,6 +864,50 @@ export default function Prayer({ initial = "Times" }) {
       );
     }
   }
+  const locationPanel = ["Times", "Qibla"].includes(tab) && (
+          <div className="panel">
+            <b>Location · {coords?.join(", ") || "Choose a place"}</b>
+            <p>Stored on this device. Update when travelling.</p>
+            {coords && <button onClick={() => {
+              locationRequest.current++;
+              if (update({ coords: null })) E("");
+            }}>Remove saved location</button>}
+            <button className="action" onClick={locate}>
+              <MapPin size={18} />
+              Use current location
+            </button>
+            <form
+              key={String(coords)}
+              onSubmit={(e) => {
+                e.preventDefault();
+                locationRequest.current++;
+                if (update({
+                  coords: ["lat", "lon"].map(
+                    (n) => +e.target.elements[n].value,
+                  ),
+                })) E("");
+              }}
+            >
+              <div className="line">
+                {["Latitude", "Longitude"].map((n, i) => (
+                  <input
+                    key={n}
+                    aria-label={n}
+                    required
+                    type="number"
+                    name={i ? "lon" : "lat"}
+                    min={i ? -180 : -90}
+                    max={i ? 180 : 90}
+                    step="any"
+                    placeholder={n}
+                    defaultValue={coords?.[i]}
+                  />
+                ))}
+              </div>
+              <button>Use coordinates</button>
+            </form>
+          </div>
+        );
   return (
     <main className="prayers prayerPage">
       <div className="prMenu">
@@ -933,6 +977,7 @@ export default function Prayer({ initial = "Times" }) {
           </div>
         )}
 
+        {!coords && locationPanel}
         {tab === "Times" && (
           <>
             {times && (
@@ -1014,55 +1059,7 @@ export default function Prayer({ initial = "Times" }) {
         {tab === "Qibla" && coords && (
           <Nearby key={coords.join()} coords={coords} bearing={bearing} />
         )}
-        {["Times", "Qibla"].includes(tab) && (
-          <div className="panel">
-            <b>Location · {coords?.join(", ") || "Choose a place"}</b>
-            <p>Stored on this device. Update when travelling.</p>
-            {coords && <button onClick={() => {
-              locationRequest.current++;
-              if (update({ coords: null })) E("");
-            }}>Remove saved location</button>}
-            <button className="action" onClick={locate}>
-              <MapPin size={18} />
-              Use current location
-            </button>
-            <form
-              key={String(coords)}
-              onSubmit={(e) => {
-                e.preventDefault();
-                locationRequest.current++;
-                if (update({
-                  coords: ["lat", "lon"].map(
-                    (n) => +e.target.elements[n].value,
-                  ),
-                })) E("");
-              }}
-            >
-              <div className="line">
-                {["Latitude", "Longitude"].map((n, i) => (
-                  <input
-                    key={n}
-                    aria-label={n}
-                    required
-                    type="number"
-                    name={i ? "lon" : "lat"}
-                    min={i ? -180 : -90}
-                    max={i ? 180 : 90}
-                    step="any"
-                    placeholder={n}
-                    defaultValue={coords?.[i]}
-                  />
-                ))}
-              </div>
-              <button>Use coordinates</button>
-            </form>
-            {coords && (
-              <button onClick={() => update({ coords: null })}>
-                Clear location
-              </button>
-            )}
-          </div>
-        )}
+        {coords && locationPanel}
       </div>
     </main>
   );

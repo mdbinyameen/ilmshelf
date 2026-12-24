@@ -25,7 +25,6 @@ for (const name of [
   "research/daily.bin",
   "research/invocations.bin",
   "research/headings.bin",
-  "books/urdu.bin",
   "quran/verses.json",
   "tafsir/text/114.bin",
 ]) {

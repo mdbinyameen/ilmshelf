@@ -2,6 +2,7 @@ package app.nur.watch;
 
 import android.app.*;
 import android.content.*;
+import android.os.BatteryManager;
 import android.os.Build;
 import org.json.*;
 
@@ -55,6 +56,35 @@ public class Plan extends BroadcastReceiver {
     }
 
     static final long LISTEN_WINDOW_MS = 45 * 60_000L;
+    private static final long LONGEST_WINDOW_MS = 4 * 60 * 60_000L;
+
+    /** Listens until the prayer time ends, because most people do not pray at its first minute. */
+    static long listenUntil(Context context, JSONArray list, int index) {
+        JSONObject prayer = list.optJSONObject(index);
+        long at = prayer.optLong("at");
+        long end = prayer.optLong("endsAt");
+        JSONObject following = list.optJSONObject(index + 1);
+        if (end <= at && following != null && !"Fajr".equals(prayer.optString("name"))) {
+            end = following.optLong("startsAt", following.optLong("at"));
+        }
+        BatteryManager battery = context.getSystemService(BatteryManager.class);
+        int level = battery == null ? 100 : battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        if (level > 0 && level < 25) end = 0;
+        return Math.min(at + LONGEST_WINDOW_MS, Math.max(at + LISTEN_WINDOW_MS, end));
+    }
+
+    /** The first thing that stops automatic counting, or null when it is ready. */
+    static String autoBlocker(Context c) {
+        SharedPreferences prefs = store(c);
+        if (!Session.calibrated(prefs)) return "Calibrate first";
+        if (c.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return "Allow physical activity";
+        if (!c.getSystemService(NotificationManager.class).areNotificationsEnabled()) return "Allow notifications";
+        if (Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
+            return "Allow alarms";
+        if (next(c) == null) return "Send times from phone";
+        return prefs.getBoolean("auto", false) ? null : "Off";
+    }
 
     // Enabling Auto from the open app can still catch a recently started prayer window.
     static void armCurrent(Context context) {
@@ -67,7 +97,8 @@ public class Plan extends BroadcastReceiver {
                 JSONObject prayer = list.getJSONObject(i);
                 long at = prayer.getLong("at");
                 if (at > now) continue;
-                if (now - at < LISTEN_WINDOW_MS) arm(context, prayer.getString("name"), at);
+                long until = listenUntil(context, list, i);
+                if (now < until) arm(context, prayer.getString("name"), at, until);
                 return;
             }
         } catch (JSONException error) {
@@ -75,12 +106,12 @@ public class Plan extends BroadcastReceiver {
         }
     }
 
-    private static void arm(Context context, String name, long at) {
+    private static void arm(Context context, String name, long at, long until) {
         SharedPreferences prefs = store(context);
         if (!Session.calibrated(prefs) || at == prefs.getLong("lastArmedAt", 0)) return;
         try {
             context.startForegroundService(new Intent(context, Session.class)
-                    .putExtra("name", name).putExtra("scheduledAt", at));
+                    .putExtra("name", name).putExtra("scheduledAt", at).putExtra("until", until));
         } catch (IllegalStateException | SecurityException denied) {
             store(context).edit().putString("last", "Auto-start blocked · check watch permissions").apply();
         }
@@ -115,7 +146,11 @@ public class Plan extends BroadcastReceiver {
                 && !Counter.manual) {
             long at = intent.getLongExtra("at", 0);
             long age = System.currentTimeMillis() - at;
-            if (age >= 0 && age < LISTEN_WINDOW_MS) arm(c, intent.getStringExtra("name"), at);
+            if (age >= 0 && "Test".equals(intent.getStringExtra("name"))) {
+                if (age < LISTEN_WINDOW_MS) arm(c, "Test", at, at + LISTEN_WINDOW_MS);
+            } else if (age >= 0) armCurrent(c);
+        } else if (!START.equals(intent.getAction())) {
+            armCurrent(c);
         }
         schedule(c);
     }

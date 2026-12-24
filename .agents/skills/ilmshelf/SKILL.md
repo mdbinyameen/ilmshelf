@@ -15,10 +15,8 @@ Read only the relevant references here.
 - For packaging or publishing, see [builds](references/builds.md).
 
 The repository supports Android phone, Wear OS, iOS, and watchOS builds. The
-`release.yml` workflow runs only after a pull request is merged into `main`.
-It performs the existing full checks, creates the next patch version, builds
-the signed phone AAB and test artifacts, publishes a GitHub release, and can
-upload the AAB to a configurable Play track. It never runs on a push event.
+`release.yml` workflow is started by hand. It builds and verifies the committed
+version, and publishes from `main` only when asked. Merging never publishes.
 
 The Play upload path is opt-in through `./tools/release.sh --signed
 --play-upload --play-track internal`. Keep credentials outside the repository.

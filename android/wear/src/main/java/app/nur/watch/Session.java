@@ -55,20 +55,46 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastSample, startedAt, startElapsed;
     private long lastLive;
-    private final Runnable timeout = this::stopSelf;
+    private final Runnable timeout = new Runnable() {
+        @Override public void run() {
+            // Never cut off a prayer that began near the end of the listening window.
+            if (scheduled && pair != null && pair.bows > 0 && !idle()) {
+                lock.acquire(3 * 60_000L);
+                handler.postDelayed(this, 2 * 60_000L);
+            } else stopSelf();
+        }
+    };
+    private long until;
+
+    /** Long recitation is normal while standing, so wait longer there. */
+    private boolean idle() {
+        return SystemClock.elapsedRealtime() - lastMovement > (pair.standingNow() ? 6 : 2.5) * 60_000;
+    }
+
+    private static int fard(String prayer) {
+        return "Fajr".equals(prayer) ? 2 : "Maghrib".equals(prayer) ? 3 : 4;
+    }
+
+    /** Saves the finished prayer and listens for the next one, such as a Sunnah prayer. */
+    private void nextPrayer() {
+        int counted = pair.rakats;
+        closeReport(SystemClock.elapsedRealtime(), false);
+        pair = load(Plan.store(this), scheduled);
+        if (scheduled && counted >= fard(name)) {
+            handler.removeCallbacks(timeout);
+            handler.postDelayed(timeout, Math.max(1000, Math.min(until - System.currentTimeMillis(), 25 * 60_000L)));
+        }
+        report();
+        RakatComplication.refresh(this);
+        ShortcutsTile.refresh(this);
+    }
     private final Runnable check = new Runnable() {
         public void run() {
             if(SystemClock.elapsedRealtime()-lastSample>5000) {
                 finish("Sensor stopped");
                 stopSelf();
             } else {
-                if (continuous && pair.bows > 0 && SystemClock.elapsedRealtime() - lastMovement > 120_000) {
-                    closeReport(SystemClock.elapsedRealtime(), false);
-                    pair = load(Plan.store(Session.this), false);
-                    report();
-                    RakatComplication.refresh(Session.this);
-                    ShortcutsTile.refresh(Session.this);
-                }
+                if (!manual && !tracing && pair.bows > 0 && (pair.ended || idle())) nextPrayer();
                 if (!tracing && (pair.bows > 0 || pair.takbir)
                         && SystemClock.elapsedRealtime() - lastLive >= 30000) live(true);
                 handler.postDelayed(this,3000);
@@ -120,8 +146,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if ("choosePrayer".equals(intent.getAction()) && System.currentTimeMillis()
-                >= intent.getLongExtra("scheduledAt", 0) + Plan.LISTEN_WINDOW_MS) {
+        until = intent.getLongExtra("until", intent.getLongExtra("scheduledAt", 0) + Plan.LISTEN_WINDOW_MS);
+        if ("choosePrayer".equals(intent.getAction()) && System.currentTimeMillis() >= until) {
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -136,8 +162,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                         new NotificationCompat.Builder(this, "prayer_live").setSmallIcon(R.drawable.ilmshelf_notification)
                         .setContentTitle(name).setContentText("Keep counting or switch to prayer")
                         .addAction(0, "Keep Tasbeeh", keep).setAutoCancel(true).setContentIntent(start).addAction(0, "Switch to prayer", start)
-                        .setTimeoutAfter(Math.max(1, intent.getLongExtra("scheduledAt", 0)
-                                + Plan.LISTEN_WINDOW_MS - System.currentTimeMillis())).build());
+                        .setTimeoutAfter(Math.max(1, until - System.currentTimeMillis())).build());
                 stopSelf();
                 return START_NOT_STICKY;
             }
@@ -179,10 +204,11 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"IlmShelf:Prayer");
         long duration = "Test".equals(name) ? 3 * 60_000L : Plan.LISTEN_WINDOW_MS;
         if (!manual && scheduledAt > 0 && !"Test".equals(name)) {
-            duration = Math.max(1000, scheduledAt + Plan.LISTEN_WINDOW_MS - startedAt);
+            duration = Math.max(1000, until - startedAt);
         }
         if (continuous) duration = DETECTION_DURATION;
         if (tracing) duration = TRACE_DURATION;
+        lock.setReferenceCounted(false);
         lock.acquire(duration+5000L);
         lastSample=SystemClock.elapsedRealtime();
         handler.postDelayed(check,3000);
@@ -278,12 +304,6 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                     startElapsed = lastSample;
                     java.util.Arrays.fill(pair.seconds,0);
                 }
-                if (!continuous && !"Test".equals(name)) {
-                    handler.removeCallbacks(timeout);
-                    handler.postDelayed(timeout, 20 * 60000L);
-                    if (lock.isHeld()) lock.release();
-                    lock.acquire(20 * 60000L + 5000);
-                }
             }
             if (pair.extraSujood > previousExtra) {
                 getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(
@@ -327,15 +347,18 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             storeSession(status, "Review estimate");
             return;
         }
+        if (pair != null) pair.finish();
         boolean completed = status.endsWith("Review");
         storeSession(status, completed ? "Review estimate" : status);
         closeReport(SystemClock.elapsedRealtime(), !completed);
     }
     private void closeReport(long endElapsed, boolean interrupted) {
+        if (pair != null) pair.finish();
         if (startedAt > 0 && pair != null && (pair.bows > 0 || manual || pair.takbir)) {
             live(false);
-            if (forceReport || !continuous || pair.sujood > 0) {
-                if (continuous && endElapsed-lastMovement > 120000) {
+            // Automatic modes also see ordinary movement, so keep only a counted rakat.
+            if (forceReport || manual || pair.rakats > 0) {
+                if (!manual && (pair.ended || endElapsed-lastMovement > 120000)) {
                     endElapsed = lastMovement;
                     pair.restoreAtLastMovement();
                 }
