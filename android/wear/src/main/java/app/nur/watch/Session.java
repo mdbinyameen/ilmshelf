@@ -176,7 +176,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         storeSession("Listening", pair.next());
         if (scheduled) PrayerActivityListener.listen(this,true);
         ShortcutsTile.refresh(this);
-        lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Nibras:Prayer");
+        lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"IlmShelf:Prayer");
         long duration = "Test".equals(name) ? 3 * 60_000L : Plan.LISTEN_WINDOW_MS;
         if (!manual && scheduledAt > 0 && !"Test".equals(name)) {
             duration = Math.max(1000, scheduledAt + Plan.LISTEN_WINDOW_MS - startedAt);
@@ -232,7 +232,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         data.putInt("sujood", pair.sujood);
         data.putInt("extraSujood", pair.extraSujood);
         Wearable.getDataClient(this).putDataItem(request.asPutDataRequest().setUrgent())
-                .addOnFailureListener(error -> android.util.Log.w("Nibras", "Live count sync unavailable", error));
+                .addOnFailureListener(error -> android.util.Log.w("IlmShelf", "Live count sync unavailable", error));
     }
     private void sample(double[] pose, double[] orientation, boolean moving, double time) {
         if(!running) return;
@@ -304,7 +304,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         }
     }
     private void traceFailure(IOException failure) {
-        android.util.Log.w("Nibras", "Could not save motion trace", failure);
+        android.util.Log.w("IlmShelf", "Could not save motion trace", failure);
         if (trace != null) trace.discard();
         trace = null;
         Plan.store(this).edit().putString(TRACE_STATUS, "Trace could not be saved").apply();
