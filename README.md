@@ -91,6 +91,8 @@ Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcod
 
 Use Books to browse the catalog, search across books, continue reading or manage bookmarks. Search runs offline in a worker, returns results as each title finishes, and displays up to 25 matches per title. Search terms are normalized, including Arabic diacritics and Urdu numerals. The Quran index accepts a reference such as `1:6`. Use the reader’s Go control for an ayah, page or hadith number.
 
+The Quran landing screen now separates Arabic reading, Arabic with translations, Tajweed colors, and word-by-word grammar. Translation controls include English, Urdu, both languages, Arabic only, and a local Roman Urdu transliteration generated from the packaged Urdu translation.
+
 - Quran Arabic and verse-aligned translations come from QuranEnc using Hafs Uthmani text, Rowwad English v1.0.22, and Muhammad Junagarhi Urdu v1.1.3. The reader omits footnote markup. See the in-app Sources page for attribution and version details.
 - [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) is a full offline page edition with its own original pagination.
 - The readable [digital Ibn Kathir edition](https://github.com/spa5k/tafsir_api/tree/main/tafsir/en-tafisr-ibn-kathir) groups commentary by ayah. Volume boundaries follow the ten printed titles. The separate PDF index preserves page numbering. The digital edition is not a verbatim conversion of the scans. Printed volume 10 page 526 has a manual transcription.
@@ -145,6 +147,8 @@ Run `python3 tools/editions.py`, `python3 tools/research.py` and `python3 tools/
 ## Beta 8
 
 Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
+
+Smart search answers supported factual questions from the local device library. It derives Quran counts from the packaged edition, uses the local Quran study bank for facts such as named prophets, and quotes matching local passages for Islamic facts, history, seerah and Sahabah topics. Every answer has a local citation or opens the exact matching passage. If the downloaded library cannot verify a question, Smart search says that it has no verified answer instead of inventing one or calling an online model.
 
 Duas includes full Quran verses containing supplications and related passages, plus Arabic, English and Urdu reports from Sahih al-Bukhari's Book of Invocations (including etiquette). The Hadith and Books readers load separate English translations for the six numbered collections. Missing translations remain marked. English Ibn Kathir and Urdu Tafheem are independent commentaries presented by verse. Rebuild reading packets with python3 tools/reading.py after generating the research database.
 

@@ -30,6 +30,7 @@ import { digital, quran, volumeDb, versePlace } from "./library-data";
 import { Translation } from "./Learning";
 import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
+import { romanUrdu } from "./roman-urdu.js";
 import page6472 from "./tools/6472.txt?raw";
 import "./books.css";
 const collections = [
@@ -580,7 +581,7 @@ export default function Books({
             <div className="quranToolbar">
               {bookbar}
               <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {["Read", "Tajweed", "Words & grammar"].map((mode) => (
+                {["Read", "Translations", "Tajweed", "Words & grammar"].map((mode) => (
                   <button
                     key={mode}
                     aria-pressed={studyMode === mode}
@@ -631,6 +632,9 @@ export default function Books({
                 open={move}
               />
             </aside>
+          )}
+          {!loc.at && book.kind === "quran" && (
+            <QuranModes mode={studyMode} setMode={setStudyMode} open={open} />
           )}
           {loc.at ? (
             <Reader
@@ -742,6 +746,36 @@ function JumpVerse({ query, open }) {
     </button>
   ) : null;
 }
+function QuranModes({ mode, setMode, open }) {
+  const modes = [
+    ["Read", "Arabic reading", "Read the Hafs Arabic text with page and ayah navigation."],
+    ["Translations", "Arabic + translation", "Compare the English and Urdu translations."],
+    ["Tajweed", "Tajweed colors", "See local Tajweed rules highlighted word by word."],
+    ["Words & grammar", "Word by word + grammar", "Tap words for Urdu glosses, roots and morphology."],
+  ];
+  return (
+    <section className="quranModes" aria-labelledby="quran-study-heading">
+      <h2 id="quran-study-heading">Study the Quran</h2>
+      <p>Choose a reading surface. All text and study notes are stored on this device.</p>
+      <div className="quranModeGrid">
+        {modes.map(([value, title, description]) => (
+          <button
+            key={value}
+            className="quranModeCard"
+            aria-pressed={mode === value}
+            onClick={() => {
+              setMode(value);
+              open({ id: "quran", vi: 0, at: 1, ayah: 1 });
+            }}
+          >
+            <strong>{title}</strong>
+            <small>{description}</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 function Paragraphs({ text }) {
   return text.split(/\n+/).map((s, i) => {
     if (!s.trim()) return null;
@@ -793,7 +827,7 @@ function Reader({
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const readingSize = displaySettings?.size ?? size;
-  const readingLanguage = displaySettings?.lang ?? lang;
+  const readingLanguage = studyMode === "Read" ? "Arabic only" : displaySettings?.lang ?? lang;
   useEffect(() => {
     const ctrl = new AbortController();
     async function load() {
@@ -1059,7 +1093,7 @@ function Reader({
                 value={lang}
                 onChange={(e) => choose(e.target.value)}
               >
-                {["Both", "English", "Urdu", "Arabic only"].map((s) => (
+                {["Both", "English", "Urdu", "Urdu + Roman Urdu", "Arabic only"].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
@@ -1194,7 +1228,7 @@ function Reader({
                   arabic={data[ayah - 1][0]}
                   key={loc.study?.word}
                   initialWord={loc.study?.word}
-                  mode={studyMode}
+                  mode={studyMode === "Translations" ? "Read" : studyMode}
                   onVerse={(s, a, word, from) =>
                     open(
                       { ...versePlace(book, s, a), study: { word } },
@@ -1208,12 +1242,17 @@ function Reader({
                     <p lang="en">{data[ayah - 1][1]}</p>
                   </>
                 )}
-                {["Both", "Urdu"].includes(readingLanguage) && (
+                {["Both", "Urdu", "Urdu + Roman Urdu"].includes(readingLanguage) && (
                   <>
             <small>QuranEnc Muhammad Junagarhi · v1.1.3</small>
                     <p lang="ur" dir="rtl">
                       {data[ayah - 1][2]}
                     </p>
+                    {readingLanguage === "Urdu + Roman Urdu" && (
+                      <p className="romanUrdu" lang="ur-Latn">
+                        {romanUrdu(data[ayah - 1][2])}
+                      </p>
+                    )}
                   </>
                 )}
                 {tafsirBooks.length > 1 && (

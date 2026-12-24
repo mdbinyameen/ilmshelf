@@ -631,6 +631,10 @@ function App() {
           focusHeading={research === "all"}
           query={submittedSearch}
           back={page === 1 ? "Explore" : null}
+          quranRows={quranRows}
+          studyPool={studyPool}
+          cards={[...all, ...extras.flat()]}
+          openReference={(ref) => { study(false); setVerse("quran/" + ref); }}
           exit={() => study(false)}
           openBooks={(question) => {
             navigate(4);
