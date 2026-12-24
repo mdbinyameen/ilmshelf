@@ -21,7 +21,7 @@ Open **Prayers → Times → Phone reminders** to opt in on Android or iOS. IlmS
 
 The Quran reader offers Tajweed and Words & Grammar in its toolbar. **Report a mistake** prepares a public GitHub issue with the reading reference.
 
-Menu → Quran learning opens five local study modes. Start from zero teaches letters with Quran words, Five-minute lesson selects one ayah for reading and recall, Common words counts Arabic tokens from the packaged Quran and links to ayahs, Spaced review stores due items per profile, and Memorisation progressively hides words and the full ayah.
+Menu → Learn Quran Arabic opens a free offline course of 24 short lessons for people who do not know Arabic. It follows the usual teaching order: word types, noun endings, phrases, sentences, then verbs. Each lesson explains one idea, marks it in real verses using the packaged word grammar, teaches six words and ends with a quiz. Choose a weekly pace to see a finish date. Learned words return in Practise my words at growing intervals. Other tabs teach the 28 letters and vowel marks, show common Quran words, review saved ayahs and help with memorisation. The lessons in `course.js` are original and have not been reviewed by a scholar or Arabic teacher.
 
 ## Today
 
@@ -29,7 +29,7 @@ Tap the date to open the Hijri month calendar, prayer log markers and matching h
 
 Choose **Quiz** or **Fact** directly on Today to study the Quran. The bundled text supplies more than 5,000 questions on verse recognition, passage continuation, surah lengths and prophet stories. Open the reference or tafsir after answering. Chapter totals use the bundled edition. Study notes use the common 86 Makki and 28 Madani classification and count six animal-themed surah titles. [Quran chapter list](https://quran.com/surahs) · [Study notes](https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4)
 
-Open **Menu → Books → Prophets** to read ten stories with their Quran references and any installed prophetic history volumes. The optional imported books require a local build with those editions installed.
+Open **Menu → Stories of the prophets** for a timeline of the 25 prophets named in the Quran. Each story is told in short chapters, and each chapter quotes the verse it comes from and opens it in the reader. The Quran gives no dates, so the order is the traditional one. The Seerah timeline covers 20 events in the life of the Prophet ﷺ with approximate early years. The text is in `prophets.js`. There are no pictures of prophets.
 
 
 ## Daily artwork
@@ -141,7 +141,7 @@ Run `npm run commentary` to fetch the two works independently of the hadith libr
 
 The deck uses two panes from 660 CSS pixels. The book reader opens as a two-page spread from 580 CSS pixels or on two horizontal viewport segments. Swipe horizontally or tap an outer edge to turn a spread. Swipe right to advance in Arabic and Urdu, or left in English. Tap a printed Quran page near its centre to zoom. Reset zoom before swiping again. Exit full page to use the side index. Open Books for reflowable editions and expand Original print editions for page images. The six Urdu Tafheem volumes use [Maududi via zeeyado](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0). Some upstream notes are incomplete. The additional Arabic collections are [OpenITI](https://openiti.org/) texts. Section numbers and translations differ from the original Urdu scans.
 
-Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Summaries are attributed sentence extracts, with keyword and synonym matching. Read the full context and consult a scholar about personal matters.
+Explore → Search the library searches local Quran, Hadith, Tafsir and collected answers. Answers are short quotes with their sources. Read the full context and consult a scholar about personal matters.
 
 [IslamQA.org](https://islamqa.org/scholars/) is a separate directory of scholars and URL-derived listings. Opening a listing requests its public page and caches the text in IndexedDB on that device. This includes Deoband mirror listings. These on-demand pages are outside the full-text summary index.
 
@@ -149,9 +149,9 @@ Run `python3 tools/editions.py`, `python3 tools/research.py` and `python3 tools/
 
 ## Beta 8
 
-Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. Search ranks shared terms, multilingual synonyms and title matches. Partial matches are labeled in the summary. Always read the cited texts in context.
+Today has Smart search. Open the left menu for Explore, Saved and Profiles. Select Profiles to change your theme or feed topics. A profile's selection controls the scrolling deck. Clear it to return to the daily mix. Search ranks shared terms, multilingual synonyms and title matches. Always read the cited texts in context.
 
-Smart search answers supported factual questions from the local device library. It derives Quran counts from the packaged edition, uses the local Quran study bank for facts such as named prophets, and quotes matching local passages for Islamic facts, history, seerah and Sahabah topics. Every answer has a local citation or opens the exact matching passage. If the downloaded library cannot verify a question, Smart search says that it has no verified answer instead of inventing one or calling an online model.
+Smart search quotes, it does not write. `smart-rank.js` combines word matching, synonyms, the offline meaning index and a guide of about 85 common topics in `topic-guide.js`, then shows up to a few short passages. Each has its source, and hadith show a grade when the source gives one. Tap a source to read the full text. If nothing matches well, it says so. The topic guide has not been reviewed by a scholar.
 
 Duas includes full Quran verses containing supplications and related passages, plus Arabic, English and Urdu reports from Sahih al-Bukhari's Book of Invocations (including etiquette). The Hadith and Books readers load separate English translations for the six numbered collections. Missing translations remain marked. English Ibn Kathir and Urdu Tafheem are independent commentaries presented by verse. Rebuild reading packets with python3 tools/reading.py after generating the research database.
 

@@ -3,8 +3,6 @@ import ReportReading from "./ReportReading.jsx";
 import { setStorage } from "./app-storage.js";
 import VerseStudy from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
-import { stories } from "./quran-study.js";
-import Timeline from "./Timeline.jsx";
 import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
@@ -232,6 +230,7 @@ export default function Books({
   pins,
   pin,
   shareText,
+  openStories,
 }) {
   const [shelf, selectShelf] = useState("All books");
   const showAll = shelf === "All books";
@@ -479,18 +478,7 @@ export default function Books({
                 ),
               )}
               {shelf === "Seerat un Nabi" && (
-                <Timeline
-                  title="Seerat un Nabi · interactive timeline"
-                  description="Select an event to open its bundled Sahih al-Bukhari reading location."
-                  events={passages["Seerat un Nabi"].map(([title, number, at]) => ({
-                    id: title,
-                    title,
-                    reference: `Sahih al-Bukhari ${number}`,
-                    text: "Open the local hadith passage and read it in context.",
-                    place: { id: "bukhari", vi: 0, at },
-                  }))}
-                  open={open}
-                />
+                <button className="storiesLink" onClick={() => openStories("seerah")}>Open the seerah timeline</button>
               )}
               {showAll && last && (
                 <>
@@ -516,15 +504,7 @@ export default function Books({
                     .filter((b) => b.collection === "Prophetic history")
                     .map((b) => row(b, { id: b.id }, b.desc))}
                   {!showAll && (
-                    <Timeline
-                      title="Prophets · interactive timeline"
-                      description="Select a prophet to open the corresponding Quran passage in the local reader."
-                      events={stories.map(([name, ref, text]) => {
-                        const [surah, ayah] = ref.split(":").map(Number);
-                        return { id: ref, title: name, reference: `Quran ${ref}`, text, place: versePlace(books[0], surah, ayah) };
-                      })}
-                      open={open}
-                    />
+                    <button className="storiesLink" onClick={() => openStories("prophets")}>Open the stories of the 25 prophets</button>
                   )}
                 </div>
               )}

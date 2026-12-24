@@ -71,7 +71,7 @@ try {
     "Seerat un Nabi",
   ]) {
     await p.locator(".bookTopics").getByText(title, { exact: true }).click();
-    assert.ok(await p.locator(".books .item, .timelineEvent").count(), title);
+    assert.ok(await p.locator(".books .item, .storiesLink").count(), title);
   }
   await p
     .getByText(/first revelation and/)
