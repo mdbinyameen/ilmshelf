@@ -27,7 +27,7 @@ try {
     const button = (name) =>
       p.getByRole("button", { name, exact: true }).first();
     await button("Quran").click();
-    await p.locator(".chapter").first().click();
+    await button("Arabic reading").click();
     const verse = p.locator(".verseStudy").first();
     const line = verse.locator("p");
     await line.waitFor();
