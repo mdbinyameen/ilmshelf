@@ -23,3 +23,10 @@ test('XR fallback',async()=>assert.equal(await displayMode({}),'phone-or-externa
 test('XR supported',async()=>assert.equal(await displayMode({navigator:{xr:{isSessionSupported:async()=>true}}}),'immersive-ar'));
 test('speech consent required',()=>assert.throws(()=>listen({})));
 test('camera cleanup',()=>{let stopped=false;closeCamera({getTracks:()=>[{stop:()=>stopped=true}]});assert.equal(stopped,true)});
+test('recognition ending by itself is reported, a manual stop is not',()=>{
+  let instance, ended=0;
+  class Recognition { constructor(){instance=this} start(){} abort(){this.onend()} }
+  const stop=listen({allowRemote:true,env:{SpeechRecognition:Recognition},onEnd:()=>ended++});
+  instance.onend(); assert.equal(ended,1);
+  stop(); assert.equal(ended,1);
+});

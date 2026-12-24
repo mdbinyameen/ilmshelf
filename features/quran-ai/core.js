@@ -38,7 +38,7 @@ export function closeCamera(stream) { for(const track of stream?.getTracks() ?? 
 
 // Browser speech recognition is optional and may use a remote service.
 // Require explicit consent before invoking this adapter.
-export function listen({match,onResult,onError,allowRemote=false,env=globalThis}) {
+export function listen({match,onResult,onError,onEnd,allowRemote=false,env=globalThis}) {
   if(!allowRemote) throw new Error('Speech provider consent required');
   const Recognition=env.SpeechRecognition||env.webkitSpeechRecognition;
   if(!Recognition) throw new Error('Speech recognition unavailable');
@@ -48,8 +48,11 @@ export function listen({match,onResult,onError,allowRemote=false,env=globalThis}
     if(e.results[i].isFinal) onResult(match(e.results[i][0].transcript));
   }};
   recognition.onerror=e=>onError?.(e.error);
+  // Recognition can end on its own (silence, interruption, network loss).
+  let stopped=false;
+  recognition.onend=()=>{if(!stopped) onEnd?.();};
   recognition.start();
-  return ()=>recognition.abort();
+  return ()=>{stopped=true;recognition.abort();};
 }
 
 // OS routes audio to connected Bluetooth headphones by default.
