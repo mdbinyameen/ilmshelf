@@ -30,7 +30,6 @@ import { digital, quran, volumeDb, versePlace } from "./library-data";
 import { Translation } from "./Learning";
 import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
-import { romanUrdu } from "./roman-urdu.js";
 import page6472 from "./tools/6472.txt?raw";
 import "./books.css";
 const collections = [
@@ -582,7 +581,7 @@ export default function Books({
             <div className="quranToolbar">
               {bookbar}
               <div className="studyTabs" role="group" aria-label="Quran study mode">
-                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["roman", "Roman Urdu"], ["tajweed", "Tajweed"], ["words", "Words & grammar"]].map(([option, label]) => (
+                {[["ayah", "Ayah mode"], ["fullSurah", "Full surah"], ["arabic", "Arabic"], ["english", "English"], ["urdu", "Urdu"], ["tajweed", "Tajweed"], ["words", "Words & grammar"]].map(([option, label]) => (
                   <button
                     key={option}
                     aria-pressed={quranOptions.includes(option)}
@@ -808,7 +807,6 @@ function QuranContent({ data, at, ayah, book, loc, activeStudyMode, quranOptions
   const showArabic = quranOptions.includes("arabic") || activeStudyMode !== "Read";
   const showEnglish = quranOptions.includes("english");
   const showUrdu = quranOptions.includes("urdu");
-  const showRoman = quranOptions.includes("roman") && showUrdu;
   return (
     <div className={fullSurah ? "surahFlow" : "ayahFlow"}>
       {rows.map((row, index) => {
@@ -836,7 +834,6 @@ function QuranContent({ data, at, ayah, book, loc, activeStudyMode, quranOptions
             ))}
             {showEnglish && <p lang="en">{row[1]}</p>}
             {showUrdu && <p lang="ur" dir="rtl">{row[2]}</p>}
-            {showRoman && <p className="romanUrdu" lang="ur-Latn">{romanUrdu(row[2])}</p>}
           </article>
         );
       })}
@@ -878,7 +875,7 @@ function Reader({
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const readingSize = displaySettings?.size ?? size;
-  const readingLanguage = quranOptions.includes("english") && quranOptions.includes("urdu") ? "Both" : quranOptions.includes("english") ? "English" : quranOptions.includes("urdu") ? (quranOptions.includes("roman") ? "Urdu + Roman Urdu" : "Urdu") : "Arabic only";
+  const readingLanguage = quranOptions.includes("english") && quranOptions.includes("urdu") ? "Both" : quranOptions.includes("english") ? "English" : quranOptions.includes("urdu") ? "Urdu" : "Arabic only";
   const activeStudyMode = quranOptions.includes("words") ? "Words & grammar" : quranOptions.includes("tajweed") ? "Tajweed" : "Read";
   useEffect(() => {
     const ctrl = new AbortController();
@@ -1139,16 +1136,16 @@ function Reader({
               />
               <button>Go</button>
             </form>
-            {isQ ? (
+            {isQ && focused ? (
               <select
                 aria-label="Translations"
                 value={readingLanguage}
                 onChange={(e) => {
                   const value = e.target.value;
-                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu + Roman Urdu" ? ["arabic", "urdu", "roman"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
+                  setQuranOptions(value === "Both" ? ["arabic", "english", "urdu"] : value === "English" ? ["arabic", "english"] : value === "Urdu" ? ["arabic", "urdu"] : ["arabic"]);
                 }}
               >
-                {["Both", "English", "Urdu", "Urdu + Roman Urdu", "Arabic only"].map((s) => (
+                {["Both", "English", "Urdu", "Arabic only"].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>

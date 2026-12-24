@@ -261,6 +261,7 @@
   max-width: 100%;
   margin-inline: auto;
   display: flex;
+  flex-wrap: nowrap;
   overflow-x: auto;
   justify-content: flex-start;
 }
@@ -290,7 +291,9 @@
 .ayahActions svg {
   color: inherit;
 }
-.verseStudy {
+.surahAyah.verseStudy {
+  padding-inline: 14px;
+  border-radius: 14px;
   margin-bottom: 20px;
 }
 .surahFlow { display: grid; gap: 12px; }
@@ -468,13 +471,6 @@
 .quranModeCard strong,
 .quranModeCard small { display: block; }
 .quranModeCard small { margin-top: 6px; line-height: 1.4; }
-.romanUrdu {
-  direction: ltr;
-  text-align: left;
-  font-family: "DM Sans", sans-serif;
-  font-size: 17px;
-  line-height: 1.6;
-}
 @media (max-width: 440px) {
   .quranModeGrid { grid-template-columns: 1fr; }
 }

@@ -91,7 +91,7 @@ Run `npx cap open ios` after sync. Select the App scheme and a simulator in Xcod
 
 Use Books to browse the catalog, search across books, continue reading or manage bookmarks. Search runs offline in a worker, returns results as each title finishes, and displays up to 25 matches per title. Search terms are normalized, including Arabic diacritics and Urdu numerals. The Quran index accepts a reference such as `1:6`. Use the reader’s Go control for an ayah, page or hadith number.
 
-The Quran landing screen now separates Arabic reading, Arabic with translations, Tajweed colors, and word-by-word grammar. Translation controls include English, Urdu, both languages, Arabic only, and a local Roman Urdu transliteration generated from the packaged Urdu translation.
+The Quran landing screen now separates Arabic reading, Arabic with translations, Tajweed colors, and word-by-word grammar. Translation controls include English, Urdu, both languages and Arabic only. Roman Urdu is not offered until a reviewed edition is available.
 
 - Quran Arabic and verse-aligned translations come from QuranEnc using Hafs Uthmani text, Rowwad English v1.0.22, and Muhammad Junagarhi Urdu v1.1.3. The reader omits footnote markup. See the in-app Sources page for attribution and version details.
 - [Irfan-ul-Quran Urdu](https://archive.org/details/quran-shareef-with-urdu-translation) is a full offline page edition with its own original pagination.

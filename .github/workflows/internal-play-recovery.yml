@@ -64,9 +64,11 @@ jobs:
           npm run library
 
       - name: Run the signed internal release automation
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            ./tools/release.sh "${{ inputs.version }}" --signed --play-upload --play-track internal
+          if [ -n "$VERSION" ]; then
+            ./tools/release.sh "$VERSION" --signed --play-upload --play-track internal
           else
             ./tools/release.sh --signed --play-upload --play-track internal
           fi

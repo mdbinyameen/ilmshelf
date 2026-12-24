@@ -125,3 +125,10 @@ test("Quran study bank has thousands of distinct, cited questions and real illus
     }
   }
 });
+
+import { withoutNoteMarks } from "./verse-text.js";
+test("translation note markers are hidden without touching bracketed words", () => {
+  assert.equal(withoutNoteMarks("the One[1];"), "the One;");
+  assert.equal(withoutNoteMarks("ایک [2] ہے۔[10]"), "ایک ہے۔");
+  assert.equal(withoutNoteMarks("recite [the Quran] 7:1"), "recite [the Quran] 7:1");
+});
