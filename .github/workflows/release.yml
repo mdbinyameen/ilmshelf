@@ -32,7 +32,7 @@ permissions:
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
