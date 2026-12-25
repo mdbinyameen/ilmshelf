@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,7 +87,12 @@ private fun XRPanelContent(webView: WebView, mode: String, switchMode: () -> Uni
         color = Color.Transparent,
     ) {
         Column(Modifier.fillMaxSize()) {
-            Button(onClick = switchMode, modifier = Modifier.align(Alignment.End).padding(8.dp)) {
+            Button(
+                onClick = switchMode,
+                modifier = Modifier.align(Alignment.End).padding(8.dp),
+                // The app's gold, as in home.css.
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF8C46C), contentColor = Color(0xFF2A1C05)),
+            ) {
                 Text(mode)
             }
             AndroidView(

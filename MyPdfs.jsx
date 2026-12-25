@@ -14,6 +14,8 @@ export function volumeOf(books, id) {
     if (volume) return { book, volume, title: book.title + (book.vols.length > 1 ? ", " + volume.name : "") };
   }
 }
+// Under copyright and not in the library. A copy that the reader adds opens in My PDFs.
+const wanted = ["Tadabbur-i-Quran, Amin Ahsan Islahi · Urdu", "Tadabbur-i-Quran, Amin Ahsan Islahi · English"];
 const search = (title) => findBook(/urdu/i.test(title) ? title : title + " Urdu");
 export const FindLink = ({ title, children = "Find this book", ...rest }) => (
   <a className="findBook" href={search(title)} target="_blank" rel="noreferrer" {...rest}>{children} <ArrowUpRight size={17} /></a>
@@ -165,6 +167,12 @@ export function FindBooks({ books, back }) {
             <div className="pdfRow" key={each.id}>
               <button className="item" onClick={() => choose(each.id)}><span>{each.title}<em>Urdu, {count(each)}{added(each) > 0 && ". " + added(each) + " added"}</em></span><ChevronRight size={17} /></button>
               <FindLink title={each.title} aria-label={"Find " + each.title}>Find</FindLink>
+            </div>
+          ))}
+          {wanted.filter((title) => fold(title).includes(fold(query))).map((title) => (
+            <div className="pdfRow" key={title}>
+              <span>{title}<em>Your own copy only</em></span>
+              <a className="findBook" href={findBook(title)} target="_blank" rel="noreferrer" aria-label={"Find " + title}>Find <ArrowUpRight size={17} /></a>
             </div>
           ))}
           {query.trim() && <a className="findBook wide" href={findBook(query.trim())} target="_blank" rel="noreferrer">Search Google for “{query.trim()}” <ArrowUpRight size={17} /></a>}

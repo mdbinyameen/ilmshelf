@@ -3,8 +3,8 @@ import { audioKind, watchKind } from "./device-kind.js";
 import "./device-art.css";
 
 // Drawn here, not photographs, so no maker's picture is copied. Watch colours are those of the watch apps.
-const rings = ["#eac193", "#df9c82", "#c6decf", "#c4b3d0", "#9ebfc9"];
-const face = { ground: "#172324", surface: "#314440", olive: "#223231", cream: "#f7efdf", muted: "#b7c7c3", accent: "#eac193", ink: "#30241a" };
+const rings = ["#f8c46c", "#f2937b", "#8fd8b8", "#b9a5f2", "#86c5ee"];
+const face = { ground: "#131629", surface: "#343956", cream: "#f1eefc", muted: "#b3afce", accent: "#f8c46c", ink: "#2a1c05" };
 
 /** Two gradients, light and dark, with ids that are safe on a page with several drawings. */
 function useShade() {
@@ -18,7 +18,7 @@ function useShade() {
   return { fill, defs: (
     <defs>
       {stops("metal", ["#8d9391", "#e9ecea", "#a4aaa8", "#5e6462"])}
-      {stops("band", ["#1d2a2b", "#3b4c4c", "#1a2526"])}
+      {stops("band", ["#1b1f38", "#3a4066", "#181b31"])}
       {stops("white", ["#ffffff", "#e9e8e4", "#bdbcb8"], true)}
       {stops("dark", ["#4b5254", "#23282a", "#121516"], true)}
       {stops("lens", ["#2d3b49", "#10171d", "#2a2440"])}
@@ -42,13 +42,11 @@ export function WatchArt({ name, apple, prayer, time, logged = [] }) {
       <rect x="176" y="108" width="11" height="30" rx="5" fill={fill("metal")} /><rect x="177" y="154" width="5" height="34" rx="2.5" fill={fill("metal")} />
       <rect x="38" y="52" width="142" height="176" rx="44" fill={fill("metal")} /><rect x="43" y="57" width="132" height="166" rx="39" fill="#050707" />
       <rect x="49" y="63" width="120" height="154" rx="33" fill={face.ground} />
-      <text x="109" y="93" textAnchor="middle" className="artSerif" fontSize="17" fill={face.accent}>IlmShelf</text>
-      {[["Prayer", face.accent, face.ink], ["Tasbeeh", face.surface], ["Daily Ayah", face.olive], ["Today’s Fact", face.surface]].map(([label, colour, ink = face.cream], i) => (
-        <g key={label} transform={`translate(${56 + (i % 2) * 55} ${104 + (i >> 1) * 50})`}>
-          <rect width="51" height="45" rx="16" fill={colour} /><circle cx="25.5" cy="16" r="5" fill="none" stroke={i ? face.accent : ink} strokeWidth="1.8" />
-          <text x="25.5" y="35" textAnchor="middle" fontSize="8" fill={ink}>{label}</text>
-        </g>
-      ))}
+      {rings.map((colour, i) => <rect key={colour} x="54" y="68" width="110" height="144" rx="28" pathLength="100" fill="none" strokeLinecap="round" strokeWidth="4.5" stroke={logged[i] ? colour : face.surface} strokeDasharray="15.5 84.5" strokeDashoffset={-(i * 20 + 14)} />)}
+      <text x="109" y="110" textAnchor="middle" fontSize="10" fill={face.muted}>{prayer ? "Next" : "Welcome to"}</text>
+      <text x="109" y="136" textAnchor="middle" className="artSerif" fontSize="24" fill={face.cream}>{prayer || "IlmShelf"}</text>
+      <text x="109" y="152" textAnchor="middle" fontSize="9.5" fill={face.accent}>{time || "Send times from phone"}</text>
+      <rect x="72" y="162" width="74" height="28" rx="14" fill={face.accent} /><text x="109" y="180" textAnchor="middle" fontSize="12" fill={face.ink}>Start</text>
     </svg>
   );
   return (

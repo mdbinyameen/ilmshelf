@@ -12,7 +12,7 @@ const current = () => (chosen ??= readProfilePreference(scoped, key, "Urdu") ===
 const changed = () => listeners.forEach((listener) => listener());
 const subscribe = (listener) => (listeners.add(listener), () => listeners.delete(listener));
 
-function chooseUrdu(script) {
+export function chooseUrdu(script) {
   chosen = script;
   setStorage(scoped(key), JSON.stringify(script)).catch(() => window.dispatchEvent(new Event("ilmshelfStorageError")));
   changed();

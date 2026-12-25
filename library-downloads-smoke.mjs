@@ -51,6 +51,22 @@ try {
     };
   });
   await page.goto("http://127.0.0.1:4185/");
+  // A new install asks how to read before Today, once.
+  await page.getByRole("heading", { name: "Your offline library" }).waitFor();
+  assert.equal(await page.getByRole("navigation").count(), 0);
+  await page.getByRole("button", { name: "Roman Urdu" }).click();
+  await page.getByRole("button", { name: "Dark" }).click();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/welcome.png" });
+  await page.getByRole("button", { name: "Start reading" }).click();
+  await page.getByRole("button", { name: "Open menu" }).waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: "Open menu" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Start reading" }).count(), 0);
+  const chosen = await page.evaluate(() => JSON.parse(localStorage.getItem("ilmshelf.state.v1")));
+  assert.equal(chosen["nur.urdu"], '"Roman"');
+  assert.equal(chosen["nur.lessonLanguage"], '"Roman"');
+  assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "urdu"]);
+  assert.equal(chosen.appearance, '"Dark"');
   await page.getByText("Full library not downloaded", { exact: true }).waitFor();
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/notice.png" });
   await page.getByRole("button", { name: "Retry", exact: true }).click();

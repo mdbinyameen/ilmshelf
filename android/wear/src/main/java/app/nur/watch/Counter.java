@@ -69,7 +69,7 @@ public class Counter extends Activity  {
         b.setPadding(0,0,0,0);
         b.setTextSize(14);
         b.setTextColor(NibrasTile.CREAM);
-        b.setTypeface(getResources().getFont(R.font.dm_sans));
+        b.setTypeface(getResources().getFont(R.font.figtree));
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(NibrasTile.TRACK));
         b.setOnClickListener(v -> run.run());
         boolean horizontal = row.getOrientation() == LinearLayout.HORIZONTAL;
@@ -116,7 +116,7 @@ public class Counter extends Activity  {
         label.setGravity(Gravity.CENTER);
         label.setTextSize(size);
         label.setTextColor(NibrasTile.CREAM);
-        label.setTypeface(getResources().getFont(R.font.dm_sans));
+        label.setTypeface(getResources().getFont(R.font.figtree));
         row.addView(label);
         return label;
     }
@@ -174,7 +174,7 @@ public class Counter extends Activity  {
         panel.addView(row);
         button(row, "−", () -> setCount(count-1)).setContentDescription("Subtract rakat");
         dial = text(row, 38);
-        dial.setTypeface(getResources().getFont(R.font.source_serif));
+        dial.setTypeface(getResources().getFont(R.font.literata));
         count = prefs.getInt("count", 0);
         button(row, "+", () -> setCount(count+1)).setContentDescription("Add rakat");
         totals = metricsRow(panel);
@@ -262,7 +262,7 @@ public class Counter extends Activity  {
         sessionHeading.setMaxLines(1);
         sessionHeading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sessionCount = text(content, screen < 205 ? 40 : 46);
-        sessionCount.setTypeface(getResources().getFont(R.font.source_serif));
+        sessionCount.setTypeface(getResources().getFont(R.font.literata));
         sessionCount.setIncludeFontPadding(false);
         sujoodDots = text(content, 15);
         sujoodDots.setTextColor(NibrasTile.BRASS);
@@ -294,7 +294,7 @@ public class Counter extends Activity  {
         prayersLogged.setGravity(Gravity.CENTER);
         prayersLogged.setTextSize(21);
         prayersLogged.setTextColor(NibrasTile.CREAM);
-        prayersLogged.setTypeface(getResources().getFont(R.font.source_serif));
+        prayersLogged.setTypeface(getResources().getFont(R.font.literata));
         dial.addView(prayersLogged, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
 
         LinearLayout markers = metricsRow(prayersToday);

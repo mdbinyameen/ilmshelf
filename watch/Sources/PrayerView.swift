@@ -3,6 +3,7 @@ import SwiftUI
 struct PrayerView: View {
     @ObservedObject var session: Session
     @ObservedObject var data: WatchData
+    @State var choosing = false // opened with Start, so ask for the prayer at once
     @AppStorage("kind") private var kind = "Fard"
     @State private var showPrayer = false
     @State private var showTarget = false
@@ -21,7 +22,6 @@ struct PrayerView: View {
                             counts: [sequence.qiyam, sequence.bows, sequence.sujood, sequence.sitting],
                             cue: sequence.cue)
                     Button("Stop session", systemImage: "stop.fill") { session.stop() }
-                        .tint(Color(red: 0.95, green: 0.72, blue: 0.67))
                 } else {
                     TimelineView(.periodic(from: .now, by: 30)) { clock in
                         overview(at: clock.date)
@@ -68,6 +68,13 @@ struct PrayerView: View {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive) { session.count = 0 }
         }
+        .onAppear {
+            guard choosing else { return }
+            choosing = false
+            if !session.active, !session.calibrating {
+                if session.calibrated { showPrayer = true } else { session.beginTraining() }
+            }
+        }
         .onDisappear { if session.active { session.stop("Paused · review", interrupted: true) } }
     }
 
@@ -86,20 +93,16 @@ struct PrayerView: View {
 
     private func overview(at now: Date) -> some View {
         let current = data.current(at: now)?.name
-        let logged = Set(data.reports.filter {
-            Calendar.current.isDate($0.date, inSameDayAs: now) && !$0.interrupted && $0.rakats > 0
-        }.compactMap(\.prayer))
+        let logged = data.logged(on: now)
         let names = WatchData.prayerNames
         return VStack(spacing: 6) {
             Text(current.map { "\($0) · now" } ?? "Prayers today")
                 .font(WatchStyle.sans(14)).foregroundStyle(WatchStyle.accent)
             ZStack {
-                ForEach(names.indices, id: \.self) { i in
-                    Circle().strokeBorder(logged.contains(names[i]) ? WatchStyle.rings[i] : WatchStyle.surface, lineWidth: 3)
-                        .padding(CGFloat(i * 5))
-                }
+                EdgeRing(colors: names.indices.map { logged.contains(names[$0]) ? WatchStyle.rings[$0] : nil },
+                         current: names.firstIndex { $0 == current })
                 Text("\(names.filter(logged.contains).count)/5").font(WatchStyle.serif(20))
-            }.frame(width: 74, height: 74)
+            }.frame(width: 112, height: 70)
                 .accessibilityLabel("\(names.filter(logged.contains).count) of five prayers logged")
             HStack(spacing: 2) {
                 ForEach(names.indices, id: \.self) { i in
@@ -114,7 +117,7 @@ struct PrayerView: View {
             }.font(WatchStyle.sans(10, relativeTo: .caption2))
             Button(session.calibrated ? "Start prayer" : "Calibrate", systemImage: session.calibrated ? "play.fill" : "slider.horizontal.3") {
                 if session.calibrated { showPrayer = true } else { session.beginTraining() }
-            }.tint(WatchStyle.accent)
+            }.buttonStyle(WatchButton(main: true))
             HStack(spacing: 1) {
                 NavigationLink {
                     PrayerSettings(kind: $kind, data: data, session: session)
@@ -142,13 +145,7 @@ struct PrayerView: View {
         let segments = session.target == 0 ? 6 : session.target
         let filled = session.target == 0 ? progress : count
         return ZStack {
-            ForEach(0..<segments, id: \.self) { index in
-                Circle().trim(from: CGFloat(index) / CGFloat(segments) + 0.014,
-                              to: CGFloat(index + 1) / CGFloat(segments) - 0.014)
-                    .stroke(index < filled ? WatchStyle.accent : WatchStyle.surface,
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }.accessibilityHidden(true)
+            EdgeRing(colors: (0..<segments).map { $0 < filled ? WatchStyle.accent : nil }, radius: 34)
             VStack(spacing: 3) {
                 Text(title).font(WatchStyle.sans(13)).foregroundStyle(WatchStyle.accent)
                 Text(session.target == 0 ? "\(count)" : "\(count) / \(session.target)")
@@ -157,7 +154,7 @@ struct PrayerView: View {
                 PositionCounts(counts: counts, cue: cue)
                 Text(cue).font(.caption2).foregroundStyle(WatchStyle.accent)
             }.padding(.horizontal, 10)
-        }.frame(height: 145).padding(.horizontal, 3)
+        }.frame(height: 152)
     }
 }
 
@@ -219,7 +216,7 @@ private struct PrayerSettings: View {
     }
 }
 
-private struct PrayerHistoryView: View {
+struct PrayerHistoryView: View {
     @ObservedObject var data: WatchData
     var body: some View {
         List {

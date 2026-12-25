@@ -6,9 +6,9 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - Sources
-      - path: ../android/wear/src/main/res/font/dm_sans.ttf
+      - path: ../android/wear/src/main/res/font/figtree.ttf
         buildPhase: resources
-      - path: ../android/wear/src/main/res/font/source_serif.ttf
+      - path: ../android/wear/src/main/res/font/literata.ttf
         buildPhase: resources
       - path: ../android/wear/src/main/assets/licenses
         type: folder
@@ -35,7 +35,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.nur.daily.watchkitapp
             CFBundleURLSchemes: [ilmshelf-watch]
-        UIAppFonts: [dm_sans.ttf, source_serif.ttf]
+        UIAppFonts: [figtree.ttf, literata.ttf]
         NSMotionUsageDescription: IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.
         WKBackgroundModes: [mindfulness]
   IlmShelfWatchShortcuts:

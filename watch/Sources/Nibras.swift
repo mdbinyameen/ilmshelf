@@ -110,19 +110,16 @@ struct TasbeehView: View {
                 tracker.add(manual: true)
             } label: {
                 ZStack {
-                    Circle().strokeBorder(WatchStyle.surface, lineWidth: 4)
-                    Circle().trim(from: 0, to: CGFloat(tracker.step) / CGFloat(tracker.size))
-                        .stroke(WatchStyle.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90)).padding(2)
+                    EdgeRing(colors: [nil], progress: CGFloat(tracker.step) / CGFloat(tracker.size), radius: 34)
                     VStack(spacing: 1) {
                         Text("\(tracker.step)").font(WatchStyle.serif(33)).monospacedDigit()
                         Text("of \(tracker.size)").font(.caption2).foregroundStyle(WatchStyle.muted)
                         Text("Tap to count").font(.caption2)
                     }
-                }.frame(width: 106, height: 106)
+                }.frame(maxWidth: .infinity, minHeight: 124).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("\(tracker.step) of \(tracker.size). Add one")
-            Text("\(tracker.total / tracker.size) rounds · \(tracker.total) total").font(.caption)
-            Text(tracker.status).foregroundStyle(.mint)
+            Text("\(tracker.total / tracker.size) \(tracker.total / tracker.size == 1 ? "round" : "rounds") · \(tracker.total) total").font(.caption)
+            Text(tracker.status).foregroundStyle(WatchStyle.accent)
             if tracker.mode == .off {
                 if tracker.profile.count == 2 {
                     Button("Start auto now") { tracker.begin(.counting) }
