@@ -65,7 +65,7 @@ public class ProblemReport extends Plugin {
     @PluginMethod public void read(PluginCall call) {
         JSObject answer = new JSObject()
             .put("device", "IlmShelf " + BuildConfig.VERSION_NAME + " on " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.SDK_INT)
-            .put("crash", lastCrash()).put("newCrash", crash(getContext()).lastModified() > 0).put("stops", recentStops()).put("watch", "").put("prayer", false);
+            .put("crash", lastCrash()).put("newCrash", crash(getContext()).lastModified() > 0).put("stops", recentStops()).put("voice", QuranVoice.notes()).put("watch", "").put("prayer", false);
         prayer = null;
         Wearable.getDataClient(getContext()).getDataItems().addOnSuccessListener(items -> {
             try {

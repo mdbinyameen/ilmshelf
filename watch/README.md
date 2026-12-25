@@ -32,7 +32,9 @@ If the watch misses a position but the order of prayer shows the rakat was compl
 4. Check that the next prayer and time are correct. If something is missing, the watch shows what it is under **Auto count**.
 5. Tap **Test in 1 min** for a three-minute trial.
 
-Raise your hands to your ears for takbir, then fold them. Two pulses confirm that counting has started. Opening the prayer counter also makes the watch listen for 20 minutes, for a prayer later than its usual listening time.
+**Start prayer** begins at once. It takes the prayer from the time of day, and the type from Settings.
+
+With **Auto** on, raise your hands to your ears for takbir, then fold them. Two pulses confirm that counting has started. Opening the prayer counter also makes the watch listen for 20 minutes, for a prayer later than its usual listening time.
 
 The watch listens until the prayer time ends, for up to 4 hours. With a low battery (under 25%) it listens for 45 minutes. It stops 25 minutes after a complete Fard. If the next prayer begins while it is still listening, it saves the last prayer and continues with the new one. Longer listening uses more battery.
 

@@ -60,6 +60,40 @@ public class QuranVoice extends Plugin {
     /** The verses that should come next, which the speech service then hears more easily. */
     private ArrayList<String> expected = new ArrayList<>();
     private int unheard;
+    /** Arabic words have arrived, so this way of listening works. */
+    private boolean works;
+    private boolean soundCame;
+    /** What the speech service answered, without any of the words, for a problem report. */
+    private static final StringBuilder notes = new StringBuilder();
+
+    static synchronized String notes() { return notes.toString(); }
+
+    private void note(String text) {
+        synchronized (QuranVoice.class) {
+            if (notes.length() > 3000) notes.delete(0, notes.indexOf("\n", 1000) + 1);
+            SpeechChoices.Choice now = choices.get(choice);
+            notes.append(now.service == null ? "default" : now.service[0]).append(' ').append(now.language)
+                .append(now.offline ? " offline" : "").append(worn == null ? "" : " worn microphone").append(": ").append(text).append('\n');
+        }
+    }
+
+    /** Nothing was understood. Keeps a way that has worked, and otherwise tries the next microphone or service. */
+    private void nothingHeard(boolean sound) {
+        unheard++;
+        if (!works && worn != null && unheard >= 2) {
+            closeWorn();
+            unheard = 0;
+            state(true, "Your earbuds’ microphone gives no clear sound. Listening with the phone’s microphone now. Keep it near the recitation.");
+        } else if (!works && sound && unheard >= 2) {
+            unheard = 0;
+            if (tryNext()) return;
+            choice = 0;
+            if (recognizer != null) recognizer.destroy();
+            recognizer = null;
+            state(true, "The phone hears sound but no Arabic words. Recite a little louder and closer, or add Arabic in your phone’s voice typing settings.");
+        } else if (unheard == 3) state(true, "The recitation is hard to hear. Move the microphone closer to it.");
+        restart(250);
+    }
     private final Runnable starter = this::startRecognizer;
     private TextToSpeech speech;
     private boolean speechReady;
@@ -109,6 +143,7 @@ public class QuranVoice extends Plugin {
             }
             wanted = true;
             failures = unheard = 0;
+            works = false;
             expected = new ArrayList<>();
             if (choices.isEmpty()) choices = SpeechChoices.of(services());
             closeWorn();
@@ -157,6 +192,7 @@ public class QuranVoice extends Plugin {
     private void startRecognizer() {
         if (!wanted || muted) return;
         partial = "";
+        soundCame = false;
         SpeechChoices.Choice now = choices.get(choice);
         if (recognizer == null) {
             recognizer = now.service == null ? SpeechRecognizer.createSpeechRecognizer(getContext())
@@ -169,6 +205,9 @@ public class QuranVoice extends Plugin {
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, now.offline)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            // Reciters pause for breath and stretch letters, so a short silence is not the end.
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
         if (!expected.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, expected);
@@ -234,33 +273,42 @@ public class QuranVoice extends Plugin {
     }
 
     /** Sends the words so far, and once more when the phrase has ended. */
-    private void heard(Bundle results, boolean finished) {
+    private boolean heard(Bundle results, boolean finished) {
         ArrayList<String> texts = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (!wanted || texts == null || texts.isEmpty() || texts.get(0).isEmpty()) return;
+        if (!wanted || texts == null || texts.isEmpty() || texts.get(0).isEmpty()) return false;
+        // Some services answer in another language when they have no Arabic.
+        if (texts.stream().noneMatch(text -> text.codePoints().anyMatch(letter -> letter >= 0x621 && letter <= 0x64A))) return false;
+        if (!works) note("Arabic heard");
+        works = true;
         unheard = 0;
         String all = texts.toString();
-        if (!finished && all.equals(partial)) return;
+        if (!finished && all.equals(partial)) return true;
         partial = all;
         JSObject data = new JSObject();
         data.put("texts", new JSArray(texts));
         data.put("finished", finished);
         notifyListeners("heard", data);
+        return true;
     }
 
     private class Listener implements RecognitionListener {
         @Override public void onResults(Bundle results) {
             failures = 0;
-            heard(results, true);
-            restart(250);
+            if (!wanted) return;
+            if (heard(results, true)) restart(250);
+            else {
+                note("no Arabic in the answer");
+                nothingHeard(true);
+            }
         }
 
         @Override public void onError(int error) {
             if (!wanted) return;
+            note("error " + error + (soundCame ? " after sound" : ", no sound"));
             switch (error) {
                 case SpeechRecognizer.ERROR_NO_MATCH:
                 case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                    if (++unheard == 3) state(true, "The recitation is hard to hear. Move the microphone closer to it.");
-                    restart(250);
+                    nothingHeard(soundCame);
                     return;
                 case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
                     endListening("Allow the microphone to listen to recitation.");
@@ -268,7 +316,7 @@ public class QuranVoice extends Plugin {
                 case SpeechRecognizer.ERROR_NETWORK:
                 case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
                     // A service that works offline may still be left.
-                    if (now().offline && tryNext()) return;
+                    if (tryNext()) return;
                     endListening("Speech recognition needs internet, or Arabic downloaded in your phone’s speech settings.");
                     return;
                 case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
@@ -290,7 +338,7 @@ public class QuranVoice extends Plugin {
         }
 
         @Override public void onReadyForSpeech(Bundle params) {}
-        @Override public void onBeginningOfSpeech() {}
+        @Override public void onBeginningOfSpeech() { soundCame = true; }
         @Override public void onRmsChanged(float rms) {}
         @Override public void onBufferReceived(byte[] buffer) {}
         @Override public void onEndOfSpeech() {}

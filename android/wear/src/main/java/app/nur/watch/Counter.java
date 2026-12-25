@@ -372,8 +372,9 @@ public class Counter extends Activity  {
             else startCalibration();
         } else if (prefs.getBoolean("auto",false)) {
             if (!prefs.getBoolean("askedMotion",false)) permissionReady();
-            Plan.armCurrent(this);
+            // First, because it needs less proof than listening that nobody asked for.
             if (opened) Plan.listenNow(this);
+            Plan.armCurrent(this);
         }
         opened = false;
         Reports.sync(this);
@@ -400,6 +401,7 @@ public class Counter extends Activity  {
         trial.setText(pending ? "Cancel test" : "Test in 1 min");
         String blocker = Plan.autoBlocker(this);
         nextTime.setText(blocker != null && !"Off".equals(blocker) ? blocker : upcoming);
+        if (enabled && blocker != null && !active) status.setText("Auto needs: " + blocker);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         boolean running = Session.running;
         allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
@@ -528,7 +530,6 @@ public class Counter extends Activity  {
         metric.setContentDescription(count < 0 ? name + " unavailable" : count + " detected " + name);
     }
 
-    private android.app.AlertDialog prayerPicker;
     private Intent pendingSession;
     private boolean permissionReady() {
         if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
@@ -723,39 +724,10 @@ public class Counter extends Activity  {
                     .putExtra("manual", true).putExtra(Session.TRACE_EXTRA, true));
             return;
         }
-        if (prayerPicker != null && prayerPicker.isShowing()) return;
+        // Counting starts at once. The time of day gives the prayer, and its type is chosen in Settings.
         JSONObject current = Plan.currentPrayer(this);
-        String currentName = current == null ? "" : current.optString("name");
-        java.util.ArrayList<String> choices = new java.util.ArrayList<>(java.util.Arrays.asList(Reports.PRAYERS));
-        if (choices.remove(currentName)) choices.add(0, currentName);
-        choices.add("Other prayer");
-        String[] labels = choices.toArray(new String[0]);
-        if (currentName.equals(labels[0])) labels[0] += " · now";
-        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Choose prayer")
-                .setItems(labels, (dialog, selected) -> {
-                    Intent session = new Intent(this, Session.class)
-                            .putExtra("name", KINDS[type]).putExtra("manual", true);
-                    String choice = choices.get(selected);
-                    int suggested = 0;
-                    if (!"Other prayer".equals(choice)) {
-                        session.putExtra("prayer", choice);
-                        if (type == 0) suggested = "Fajr".equals(choice) ? 2 : "Maghrib".equals(choice) ? 3 : 4;
-                    }
-                    chooseRakatTarget(session, suggested);
-                }).setNegativeButton("Cancel", null).show();
-    }
-
-    private void chooseRakatTarget(Intent session, int suggested) {
-        java.util.ArrayList<Integer> targets = new java.util.ArrayList<>(java.util.Arrays.asList(1, 2, 3, 4, 0));
-        if (suggested > 0) {
-            targets.remove(Integer.valueOf(suggested));
-            targets.add(0, suggested);
-        }
-        String[] labels = targets.stream().map(target -> target == 0 ? "Open count"
-                : target + (target == 1 ? " rakat" : " rakats")).toArray(String[]::new);
-        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Rakat target")
-                .setItems(labels, (dialog, selected) ->
-                        launchSession(session.putExtra(Session.RAKAT_TARGET, targets.get(selected).intValue())))
-                .setNegativeButton("Cancel", null).show();
+        Intent session = new Intent(this, Session.class).putExtra("name", KINDS[type]).putExtra("manual", true);
+        if (current != null) session.putExtra("prayer", current.optString("name"));
+        launchSession(session);
     }
 }

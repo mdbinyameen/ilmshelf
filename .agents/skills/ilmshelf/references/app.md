@@ -40,7 +40,7 @@ Pages of the reader's own PDFs come from `pdf-search.js` and stay in their own s
 
 ## Quran Lens
 
-The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
+The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. A picture always shows many ayahs: `layout.js` finds each page and removes frames and lines, and each page is read by itself. Test changes with a real photo of an open mushaf, not only with drawn lines. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
 
 ## Phone assistant
 

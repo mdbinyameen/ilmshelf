@@ -154,6 +154,8 @@ try {
   await tap("Start live translation");
   await phone.waitForFunction(() => window.hearing);
   const heading = (name) => phone.locator(".lensLive h2").filter({ hasText: name }).waitFor();
+  await phone.evaluate(() => window.hear("قل هو"));
+  await phone.locator(".lensLive [role=status]").filter({ hasText: "Heard: قل هو" }).waitFor();
   // Nothing below is marked as finished: the reciter has not paused yet.
   await phone.evaluate(() => window.hear("قل هو الله احد"));
   await heading("112:1");

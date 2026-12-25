@@ -4,7 +4,7 @@ import { useAwake } from "./devices.js";
 import { readArabic } from "./ocr.js";
 
 // The part of the picture that is read, as fractions of what the reader sees.
-const guide = { left: 0.04, top: 0.24, width: 0.92, height: 0.3 };
+const guide = { left: 0.02, top: 0.12, width: 0.96, height: 0.5 };
 // In glasses only a small strip is shown, and all of it is read.
 const whole = { left: 0, top: 0, width: 1, height: 1 };
 
@@ -32,7 +32,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
     const stop = () => { stopped = true; stream?.getTracks().forEach((track) => track.stop()); };
     (async () => {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("This device does not give the app a live camera. Choose a photo instead.");
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
       if (stopped) return stop();
       const [track] = stream.getVideoTracks();
       if (track.getCapabilities?.().torch) setTorch(false);
@@ -42,7 +42,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
         const box = video.current.getBoundingClientRect();
         const size = { width: video.current.videoWidth, height: video.current.videoHeight };
         if (size.width && box.width) {
-          const { text, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn);
+          const { texts, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn);
           if (stopped) return;
           setDark(light < 50);
           const exposure = track.getCapabilities?.().exposureCompensation;
@@ -50,7 +50,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
             raised = true;
             track.applyConstraints({ advanced: [{ exposureCompensation: exposure.max * 0.7 }] }).catch(() => {});
           }
-          read.current(text);
+          read.current(texts);
         }
         await new Promise((resolve) => setTimeout(resolve, 200));
       }

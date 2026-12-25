@@ -44,6 +44,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     static final String RAKAT_TARGET = "sessionRakatTarget";
     private String name, prayer;
     private int rakatTarget;
+    private boolean opened;
     private MotionInput motion;
     private boolean manual, continuous;
     private long lastMovement;
@@ -136,7 +137,12 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             for (int j = 0; j < 3; j++) poses[i][j] = prefs.getFloat("pose" + i + j, 0);
             heightDrops[i] = prefs.getFloat("poseHeight" + i, Float.NaN);
         }
-        return new Pair(poses, armed, heightDrops, manual);
+        Pair loaded = new Pair(poses, armed, heightDrops, manual);
+        // Maghrib and Witr end after an odd rakat, so the sitting there is expected.
+        loaded.target = rakatTarget > 0 ? rakatTarget : "Witr".equals(name)
+                || "Maghrib".equals(name) || "Fard".equals(name) && "Maghrib".equals(prayer) ? 3 : 0;
+        loaded.expectingPrayer = opened;
+        return loaded;
     }
 
     @Override public int onStartCommand(Intent intent,int flags,int id) {
@@ -152,6 +158,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         prayer=intent.getStringExtra("prayer");
         rakatTarget = intent.getIntExtra(RAKAT_TARGET, 0);
         if (rakatTarget < 1 || rakatTarget > 4) rakatTarget = 0;
+        opened = intent.getBooleanExtra("opened", false);
         continuous = intent.getBooleanExtra("continuous", false);
         manual=intent.getBooleanExtra("manual",false);
         NotificationChannel channel=new NotificationChannel("count","Prayer counter",NotificationManager.IMPORTANCE_LOW);

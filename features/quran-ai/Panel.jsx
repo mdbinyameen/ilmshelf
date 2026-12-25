@@ -32,6 +32,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   const [status, setStatus] = useState("Loading the Quran…");
   const [candidates, setCandidates] = useState([]);
   const [verse, setVerse] = useState(null);
+  const [page, setPage] = useState([]); // every ayah seen in the picture, in order
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false); // the camera inside the glasses view
@@ -114,6 +115,9 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     follow.current ??= createFollower(match, matchSound);
     const found = follow.current(texts, finished);
     if (!found) {
+      // The words show that listening works, even before they are enough to find a verse.
+      const words = normalizeArabic(texts[0]).split(" ").slice(-6).join(" ");
+      if (words) setStatus(`Heard: ${words}. Keep reciting…`);
       if (finished && !shown.current) accept(texts[0], "speech");
       return;
     }
@@ -126,19 +130,21 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     setStatus("Listening…");
     if (prefs.current.mayPlay) announce(found);
   };
-  const accept = (text, source = "typed") => {
+  const accept = (texts, source = "typed") => {
     if (!alive.current || !match) return;
+    const text = [].concat(texts).join("\n");
     // Several lines together say where a page is from. One short line is compared with single ayahs.
-    const page = source === "photo" || source === "camera" ? matchPage(text) : null;
+    const page = source === "photo" || source === "camera" ? matchPage(texts) : null;
     const located = page && (page.sure || (source === "camera" && page.likely));
     const found = located ? { status: "matched", verse: page.verse, candidates: page.verses }
       : source === "typed" ? match(text) : matchReading(match, text);
     if (source === "photo" && located) {
-      setVerse(page.verse);
-      shown.current = page.verse;
-      setCandidates(page.verses.filter((item) => item !== page.verse));
-      setStatus(page.verses.length > 1 ? `Found ${page.verses.length} ayahs in this photo. The others are below.` : "Verse found");
-      if (prefs.current.mayPlay) playNow(page.verse);
+      const [first] = page.verses;
+      setVerse(first);
+      shown.current = first;
+      setPage(page.verses);
+      setStatus(page.verses.length > 1 ? `Found ${page.verses.length} ayahs in this photo. Tap one to read it.` : "Verse found");
+      if (prefs.current.mayPlay) playNow(first);
       return;
     }
     if (source === "camera") {
@@ -146,8 +152,14 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       const again = found.verse && lastRead.current.some((verses) => verses.includes(found.verse));
       lastRead.current = [located ? page.verses : [found.verse], ...lastRead.current].slice(0, 3);
       unread.current = found.verse && found.verse === shown.current ? 0 : unread.current + 1;
+      if (located && page.verses.includes(shown.current)) {
+        // The same page again. Each reading can add ayahs that the last one missed.
+        unread.current = 0;
+        setPage((before) => before.length > page.verses.length ? before : page.verses);
+        return setStatus("Verse found");
+      }
       if (!unread.current) return setStatus("Verse found");
-      if (found.verse && !again) return setStatus("Checking… hold still");
+      if (found.verse && !again && !(located && page.score >= 60)) return setStatus("Checking… hold still");
       if (!found.verse) {
         // One way of cleaning the picture can miss a page that the others read.
         if (shown.current) return unread.current > looks.length && setStatus("Showing the last verse. Move to the next line.");
@@ -155,13 +167,16 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
         const same = found.candidates.filter((item) => lastSeen.current.includes(item)).slice(0, 3);
         lastSeen.current = found.candidates;
         setCandidates(same);
-        return setStatus(same.length ? "It may be one of these. Tap the right one, or hold closer." : "Hold one line of the Quran inside the frame.");
+        return setStatus(same.length ? "It may be one of these. Tap the right one, or hold closer." : "Point at the page. Many ayahs at once are fine.");
       }
     }
     // Keep the last verse on screen when a phrase is not recognised.
-    if (found.status === "unknown") return setStatus("No verse recognised. Try a longer or clearer part.");
+    if (found.status === "unknown") return setStatus(source === "photo"
+      ? "No verse was recognised in this photo. Hold the phone level above the page, keep it still, and fill the picture with the page."
+      : source === "speech" ? `Heard: ${normalizeArabic(text)}. No verse found yet. Keep reciting…` : "No verse recognised. Try a longer part.");
     setCandidates(found.status === "ambiguous" ? found.candidates : []);
     setVerse(found.verse);
+    setPage(located ? page.verses : []);
     shown.current = found.verse;
     setStatus(found.verse ? "Verse found" : found.candidates.length === 1
       ? "This may be the verse. Tap it to confirm."
@@ -180,13 +195,16 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     forget();
     setStatus("Reading the Arabic on this device. This can take up to a minute…");
     try {
-      let text = "";
-      for (let turn = 0; turn < looks.length && !(text && (matchPage(text).sure || matchReading(match, text).verse)); turn++) {
-        if (turn) setStatus(`Reading the photo again, ${turn + 1} of ${looks.length}…`);
-        ({ text } = await readArabic(file, null, turn));
+      // Two readings together find more of the ayahs than one. More are made only when nothing is found.
+      let read = [];
+      const enough = () => matchPage(read).sure || matchReading(match, read.at(-1)).verse;
+      for (let turn = 0; turn < looks.length && !(turn > 1 && enough()); turn++) {
+        if (turn) setStatus(`Reading the photo again, ${turn + 1} of ${turn > 1 ? looks.length : 2}…`);
+        const { texts } = await readArabic(file, null, turn);
         if (!alive.current) return;
+        read = [...read, ...texts];
       }
-      accept(text, "photo");
+      accept(matchPage(read).sure ? read : read.find((text) => matchReading(match, text).verse) ?? read, "photo");
     } catch {
       if (alive.current) setStatus("This photo could not be read. Try again with better light.");
     } finally {
@@ -206,7 +224,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     window.addEventListener("nibrasReaderBack", close);
     return () => window.removeEventListener("nibrasReaderBack", close);
   }, [view, stopListening]);
-  const forget = () => { setVerse(null); setCandidates([]); shown.current = null; lastRead.current = []; lastSeen.current = []; };
+  const forget = () => { setVerse(null); setPage([]); setCandidates([]); shown.current = null; lastRead.current = []; lastSeen.current = []; };
   const start = async (together = false) => {
     const attempt = ++starting.current;
     forget();
@@ -235,7 +253,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     }
   };
 
-  const openCamera = () => { stopListening(); forget(); setStatus("Hold one line of the Quran inside the frame."); setView("camera"); };
+  const openCamera = () => { stopListening(); forget(); setStatus("Point at the page. Many ayahs at once are fine."); setView("camera"); };
   // Opened by voice or from the app icon: go straight there once the Quran text is ready.
   const handled = useRef(null);
   useEffect(() => {
@@ -265,6 +283,18 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
           <span dir="rtl" lang="ar">{item.arabic}</span>
         </button>
       ));
+  const pageList = page.length > 1 && (
+        <section className="finderPage" aria-label="Ayahs on this page">
+          <h2>On this page</h2>
+          {page.map((item) => (
+            <button className="finderCandidate" key={item.surah + ":" + item.ayah} aria-pressed={item === verse}
+              onClick={() => { setVerse(item); shown.current = item; if (prefs.current.mayPlay) playNow(item); }}>
+              <b>{names[item.surah - 1]} {item.surah}:{item.ayah}</b>
+              <span dir="rtl" lang="ar">{item.arabic}</span>
+            </button>
+          ))}
+        </section>
+      );
   const verseCard = verse && (
         <section className="finderVerse">
           <h2>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</h2>
@@ -339,7 +369,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       {tab === "find" && (
         <>
           <button className="lensCamera" disabled={!match || busy} onClick={openCamera}>
-            <Camera size={34} strokeWidth={1.6} /><b>Point your camera</b>Hold it over a line of the Quran and read the translation
+            <Camera size={34} strokeWidth={1.6} /><b>Point your camera</b>Hold it over a page of the Quran and read the translation
           </button>
           <div className="finderActions">
             <label className="action" aria-disabled={!match || busy}>
@@ -362,6 +392,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       <p role="status">{status}</p>
           <div className="finderOptions">{languages}</div>
       {verseCard}
+      {pageList}
       {choices}
           <small>
             Beta: check the verse against your mushaf. The camera and photos are read on this device and are not uploaded or kept.{" "}
@@ -383,6 +414,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
                 {support.speak && <button onClick={() => playNow(verse)}><Volume2 size={20} /> Listen</button>}
                 <button onClick={() => openVerse(verse.surah + ":" + verse.ayah)}>Open with tafsir</button>
               </div>
+              {pageList}
             </>
           )}
         </LiveCamera>
@@ -392,7 +424,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
           toggleListening={listening ? () => { stopListening(); quiet(); } : () => start(true)}
           canSpeak={support.speak} toggleVoice={() => { if (settings.glassesVoice) quiet(); change({ glassesVoice: !settings.glassesVoice }); }}
           canRead={Boolean(match)} reading={reading} close={closeView}
-          toggleCamera={() => { if (!reading) { stopListening(); forget(); setStatus("Point the phone at a line of the Quran."); } setReading(!reading); }}>
+          toggleCamera={() => { if (!reading) { stopListening(); forget(); setStatus("Point the phone at a page of the Quran."); } setReading(!reading); }}>
           {reading && <LiveCamera strip close={() => setReading(false)} onText={(text) => acceptRef.current(text, "camera")} />}
         </GlassesView>
       )}

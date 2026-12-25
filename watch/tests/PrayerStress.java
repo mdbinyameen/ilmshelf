@@ -124,7 +124,58 @@ final class PrayerStress {
         assert slow > 470 && restless > 450 && call < 30 : "Takbir detection fell";
     }
 
+    /** Hands on the thighs feel almost like hands on the floor, so tilt alone cannot show the second sujood. */
+    private static void sameHand() {
+        for (double apart : new double[]{4, 6, 9}) {
+            int rakats = 0, sujood = 0, sure = 0, runs = 600;
+            for (int seed = 0; seed < runs; seed++) {
+                PrayerStress prayer = new PrayerStress(seed * 17L + 3, false, 5);
+                double[] down = prayer.habit[Pair.DOWN], away = prayer.near(new double[]{down[2], down[1], -down[0]}, 20);
+                double k = Math.tan(Math.toRadians(apart));
+                prayer.habit[Pair.SIT] = unit(down[0] + k * away[0], down[1] + k * away[1], down[2] + k * away[2]);
+                Pair p = prayer.pray(4);
+                if (p.rakats == 4) rakats++;
+                if (p.sujood == 8) sujood++;
+                if (p.uncertainAtEnd() == 0) sure++;
+            }
+            int warned = 0;
+            for (int seed = 0; seed < runs; seed++) {
+                PrayerStress prayer = new PrayerStress(seed * 17L + 3, false, 5);
+                for (int i = 0; i < 2; i++) {
+                    prayer.hold(Pair.STAND, 9);
+                    prayer.hold(Pair.BOW, 3);
+                    prayer.hold(Pair.ARMS_DOWN, 1.5);
+                    prayer.sujood(4); // the second one is forgotten
+                }
+                prayer.hold(Pair.STAND, 9);
+                if (prayer.pair.uncertainRakats > 0) warned++;
+            }
+            if (apart == 4) System.out.printf("Forgotten sujood noticed: %.0f%%%n", 100. * warned / runs);
+            System.out.printf("Sitting %.0f° from sujood: %.0f%% rakats, %.0f%% sujood, %.0f%% without doubt%n", apart, 100. * rakats / runs, 100. * sujood / runs, 100. * sure / runs);
+        }
+    }
+
+    /** With the counter open the hands need not reach the ears exactly. */
+    private static void easyTakbir() {
+        double[][] raised = {unit(.85, .2, .45), unit(.55, .3, .75), unit(.45, -.3, .8), unit(.35, .75, .5)};
+        for (double[] hand : raised) {
+            int heard = 0;
+            for (int seed = 0; seed < 300; seed++) {
+                PrayerStress prayer = new PrayerStress(seed, true, 5);
+                prayer.pair.expectingPrayer = true;
+                prayer.hold(Pair.STAND, 3); // looking at the watch
+                prayer.hold(Pair.ARMS_DOWN, 2);
+                prayer.hold(prayer.near(hand, 12), 50.3, prayer.between(.2, 1.2));
+                prayer.hold(Pair.STAND, 5);
+                if (prayer.pair.takbir) heard++;
+            }
+            System.out.printf("Hands raised to %.2f: %.0f%% heard%n", hand[0], heard / 3.);
+        }
+    }
+
     public static void main(String[] args) {
+        sameHand();
+        easyTakbir();
         int runs = 1500;
         double lowest = 1;
         int early = 0;

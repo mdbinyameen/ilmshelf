@@ -23,7 +23,8 @@ struct WatchPrayerSequence {
     private(set) var durations = [Double](repeating: 0, count: 7)
 
     var cue: String {
-        ["Qiyam", "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood", "Qiyam or sitting"][phase]
+        let afterSujood = rakats == 3 ? "Qiyam or Tashahhud" : rakats > 0 && rakats % 2 == 0 ? "Tashahhud" : "Qiyam"
+        return ["Qiyam", "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood", afterSujood][phase]
     }
     var progress: Int { phase == 6 ? 0 : phase }
     var incomplete: Bool { phase >= 2 && phase <= 5 }

@@ -11,8 +11,12 @@ final class Pair {
     private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .22, .24};
     private static final String[] PROMPT = {
         QIYAM, "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood",
-        "Qiyam or Tashahhud", "Qiyam or sujood", "Ruku"
+        null, null, "Ruku" // after the second sujood it depends on the rakat
     };
+    /** Rakats in this prayer, or 0 when it is not known. */
+    int target;
+    /** The wearer opened the counter to pray, so less proof of takbir is needed. */
+    boolean expectingPrayer;
 
     // Accumulate only observed intervals. Long gaps and movement are unattributed.
     final double[] seconds = new double[7];
@@ -207,12 +211,41 @@ final class Pair {
         if (bowSeen) lastBowAt = t;
     }
 
-    /** Counts a rakat that the order of prayer proves, and marks it for review. */
+    /** Counts a rakat that the order of prayer proves, and marks it for review unless both sujood were felt. */
     private void creditUnit() {
         if (unitCredited) return;
         rakats++;
-        uncertainRakats++;
+        if (unitBowSeen && floorRests >= 3) sujood++;
+        else uncertainRakats++;
         unitCredited = true;
+    }
+
+    // On the thighs a hand can lie almost as it did on the floor. The changes between still moments
+    // then show sujood, sitting and sujood, even when no single position is clear.
+    private int floorRests;
+    private double[] restPose, shiftPose;
+    private double restAltitude, shiftSince = -1;
+    private static final double NEW_REST = Math.cos(Math.toRadians(2.6));
+
+    private void countRests(double[] v, boolean moving, double altitude, double t) {
+        if (phase != 4 && phase != 5) { floorRests = 0; restPose = shiftPose = null; return; }
+        if (v == null || moving || standing(v) || rise(altitude) > .6) { shiftPose = null; return; }
+        if (restPose != null) {
+            boolean same = dot(v, restPose) > NEW_REST
+                    && !(Double.isFinite(restAltitude) && Math.abs(altitude - restAltitude) > .16);
+            if (same) {
+                shiftPose = null;
+                restPose = blend(restPose, v);
+                if (Double.isFinite(altitude)) restAltitude += .03 * (altitude - restAltitude);
+                return;
+            }
+        }
+        if (shiftPose == null || dot(v, shiftPose) < NEW_REST) { shiftPose = v; shiftSince = t; return; }
+        if (t - shiftSince < .4) return;
+        floorRests++;
+        restPose = v;
+        restAltitude = altitude;
+        shiftPose = null;
     }
 
     private static double[] blend(double[] mean, double[] v) {
@@ -402,7 +435,11 @@ final class Pair {
         return Math.max(0, phase - 1);
     }
 
-    String next() { return PROMPT[phase]; }
+    String next() {
+        if (PROMPT[phase] != null) return PROMPT[phase];
+        if (rakats > 0 && (rakats == target || rakats % 2 == 0)) return "Tashahhud";
+        return rakats == 3 && target == 0 ? "Qiyam or Tashahhud" : QIYAM;
+    }
 
     static double dot(double[] a, double[] b) {
         return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -566,7 +603,7 @@ final class Pair {
                 stillSince=t;
             }
             // At takbir the fingers point up beside the ears, the opposite of hanging arms.
-            boolean atEar = poses.length > ARMS_DOWN && dot(v, poses[ARMS_DOWN]) < -.5 && !matchesPose(v, STAND);
+            boolean atEar = poses.length > ARMS_DOWN && dot(v, poses[ARMS_DOWN]) < (expectingPrayer ? -.2 : -.5) && !matchesPose(v, STAND);
             boolean folded = !moving && matchesPose(v, STAND);
             if (folded && bows == 0) foldedSeconds += Math.min(elapsed, .1);
             if (!atEar) earSince = -1;
@@ -581,6 +618,8 @@ final class Pair {
                 }
             }
             if (folded && t < raiseUntil && t-stillSince > .36 && bows == 0) takbir = true;
+            // Standing still with folded hands is Qiyam, whether or not the raised hands were noticed.
+            if (expectingPrayer && folded && t - stillSince > 5 && bows == 0) takbir = true;
         }
         // Keep a sustained standing pose valid, but reject a later unrelated wrist tilt.
         if (!armed && phase == 1 && bows == 0) {
@@ -631,6 +670,7 @@ final class Pair {
             else if ((phase == 5 || phase == 7) && !standing(v) && (phase == 5 || t - lastTransition < 30))
                 seatMean = blend(seatMean, v);
         }
+        countRests(v, moving, altitude, t);
         watchForEnd(v, t);
         if (skipMissedPosition(v, orientation, moving, t, elapsed, altitude)) return;
         if (recover(v, moving, t)) {

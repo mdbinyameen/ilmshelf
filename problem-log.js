@@ -35,6 +35,7 @@ export function reportText({ note, native = {}, reports = [], problems = [], pla
     part("Last crash", native.crash),
     part("Recent stops", native.stops),
     part("Errors", problems.join("\n")),
+    part("Listening", native.voice),
     part("Last counts from the watch", reports.slice(0, 3).map((report) =>
       shown.filter((name) => report[name] !== undefined).map((name) => `${name} ${JSON.stringify(report[name])}`).join(", ")).join("\n")),
     part("Watch", native.watch),

@@ -28,8 +28,14 @@ function blurred(gray, width, height, radius) {
   return out;
 }
 
-/** Ways to look at the same page. Each one reads some lines that the others miss, so the camera takes turns. */
-export const looks = [{ smooth: 0, scale: 1 }, { smooth: 1, scale: 0.75 }, { smooth: 2, scale: 1 }, { smooth: 3, scale: 1 }];
+/**
+ * Ways to look at the same page. Each one reads some lines that the others miss, so the camera takes turns.
+ * With `letter`, each block of writing is read by itself with letters of that height in pixels.
+ */
+export const looks = [
+  { smooth: 1, scale: 0.75, letter: 28 }, { smooth: 0, scale: 1, letter: 42 },
+  { smooth: 1, scale: 0.75 }, { smooth: 0, scale: 1 }, { smooth: 2, scale: 1 }, { smooth: 3, scale: 1 },
+];
 
 /** Changes RGBA data in place: even light, less grain, and dark ink on a white page. `smooth` is the grain filter in pixels. */
 export function cleanPage(data, width, height, smooth = 1) {

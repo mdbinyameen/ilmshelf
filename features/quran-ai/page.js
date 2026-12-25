@@ -9,6 +9,14 @@ import { skeleton } from "./core.js";
 const STEP = 6; // letters a line may drift before it counts as another place
 const REACH = 420; // letters on both sides of a place that one picture can show
 
+// Bismillah stands above almost every surah, so it says nothing about the place.
+const basmala = skeleton("بسم الله الرحمن الرحيم");
+const isBasmala = (line) => {
+  let same = 0;
+  for (let i = 0; i + 3 <= line.length; i++) if (basmala.includes(line.slice(i, i + 3))) same++;
+  return line.length < 45 && same >= 5 && same > (line.length - 2) * 0.35;
+};
+
 export function createPageMatcher(verses) {
   const starts = [];
   let all = "";
@@ -48,9 +56,9 @@ export function createPageMatcher(verses) {
       .filter(({ score }) => score > 5).sort((a, b) => b.score - a.score).slice(0, 40);
   }
 
-  return (text) => {
+  const readOne = (text) => {
     const lines = String(text ?? "").split("\n").map(skeleton).map((line, row, { length }) => ({ line, row: (row + 0.5) / length }))
-      .filter(({ line }) => line.length >= 8);
+      .filter(({ line }) => line.length >= 8 && !isBasmala(line));
     const read = lines.map((item) => ({ ...item, fits: fits(item.line) }));
     const seeds = read.flatMap(({ fits }) => fits.slice(0, 8));
     let before = 0;
@@ -73,7 +81,9 @@ export function createPageMatcher(verses) {
     // How many letters of each ayah were read, counted most near the middle of the picture.
     const seen = new Map();
     for (const { start, line, row } of best.used) {
-      for (let i = 0; i < line.length; i++) {
+      for (let i = 0; i + 3 <= line.length; i++) {
+        // Noise beside a line must not count for the ayah next to it.
+        if (!all.slice(Math.max(0, start + i - STEP), start + i + STEP + 3).includes(line.slice(i, i + 3))) continue;
         const verse = verseAt(Math.max(0, Math.min(all.length - 1, start + i)));
         const part = seen.get(verse) ?? { letters: 0, middle: 0 };
         part.letters++;
@@ -81,13 +91,35 @@ export function createPageMatcher(verses) {
         seen.set(verse, part);
       }
     }
-    const shown = [...seen].filter(([, { letters }]) => letters >= 6).sort((a, b) => a[0] - b[0]);
+    const shown = [...seen].filter(([, { letters }]) => letters >= 2).sort((a, b) => a[0] - b[0]);
+    // Lines drift by a few letters, so an ayah at either end counts only when much of it was read.
+    const partly = ([id, { letters }]) => letters < Math.min(8, ((starts[id + 1] ?? all.length) - starts[id]) * 0.3);
+    while (shown.length > 1 && partly(shown[0])) shown.shift();
+    while (shown.length > 1 && partly(shown.at(-1))) shown.pop();
     const main = [...shown].sort((a, b) => b[1].middle - a[1].middle)[0]?.[0];
     const above = (least, ratio) => main !== undefined && best.score >= least && best.score >= rival * ratio;
     return {
       sure: above(28, 2), // enough on its own
       likely: above(14, 1.4), // enough when a second picture agrees
-      verse: verses[main], verses: shown.map(([verse]) => verses[verse]), score: best.score, rival,
+      verse: verses[main], verses: between(shown[0]?.[0], shown.at(-1)?.[0]), score: best.score, rival,
     };
+  };
+  // A page has no holes: ayahs between two that were read are on it too.
+  const between = (first, last) => first === undefined ? [] : verses.slice(first, last + 1);
+
+  /** Takes the text of a picture, or a list with the text of each page in it. */
+  return (text) => {
+    const pages = [].concat(text).map(readOne).sort((a, b) => b.score - a.score);
+    const [best] = pages, sure = pages.filter((page) => page.sure);
+    if (sure.length < 2) return best;
+    let ends = sure.map((page) => [verses.indexOf(page.verses[0]), verses.indexOf(page.verses.at(-1))]).sort((a, b) => a[0] - b[0]);
+    // An ayah that runs over from one page to the next is read on neither.
+    ends = ends.reduce((list, [first, last]) => {
+      const before = list.at(-1);
+      if (before && first - before[1] <= 4) before[1] = Math.max(before[1], last);
+      else list.push([first, last]);
+      return list;
+    }, []);
+    return { ...best, verses: ends.flatMap(([first, last]) => between(first, last)) };
   };
 }

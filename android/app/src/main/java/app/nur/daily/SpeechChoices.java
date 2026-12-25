@@ -24,8 +24,9 @@ final class SpeechChoices {
 
     static List<Choice> of(List<String[]> services) {
         List<Choice> choices = new ArrayList<>();
-        choices.add(new Choice(null, "ar-SA", true));
+        // The phone decides first. Asking only for offline Arabic hears nothing where it is not downloaded.
         choices.add(new Choice(null, "ar-SA", false));
+        choices.add(new Choice(null, "ar-SA", true));
         List<String[]> sorted = new ArrayList<>(services);
         sorted.sort((a, b) -> Boolean.compare(b[0].equals(GOOGLE), a[0].equals(GOOGLE)));
         for (String[] service : sorted) choices.add(new Choice(service, "ar-SA", false));
