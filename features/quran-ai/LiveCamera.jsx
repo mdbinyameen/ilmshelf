@@ -38,11 +38,13 @@ export default function LiveCamera({ onText, close, status, strip = false, child
       if (track.getCapabilities?.().torch) setTorch(false);
       video.current.srcObject = stream;
       await video.current.play();
+      await new Promise((resolve) => setTimeout(resolve, 500)); // The first pictures are out of focus.
       for (let turn = 0, raised = false; !stopped; turn++) {
         const box = video.current.getBoundingClientRect();
         const size = { width: video.current.videoWidth, height: video.current.videoHeight };
         if (size.width && box.width) {
-          const { texts, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn);
+          const { texts, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn,
+            (texts) => stopped || read.current(texts, true));
           if (stopped) return;
           setDark(light < 50);
           const exposure = track.getCapabilities?.().exposureCompensation;

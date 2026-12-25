@@ -106,3 +106,13 @@ test("a lower guess helps with the next verse, but cannot jump elsewhere alone",
   assert.equal(heard("تبارك الذي بيده الملك وهو على كل", true), null);
   assert.equal(heard("تبارك الذي بيده الملك وهو على كل شيء", true).surah, 67);
 });
+
+test("ayahs missed while a translation plays do not stop the next ones", { skip: !built && "library not built" }, () => {
+  const follow = createFollower(matchAll), text = (ayah) => quran.find((v) => v.surah === 78 && v.ayah === ayah).arabic;
+  // The first ayah was found in another way, such as a tap. A short next one is then enough.
+  follow.from(quran.find((v) => v.surah === 78 && v.ayah === 1));
+  assert.equal(follow(text(2)).ayah, 2);
+  // Ayahs 3 and 4 were recited while the microphone waited.
+  assert.equal(follow(text(5), true).ayah, 5);
+  assert.equal(follow(text(6), true).ayah, 6);
+});

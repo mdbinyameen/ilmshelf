@@ -52,7 +52,7 @@ public class QuranVoice extends Plugin {
     private int choice;
     /** Kept while the phone asks the reader to download Arabic. */
     private SpeechRecognizer downloader;
-    /** The microphone waits while the translation plays through a speaker. */
+    /** The microphone waits while the translation plays. */
     private boolean muted;
     /** The microphone of glasses or earbuds, or null for the phone's own. */
     private WornMicrophone worn;
@@ -358,17 +358,16 @@ public class QuranVoice extends Plugin {
         main.post(() -> {
             finishSpeaking(null);
             speaking = call;
-            // The microphone must not hear the translation from a speaker. Earbuds keep it private,
-            // so listening goes on and nothing recited in the meantime is missed.
-            AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-            // The microphone on glasses sits next to their speaker, so it waits as well.
-            if (worn != null || LensDevices.earbuds(audio).isEmpty()) {
-                muted = true;
-                if (worn != null) worn.pause();
-                if (recognizer != null) recognizer.cancel();
-            }
+            // Many speech services silence other sound, or take over the earbuds, while they listen.
+            // So listening waits, also with earbuds. The app then finds the place again a few ayahs further on.
+            boolean waits = wanted;
+            muted = true;
+            main.removeCallbacks(starter);
+            if (worn != null) worn.pause();
+            if (recognizer != null) recognizer.cancel();
             if (speech != null && speechReady) {
-                play(text, language, rate);
+                // The earbuds need a moment to change from microphone to music sound.
+                main.postDelayed(() -> { if (speaking == call) play(text, language, rate); }, waits ? 400 : 0);
                 return;
             }
             if (speech != null) speech.shutdown();
@@ -423,6 +422,12 @@ public class QuranVoice extends Plugin {
         speaking = null;
         utterance = null;
         if (call == null) return;
+        if (!choices.isEmpty()) {
+            AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            note((error == null ? "translation ended" : "translation failed: " + error)
+                + (LensDevices.earbuds(audio).isEmpty() ? ", no earbuds" : ", earbuds connected")
+                + ", volume " + audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        }
         if (error == null) call.resolve();
         else call.reject(error);
         if (muted) {

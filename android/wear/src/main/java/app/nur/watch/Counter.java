@@ -261,7 +261,7 @@ public class Counter extends Activity  {
         sessionHeading.setTextColor(NibrasTile.BRASS);
         sessionHeading.setMaxLines(1);
         sessionHeading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        sessionCount = text(content, screen < 205 ? 40 : 46);
+        sessionCount = text(content, screen < 205 ? 36 : 40);
         sessionCount.setTypeface(getResources().getFont(R.font.literata));
         sessionCount.setIncludeFontPadding(false);
         sujoodDots = text(content, 15);
@@ -442,11 +442,18 @@ public class Counter extends Activity  {
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
-        String cue = armed ? ("Ruku".equals(phase) ? "Raise your hands for takbir" : phase) : phase;
+        String next = prefs.getString("sessionNext", "");
+        String after = next.isEmpty() || next.equals(phase) ? "" : "Next: " + next;
+        String cue = armed && "Ruku".equals(next) ? "Raise your hands for takbir" : phase;
         String warning = extra > 0 ? "+" + extra + " Sujood" : "";
         if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
-        sessionPhase.setText(warning.isEmpty() ? cue : warning);
-        showNextPosition(running ? phase : "");
+        String below = !warning.isEmpty() ? warning : armed || !running ? "" : after;
+        android.text.SpannableString shown = new android.text.SpannableString(
+                !running && !warning.isEmpty() ? warning : below.isEmpty() ? cue : cue + "\n" + below);
+        int second = shown.toString().indexOf('\n');
+        if (second > 0) shown.setSpan(new android.text.style.RelativeSizeSpan(.8f), second, shown.length(), 0);
+        sessionPhase.setText(shown);
+        showPosition(running ? phase : "");
         prayerTools.setVisibility(running || active ? View.GONE : View.VISIBLE);
         if (running && settingsDialog.isShowing()) settingsDialog.dismiss();
         String result = prefs.getString("last", "");
@@ -469,11 +476,11 @@ public class Counter extends Activity  {
     private static int positionIcon(String phase) {
         if (phase.contains("Ruku")) return R.drawable.ic_bow;
         if (phase.contains("ujood")) return R.drawable.ic_sujood;
-        if (phase.startsWith("Jalsah")) return R.drawable.ic_sitting;
+        if (phase.startsWith("Jalsah") || phase.startsWith("Tashahhud")) return R.drawable.ic_sitting;
         return R.drawable.ic_qiyam;
     }
 
-    private void showNextPosition(String phase) {
+    private void showPosition(String phase) {
         android.graphics.drawable.Drawable icon = phase.isEmpty() ? null : getDrawable(positionIcon(phase)).mutate();
         if (icon != null) {
             icon.setBounds(0, 0, dp(26), dp(26));

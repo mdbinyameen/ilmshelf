@@ -30,6 +30,11 @@ try {
   await p.locator(".lensCamera:enabled").click();
   await p.waitForFunction(() => document.querySelector("video")?.srcObject?.active);
   await p.evaluate(() => { window.track = document.querySelector("video").srcObject.getTracks()[0]; });
+  // The language is chosen on the camera itself and stays chosen.
+  const camera = p.getByRole("dialog", { name: "Live camera" });
+  await camera.getByRole("button", { name: "Urdu", exact: true }).click();
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("quran.lens")).language), "Urdu");
+  await camera.getByRole("button", { name: "English", exact: true }).click();
   await button("Close camera").click();
   await p.waitForFunction(() => window.track.readyState === "ended");
   await p.getByLabel("Arabic verse").fill("قل هو الله احد");
@@ -169,7 +174,21 @@ try {
   await phone.evaluate(() => window.finishSpeaking());
   await phone.waitForFunction(() => window.spoken.length === 2);
   assert.match(await phone.evaluate(() => window.spoken[1]), /beg/i);
+  // An ayah that only the looser check at the end of a phrase finds still leads to the next one.
   await tap("Stop live translation");
+  await phone.evaluate(() => window.finishSpeaking());
+  await tap("Find a verse");
+  const count = await phone.evaluate(() => window.spoken.length);
+  await tap("Listen to recitation");
+  await phone.waitForFunction(() => window.hearing);
+  await phone.evaluate(() => window.hear("عم يتساءلون", true));
+  const found = (name) => phone.locator(".finderVerse h2").filter({ hasText: name }).waitFor();
+  await found("78:1");
+  await phone.evaluate(() => window.hear("عن النبا العظيم", true));
+  await found("78:2");
+  // With earbuds connected this button speaks the translation too.
+  await phone.waitForFunction((before) => window.spoken.length > before, count);
+  await tap("Stop listening");
   await phone.waitForFunction(() => !window.hearing);
   // Mirror glasses: listening, then the phone camera, in the same view.
   await tap("Glasses");

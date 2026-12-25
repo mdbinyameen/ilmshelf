@@ -38,6 +38,7 @@ Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle
 - Tasbeeh listens for a double pinch when its screen opens. Auto listens for 20 minutes when the prayer counter opens.
 - Quran Lens was corrected with a user’s photo of two facing pages. Before that it read both pages as one block and found nothing.
 - Listening with real earbuds failed for a user. The app now changes the speech service or microphone when nothing is understood. This has not been confirmed on that phone.
+- The user heard no translation in real earbuds. The microphone now waits while a translation plays, because some speech services silence other sound. This has not been confirmed on that phone.
 - Problem reports go only through the user. Never send them automatically: prayer movements are private.
 - A question about what is allowed no longer quotes a passage that only shares a word.
 - The answers on Isha, missed prayers, smoking, women and work, and dogs were not written by a scholar.

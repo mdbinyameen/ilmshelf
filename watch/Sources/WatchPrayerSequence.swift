@@ -22,7 +22,13 @@ struct WatchPrayerSequence {
     private var startTime: Double?
     private(set) var durations = [Double](repeating: 0, count: 7)
 
+    /// The position the wearer is in. It stays until the next one is recognised.
+    var now: String {
+        ["Qiyam", "Qiyam", "Ruku", "Iʿtidal", "First sujood", "Jalsah",
+         sittingAfterPair ? (rakats == 1 ? "Jalsah" : "Tashahhud") : "Second sujood"][phase]
+    }
     var cue: String {
+        if phase == 6 && sittingAfterPair && rakats > 1 { return rakats > 2 ? "Salam" : "Qiyam or Salam" }
         let afterSujood = rakats == 3 ? "Qiyam or Tashahhud" : rakats > 0 && rakats % 2 == 0 ? "Tashahhud" : "Qiyam"
         return ["Qiyam", "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood", afterSujood][phase]
     }

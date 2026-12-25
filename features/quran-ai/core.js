@@ -108,7 +108,13 @@ export function createFollower(match, sound = match) {
   const { verses } = match;
   let at = -1, seen = "", waiting = null;
   const expected = ({ heard, covered, letters }) => heard >= 0.6 && (covered >= 0.5 || letters >= 12);
-  return (text, finished = false) => {
+  // A verse just after the next one, when some were recited while the translation played.
+  const further = (words, id) => {
+    const { heard, covered, letters } = match.fit(words, id);
+    return heard >= 0.7 && letters >= 8 && (covered >= 0.6 || letters >= 16) && heard > match.fit(words, at).heard + 0.25
+      && heard > match.fit(words, at + 1).heard + 0.25;
+  };
+  const follow = (text, finished = false) => {
     const guesses = [...new Set([].concat(text).map(normalizeArabic))].filter(Boolean);
     const all = guesses.join("|");
     if (!finished && all === seen) return null; // the same words again prove nothing new
@@ -129,6 +135,16 @@ export function createFollower(match, sound = match) {
     })) {
       waiting = null;
       return verses[++at];
+    }
+    // The best guess alone decides here. An ayah can hold the words of the one before it, so the closest fit wins.
+    const [ahead] = [2, 3].filter((step) => at >= 0 && verses[at + step]?.surah === verses[at].surah)
+      .flatMap((step) => tails(3).filter(({ i, n, words }) => i === 0 && n >= 2 && further(words, at + step)).map(({ words }) => {
+        const { heard, covered } = match.fit(words, at + step);
+        return { step, fit: heard * covered };
+      })).sort((a, b) => b.fit - a.fit);
+    if (ahead) {
+      waiting = null;
+      return verses[at += ahead.step];
     }
     // A whole short verse, word for word, needs no second result.
     for (const guess of guesses) {
@@ -157,6 +173,9 @@ export function createFollower(match, sound = match) {
     at = verses.indexOf(found);
     return found;
   };
+  /** Says which verse is being recited when it was found in another way. The next one is then expected. */
+  follow.from = (verse) => { at = verses.indexOf(verse); waiting = null; };
+  return follow;
 }
 
 /**

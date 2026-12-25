@@ -151,6 +151,37 @@ class Replay {
         System.out.println("Passed delayed sitting after both sujood");
     }
 
+    /** The screen names the position the wearer is in, and Qiyam stays until the bow. */
+    static void shownPositions() {
+        double[] seat = sitting(30);
+        p = new Pair(new double[][]{stand, bow, down, seat, armsDown});
+        p.target = 4;
+        for (int i = 1; i <= 4; i++) {
+            pose(stand, 200);
+            shows("Qiyam", "Ruku");
+            pose(bow, 20);
+            shows("Ruku", "Iʿtidal");
+            pose(armsDown, 20);
+            shows("Iʿtidal", "First sujood");
+            pose(down, 20);
+            shows("First sujood", "Jalsah");
+            pose(seat, 25);
+            shows("Jalsah", "Second sujood");
+            pose(down, 20);
+            shows("Second sujood", i % 2 == 0 ? "Tashahhud" : "Qiyam");
+            if (i % 2 == 0) {
+                pose(seat, 300);
+                shows("Tashahhud", i == 4 ? "Salam" : "Qiyam");
+            }
+        }
+        System.out.println("Passed the position names of four rakats");
+    }
+
+    private static void shows(String now, String next) {
+        assert p.now().equals(now) && p.next().equals(next)
+                : "Shows " + p.now() + " then " + p.next() + ", not " + now + " then " + next;
+    }
+
     static void ambiguousSitting(double[][] calibration) {
         p = new Pair(calibration);
         pose(stand,30); pose(bow,20); pose(stand,20); pose(down,20);
@@ -267,6 +298,7 @@ class Replay {
     public static void main(String[] args){
         positionTotals();
         delayedSitting();
+        shownPositions();
         if (args.length > 0) {
             if ("sweep".equals(args[0])) sweep();
             else missedStep();

@@ -664,6 +664,7 @@ export default function Books({
                 quranOptions,
                 setQuranOptions,
                 selectedTafsirs,
+                readAsBook: (edition, start) => setPaper({ title: edition.title, source: paperSource(edition, start.vi), start }),
                 isMarked,
                 toggleBookmark,
                 shareText,
@@ -675,10 +676,10 @@ export default function Books({
             <Index {...{ book, loc, move, open }} />
           )}
           {paper && (
-            <PaperBook title={book.title} source={paper.source} start={paper.start}
-              onPlace={(place) => { paper.last = place; save({ ...place, title: book.title }); }}
+            <PaperBook title={paper.title || book.title} source={paper.source} start={paper.start}
+              onPlace={(place) => { if (paper.title) return; /* the tafsir beside an ayah */ paper.last = place; save({ ...place, title: book.title }); }}
               isMarked={isMarked} toggleMark={toggleBookmark}
-              close={() => { setPaper(null); if (placeKey(paper.last) !== placeKey(loc)) move(paper.last); }} />
+              close={() => { setPaper(null); if (paper.last && placeKey(paper.last) !== placeKey(loc)) move(paper.last); }} />
           )}
         </>
       )}
@@ -860,7 +861,7 @@ function Paragraphs({ text }) {
 const ibnText = (group, at, ayah) =>
   at === 94 && [5, 6].includes(ayah) ? group.text.slice(group.text.indexOf("Ease after Difficulty")) : group.text;
 /** The commentary on one ayah, read inside the Quran. */
-function AyahTafsir({ edition, at, ayah, open }) {
+function AyahTafsir({ edition, at, ayah, open, readAsBook }) {
   const [found, set] = useState(null);
   useEffect(() => {
     if (!edition) return;
@@ -887,6 +888,7 @@ function AyahTafsir({ edition, at, ayah, open }) {
   return (
     <section className="ayahTafsir">
       <h3>{edition.title}</h3>
+      {readAsBook && <button className="readOnPaper" onClick={() => readAsBook(edition, versePlace(edition, at, ayah))}><BookOpenText size={18} /> Read as a book</button>}
       {!found ? <p>Opening…</p> : found.failed ? <p>This tafsir could not be opened.</p> : (
         <>
           {found.last > found.first && <small>On ayahs {found.first}–{found.last}</small>}
@@ -941,6 +943,7 @@ function Reader({
   quranOptions,
   setQuranOptions,
   selectedTafsirs,
+  readAsBook,
   isMarked,
   toggleBookmark,
   shareText,
@@ -1373,7 +1376,7 @@ function Reader({
                   </button>
                 </div>
                 <QuranContent data={data} at={at} ayah={ayah} book={book} loc={loc} {...{ tab, tajweed, quranOptions, open }} />
-                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} open={open} />)}
+                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} open={open} readAsBook={readAsBook} />)}
                 {["Read", "Translate"].includes(tab) && books.some((b) => b.kind === "facsimile") && (
                   <>
                     <h3>Original editions · surah opening</h3>
@@ -1505,7 +1508,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
-            {...{ quranOptions, setQuranOptions, selectedTafsirs, isMarked, toggleBookmark, shareText }}
+            {...{ quranOptions, setQuranOptions, selectedTafsirs, readAsBook, isMarked, toggleBookmark, shareText }}
           />
         )}
       </div>

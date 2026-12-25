@@ -73,7 +73,7 @@ final class Session: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegat
                     self.count += 1
                     WKInterfaceDevice.current().play(.click)
                 }
-                if self.sequence?.cue != tracker.cue { self.message = tracker.cue }
+                if self.sequence?.now != tracker.now { self.message = tracker.now }
                 self.sequence = tracker
                 if Date.now.timeIntervalSince(self.lastLive) >= 2 { self.publish(active: true) }
             }

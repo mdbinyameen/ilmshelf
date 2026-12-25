@@ -44,11 +44,36 @@ function cleaned(image, { x, y, width, height, slope = 0 }, scale, smooth, erase
   return framed.canvas;
 }
 
+/** Starts the engine before the first picture, which would otherwise wait for it. */
+export const warmOcr = () => { engine().catch(() => {}); };
+
+/** Cuts a page into parts of a few lines, between the lines, so the first answer comes soon. The middle comes first. */
+function bands(canvas, letter) {
+  const { width, height } = canvas, step = letter * 15;
+  if (height < step * 1.6) return [{ part: canvas, row: 0 }];
+  const { data } = canvas.getContext("2d").getImageData(0, 0, width, height), ink = new Uint32Array(height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x += 2) if (data[(y * width + x) * 4] < 128) ink[y]++;
+  const count = Math.round(height / step), cuts = [0];
+  for (let i = 1; i < count; i++) {
+    const middle = Math.round((i * height) / count), reach = Math.round(letter * 1.6);
+    let cut = middle;
+    for (let y = middle - reach; y <= middle + reach; y++) if (ink[y] < ink[cut]) cut = y;
+    cuts.push(cut);
+  }
+  cuts.push(height);
+  return cuts.slice(1).map((end, row) => {
+    const { canvas: part, context } = paper(width, end - cuts[row] + 40);
+    context.drawImage(canvas, 0, cuts[row], width, end - cuts[row], 0, 20, width, end - cuts[row]);
+    return { part, row };
+  }).sort((a, b) => Math.abs(a.row - (count - 1) / 2) - Math.abs(b.row - (count - 1) / 2));
+}
+
 /**
  * Reads a photo file, or one `area` of a playing camera video. `turn` picks how the picture is cleaned.
  * Facing pages and other blocks of writing are read one by one, and each gives one text.
+ * With `onPart`, each page is read a few lines at a time, and it gets the texts so far.
  */
-export async function readArabic(source, area, turn = 0) {
+export async function readArabic(source, area, turn = 0, onPart = null) {
   const image = area
     ? await createImageBitmap(source, area.x, area.y, area.width, area.height)
     : await createImageBitmap(source);
@@ -71,9 +96,14 @@ export async function readArabic(source, area, turn = 0) {
     if (!parts.length) parts.push(cleaned(image, whole, Math.min(1, 2200 / Math.max(image.width, image.height)) * look.scale, look.smooth, false));
     const opened = engine(), worker = await opened, texts = [];
     for (const part of parts) {
-      if (opened !== ready) throw new Error("Reading was stopped.");
-      reading = worker.recognize(part);
-      texts.push((await reading).data.text);
+      const pieces = onPart && look.letter ? bands(part, look.letter) : [{ part, row: 0 }], lines = [];
+      for (const { part: piece, row } of pieces) {
+        if (opened !== ready) throw new Error("Reading was stopped.");
+        reading = worker.recognize(piece);
+        lines[row] = (await reading).data.text;
+        if (pieces.length > 1 || parts.length > 1) onPart?.([...texts, lines.filter(Boolean).join("\n")]);
+      }
+      texts.push(lines.join("\n"));
     }
     return { texts, light };
   } finally {

@@ -435,9 +435,28 @@ final class Pair {
         return Math.max(0, phase - 1);
     }
 
+    private boolean tashahhudDue() { return rakats > 0 && (rakats == target || rakats % 2 == 0); }
+
+    /** The position the wearer is in. The screen shows it until the next one is recognised. */
+    String now() {
+        double held = previous - lastTransition;
+        switch (phase) {
+            case 2: return "Ruku";
+            case 3: return "Iʿtidal";
+            case 4: return "First sujood";
+            case 5: return "Jalsah";
+            // Sitting can feel like sujood to the wrist, but no sujood is usually this long.
+            case 6: return tashahhudDue() && held > 12 ? "Tashahhud" : "Second sujood";
+            case 7: return tashahhudDue() || (rakats == 3 && target == 0 && held > 4) ? "Tashahhud" : QIYAM;
+            default: return QIYAM;
+        }
+    }
+
     String next() {
         if (PROMPT[phase] != null) return PROMPT[phase];
-        if (rakats > 0 && (rakats == target || rakats % 2 == 0)) return "Tashahhud";
+        if (now().equals("Tashahhud"))
+            return target > 0 ? rakats >= target ? "Salam" : QIYAM : rakats >= 3 ? "Salam" : "Qiyam or Salam";
+        if (tashahhudDue()) return "Tashahhud";
         return rakats == 3 && target == 0 ? "Qiyam or Tashahhud" : QIYAM;
     }
 

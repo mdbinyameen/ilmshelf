@@ -229,7 +229,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         active=this;
         running=true;
         Diagnostics.note(this, (manual ? "Manual" : scheduled ? "Auto" : "12-hour") + " listening started");
-        storeSession("Listening", pair.next());
+        storeSession("Listening", pair.now());
         if (scheduled) PrayerActivityListener.listen(this,true);
         ShortcutsTile.refresh(this);
         lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"IlmShelf:Prayer");
@@ -271,8 +271,8 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     }
     private void report() {
         String progress = !manual && !pair.takbir && pair.bows == 0
-                ? "Armed · " + pair.next() : counts()+" · Next "+pair.next();
-        storeSession(progress, pair.next());
+                ? "Armed · " + pair.next() : counts()+" · "+pair.now();
+        storeSession(progress, pair.now());
         getSystemService(NotificationManager.class).notify(10,notification(progress));
     }
     private void live(boolean active) {
@@ -301,7 +301,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         int previousExtra = pair.extraSujood;
         int previousUncertain = pair.uncertainRakats;
         int phase = pair.phase();
-        String next=pair.next();
+        String next=pair.next(), now=pair.now();
         boolean raised = pair.takbir;
         double altitude = motion.altitude(time);
         boolean passive = scheduled && PrayerActivityListener.recentPassive();
@@ -349,7 +349,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             if (!tracing) live(true);
             ShortcutsTile.refresh(this);
             if (previous == 0 || pair.rakats != previousRakats) RakatComplication.refresh(this);
-        } else if (phase != pair.phase() || previousUncertain != pair.uncertainRakats
+        } else if (phase != pair.phase() || !now.equals(pair.now()) || previousUncertain != pair.uncertainRakats
                 || previousQiyam != pair.qiyam || previousSitting != pair.sitting) {
             report();
             ShortcutsTile.refresh(this);
@@ -438,6 +438,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 .putBoolean("continuous", continuous)
                 .putBoolean("sessionManual", manual)
                 .putString("sessionPhase", phase)
+                .putString("sessionNext", running && pair != null ? pair.next() : "")
                 .putString("last", name + " · " + status);
         if (pair != null) edit.putInt("sessionRakats", pair.rakats)
                 .putInt("sessionQiyam", pair.qiyam).putInt("sessionSitting", pair.sitting)
