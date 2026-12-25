@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="camera" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/open_camera">
+        <intent android:action="open.camera" android:targetPackage="app.nur.daily" android:targetClass="app.nur.daily.OpenActivity">
+            <extra android:name="place" android:value="camera" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="live" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/open_live">
+        <intent android:action="open.live" android:targetPackage="app.nur.daily" android:targetClass="app.nur.daily.OpenActivity">
+            <extra android:name="place" android:value="live" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="glasses" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/open_glasses">
+        <intent android:action="open.glasses" android:targetPackage="app.nur.daily" android:targetClass="app.nur.daily.OpenActivity">
+            <extra android:name="place" android:value="glasses" />
+        </intent>
+    </shortcut>
+</shortcuts>

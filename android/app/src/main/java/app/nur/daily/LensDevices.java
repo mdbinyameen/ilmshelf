@@ -68,6 +68,7 @@ public class LensDevices extends Plugin {
                 case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
                 case AudioDeviceInfo.TYPE_WIRED_HEADSET:
                 case AudioDeviceInfo.TYPE_USB_HEADSET:
+                case AudioDeviceInfo.TYPE_USB_DEVICE:
                     CharSequence name = device.getProductName();
                     return name == null || name.length() == 0 ? "Headphones" : name.toString();
                 default:

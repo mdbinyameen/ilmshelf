@@ -1,13 +1,14 @@
 import React from "react";
 import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
 
-const pages = [
-  ["Books", 4, LibraryBig],
-  ["Prophets, Seerah & Sahabah", 13, Route],
-  ["Quran Lens", 12, ScanSearch],
-  ["Learn Quran Arabic", 11, GraduationCap],
-  ["Explore", 1, Compass],
-  ["Saved", 2, Bookmark],
+export const pages = [
+  // The last name is the short one for the rail.
+  ["Books", 4, LibraryBig, "Books"],
+  ["Prophets, Seerah & Sahabah", 13, Route, "Stories"],
+  ["Quran Lens", 12, ScanSearch, "Lens"],
+  ["Learn Quran Arabic", 11, GraduationCap, "Learn"],
+  ["Explore", 1, Compass, "Explore"],
+  ["Saved", 2, Bookmark, "Saved"],
 ];
 
 export default function AppMenu({ drawer, readerName, hasWear, downloads, openDrawerPage }) {
@@ -36,7 +37,7 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
       </div>
       <button
         aria-label="Profiles"
-        className="drawerProfile"
+        className="drawerProfile onRail"
         onClick={() => openDrawerPage("profiles")}
       >
         <CircleUserRound />
@@ -46,13 +47,13 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
         <ChevronRight size={17} />
       </button>
       {pages.map(([label, page, Icon]) => (
-        <button key={page} onClick={() => openDrawerPage(page)}>
+        <button className="onRail" key={page} onClick={() => openDrawerPage(page)}>
           <Icon /> {label}
         </button>
       ))}
       <hr />
       {hasWear && (
-        <button className="drawerWatch" aria-label="Watch" onClick={() => openDrawerPage(9)}>
+        <button className="drawerWatch onRail" aria-label="Watch" onClick={() => openDrawerPage(9)}>
           <Watch size={19} />
           <span>Watch<small>Send readings and prayer times, see prayer reports, install</small></span>
           <ChevronRight size={17} />

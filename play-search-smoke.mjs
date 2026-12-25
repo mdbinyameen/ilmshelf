@@ -31,8 +31,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   await page.goto("http://127.0.0.1:4199");
-  await page.getByLabel("Open menu").click();
-  await page.getByRole("dialog", { name: "IlmShelf menu" }).getByRole("button", { name: "Books" }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Books" }).click();
   const input = page.getByPlaceholder("Search titles or text across books");
   async function search(query, starter) {
     await input.fill(query);

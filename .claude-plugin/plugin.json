@@ -1,0 +1,11 @@
+{
+  "name": "ilmshelf",
+  "version": "1.0.0",
+  "description": "Quote the Quran, hadith and Ibn Kathir's tafsir from the offline IlmShelf library, with sources and gradings",
+  "mcpServers": {
+    "library": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/agent/cli.mjs", "mcp"]
+    }
+  }
+}

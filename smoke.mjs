@@ -136,11 +136,12 @@ try {
       .selectOption({ label: "1 Sahih Bukhari Urdu Vol 1" });
     await find("input").fill("125");
     await page.getByText("PDF page 125", { exact: true }).waitFor();
-    assert.ok(
-      (
-        await page.getByText("View original scan").getAttribute("href")
-      ).includes("/page/n124/"),
-    );
+    // Printed pages come from the reader's own PDF. The app only offers a web search for the book.
+    const web = new URL(await page.getByRole("link", { name: "Find this book" }).getAttribute("href"));
+    assert.equal(web.origin + web.pathname, "https://www.google.com/search");
+    assert.match(web.searchParams.get("q"), /Bukhari/);
+    assert.doesNotMatch(web.searchParams.get("q"), /pdf|free|download/i);
+    assert.equal(await page.locator('a[href*="archive.org"]').count(), 0);
     await page.screenshot({ path: ".tools/scan.png" });
     await page.getByText("Numbered texts").click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();

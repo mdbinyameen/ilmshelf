@@ -12,7 +12,7 @@
    ```
 
 3. Run the browser checks for the screens you changed. The [development guide](docs/development.md#tests) lists them.
-4. Open a pull request. Merging does not publish a release.
+4. Open a pull request. Merging starts a public release and a Play internal testing upload, so merge only what is ready.
 
 ## Corrections to texts
 
@@ -22,6 +22,6 @@ Changes to Arabic text, translations, religious summaries or quiz answers must c
 
 ## Third-party material
 
-Do not commit texts, scans or recordings unless that edition allows redistribution. Record its terms in [content sources](docs/content-sources.md). A book being free to download does not make it free to republish.
+Do not commit texts, PDFs, scans or recordings, or links that download them, unless that edition allows redistribution. Record its terms in [content sources](docs/content-sources.md). A book being free to download does not make it free to republish.
 
 Never commit keystores, passwords, service account files or personal data.

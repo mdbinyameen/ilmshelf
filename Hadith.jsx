@@ -3,6 +3,8 @@ import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
+import { PaperBook } from "./PaperReader.jsx";
+import { paperSource } from "./paper-source.js";
 import ScanPage from "./ScanPage.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import {
@@ -10,7 +12,7 @@ import {
   Search,
   ChevronRight,
   ChevronLeft,
-  BookOpen,
+  BookOpenText,
 } from "lucide-react";
 import { get, fold, loadBook } from "./database.js";
 export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
@@ -22,6 +24,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
     [query, setQuery] = useState(initialNumber),
     [results, setResults] = useState([]),
     [pos, setPos] = useState(0);
+  const [paper, setPaper] = useState(null);
   const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const reader = useRef(null);
@@ -158,7 +161,6 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
   const editionURL = alternate
     ? "https://github.com/AhmedBaset/hadith-json"
     : "https://github.com/fawazahmed0/hadith-api/tree/1/editions";
-  const scanURL = scans && book?.url ? book.url + "/page/n" + (Number(number) - 1) + "/mode/1up" : "";
   const direct = /^\d+(\.\d+)?$/.test(fold(query));
   return (
     <main className="library hadith" ref={reader}>
@@ -255,6 +257,17 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
             <p>No matching entries in this volume.</p>
           ) : (
             <>
+              {!scans && !alternate && (
+                <button className="readOnPaper" onClick={async () => {
+                  const list = await get("/books/catalog.json").then((response) => response.json());
+                  const source = list.find((each) => each.id === id);
+                  setPaper({ source: paperSource(source), start: { id, vi: 0, at: row }, at: row });
+                }}><BookOpenText size={19} /> Read on paper</button>
+              )}
+              {paper && (
+                <PaperBook title={book.title} source={paper.source} start={paper.start} onPlace={({ at }) => { paper.at = at; }}
+                  close={() => { setPaper(null); if (paper.at !== row) setQuery(db.exec("SELECT number FROM readings WHERE rowid=?", [paper.at])[0].values[0][0]); }} />
+              )}
               <div className="paging">
                 <button
                   aria-label="Previous entry"
@@ -305,27 +318,21 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                     >
                       <ScanPage
                         volume={book}
+                        title={book.title}
                         page={number}
+                        goTo={(page) => setQuery(String(page))}
                         key={book.id + ":" + number}
                       />
                       {spread && Number(number) < book.count && (
                         <ScanPage
                           volume={book}
+                          title={book.title}
+                          second
                           page={Number(number) + 1}
                           key={book.id + ":" + (Number(number) + 1)}
                         />
                       )}
                     </div>
-                    <a
-                      target="_blank"
-                      rel="noreferrer"
-                      className="source"
-                      href={scanURL}
-                    >
-                      <BookOpen size={17} />
-                      View original scan
-                      <ArrowUpRight size={15} />
-                    </a>
                   </>
                 ) : (
                   <a
@@ -354,7 +361,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                   ) : (
                     <p>Urdu translation unavailable.</p>
                   ))}
-                <ReportReading reference={book.title + " · " + unit + " " + number} source={scanURL || editionURL} />
+                <ReportReading reference={book.title + " · " + unit + " " + number} source={scans ? undefined : editionURL} />
               </div>
             </>
           )}

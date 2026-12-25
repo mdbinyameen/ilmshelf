@@ -25,7 +25,7 @@ try {
         { name: "Preferences", methods: ["get", "set"].map((name) => ({ name, rtype: "promise" })) },
         {
           name: "PrayerBridge",
-          methods: ["publish", "sendWatch", "watchReports", "livePrayer", "openWatchStore", "appleWatchStatus"].map(
+          methods: ["publish", "sendWatch", "watchReports", "livePrayer", "openWatchStore", "appleWatchStatus", "watchStatus"].map(
             (name) => ({
               name,
               rtype: "promise",
@@ -40,6 +40,7 @@ try {
           return;
         }
         if (name === "appleWatchStatus") return { installed: true, paired: true, ready: true };
+        if (name === "watchStatus") return { name: "Galaxy Watch8 (KX4T)" };
         if (name === "openWatchStore") {
           window.watchStoreOpened = true;
           return {};
@@ -93,6 +94,7 @@ try {
     await p.getByRole("heading", { name: "Install IlmShelf on Apple Watch" }).waitFor();
     await p.getByText("IlmShelf is installed on your paired Apple Watch.").waitFor();
   } else {
+    await p.locator('.deviceCard[data-on="true"]').getByText("Galaxy Watch8 (KX4T)").waitFor();
     const install = p.getByRole("region", { name: "Install IlmShelf on your watch" });
     await install.getByText("Open Google Play and select your Wear OS watch", { exact: false }).waitFor();
     await install.getByRole("button", { name: "Open Google Play" }).click();

@@ -4,11 +4,11 @@ import { scoped } from "../../profiles.js";
 
 const key = "quran.lens";
 const defaults = {
-  language: "English", automatic: false, earbudsOnly: true, rate: 1,
+  language: "English", automatic: false, earbudsOnly: true, rate: 1, mic: "phone", glassesVoice: true,
   size: 1, place: "middle", arabic: true, window: "glass",
 };
 const allowed = {
-  language: ["English", "Urdu"], rate: [0.8, 1, 1.2], size: [0.8, 1, 1.35, 1.75],
+  language: ["English", "Urdu"], rate: [0.8, 1, 1.2], mic: ["phone", "worn"], size: [0.8, 1, 1.35, 1.75],
   place: ["top", "middle", "bottom"], window: ["glass", "solid"],
 };
 export function readLensSettings() {

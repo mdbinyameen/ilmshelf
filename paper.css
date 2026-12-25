@@ -1,0 +1,73 @@
+/* A book on matte paper: warm grey like an e-ink screen, cream, or night. */
+.paperReader {
+  --p: #dcdbd4; --p-ink: #2e2e2c; --p-soft: #55554f; --p-line: #aeada5; --grain: 1; --blend: multiply; --scan: grayscale(1) contrast(0.86) brightness(1.1);
+  --above: max(18px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 6px)); --below: max(16px, calc(var(--bottom, 0px) + 4px));
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  color: var(--p-ink); background: var(--p); font: 15px/1.4 "Figtree Variable", sans-serif;
+}
+.paperReader[data-look="Paper"] { --p: #f5efe0; --p-ink: #2a251c; --p-soft: #655d4d; --p-line: #d5cbb3; --grain: 0.6; --scan: none; }
+.paperReader[data-look="Night"] { --p: #1d1d1b; --p-ink: #bdbbb1; --p-soft: #96948a; --p-line: #43423d; --grain: 0.5; --blend: screen; --scan: grayscale(1) invert(1) contrast(0.8); }
+.paperReader :is(button, input) { color: inherit; }
+.paperReader :focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
+/* The tooth of matte paper. It is still: e-ink never shimmers. */
+.paperGrain { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: var(--grain); mix-blend-mode: var(--blend); background: url(/paper.png) 0 0 / 384px; }
+.paperReader[data-look="Night"] .paperGrain { filter: invert(1); }
+.paperStage { position: absolute; inset: 0; overflow: hidden; perspective: 2200px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.paperPage { position: absolute; inset: 0; background: var(--p); outline: 0; }
+:is(.paperHead, .paperFoot) { position: absolute; z-index: 2; display: flex; justify-content: space-between; gap: 20px; font-size: 12.5px; color: var(--p-soft); white-space: nowrap; }
+:is(.paperHead, .paperFoot) span { overflow: hidden; text-overflow: ellipsis; }
+.paperHead { top: var(--above); }
+.paperFoot { bottom: var(--below); font-variant-numeric: tabular-nums; }
+.paperWindow { position: absolute; top: calc(var(--above) + 34px); bottom: calc(var(--below) + 32px); overflow: hidden; }
+.paperFlow { height: 100%; column-fill: auto; font-family: "Literata Variable", serif; font-weight: 500; hyphens: auto; }
+.paperFlow p { margin: 0; color: inherit; font-size: 1em; line-height: inherit; text-indent: 1.4em; orphans: 2; widows: 2; overflow-wrap: anywhere; }
+.paperFlow p[lang="ar"] { margin-block: 0.45em; font: 400 1.42em/1.95 Amiri, serif; text-align: center; text-indent: 0; hyphens: none; }
+.paperFlow p[lang="ur"] { margin-block: 0.3em; font: 400 1.12em/2.05 Amiri, serif; text-align: start; text-indent: 0; hyphens: none; }
+.paperFlow h2 { margin: 0; padding: 1em 0 0.5em; font: 600 1.18em/1.3 "Literata Variable", serif; color: inherit; break-after: avoid; hyphens: none; }
+.paperFlow > :first-child { padding-block-start: 0; margin-block-start: 0; }
+.paperSpine { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(90deg, transparent 43%, rgb(0 0 0 / 0.05) 47%, rgb(0 0 0 / 0.13) 49.9%, rgb(0 0 0 / 0.17) 50%, rgb(0 0 0 / 0.08) 50.4%, rgb(0 0 0 / 0.03) 54%, transparent 58%); }
+.paperOver { z-index: 3; }
+.paperLifted { box-shadow: 0 0 26px rgb(0 0 0 / 0.3); }
+.paperFlash { position: absolute; inset: 0; z-index: 7; background: var(--p-ink); opacity: 0; }
+/* One leaf of the open book, printed on both sides, turning on the spine. */
+.paperLeaf { position: absolute; inset: 0 0 0 50%; z-index: 4; transform-origin: 0 50%; transform-style: preserve-3d; }
+.paperLeaf.back { inset: 0 50% 0 0; transform-origin: 100% 50%; }
+.paperFace { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--p); }
+.paperFace + .paperFace { transform: rotateY(180deg); }
+.paperFace .paperPage { right: auto; }
+.paperUnder { z-index: 2; right: auto; width: 50%; }
+.paperSheets { position: absolute; inset: calc(var(--above) - 4px) 10px calc(var(--below) - 4px); display: flex; }
+.paperSheets > div { flex: 1 1 0; min-width: 0; height: 100%; display: grid; place-items: center; }
+.paperSheets img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: var(--scan); mix-blend-mode: var(--blend); pointer-events: none; }
+.two .paperSheets > :first-child img { object-position: right; }
+.two .paperSheets > :last-child img { object-position: left; }
+.paperSheets.zoomed { overflow: auto; touch-action: pan-x pan-y; inset: 0; }
+.paperSheets.zoomed > div { flex: none; width: 210%; height: auto; min-height: 100%; }
+.two .paperSheets.zoomed > div { width: 105%; }
+.paperSheets.zoomed img { height: auto; }
+.paperNote { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; }
+.paperNote button { padding: 0 18px; border: 1px solid var(--p-line); border-radius: 12px; }
+.paperBar { position: absolute; inset-inline: 0; z-index: 8; display: flex; align-items: center; gap: 2px; background: var(--p); transition: transform 0.18s, visibility 0s; }
+.paperBar.top { top: 0; padding: calc(var(--above) - 10px) 8px 8px; border-block-end: 1px solid var(--p-line); }
+.paperBar.end { bottom: 0; gap: 14px; padding: 12px 20px calc(var(--below) + 2px); border-block-start: 1px solid var(--p-line); font-variant-numeric: tabular-nums; }
+.paperBar.end span { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paperBar b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paperBar button { min-width: 46px; min-height: 46px; border-radius: 10px; }
+.paperBar i, .paperSet i { font: 600 19px/1 "Literata Variable", serif; }
+.paperBar[inert] { visibility: hidden; transition: transform 0.18s, visibility 0s 0.18s; }
+.paperBar.top[inert] { transform: translateY(-101%); }
+.paperBar.end[inert] { transform: translateY(101%); }
+.paperBar input { flex: 1; min-width: 0; height: 44px; accent-color: var(--p-ink); }
+.paperSheet { position: absolute; inset: auto 0 0; z-index: 9; max-width: 460px; max-height: 70dvh; overflow: auto; margin: auto; padding: 18px 20px calc(var(--below) + 10px); background: var(--p); border: 1px solid var(--p-line); border-block-end: 0; border-radius: 18px 18px 0 0; }
+.paperLine { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.paperSet { display: flex; overflow: hidden; border: 1px solid var(--p-line); border-radius: 12px; }
+.paperSet button { min-height: 44px; padding: 0 15px; border-inline-start: 1px solid var(--p-line); }
+.paperSet button:first-child { border: 0; }
+.paperSet button:disabled { opacity: 0.4; }
+.paperSet button[aria-pressed="true"] { color: var(--p); background: var(--p-ink); }
+.paperContents > button { width: 100%; min-height: 50px; justify-content: flex-start; border-block-end: 1px solid var(--p-line); font: 17px "Literata Variable", serif; text-align: start; }
+.paperContents > button[aria-current] { font-weight: 700; }
+.paperContents form { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
+.paperContents form input { width: 92px; min-height: 44px; margin-inline-start: 12px; padding: 0 10px; border: 1px solid var(--p-line); border-radius: 10px; }
+.paperContents form button { min-width: 64px; border-radius: 10px; color: var(--p); background: var(--p-ink); }
+@media (prefers-reduced-motion: reduce) { .paperBar { transition: none; } }

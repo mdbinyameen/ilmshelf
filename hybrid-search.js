@@ -1,7 +1,7 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import { gunzipSync, strFromU8 } from "fflate";
-import { fold, get } from "./database.js";
-import { originalIndex } from "./text-normalization.js";
+import { get } from "./packaged-file.js";
+import { fold, originalIndex } from "./text-normalization.js";
 import {
   bm25,
   exactReference,

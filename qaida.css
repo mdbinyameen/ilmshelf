@@ -1,0 +1,15 @@
+.qaidaCells { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-block: 12px; }
+.qaidaCells.wide { grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); }
+#root .qaidaCells button { display: grid; justify-items: center; align-content: center; gap: 0; min-width: 0; min-height: 92px; padding: 4px 6px 8px; border: 1px solid var(--border); border-radius: 16px; color: var(--ink); background: var(--paper); }
+.qaidaCells span { font: 36px/1.75 Amiri, serif; white-space: pre-wrap; text-align: center; }
+.qaidaCells.forms span { font-size: 28px; line-height: 2.1; white-space: pre; }
+.qaidaCells.signs span { font-size: 40px; line-height: 2.5; }
+.qaidaCells small { font-size: 14px; line-height: 1.3; color: var(--muted); text-align: center; }
+.qaidaCells em { display: block; font-style: normal; }
+#root .qaidaSounds { width: 100%; min-height: 48px; justify-content: space-between; margin-block: 8px; font-weight: 600; color: var(--ink); }
+.qaidaSounds i { position: relative; flex: none; width: 46px; height: 27px; border-radius: 99px; background: var(--border); }
+.qaidaSounds i::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 21px; border-radius: 50%; background: #fff; transition: transform .16s; }
+.qaidaSounds[aria-checked="true"] i { background: var(--green); }
+.qaidaSounds[aria-checked="true"] i::after { transform: translateX(19px); }
+#root .qaidaStart { min-height: 50px; margin-block: 18px; padding: 10px 20px; gap: 8px; border-radius: 14px; font-weight: 600; color: var(--paper); background: var(--green); }
+@media (prefers-reduced-motion: reduce) { .qaidaSounds i::after { transition: none; } }

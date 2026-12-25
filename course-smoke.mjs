@@ -47,6 +47,25 @@ try {
   await click("Learn Quran Arabic");
   await p.getByText("1 of 24 done", { exact: false }).waitFor();
 
+  // Qaida: sounds can be hidden, and a finished step is remembered.
+  await p.getByRole("button", { name: "Qaida", exact: true }).click();
+  assert.equal(await p.locator(".courseList li").count(), 21);
+  await click("Start: The 28 letters");
+  assert.equal(await p.locator(".qaidaCells button").count(), 28);
+  await p.getByRole("switch", { name: "Show how it is read" }).click();
+  const ba = p.locator(".qaidaCells button").nth(1);
+  assert.equal((await ba.innerText()).includes("Ba"), false);
+  await ba.click();
+  assert.match(await ba.innerText(), /Ba/);
+  await click(/Next step/);
+  await p.getByRole("heading", { name: "Letters that look alike" }).waitFor();
+  await fits("qaida");
+  await click("All steps");
+  await p.getByText("1 of 21 done").waitFor();
+  await p.locator(".courseList button").last().click();
+  assert.equal(await p.locator(".lessonArabic").count(), 7);
+  await fits("qaida end");
+
   const ayah = p.locator(".lessonArabic");
   await p.getByRole("button", { name: "Memorisation", exact: true }).click();
   await p.locator(".lessonActions select").nth(0).selectOption("111");

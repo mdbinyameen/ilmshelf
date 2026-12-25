@@ -1,7 +1,7 @@
 {
   "name": "islamicapps",
   "version": "1.0.0",
-  "description": "IlmShelf with offline Quran, Hadith, quizzes and prayer tracking",
+  "description": "Free offline Islamic library: Quran, hadith, tafsir, Quranic Arabic, prayer times and a paper-like book reader",
   "scripts": {
     "test": "node --test",
     "dev": "vite",
@@ -15,6 +15,9 @@
     "commentary": "python3 tools/tafsir.py && python3 tools/tafheem.py && sh tools/recover.sh && python3 tools/commentary.py",
     "shelf": "sh tools/shelf.sh",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
+  },
+  "bin": {
+    "ilmshelf": "agent/cli.mjs"
   },
   "keywords": [],
   "author": "",

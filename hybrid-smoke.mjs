@@ -16,11 +16,7 @@ try {
       : route.abort(),
   );
   await page.goto("http://127.0.0.1:4190");
-  await page.getByLabel("Open menu").first().click();
-  await page
-    .getByRole("dialog", {name:"IlmShelf menu"})
-    .getByText("Books", { exact: true })
-    .click();
+  await page.getByRole("navigation").getByText("Books", { exact: true }).click();
   const input = page.getByPlaceholder("Search titles or text across books");
   async function search(query) {
     await input.fill(query);
@@ -37,12 +33,7 @@ try {
   assert.match(await hits.first().innerText(), /2:255.*Reference/);
   await hits.first().click();
   await page.locator('[data-ayah="255"][aria-current]').waitFor();
-  await page.getByRole("button", { name: "Exit full page" }).click();
-  await page.getByLabel("Open menu").first().click();
-  await page
-    .getByRole("dialog", {name:"IlmShelf menu"})
-    .getByText("Books", { exact: true })
-    .click();
+  await page.getByRole("navigation").getByText("Books", { exact: true }).click();
 
   for (const query of ["relative pronoun", "الصلاة", "مسافر کی نماز"]) {
     hits = await search(query);

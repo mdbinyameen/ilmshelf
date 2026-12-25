@@ -447,11 +447,13 @@ function WordStudy({
   surah,
   ayah,
   segments,
-  mode,
+  list, // every word below the ayah, or only the chosen one
+  tajweed: taj,
+  english,
+  urdu: showUrdu,
   initialWord,
   onVerse,
 }) {
-  const taj = mode === "Tajweed";
   const groups = React.useMemo(
     () => (taj && segments.length ? tajweedWords(segments, words) : null),
     [taj, segments, words],
@@ -466,8 +468,8 @@ function WordStudy({
   }
   useEffect(() => {
     if (selected === null || notes === null) return;
-    selectedRow.current?.scrollIntoView({ block: taj ? "center" : "start" });
-  }, [selected, notes, taj]);
+    selectedRow.current?.scrollIntoView({ block: list ? "start" : "center" });
+  }, [selected, notes, list]);
   useEffect(() => {
     let active = true;
     loadNotes().then(
@@ -513,7 +515,7 @@ function WordStudy({
         ) : (
           <small>Colour annotations unavailable for this ayah.</small>
         ))}
-      {!taj && <DependencyTree {...{ words, surah, ayah, selected, select }} />}
+      {list && <DependencyTree {...{ words, surah, ayah, selected, select }} />}
       <div className="wordStudy">
         <small>
           {notes === false
@@ -523,7 +525,7 @@ function WordStudy({
               : "Opening Urdu meanings…"}
         </small>
         {words.map(([word, meaning, tags, analysis], i) => {
-          if (taj && i !== selected) return null;
+          if (!list && i !== selected) return null;
           const [urdu, root, features, form] =
             notes?.[surah - 1]?.[ayah - 1]?.[i] || [];
           const expanded = selected === i;
@@ -535,7 +537,7 @@ function WordStudy({
                 onClick={() => select(expanded ? null : i)}
               >
                 <span>
-                  {meaning}
+                  {english && meaning}
                   <small>
                     {tags.map((tag) => parts[tag] || tag).join(" + ")}
                   </small>
@@ -544,11 +546,11 @@ function WordStudy({
                   <span dir="rtl" lang="ar">
                     {word}
                   </span>
-                  {urdu ? (
+                  {showUrdu && (urdu ? (
                     <Urdu as="span">{urdu}</Urdu>
                   ) : (
                     urdu === "" && <small>No separate Urdu gloss</small>
-                  )}
+                  ))}
                 </span>
               </button>
               {expanded && (
@@ -608,7 +610,10 @@ export default function VerseStudy({
   arabic,
   onVerse,
   initialWord,
-  mode,
+  words: list,
+  tajweed,
+  english,
+  urdu,
 }) {
   const [data, set] = useState(null);
   useEffect(() => {
@@ -624,20 +629,19 @@ export default function VerseStudy({
     data?.surah === surah ? data.rows?.[ayah - 1] || [] : [];
   return (
     <div className="verseStudy">
-      {(mode === "Read" || !words.length) && (
+      {!words.length && (
         <p dir="rtl" lang="ar">
           {arabic}
         </p>
       )}
-      {mode !== "Read" &&
-        (!words.length ? (
+      {!words.length ? (
           <small>
             {data?.error ? "Study data unavailable" : "Opening study notes…"}
           </small>
         ) : (
           <>
             <WordStudy
-              {...{ words, surah, ayah, segments, mode, initialWord, onVerse }}
+              {...{ words, surah, ayah, segments, list, tajweed, english, urdu, initialWord, onVerse }}
             />
             <small>
               Word meanings and Tajweed · Quranic Arabic Corpus ·{" "}
@@ -645,7 +649,7 @@ export default function VerseStudy({
               <a href="/study/copyright.txt">Credits</a>
             </small>
           </>
-        ))}
+        )}
     </div>
   );
 }

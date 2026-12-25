@@ -53,6 +53,16 @@ const built = existsSync(library);
 const quran = (built ? JSON.parse(readFileSync(library)) : [])
   .flatMap((chapter, i) => chapter.map(([arabic], j) => verse(arabic, i + 1, j + 1)));
 const matchAll = createMatcher(quran);
+test("random letters are hardly ever taken for a verse", { skip: !built && "library not built" }, () => {
+  let seed = 7;
+  const random = (n) => (seed = (seed * 16807) % 2147483647) % n;
+  const letters = [...normalizeArabic(quran.map(({ arabic }) => arabic).join(""))].filter((c) => c !== " ");
+  const some = (n, make, gap) => Array.from({ length: 1 + random(n) }, make).join(gap);
+  const noise = () => some(5, () => some(5, () => some(5, () => letters[random(letters.length)], ""), " "), "\n");
+  const found = Array.from({ length: 300 }, () => matchReading(matchAll, noise()));
+  assert.equal(found.filter(({ verse }) => verse).length, 0);
+  assert.ok(found.filter(({ candidates }) => candidates.length).length < 20);
+});
 // Speech results grow word by word, in everyday spelling.
 const recite = (surah, from, to, follow = createFollower(matchAll)) => {
   const words = [], order = [];

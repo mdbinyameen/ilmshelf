@@ -18,6 +18,19 @@ import com.google.android.gms.wearable.Wearable;
 
 @CapacitorPlugin(name="PrayerBridge")
 public class PrayerBridge extends Plugin implements SensorEventListener {
+    private static String wanted;
+    private static PrayerBridge running;
+
+    /** Remembers which part to open until the web page asks, as the app may still be starting. */
+    static void open(String place) {
+        wanted = place;
+        if (running != null) running.notifyListeners("openRequest", new JSObject());
+    }
+    @Override public void load() { running = this; }
+    @PluginMethod public void openRequest(PluginCall call) {
+        call.resolve(new JSObject().put("place", wanted == null ? "" : wanted));
+        wanted = null;
+    }
     @PluginMethod public void openWatchStore(PluginCall call) {
         String appId = getContext().getPackageName();
         getActivity().runOnUiThread(() -> {
@@ -53,6 +66,12 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
         Wearable.getDataClient(getContext()).putDataItem(data.asPutDataRequest().setUrgent())
             .addOnSuccessListener(item -> call.resolve())
             .addOnFailureListener(error -> call.reject("Wear OS sync unavailable", error));
+    }
+    /** The name of a Wear OS watch in reach, or an empty string. */
+    @PluginMethod public void watchStatus(PluginCall call) {
+        Wearable.getNodeClient(getContext()).getConnectedNodes()
+                .addOnSuccessListener(nodes -> call.resolve(new JSObject().put("name", nodes.isEmpty() ? "" : nodes.get(0).getDisplayName())))
+                .addOnFailureListener(error -> call.reject("Wear OS is unavailable", error));
     }
     @PluginMethod public void watchReports(PluginCall call) {
         Wearable.getDataClient(getContext()).getDataItems()
@@ -148,7 +167,8 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
     }
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
     @Override protected void handleOnPause() { stopMotion(); stopCompass(); }
-    @Override protected void handleOnDestroy() { stopMotion(); stopCompass(); }
+    @Override protected void handleOnDestroy() {
+        if (running == this) running = null; stopMotion(); stopCompass(); }
 
     @PluginMethod public void livePrayer(PluginCall call) {
         call.resolve(LivePrayer.read(getContext()));

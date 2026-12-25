@@ -55,8 +55,11 @@ try {
   await button("Roman Urdu").click();
   await button("Quran").click();
   await p.locator(".surahRow").first().click();
-  assert.deepEqual((await p.locator(".quranView button").allInnerTexts()).map((text) => text.trim().split("\n").at(-1)), ["Ayah", "Surah", "English", "Urdu", "Tajweed", "Words"]);
+  assert.deepEqual((await p.locator(".quranView button, .quranModes button").allInnerTexts()).map((text) => text.trim().split("\n").at(-1)), ["Ayah", "Surah", "Tajweed", "Read", "Translate", "Words", "Tafsir"]);
+  await button("Read").click();
   await p.locator(".surahArabic").waitFor();
+  assert.equal(await p.locator('.prose p[lang="ur-Latn"]').count(), 0);
+  await button("Translate").click();
   await p.locator('.prose p[lang="ur-Latn"]').filter({ hasText: "Shuru karta hoon Allah Taala ke naam se" }).waitFor();
   assert.equal(await p.locator('.prose p[lang="ur"]').count(), 0);
   await button("Full surah").click();
@@ -131,7 +134,7 @@ try {
       nativePromise(plugin, name, options) {
         if (name === "support") return Promise.resolve({ listen: true, speak: true });
         if (name === "status") return Promise.resolve({ earbuds: "Test buds", display: "" });
-        if (name === "listen") window.hearing = true;
+        if (name === "listen") { window.hearing = true; window.mic = options.mic; }
         if (name === "stopListening") window.hearing = false;
         if (name === "speak") {
           window.spoken.push(options.text);
@@ -167,10 +170,20 @@ try {
   await phone.waitForFunction(() => !window.hearing);
   // Mirror glasses: listening, then the phone camera, in the same view.
   await tap("Glasses");
+  await phone.getByLabel("Listen through").selectOption("worn");
   await tap("Open glasses view");
+  // The glasses speak too, through the microphone the reader chose.
+  const before = await phone.evaluate(() => { window.finishSpeaking?.(); return window.spoken.length; });
   await tap("Listen");
   await phone.evaluate(() => window.hear("قل هو الله احد"));
   await phone.locator(".glassesWords small").filter({ hasText: "112:1" }).waitFor();
+  await phone.waitForFunction((count) => window.spoken.length === count + 1, before);
+  assert.equal(await phone.evaluate(() => window.mic), "worn");
+  await tap("Voice on");
+  await phone.evaluate(() => window.hear("قل هو الله احد الله الصمد"));
+  await phone.locator(".glassesWords small").filter({ hasText: "112:2" }).waitFor();
+  await tap("Voice off");
+  assert.equal(await phone.evaluate(() => window.spoken.length), before + 1);
   await tap("Camera");
   await phone.waitForFunction(() => document.querySelector(".cameraStrip video")?.srcObject?.active);
   assert.equal(await phone.evaluate(() => window.hearing), false);
@@ -178,6 +191,38 @@ try {
   await phone.locator(".glassesView").click({ position: { x: 20, y: 20 } });
   await tap("Close");
   await phone.waitForFunction(() => window.track.readyState === "ended");
+
+  // Opened by the phone's assistant: straight to the camera, from a closed app and from another page.
+  const asked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  asked.setDefaultTimeout(8000);
+  asked.on("pageerror", (error) => { throw error; });
+  await asked.addInitScript(() => {
+    window.androidBridge = { postMessage() {} };
+    window.place = "camera";
+    const names = ["get", "set", "openRequest", "publish", "systemBars", "support", "listen", "stopListening", "speak", "silence"];
+    const methods = [...names.map((name) => ({ name, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "callback" }];
+    window.Capacitor = {
+      PluginHeaders: ["Preferences", "PrayerBridge", "QuranVoice"].map((name) => ({ name, methods })),
+      nativeCallback(plugin, name, options, callback) {
+        if (options.eventName === "openRequest") window.askAgain = (place) => { window.place = place; callback({}); };
+        return Promise.resolve("1");
+      },
+      nativePromise(plugin, name) {
+        if (name === "openRequest") { const { place } = window; window.place = ""; return Promise.resolve({ place }); }
+        if (name === "support") return Promise.resolve({ listen: true, speak: true });
+        if (name === "listen") window.hearing = true;
+        return Promise.resolve({ value: null });
+      },
+    };
+  });
+  await asked.goto(url);
+  await asked.getByRole("dialog", { name: "Live camera" }).waitFor();
+  await asked.getByRole("button", { name: "Close camera" }).click();
+  await asked.getByRole("button", { name: "Hadith", exact: true }).click();
+  await asked.evaluate(() => window.askAgain("glasses"));
+  await asked.getByRole("dialog", { name: "Glasses view" }).waitFor();
+  await asked.waitForFunction(() => window.hearing);
+  console.log("Live translation, glasses and assistant checks passed");
 } finally {
   await browser.close();
   await server.close();

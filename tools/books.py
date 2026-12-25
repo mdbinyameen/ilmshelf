@@ -15,7 +15,9 @@ def read(f):
 
 
 def write(f, data):
-    Path(f).write_text(json.dumps(data, ensure_ascii=False))
+    path = Path(f)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False))
 
 
 names = read("tools/surah-names.json")

@@ -42,6 +42,7 @@ import {
   validPrayerTime,
   nearest,
 } from "./prayer";
+import DeviceCard, { WatchArt } from "./DeviceArt.jsx";
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
 const native = Capacitor.isNativePlatform();
@@ -128,7 +129,13 @@ export function publishWidget(config) {
   for (let i = 0; i < 30; i++) {
     const date = shift(now, i);
     const [ayah, hadith] = daily(date);
+    const { times, sunrise } = schedule(config || {}, date);
     days[day(date)] = {
+      // For the phone's assistant. Only the times are shared, never the location.
+      times: times?.every(validPrayerTime)
+        ? [["Fajr", times[0]], ["Sunrise", sunrise], ...names.slice(1).map((name, n) => [name, times[n + 1]])]
+          .map(([name, time]) => name + " " + time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })).join(", ")
+        : "",
       hijri: hijriDate(date),
       ayah: ayah.source + " · " + ayah.text,
       hadith: hadith.source + " · " + hadith.text,
@@ -142,17 +149,27 @@ export function publishWidget(config) {
   }).catch(() => {});
 }
 
+/** What the watch shows now: the next prayer, and the prayers logged today. */
+function nextPrayer(config, now = new Date()) {
+  const logged = names.map((name) => (config.logs[day(now)] || []).some((row) => row.name === name));
+  for (const date of [now, shift(now, 1)]) {
+    const { times } = schedule(config, date);
+    const i = times?.every(validPrayerTime) ? times.findIndex((time) => time > now) : -1;
+    if (i >= 0) return { prayer: names[i], time: short(times[i]), logged };
+  }
+  return { logged };
+}
+
 export function WatchPage({ send }) {
   const config = readPrayers(scoped);
   const [installMessage, setInstallMessage] = useState("");
-  const [appleWatch, setAppleWatch] = useState(null);
+  const [watch, setWatch] = useState(null); // null until the phone has answered
   useEffect(() => {
-    if (!hasAppleWatch) return;
     let active = true;
     function refresh() {
-      Native.appleWatchStatus().then((status) => {
-        if (active) setAppleWatch(status);
-      }).catch(() => {});
+      if (document.hidden) return;
+      (hasAppleWatch ? Native.appleWatchStatus().then(({ paired, installed }) => ({ name: paired ? "Apple Watch" : "", installed })) : Native.watchStatus())
+        .then((status) => active && setWatch(status), () => active && setWatch({ name: "" }));
     }
     refresh();
     document.addEventListener("visibilitychange", refresh);
@@ -176,6 +193,10 @@ export function WatchPage({ send }) {
       <h1>
         <Watch /> Watch
       </h1>
+      <DeviceCard on={watch?.name} title={watch?.name || (watch ? "No watch in reach" : "Looking for your watch…")}
+        art={<WatchArt name={watch?.name} apple={hasAppleWatch} {...nextPrayer(config)} />}>
+        {watch?.name ? (hasAppleWatch ? "Paired" : "Connected") : watch ? "Check that it is paired, nearby and switched on." : ""}
+      </DeviceCard>
       {hasWear && (
         <section className="panel watchInstall" aria-labelledby="watch-install-title">
           <h2 id="watch-install-title">Install IlmShelf on your watch</h2>
@@ -193,7 +214,7 @@ export function WatchPage({ send }) {
       {hasAppleWatch && (
         <section className="panel watchInstall">
           <h2>Install IlmShelf on Apple Watch</h2>
-          <p>{appleWatch?.installed
+          <p>{watch?.installed
             ? "IlmShelf is installed on your paired Apple Watch."
             : "On your iPhone, open the Watch app. Under My Watch → Available Apps, tap Install next to IlmShelf."}</p>
         </section>

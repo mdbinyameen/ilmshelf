@@ -22,10 +22,6 @@
 #root .lensCamera { width: 100%; min-height: 168px; flex-direction: column; gap: 6px; padding: 20px; border-radius: 20px; color: #fff; background: linear-gradient(#14142c99, #14142cd9), url(/scenes/book-twilight.webp) 50% 60% / cover; font-size: 14px; line-height: 1.4; text-align: center; }
 .lensCamera b { font-size: 20px; }
 .lensSettings { max-width: 560px; }
-.lensDevice { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--soft); font-size: 14px; line-height: 1.45; }
-.lensDevice b { display: block; font-size: 17px; }
-.lensDevice svg { flex: none; color: var(--muted); }
-.lensDevice[data-on="true"] svg { color: var(--green); }
 .lensSettings label { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; border-block-end: 1px solid var(--line); font-size: 16px; }
 .lensSettings select { min-height: 44px; max-width: 55%; padding: 0 10px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
 .lensSettings input { flex: none; width: 24px; height: 24px; accent-color: var(--green); }
@@ -36,7 +32,8 @@
 #root .lensKinds button[aria-pressed="true"] { border-color: var(--green); }
 .lensKinds b { font-size: 16px; color: var(--ink); }
 
-.liveCamera, .glassesView { position: fixed; inset: 0; z-index: 30; color: #fff; background: #000; }
+/* They cover the header, so they need the top inset that the page below it does not. */
+.liveCamera, .glassesView { --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); position: fixed; inset: 0; z-index: 30; color: #fff; background: #000; }
 .liveCamera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cameraGuide { position: absolute; border: 2px solid #ffe9b0; border-radius: 16px; box-shadow: 0 0 0 100vmax #0007; }
 .cameraTop { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: calc(var(--top) + 8px) 10px 8px; }

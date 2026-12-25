@@ -1,0 +1,32 @@
+.pdfRow { display: flex; align-items: center; gap: 6px; border-block-end: 1px solid var(--line); }
+#root .pdfRow .item { flex: 1; min-width: 0; border: 0; }
+.pdfRow > span { flex: 1; min-width: 0; padding-block: 14px; font-weight: 600; }
+.pdfRow > span em { display: block; font: 400 14px/1.4 "Figtree Variable", sans-serif; color: var(--muted); }
+#root .pdfRow > button:not(.item) { flex: none; min-width: 48px; min-height: 48px; border-radius: 12px; }
+#root .pdfRow > .read { font-weight: 600; color: var(--green); }
+.pdfActions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
+.pdfActions > * { flex: 1 1 150px; }
+:is(#root, .pdfSheet) :is(.pdfActions > *, .action, .plain, .findBook) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 16px; border-radius: 14px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--soft); }
+:is(#root, .pdfSheet) :is(.pdfActions > .action, .action) { color: #fff; background: var(--solid); }
+#root .pdfRow .findBook { flex: none; min-height: 46px; padding: 0 14px; }
+#root .findBook.wide { margin-block: 18px; }
+#root .pdfBack { min-height: 40px; }
+.pdfSearch { display: flex; align-items: center; gap: 12px; margin-block: 12px; padding: 0 14px; border-radius: 14px; background: var(--soft); }
+.pdfSearch input { flex: 1; min-width: 0; min-height: 50px; outline: 0; }
+.pdfSearch:focus-within { outline: 2px solid var(--green); }
+.pdfSheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 480px; max-height: 85dvh; margin: 0 auto; padding: 26px 24px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 22px); border: 0; border-radius: 26px 26px 0 0; color: var(--ink); background: var(--paper); overflow: auto; }
+.pdfSheet::backdrop { background: #0a2321a6; }
+@media (min-width: 580px) { .pdfSheet { inset: 0; height: fit-content; margin: auto; border-radius: 26px; padding-block-end: 24px; } }
+.pdfSheet h2 { margin: 0 0 8px; font: 500 24px/1.25 "Literata Variable", serif; }
+.pdfSheet p { margin: 0 0 14px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.pdfSheet :is(.action, .plain) { width: 100%; margin-block-start: 10px; }
+.pdfSheet .danger { color: var(--danger, #a02c22); background: none; box-shadow: inset 0 0 0 1px currentColor; }
+html[data-theme="Dark"] .pdfSheet .danger { color: #ff9c8f; }
+.pdfSheet label { display: block; font-weight: 600; }
+.pdfSheet label input { display: block; width: 100%; min-height: 50px; margin-block-start: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--field); font-weight: 400; }
+.pdfSheet progress { width: 100%; height: 10px; margin-block-end: 12px; accent-color: var(--green); }
+.pdfDone { display: grid; place-items: center; width: 48px; height: 48px; margin-block-end: 14px; border-radius: 50%; color: var(--green); background: var(--soft); }
+.scanMissing { padding: 20px 18px; border-radius: 18px; background: var(--soft); }
+.scanMissing p { margin: 0; }
+#root .scanMissing .findBook { background: var(--paper); }
+#root .readOnPaper { min-height: 48px; margin-block: 10px; padding: 0 16px; border-radius: 14px; font-weight: 600; background: var(--soft); }

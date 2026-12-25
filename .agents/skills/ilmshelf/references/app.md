@@ -2,6 +2,7 @@
 
 The code layout is in `docs/development.md`. These are the points that are easy to get wrong.
 
+- `PaperReader.jsx` shows text books (`paper-source.js`) and PDFs on this device (`my-pdfs.js`). The native half is `ScanReader` on Android and iPhone.
 - `main.jsx` chooses screens by page number. When adding a page, check that opening an ayah from it still works and that Back returns to it.
 - Read and write saved data through `app-storage.js` and `profiles.js`. Direct `localStorage` use loses data on phones.
 - Keep the old `nur` and `nibras` names in keys, events and paths.
@@ -13,7 +14,8 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 ## Look and settings
 
 - Dark mode is navy and gold on every page. Use the colour variables in `style.css` and `home.css`. `--green` is the action colour, and is gold in dark mode.
-- Keep one row of topics at the top of Today and one row of sections at the bottom. The user removed extra icon rows because they were confusing.
+- Today moves one card for each swipe (`home.css`, scroll snap). Every new kind of block in `.deck` needs a snap point.
+- Keep one row of topics at the top of Today and one row of sections at the bottom. From 580 px wide, all sections move to a rail on the left, and the bottom row goes. The user removed extra icon rows because they were confusing.
 - Ayahs have no box or coloured background. A short gold line closes them.
 - The page stays cream or navy. Only the bars are glass, frosted or clear (`data-glass`). Write `-webkit-backdrop-filter` before `backdrop-filter`, or the build drops the standard one.
 - The glass top bar lies over the page. A new page needs the spacer in `glass.css`, or its first line is hidden.
@@ -24,15 +26,23 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 
 ## Backup
 
-`auto-backup.js` saves when the app opens and when it is left, only if something changed. It keeps the derived key and never the passphrase. The location is never in a backup. Keep the backup text in `public/privacy.html` correct.
+`auto-backup.js` saves when the app opens and when it is left, only if something changed. It keeps the derived key and never the passphrase. The location is never in a backup. Added PDFs and their bookmarks are not in a backup. Keep the backup text in `public/privacy.html` correct.
 
 ## Smart search
 
 `research-worker.js` finds passages, `smart-rank.js` orders and shortens them, and `topic-guide.js` maps common questions to checked references. It only quotes. An honest "No direct answer found" is better than a loose match. After a change, run `topic-guide.test.js` and try questions the topic guide does not cover.
 
+## Command line and MCP
+
+`agent/tools.js` defines every tool once, for both the command line and the MCP server. Search is the app's own `smart-rank.js`, so a ranking change affects both. The server writes only protocol messages to standard output. Keep the tools read-only, and keep the source and grading with every quotation. The guide is `docs/assistants.md`.
+
 ## Quran Lens
 
-The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct.
+The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
+
+## Phone assistant
+
+Android actions are in `BaseAssistantService.kt` and iPhone ones in `AssistantIntents.swift`. Both open the app through `PrayerBridge.open` and `open-request.js`. Keep `OpenActivity` unexported, so no app or website can start the camera or microphone. Never return the location.
 
 ## Library
 

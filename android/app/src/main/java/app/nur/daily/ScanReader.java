@@ -1,66 +1,133 @@
 package app.nur.daily;
 
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.pdf.PdfRenderer;
+import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 import android.util.Base64;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.*;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.*;
-import java.net.*;
+import java.util.*;
 import java.util.concurrent.*;
 
 @CapacitorPlugin(name="ScanReader")
 public class ScanReader extends Plugin {
-    private static final ExecutorService downloads = Executors.newSingleThreadExecutor();
+    private static final ExecutorService copies = Executors.newSingleThreadExecutor();
     private static final ExecutorService pages = Executors.newSingleThreadExecutor();
 
-    private File volume(PluginCall call) throws IOException {
-        String id = call.getString("id", "");
-        if (!id.matches("scan-[a-f0-9]{12}|ur[1-6]")) throw new IOException();
+    private static final String IDS = "scan-[a-f0-9]{12}|ur[1-6]|my-[a-f0-9]{12}";
+    private static final long LARGEST = 2_000_000_000L;
+    private volatile boolean cancelled;
+
+    private File volume(String id) throws IOException {
+        if (id == null || !id.matches(IDS)) throw new IOException("Unknown volume");
         return new File(getContext().getNoBackupFilesDir(), id + ".pdf");
     }
 
-    @PluginMethod public void download(PluginCall call) {
-        downloads.execute(() -> {
-            File temp = null;
+    /** The reader picks a PDF. A private copy is kept, so it opens later without the original. */
+    @PluginMethod public void add(PluginCall call) {
+        try {
+            startActivityForResult(call, new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), "picked");
+        } catch (ActivityNotFoundException e) {
+            call.reject("This device has no file picker");
+        }
+    }
+
+    @ActivityCallback private void picked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri uri = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || uri == null) { call.reject("Cancelled"); return; }
+        cancelled = false;
+        copies.execute(() -> {
+            File copy = new File(getContext().getNoBackupFilesDir(), "adding.part");
             try {
-                File file = volume(call);
-                URL url = new URL(call.getString("url"));
-                if (!url.getProtocol().equals("https") || !url.getHost().equals("archive.org")
-                        || !url.getPath().startsWith("/download/")) throw new IOException();
-                int size = call.getInt("size", 0);
-                if (file.length() != size) {
-                    temp = new File(file + ".part");
-                    URLConnection connection = url.openConnection();
-                    connection.setConnectTimeout(30000);
-                    connection.setReadTimeout(90000);
-                    try (InputStream in = connection.getInputStream();
-                         OutputStream out = new FileOutputStream(temp)) {
-                        byte[] buffer = new byte[65536];
-                        int total = 0;
-                        for (int n; (n = in.read(buffer)) >= 0;) {
-                            total += n;
-                            if (total > size) throw new IOException();
-                            out.write(buffer, 0, n);
-                        }
-                    }
-                    if (temp.length() != size || !temp.renameTo(file)) throw new IOException();
+                String name = "";
+                long expected = 0;
+                try (Cursor row = getContext().getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
+                    if (row != null && row.moveToFirst()) { name = row.getString(0); expected = row.getLong(1); }
+                } catch (RuntimeException ignored) {}
+                if (expected > LARGEST) throw new IOException("This PDF is larger than 2 GB");
+                if (expected > copy.getParentFile().getUsableSpace()) throw new IOException("There is not enough free space for this PDF");
+                copy(uri, copy, expected);
+                int pages;
+                try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY);
+                     PdfRenderer pdf = new PdfRenderer(fd)) {
+                    pages = pdf.getPageCount();
+                } catch (SecurityException locked) {
+                    throw new IOException("This PDF needs a password. Add a copy without one");
+                } catch (IOException | RuntimeException damaged) {
+                    throw new IOException("This file could not be read as a PDF");
                 }
-                call.resolve();
+                // A known printed volume goes to its own place. Its exact size tells which one it is.
+                String id = "my-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+                JSObject known = call.getObject("sizes", new JSObject());
+                for (Iterator<String> ids = known.keys(); ids.hasNext();) {
+                    String each = ids.next();
+                    if (each.matches(IDS) && known.optLong(each) == copy.length()) id = each;
+                }
+                long size = copy.length();
+                if (!copy.renameTo(volume(id))) throw new IOException("The PDF could not be saved");
+                call.resolve(new JSObject().put("id", id).put("name", name == null ? "" : name).put("size", size).put("pages", pages));
             } catch (Exception e) {
-                call.reject("Download failed");
+                call.reject(e instanceof IOException && e.getMessage() != null ? e.getMessage() : "The PDF could not be saved");
             } finally {
-                if (temp != null) temp.delete();
+                copy.delete();
             }
         });
+    }
+
+    private void copy(Uri uri, File copy, long expected) throws IOException {
+        try (InputStream in = getContext().getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(copy)) {
+            if (in == null) throw new IOException("The file could not be opened");
+            byte[] buffer = new byte[262144];
+            long done = 0, told = 0;
+            for (int n; (n = in.read(buffer)) >= 0;) {
+                if (cancelled) throw new IOException("Cancelled");
+                done += n;
+                if (done > LARGEST) throw new IOException("This PDF is larger than 2 GB");
+                out.write(buffer, 0, n);
+                if (done - told > 1_000_000) {
+                    told = done;
+                    notifyListeners("adding", new JSObject().put("done", done).put("total", expected));
+                }
+            }
+        }
+    }
+
+    @PluginMethod public void cancel(PluginCall call) { cancelled = true; call.resolve(); }
+
+    @PluginMethod public void list(PluginCall call) {
+        JSArray files = new JSArray();
+        File[] saved = getContext().getNoBackupFilesDir().listFiles();
+        if (saved != null) for (File file : saved) {
+            String id = file.getName().replaceFirst("\\.pdf$", "");
+            if (file.getName().endsWith(".pdf") && id.matches(IDS)) files.put(new JSObject().put("id", id).put("size", file.length()));
+        }
+        call.resolve(new JSObject().put("files", files));
+    }
+
+    @PluginMethod public void remove(PluginCall call) {
+        try {
+            File file = volume(call.getString("id"));
+            if (file.exists() && !file.delete()) throw new IOException();
+            call.resolve();
+        } catch (IOException e) { call.reject("The PDF could not be deleted"); }
     }
 
     @PluginMethod public void page(PluginCall call) {
         pages.execute(() -> {
             try {
-                File file = volume(call);
+                File file = volume(call.getString("id"));
                 JSObject result = new JSObject();
                 if (file.length() == call.getInt("size", 0)) {
                     try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);

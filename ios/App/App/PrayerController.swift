@@ -3,6 +3,7 @@ import Capacitor
 import WidgetKit
 import UIKit
 import WatchConnectivity
+import UniformTypeIdentifiers
 
 class PrayerController: CAPBridgeViewController {
     override func capacitorDidLoad() {
@@ -15,9 +16,26 @@ class PrayerController: CAPBridgeViewController {
 class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
     let identifier = "PrayerBridge"
     let jsName = "PrayerBridge"
-    let pluginMethods = ["publish","awake","motion","sendWatch","watchReports","livePrayer","appleWatchStatus"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods = ["publish","awake","motion","sendWatch","watchReports","livePrayer","appleWatchStatus","openRequest"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    private static var wanted = ""
+    private static weak var running: PrayerBridge?
+
+    /// Remembers which part to open until the web page asks, as the app may still be starting.
+    @MainActor static func open(_ place: String) {
+        wanted = place
+        running?.notifyListeners("openRequest", data: [:])
+    }
+
+    @objc func openRequest(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["place": Self.wanted])
+            Self.wanted = ""
+        }
+    }
 
     override func load() {
+        Self.running = self
         DispatchQueue.main.async { PhoneWatchLink.shared.activate() }
     }
 
@@ -177,14 +195,18 @@ private final class PhoneWatchLink: NSObject, WCSessionDelegate {
 }
 
 @objc(ScanReader)
-class ScanReader: CAPPlugin, CAPBridgedPlugin {
+class ScanReader: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     let identifier = "ScanReader"
     let jsName = "ScanReader"
-    let pluginMethods = ["page", "download"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods = ["page", "add", "cancel", "list", "remove"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
     private let queue = DispatchQueue(label: "app.nur.pages", qos: .userInitiated)
 
-    private func volume(_ call: CAPPluginCall) throws -> URL {
-        guard let id = call.getString("id"), id.range(of:"^(scan-[0-9a-f]{12}|ur[1-6])$", options:.regularExpression) != nil else {
+    private var picking: CAPPluginCall?
+
+    private func volume(_ call: CAPPluginCall) throws -> URL { try volume(id: call.getString("id") ?? "") }
+
+    private func volume(id: String) throws -> URL {
+        guard id.range(of:"^(scan-[0-9a-f]{12}|ur[1-6]|my-[0-9a-f]{12})$", options:.regularExpression) != nil else {
             throw CocoaError(.fileReadInvalidFileName)
         }
         let manager = FileManager.default
@@ -196,26 +218,76 @@ class ScanReader: CAPPlugin, CAPBridgedPlugin {
         return folder.appendingPathComponent(id + ".pdf")
     }
 
-    @objc func download(_ call: CAPPluginCall) {
-        guard let file = try? volume(call), let url = URL(string:call.getString("url") ?? ""),
-              url.scheme == "https", url.host == "archive.org", url.path.hasPrefix("/download/") else {
-            call.reject("Invalid volume")
-            return
+    /// The reader picks a PDF. A private copy is kept, so it opens later without the original.
+    @objc func add(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.picking == nil, let screen = self.bridge?.viewController else { call.reject("The file picker is already open"); return }
+            self.picking = call
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.pdf], asCopy: true)
+            picker.delegate = self
+            screen.present(picker, animated: true)
         }
-        URLSession.shared.downloadTask(with:url) { temp, _, _ in
-            guard let temp = temp, let size = call.getInt("size"),
-                  (try? temp.resourceValues(forKeys:[.fileSizeKey]).fileSize) == size else {
-                call.reject("Download failed")
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        picking?.reject("Cancelled")
+        picking = nil
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let call = picking else { return }
+        picking = nil
+        guard let copy = urls.first else { call.reject("Cancelled"); return }
+        queue.async {
+            defer { try? FileManager.default.removeItem(at: copy) }
+            guard let size = try? copy.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 2_000_000_000 else {
+                call.reject("This PDF is larger than 2 GB")
                 return
             }
-            do {
-                _ = try FileManager.default.replaceItemAt(file, withItemAt:temp)
-                call.resolve()
-            } catch {
-                do { try FileManager.default.moveItem(at:temp, to:file); call.resolve() }
-                catch { call.reject("Could not save volume") }
+            guard let pdf = CGPDFDocument(copy as CFURL), pdf.numberOfPages > 0 || !pdf.isUnlocked else {
+                call.reject("This file could not be read as a PDF")
+                return
             }
-        }.resume()
+            guard pdf.isUnlocked else { call.reject("This PDF needs a password. Add a copy without one"); return }
+            // A known printed volume goes to its own place. Its exact size tells which one it is.
+            let known = (call.getObject("sizes") ?? [:]).first { ($0.value as? NSNumber)?.intValue == size }?.key
+            let id = known ?? "my-" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12)
+            do {
+                let file = try self.volume(id: id)
+                try? FileManager.default.removeItem(at: file)
+                try FileManager.default.moveItem(at: copy, to: file)
+                call.resolve(["id": id, "name": copy.lastPathComponent, "size": size, "pages": pdf.numberOfPages])
+            } catch { call.reject("The PDF could not be saved") }
+        }
+    }
+
+    /// iOS makes the copy itself before the app is told, so there is nothing left to stop.
+    @objc func cancel(_ call: CAPPluginCall) { call.resolve() }
+
+    @objc func list(_ call: CAPPluginCall) {
+        queue.async {
+            guard let folder = try? self.volume(id: "ur1").deletingLastPathComponent(),
+                  let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else {
+                call.resolve(["files": []])
+                return
+            }
+            call.resolve(["files": files.compactMap { file -> [String: Any]? in
+                let id = file.deletingPathExtension().lastPathComponent
+                guard file.pathExtension == "pdf", (try? self.volume(id: id)) != nil,
+                      let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return nil }
+                return ["id": id, "size": size]
+            }])
+        }
+    }
+
+    @objc func remove(_ call: CAPPluginCall) {
+        queue.async {
+            do {
+                let file = try self.volume(call)
+                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+                call.resolve()
+            } catch { call.reject("The PDF could not be deleted") }
+        }
     }
 
     @objc func page(_ call: CAPPluginCall) {

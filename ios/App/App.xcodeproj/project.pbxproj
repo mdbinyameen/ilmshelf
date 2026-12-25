@@ -18,6 +18,7 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		85D512D9920E131573DEBCDE /* AssistantIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2504EC2C37F249AEC264859B /* AssistantIntents.swift */; };
 		85D512D9920E131573DEBCDD /* PrayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2504EC2C37F249AEC264859A /* PrayerController.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		C7C5DB1B39EE46C9DB7D4397 /* PrayerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DCA40D5A3C047F732A1BDEB1 /* PrayerWidget.appex */; };
@@ -73,6 +74,7 @@
 
 /* Begin PBXFileReference section */
 		A391927F79DE91DA30057242 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2504EC2C37F249AEC264859B /* AssistantIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AssistantIntents.swift; sourceTree = "<group>"; };
 		2504EC2C37F249AEC264859A /* PrayerController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrayerController.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 				A391927F79DE91DA30057242 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				2504EC2C37F249AEC264859B /* AssistantIntents.swift */,
 				2504EC2C37F249AEC264859A /* PrayerController.swift */,
 			);
 			path = App;
@@ -318,6 +321,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				85D512D9920E131573DEBCDE /* AssistantIntents.swift in Sources */,
 				85D512D9920E131573DEBCDD /* PrayerController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -362,8 +366,8 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 38;
-				MARKETING_VERSION = 1.2.6;
+				CURRENT_PROJECT_VERSION = 39;
+				MARKETING_VERSION = 1.2.7;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -421,8 +425,8 @@
 		504EC3151FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 38;
-				MARKETING_VERSION = 1.2.6;
+				CURRENT_PROJECT_VERSION = 39;
+				MARKETING_VERSION = 1.2.7;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
