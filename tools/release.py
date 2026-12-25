@@ -204,7 +204,7 @@ def release():
     if not args.dry_run:
         ensure_synced_main()
     existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)
-    if any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True):
+    if not args.dry_run and (any(x["tagName"] == tag for x in json.loads(existing)) or run("git", "tag", "--list", tag, capture=True)):
         raise RuntimeError(f"{tag} already exists. Resume or inspect that release manually.")
     env = os.environ.copy()
     # Prefer the repository's bundled toolchain for local releases, but keep the
