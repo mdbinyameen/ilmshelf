@@ -75,6 +75,13 @@ try {
   // Tajweed: the finder names a rule, the language is kept, and practice reaches a result.
   await p.getByRole("button", { name: "Tajweed", exact: true }).click();
   assert.equal(await p.locator(".courseList li").count(), 24);
+  // The phone's Back button closes the lesson first, not the whole page.
+  const goBack = () => p.evaluate(() => window.dispatchEvent(new Event("nibrasBack", { cancelable: true })));
+  await p.locator(".courseList button").first().click();
+  await p.locator(".courseLesson").waitFor();
+  await goBack();
+  await p.locator(".courseList").waitFor();
+  assert.equal(await p.locator(".courseLesson").count(), 0);
   await p.locator(".courseList button", { hasText: "Find the rule" }).click();
   await p.locator(".finder button", { hasText: "ل" }).click();
   await p.locator(".ruleFound", { hasText: "Idgham without ghunnah" }).waitFor();

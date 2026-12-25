@@ -50,7 +50,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private static final long DETECTION_DURATION = 12 * 60 * 60_000L;
     private int baseCount, baseBows, baseSujood;
     private Pair pair;
-    private MotionTrace trace;
+    private MotionTrace trace, last;
     private PowerManager.WakeLock lock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastSample, startedAt, startElapsed;
@@ -113,6 +113,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
     private final Runnable check = new Runnable() {
         public void run() {
             if(SystemClock.elapsedRealtime()-lastSample>5000) {
+                Diagnostics.note(Session.this, "Motion sensor stopped");
                 finish("Sensor stopped");
                 stopSelf();
             } else {
@@ -220,6 +221,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         scheduled = scheduledSession;
         active=this;
         running=true;
+        Diagnostics.note(this, (manual ? "Manual" : scheduled ? "Auto" : "12-hour") + " listening started");
         storeSession("Listening", pair.next());
         if (scheduled) PrayerActivityListener.listen(this,true);
         ShortcutsTile.refresh(this);
@@ -304,6 +306,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 traceFailure(failure);
             }
         }
+        if (!tracing) keep(pose, orientation, moving, time, altitude, passive, next, phase);
         if (scheduled && !raised && pair.takbir) {
             startedAt = System.currentTimeMillis();
             startElapsed = lastSample;
@@ -345,6 +348,29 @@ public class Session extends androidx.lifecycle.LifecycleService  {
             ShortcutsTile.refresh(this);
         }
     }
+    /** Keeps the movements of the last prayer on the watch and its phone. They help when a count was wrong. */
+    private void keep(double[] pose, double[] orientation, boolean moving, double time, double altitude,
+                      boolean passive, String next, int phase) {
+        if (!manual && !pair.takbir && pair.bows == 0) return;
+        try {
+            if (last == null) last = new MotionTrace(getFilesDir(), pair, true);
+            last.sample(pose, orientation, moving, time, altitude, passive, next, phase, pair);
+        } catch (IOException failure) {
+            android.util.Log.w("IlmShelf", "Could not keep the last prayer", failure);
+        }
+    }
+
+    private void closeLast(boolean save) {
+        if (last == null) return;
+        try {
+            if (save) last.save();
+            else last.discard();
+        } catch (IOException failure) {
+            last.discard();
+        }
+        last = null;
+    }
+
     private void traceFailure(IOException failure) {
         android.util.Log.w("IlmShelf", "Could not save motion trace", failure);
         if (trace != null) trace.discard();
@@ -378,6 +404,9 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         if (pair != null) pair.finish();
         if (startedAt > 0 && pair != null && (pair.bows > 0 || manual || pair.takbir)) {
             live(false);
+            closeLast(pair.bows > 0);
+            Diagnostics.note(this, (manual ? "Manual" : scheduled ? "Auto" : "12-hour") + " prayer ended: " + counts()
+                    + ", waiting for " + pair.next() + (interrupted ? ", interrupted" : ""));
             // Automatic modes also see ordinary movement, so keep only a counted rakat.
             if (forceReport || manual || pair.rakats > 0) {
                 if (!manual && (pair.ended || endElapsed-lastMovement > 120000)) {
@@ -388,6 +417,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                         name, prayer, pair, manual, interrupted);
             }
         }
+        closeLast(false);
         startedAt = 0;
     }
     private void storeSession(String status, String phase) {

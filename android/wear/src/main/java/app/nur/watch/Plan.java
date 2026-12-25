@@ -56,6 +56,7 @@ public class Plan extends BroadcastReceiver {
     }
 
     static final long LISTEN_WINDOW_MS = 45 * 60_000L;
+    private static final long OPENED_WINDOW_MS = 20 * 60_000L;
     private static final long LONGEST_WINDOW_MS = 4 * 60 * 60_000L;
 
     /** Listens until the prayer time ends, because most people do not pray at its first minute. */
@@ -110,6 +111,15 @@ public class Plan extends BroadcastReceiver {
         if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
         JSONObject prayer = openWindow(context, System.currentTimeMillis());
         if (prayer != null) arm(context, prayer.optString("name"), prayer.optLong("at"), prayer.optLong("until"));
+    }
+
+    /** Opening the counter means a prayer is near, so wait for takbir even if this prayer was already listened for. */
+    static void listenNow(Context context) {
+        SharedPreferences prefs = store(context);
+        if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
+        JSONObject prayer = currentPrayer(context);
+        long now = System.currentTimeMillis();
+        arm(context, prayer == null ? "Prayer" : prayer.optString("name"), now, now + OPENED_WINDOW_MS);
     }
 
     private static void arm(Context context, String name, long at, long until) {

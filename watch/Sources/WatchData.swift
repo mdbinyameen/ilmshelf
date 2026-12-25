@@ -38,6 +38,7 @@ struct WatchPrayerReport: Codable, Identifiable {
     let uncertainRakats: Int
     let interrupted: Bool
     let positions: [Double]
+    var steps: [String]?
     var date: Date { Date(timeIntervalSince1970: start / 1_000) }
     var title: String { [prayer, name].compactMap { $0 }.joined(separator: " · ") }
 
@@ -47,6 +48,7 @@ struct WatchPrayerReport: Codable, Identifiable {
             "sitting": sitting, "manual": true, "uncertainRakats": uncertainRakats,
             "interrupted": interrupted, "positions": positions]
         if let prayer { values["prayer"] = prayer }
+        if let steps { values["steps"] = steps }
         return values
     }
 }

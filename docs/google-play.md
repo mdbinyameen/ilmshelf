@@ -10,7 +10,7 @@ The APK on GitHub contains the whole library. The Play version installs a smalle
 | --- | --- |
 | Quran text and word study, hadith, tafsir, prayer, quizzes, Smart search and core search | Printed Urdu Quran pages, books and the full book-search index |
 
-**Library downloads** in the app shows progress and offers a retry. After the download, everything works offline.
+**Library downloads**, in **Books**, shows progress and offers a retry. After the download, everything works offline.
 
 ## Build and check the bundle
 

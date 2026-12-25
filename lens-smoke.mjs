@@ -145,7 +145,7 @@ try {
         return Promise.resolve({});
       },
     });
-    window.hear = (text, finished = false) => listeners.heard({ text, finished });
+    window.hear = (text, finished = false) => listeners.heard({ texts: [text], finished });
   });
   const tap = (name) => phone.getByRole("button", { name, exact: true }).first().click();
   await tap("Open menu");

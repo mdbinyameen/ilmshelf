@@ -93,3 +93,16 @@ test("ordinary speech is not taken for a verse", { skip: !built && "library not 
   const words = "ذهبت الى السوق لشراء الخبز والحليب صباحا ثم رجعت الى البيت".split(" ");
   words.forEach((_, i) => assert.equal(follow(words.slice(0, i + 1).join(" ")), null));
 });
+test("a lower guess helps with the next verse, but cannot jump elsewhere alone", { skip: !built && "library not built" }, () => {
+  const sound = createMatcher(quran, true), follow = createFollower(matchAll, sound);
+  assert.equal(follow(["الحمد لله رب العالمين"], true).ayah, 2);
+  assert.equal(follow(["كلام غير واضح", "الرحمن الرحيم"], true).ayah, 3);
+  // Letters that sound alike are forgiven for the verse that is due.
+  assert.equal(follow(["مالك يوم الضين"], true).ayah, 4);
+  // Part of a verse from somewhere else needs the best guess, or two guesses, and then a second result.
+  const heard = (words, agree) => follow([agree ? words : "كلام غير واضح هنا", words]);
+  assert.equal(heard("تبارك الذي بيده الملك وهو"), null);
+  assert.equal(heard("تبارك الذي بيده الملك وهو على"), null);
+  assert.equal(heard("تبارك الذي بيده الملك وهو على كل", true), null);
+  assert.equal(heard("تبارك الذي بيده الملك وهو على كل شيء", true).surah, 67);
+});

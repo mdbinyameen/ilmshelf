@@ -9,11 +9,15 @@ export async function voiceSupport() {
   return { listen: false, speak: !!globalThis.speechSynthesis };
 }
 
-// Calls onText(text, finished) while a phrase is being recited and once at its end.
+/** Tells the speech service which words are likely next. A service that cannot use them ignores them. */
+export const expectWords = (words) => { if (native()) Native.expect({ words }).catch(() => {}); };
+
+// Calls onText(texts, finished) while a phrase is being recited and once at its end.
+// `texts` holds up to five guesses at the same words, best first.
 // Returns a function that stops listening.
 export async function listen({ onText, onState, mic = "phone" }) {
   const handles = await Promise.all([
-    Native.addListener("heard", ({ text, finished }) => onText(text, finished)),
+    Native.addListener("heard", ({ texts, finished }) => onText(texts, finished)),
     Native.addListener("listening", ({ active, message }) => onState(active, message)),
   ]);
   const release = () => handles.forEach((handle) => handle.remove());

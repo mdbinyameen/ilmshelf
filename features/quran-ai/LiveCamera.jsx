@@ -26,6 +26,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
   read.current = onText;
   const [error, setError] = useState("");
   const [torch, setTorch] = useState(null);
+  const [dark, setDark] = useState(false);
   useEffect(() => {
     let stream, stopped = false;
     const stop = () => { stopped = true; stream?.getTracks().forEach((track) => track.stop()); };
@@ -37,14 +38,21 @@ export default function LiveCamera({ onText, close, status, strip = false, child
       if (track.getCapabilities?.().torch) setTorch(false);
       video.current.srcObject = stream;
       await video.current.play();
-      while (!stopped) {
+      for (let turn = 0, raised = false; !stopped; turn++) {
         const box = video.current.getBoundingClientRect();
         const size = { width: video.current.videoWidth, height: video.current.videoHeight };
         if (size.width && box.width) {
-          const text = await readArabic(video.current, guideArea(size, box, strip ? whole : guide));
-          if (!stopped) read.current(text);
+          const { text, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn);
+          if (stopped) return;
+          setDark(light < 50);
+          const exposure = track.getCapabilities?.().exposureCompensation;
+          if (light < 50 && !raised && exposure?.max > 0) {
+            raised = true;
+            track.applyConstraints({ advanced: [{ exposureCompensation: exposure.max * 0.7 }] }).catch(() => {});
+          }
+          read.current(text);
         }
-        await new Promise((resolve) => setTimeout(resolve, 350));
+        await new Promise((resolve) => setTimeout(resolve, 200));
       }
     })().catch((problem) => {
       if (stopped) return;
@@ -68,7 +76,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
       {!error && <div className="cameraGuide" style={Object.fromEntries(Object.entries(guide).map(([side, part]) => [side, part * 100 + "%"]))} />}
       <div className="cameraTop">
         <button aria-label="Close camera" onClick={close}><X size={24} /></button>
-        <span role="status">{error || status}</span>
+        <span role="status">{error || status}{!error && dark && !torch && <small>{torch === null ? "It is dark here. More light helps." : "It is dark here. Tap the light."}</small>}</span>
         {torch !== null && <button aria-label="Light" aria-pressed={torch} onClick={light}><Flashlight size={22} /></button>}
       </div>
       <div className="cameraResult">{children}</div>

@@ -2,9 +2,11 @@ package app.nur.daily;
 
 import android.Manifest;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ResolveInfo;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Build;
@@ -12,11 +14,13 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -27,6 +31,7 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -42,11 +47,19 @@ public class QuranVoice extends Plugin {
     private SpeechRecognizer recognizer;
     private boolean wanted;
     private int failures;
+    private List<SpeechChoices.Choice> choices = new ArrayList<>();
+    /** The way of asking for Arabic that is in use. One that works is kept until the app closes. */
+    private int choice;
+    /** Kept while the phone asks the reader to download Arabic. */
+    private SpeechRecognizer downloader;
     /** The microphone waits while the translation plays through a speaker. */
     private boolean muted;
     /** The microphone of glasses or earbuds, or null for the phone's own. */
     private WornMicrophone worn;
     private String partial = "";
+    /** The verses that should come next, which the speech service then hears more easily. */
+    private ArrayList<String> expected = new ArrayList<>();
+    private int unheard;
     private final Runnable starter = this::startRecognizer;
     private TextToSpeech speech;
     private boolean speechReady;
@@ -95,7 +108,9 @@ public class QuranVoice extends Plugin {
                 return;
             }
             wanted = true;
-            failures = 0;
+            failures = unheard = 0;
+            expected = new ArrayList<>();
+            if (choices.isEmpty()) choices = SpeechChoices.of(services());
             closeWorn();
             if ("worn".equals(call.getString("mic")) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 worn = WornMicrophone.find((AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE));
@@ -104,20 +119,59 @@ public class QuranVoice extends Plugin {
         });
     }
 
+    private List<String[]> services() {
+        List<String[]> found = new ArrayList<>();
+        for (ResolveInfo info : getContext().getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0))
+            if (info.serviceInfo != null && info.serviceInfo.exported) found.add(new String[] { info.serviceInfo.packageName, info.serviceInfo.name });
+        return found;
+    }
+
+    /** Asks for Arabic in the next way. False when every way was tried. */
+    private boolean tryNext() {
+        if (choice + 1 >= choices.size()) return false;
+        choice++;
+        failures = 0;
+        if (recognizer != null) recognizer.destroy();
+        recognizer = null;
+        restart(100);
+        return true;
+    }
+
+    private void arabicMissing() {
+        choice = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
+            try {
+                if (downloader == null) downloader = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+                downloader.triggerModelDownload(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA"));
+                endListening("Your phone has no Arabic speech yet. If it offers to download Arabic, accept, wait a few minutes and try again. If it does not, install or update the Google app and connect to the internet.");
+                return;
+            } catch (RuntimeException unavailable) {
+                android.util.Log.w("IlmShelf", "Arabic speech could not be requested", unavailable);
+            }
+        }
+        endListening("Your phone has no Arabic speech yet. Install or update the Google app, connect to the internet and try again.");
+    }
+
     private void startRecognizer() {
         if (!wanted || muted) return;
         partial = "";
+        SpeechChoices.Choice now = choices.get(choice);
         if (recognizer == null) {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+            recognizer = now.service == null ? SpeechRecognizer.createSpeechRecognizer(getContext())
+                : SpeechRecognizer.createSpeechRecognizer(getContext(), new ComponentName(now.service[0], now.service[1]));
             recognizer.setRecognitionListener(new Listener());
         }
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, now.language)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, now.offline)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+        if (!expected.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, expected);
         if (worn != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 worn.feed(intent);
@@ -128,6 +182,8 @@ public class QuranVoice extends Plugin {
         }
         recognizer.startListening(intent);
     }
+
+    private SpeechChoices.Choice now() { return choices.get(choice); }
 
     private void closeWorn() {
         if (worn != null) worn.close();
@@ -159,6 +215,17 @@ public class QuranVoice extends Plugin {
     }
 
     @PluginMethod
+    public void expect(PluginCall call) {
+        ArrayList<String> words = new ArrayList<>();
+        JSArray given = call.getArray("words", new JSArray());
+        for (int i = 0; i < given.length(); i++) words.add(given.optString(i));
+        main.post(() -> {
+            expected = words; // used from the next phrase on
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void stopListening(PluginCall call) {
         main.post(() -> {
             endListening(null);
@@ -170,11 +237,12 @@ public class QuranVoice extends Plugin {
     private void heard(Bundle results, boolean finished) {
         ArrayList<String> texts = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (!wanted || texts == null || texts.isEmpty() || texts.get(0).isEmpty()) return;
-        String text = texts.get(0);
-        if (!finished && text.equals(partial)) return;
-        partial = text;
+        unheard = 0;
+        String all = texts.toString();
+        if (!finished && all.equals(partial)) return;
+        partial = all;
         JSObject data = new JSObject();
-        data.put("text", text);
+        data.put("texts", new JSArray(texts));
         data.put("finished", finished);
         notifyListeners("heard", data);
     }
@@ -191,6 +259,7 @@ public class QuranVoice extends Plugin {
             switch (error) {
                 case SpeechRecognizer.ERROR_NO_MATCH:
                 case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                    if (++unheard == 3) state(true, "The recitation is hard to hear. Move the microphone closer to it.");
                     restart(250);
                     return;
                 case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
@@ -198,14 +267,19 @@ public class QuranVoice extends Plugin {
                     return;
                 case SpeechRecognizer.ERROR_NETWORK:
                 case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                    // A service that works offline may still be left.
+                    if (now().offline && tryNext()) return;
                     endListening("Speech recognition needs internet, or Arabic downloaded in your phone’s speech settings.");
                     return;
                 case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
                 case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
-                    endListening("Arabic speech recognition is not installed on this phone.");
+                    if (!tryNext()) arabicMissing();
                     return;
                 default:
-                    if (++failures >= MAX_FAILURES) {
+                    // A service other than the default may refuse this app, so one failure is enough there.
+                    if (++failures >= (now().service == null ? MAX_FAILURES : 1)) {
+                        if (tryNext()) return;
+                        choice = 0;
                         endListening("Listening stopped. The speech service is not responding.");
                         return;
                     }
@@ -332,6 +406,7 @@ public class QuranVoice extends Plugin {
         getContext().unregisterReceiver(unplugged);
         endListening(null);
         main.removeCallbacksAndMessages(null);
+        if (downloader != null) downloader.destroy();
         if (speech != null) speech.shutdown();
         speech = null;
         super.handleOnDestroy();

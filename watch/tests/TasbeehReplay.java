@@ -69,6 +69,16 @@ final class TasbeehReplay {
         TasbeehMotion.Calibration noisy = new TasbeehMotion.Calibration();
         for (int i = 0; i < 43; i++) noisy.sample(i * .02, .5, 2);
         assert noisy.failed() && noisy.profile() == null;
+        // Swinging the arm while walking is removed, and a tap during it is kept.
+        TasbeehMotion.Sharp sharp = new TasbeehMotion.Sharp();
+        double swing = 0, knock = 0;
+        for (int i = 0; i < 400; i++) {
+            double at = i * .01, hit = i == 300 ? 1 : 0;
+            double value = sharp.magnitude(at, .8 * Math.sin(2 * Math.PI * 1.8 * at) + hit, 0, 9.81);
+            if (i > 50 && i < 300) swing = Math.max(swing, value);
+            if (i == 300) knock = value;
+        }
+        assert swing < .12 && knock > .4 : "Arm swing " + swing + ", tap " + knock;
         System.out.println("Tasbeeh replay passed calibration, double-tap start, counting, and motion rejection");
     }
 

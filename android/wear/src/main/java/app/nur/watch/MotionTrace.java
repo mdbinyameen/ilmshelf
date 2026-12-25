@@ -3,11 +3,17 @@ package app.nur.watch;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.zip.GZIPOutputStream;
 
 /** Saves the exact inputs to Pair for replay, along with its decisions. */
 final class MotionTrace {
+    /** The last prayer in a small file, for a problem report that the wearer chooses to share. */
+    static final String LAST_PRAYER = "last-prayer.csv.gz";
+    private static final int MAX_BRIEF_ROWS = 40_000;
     static final String FILE_NAME = "prayer-trace.csv";
     static final String VERSION = "# ilmshelf-motion-trace,2";
     static final String V1_COLUMNS = "sensor_seconds,gravity_x,gravity_y,gravity_z,"
@@ -19,12 +25,19 @@ final class MotionTrace {
     private final File destination, pending;
     private final BufferedWriter writer;
     private final StringBuilder row = new StringBuilder(256);
-    private int samples;
+    private final boolean brief;
+    private int samples, seen;
 
-    MotionTrace(File directory, Pair pair) throws IOException {
-        destination = new File(directory, FILE_NAME);
-        pending = new File(directory, FILE_NAME + ".tmp");
-        writer = Files.newBufferedWriter(pending.toPath());
+    MotionTrace(File directory, Pair pair) throws IOException { this(directory, pair, false); }
+
+    MotionTrace(File directory, Pair pair, boolean brief) throws IOException {
+        this.brief = brief;
+        String name = brief ? LAST_PRAYER : FILE_NAME;
+        destination = new File(directory, name);
+        pending = new File(directory, name + ".tmp");
+        writer = brief ? new BufferedWriter(new OutputStreamWriter(
+                new GZIPOutputStream(Files.newOutputStream(pending.toPath())), StandardCharsets.UTF_8))
+                : Files.newBufferedWriter(pending.toPath());
         try {
             writer.write(VERSION + "\n# armed," + pair.armed() + "\n");
             String[] names = {"stand", "bow", "sujood", "jalsah", "arms_down"};
@@ -49,23 +62,30 @@ final class MotionTrace {
     private void vector(double[] values, int width) {
         for (int i = 0; i < width; i++) {
             row.append(',');
-            if (values != null) row.append(values[i]);
+            if (values != null) number(values[i]);
         }
+    }
+
+    private void number(double value) {
+        if (brief) row.append(Math.round(value * 1000) / 1000.0);
+        else row.append(value);
     }
 
     void sample(double[] gravity, double[] rotation, boolean moving, double time,
                 double altitude, boolean passive, String before, int phaseBefore, Pair pair) throws IOException {
+        // Every other sample is enough to replay a prayer. Rows that changed the count are always kept.
+        if (brief && (samples >= MAX_BRIEF_ROWS || seen++ % 2 == 1 && phaseBefore == pair.phase())) return;
         row.setLength(0);
-        row.append(time);
+        number(time);
         vector(gravity, 3);
         vector(rotation, 4);
         row.append(',').append(moving).append(',');
-        if (Double.isFinite(altitude)) row.append(altitude);
+        if (Double.isFinite(altitude)) number(altitude);
         row.append(',').append(passive).append(',').append(before).append(',').append(pair.next())
                 .append(',').append(pair.bows).append(',').append(pair.sujood)
                 .append(',').append(pair.rakats).append(',').append(pair.extraSujood).append(',').append(pair.takbir)
                 .append(',');
-        if (Double.isFinite(pair.altitudeDrop())) row.append(pair.altitudeDrop());
+        if (Double.isFinite(pair.altitudeDrop())) number(pair.altitudeDrop());
         row.append(',').append(phaseBefore).append(',').append(pair.phase())
                 .append(',').append(pair.matchedPose()).append(',').append(pair.uncertainRakats);
         writer.write(row.toString());

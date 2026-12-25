@@ -11,7 +11,7 @@ export const pages = [
   ["Saved", 2, Bookmark, "Saved"],
 ];
 
-export default function AppMenu({ drawer, readerName, hasWear, downloads, openDrawerPage }) {
+export default function AppMenu({ drawer, readerName, hasWear, openDrawerPage }) {
   return (
     <dialog
       ref={drawer}
@@ -57,11 +57,6 @@ export default function AppMenu({ drawer, readerName, hasWear, downloads, openDr
           <Watch size={19} />
           <span>Watch<small>Send readings and prayer times, see prayer reports, install</small></span>
           <ChevronRight size={17} />
-        </button>
-      )}
-      {downloads && (
-        <button onClick={() => openDrawerPage(10)}>
-          <LibraryBig /> Library downloads
         </button>
       )}
       <button onClick={() => window.location.assign("./privacy.html")}>

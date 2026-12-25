@@ -8,7 +8,8 @@ import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
 import { prayers } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
-import { Geolocation } from "@capacitor/geolocation";
+import { currentPlace, placeProblem } from "./location.js";
+import { createNeedle, direction } from "./compass.js";
 import { Motion } from "@capacitor/motion";
 import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
@@ -608,25 +609,19 @@ function QiblaCompass({ coords, bearing }) {
     let active = true,
       listener,
       timeout,
-      last;
-    function update(angle) {
+      needle = createNeedle(),
+      doubt = 0;
+    function update(angle, weak) {
       if (!active) return;
+      // A missing reading keeps the arrow where it is. Only a silent compass removes it.
+      if (!Number.isFinite(angle)) return;
       clearTimeout(timeout);
-      if (!Number.isFinite(angle)) {
-        last = undefined;
-        setHeading(null);
-        setHint("Hold the phone flat and move away from magnets.");
-        return;
-      }
-      last =
-        last === undefined
-          ? angle
-          : last + 0.35 * (((angle - last + 540) % 360) - 180);
-      last = (last + 360) % 360;
-      setHint("");
-      setHeading(last);
+      setHeading(needle((angle + 360) % 360));
+      doubt = Math.max(0, Math.min(40, doubt + (weak ? 1 : -1)));
+      if (doubt === 0) setHint("");
+      else if (doubt >= 25) setHint("The compass may be off. Move the phone in a figure of eight, away from metal and magnets.");
       timeout = setTimeout(() => {
-        last = undefined;
+        needle = createNeedle();
         setHeading(null);
       }, 3000);
     }
@@ -644,7 +639,7 @@ function QiblaCompass({ coords, bearing }) {
     function visibility() {
       if (document.hidden) {
         clearTimeout(timeout);
-        last = undefined;
+        needle = createNeedle();
         setHeading(null);
       }
       if (hasWear && listener) {
@@ -658,7 +653,7 @@ function QiblaCompass({ coords, bearing }) {
       }
     }
     if (hasWear) {
-      Native.addListener("heading", (data) => update(data.heading))
+      Native.addListener("heading", (data) => update(data.heading, data.weak))
         .then((handle) => {
           if (!active) return handle.remove();
           listener = handle;
@@ -683,6 +678,8 @@ function QiblaCompass({ coords, bearing }) {
     };
   }, [permission, coords[0], coords[1]]);
   const turn = ((bearing - (heading ?? 0) + 540) % 360) - 180;
+  const side = useRef(null);
+  side.current = heading === null ? null : direction(turn, side.current);
   return (
     <div className="panel counter qiblaCompass">
       <div className="qiblaDial">
@@ -703,12 +700,12 @@ function QiblaCompass({ coords, bearing }) {
       <p>
         {heading === null
           ? "Align the top of your phone with true north to use the fixed arrow."
-          : Math.abs(turn) <= 4
+          : side.current === "facing"
             ? "Facing Qibla"
             : "Turn " +
               Math.round(Math.abs(turn)) +
               "° " +
-              (turn > 0 ? "right" : "left")}
+              side.current}
       </p>
       {hint && <small>{hint}</small>}
       {!hasWear && heading !== null && (
@@ -875,16 +872,12 @@ export default function Prayer({ initial = "Times" }) {
     const request = ++locationRequest.current;
     E("Finding location…");
     try {
-      const { coords: c } = await Geolocation.getCurrentPosition({
-        timeout: 18000,
-      });
+      const coords = await currentPlace();
       if (request !== locationRequest.current) return;
-      if (update({ coords: [c.latitude, c.longitude].map((x) => +x.toFixed(4)) })) E("");
-    } catch {
+      if (update({ coords })) E("");
+    } catch (error) {
       if (request !== locationRequest.current) return;
-      E(
-        "Location unavailable. Enter coordinates below or allow location access.",
-      );
+      E(placeProblem(error) + " You can also enter coordinates below.");
     }
   }
   const locationPanel = ["Times", "Qibla"].includes(tab) && (

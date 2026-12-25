@@ -19,6 +19,7 @@ final class TasbeehTracker: NSObject, ObservableObject, WKExtendedRuntimeSession
     private var timer: Timer?
     private var detector = TapPulse(threshold: 0.12, maximum: 8)
     private var peaks = [Double]()
+    private var sharp = SharpMotion()
 
     func stop(_ reason: String) {
         timer?.invalidate()
@@ -58,15 +59,15 @@ final class TasbeehTracker: NSObject, ObservableObject, WKExtendedRuntimeSession
         session.start()
         mode = requested
         status = requested == .practice ? "Tap thumb to fingers · 0/10"
-            : requested == .listening ? "Double pinch to start" : "Auto counting"
-        timeout(requested == .counting ? 120 : 30)
-        motion.deviceMotionUpdateInterval = 0.02
+            : requested == .listening ? "Pinch twice to start" : "Auto counting"
+        timeout(requested == .practice ? 30 : 120)
+        motion.deviceMotionUpdateInterval = 0.01
         motion.startDeviceMotionUpdates(to: .main) { [weak self, weak session] data, _ in
             guard let self, self.mode != .off, self.runtime === session else { return }
             guard let data else { self.stop("Check motion access"); return }
             let a = data.userAcceleration
             let r = data.rotationRate
-            let acceleration = sqrt(a.x*a.x + a.y*a.y + a.z*a.z) * 9.81
+            let acceleration = self.sharp.magnitude(SIMD3(a.x, a.y, a.z) * 9.81, time: data.timestamp)
             let rotation = sqrt(r.x*r.x + r.y*r.y + r.z*r.z)
             guard let peak = self.detector.sample(acceleration, rotation: rotation, time: data.timestamp) else { return }
             switch self.mode {
@@ -76,8 +77,9 @@ final class TasbeehTracker: NSObject, ObservableObject, WKExtendedRuntimeSession
                 if self.peaks.count == 10 {
                     let sorted = self.peaks.sorted()
                     let threshold = max(0.12, min(sorted[0]*0.85, sorted[5]*0.65))
-                    UserDefaults.standard.set([threshold, sorted[8]*2.2], forKey: "tapProfile")
+                    UserDefaults.standard.set([threshold, sorted[8]*3], forKey: "tapProfile")
                     self.stop("Calibrated")
+                    self.begin(.listening)
                 }
             case .listening:
                 if self.detector.doublePinch(data.timestamp) {
@@ -144,6 +146,7 @@ struct TasbeehView: View {
         }
         .background(WatchStyle.ground)
         .navigationTitle("Tasbeeh")
+        .onAppear { tracker.begin(.listening) }
         .onDisappear { tracker.stop("Manual") }
     }
 }

@@ -6,10 +6,12 @@ export const normalizeArabic = (value) => String(value ?? "").normalize("NFKC")
   .replace(/[^\p{Script=Arabic}\s]/gu, " ").replace(/\s+/gu, " ").trim();
 
 // Uthmani and everyday spelling differ mostly in alif, hamza and spacing.
-const skeleton = (value) => normalizeArabic(value)
+export const skeleton = (value) => normalizeArabic(value)
   .replace(/[اءؤئ\s\u06dd]/gu, "").replace(/ة/gu, "ه").replace(/ک/gu, "ك").replace(/ی/gu, "ي");
 
-const basmala = skeleton("بسم الله الرحمن الرحيم");
+// Letters that speech services often mix up. Used only for what is heard, never for what is read.
+const alike = { ص: "س", ث: "س", ط: "ت", ظ: "ز", ذ: "ز", ض: "د", ق: "ك", ح: "ه", غ: "خ" };
+const bySound = (value) => skeleton(value).replace(/[صثطظذضقحغ]/gu, (letter) => alike[letter]);
 
 const trigrams = (text) => {
   const grams = new Set();
@@ -17,10 +19,12 @@ const trigrams = (text) => {
   return grams;
 };
 
-export function createMatcher(verses) {
+/** With `sound`, letters that are heard alike count as the same. */
+export function createMatcher(verses, sound = false) {
+  const skeletonOf = sound ? bySound : skeleton, basmala = skeletonOf("بسم الله الرحمن الرحيم");
   const postings = new Map(), exact = new Map(), keys = [], sizes = [];
   verses.forEach((verse, id) => {
-    const key = skeleton(verse.arabic);
+    const key = skeletonOf(verse.arabic);
     keys.push(key);
     if (!key) return;
     exact.set(key, [...(exact.get(key) ?? []), id]);
@@ -45,7 +49,7 @@ export function createMatcher(verses) {
   });
 
   const match = (text) => {
-    let query = skeleton(text);
+    let query = skeletonOf(text);
     // Reciters and pages often begin with Bismillah before the verse itself.
     if (query.startsWith(basmala) && query.length - basmala.length >= 3) query = query.slice(basmala.length);
     const same = exact.get(query);
@@ -75,7 +79,7 @@ export function createMatcher(verses) {
   };
   /** How well some words fit one known verse, such as the next one in a recitation. */
   match.fit = (text, id) => {
-    const query = skeleton(text), grams = trigrams(query);
+    const query = skeletonOf(text), grams = trigrams(query);
     if (!keys[id] || !grams.size) return { heard: 0, covered: 0, letters: query.length };
     const own = trigrams(keys[id]);
     let total = 0, shared = 0;
@@ -87,7 +91,7 @@ export function createMatcher(verses) {
   };
   /** True when several verses begin with these words, as 3:2 and 2:255 do. */
   match.shared = (text) => {
-    const query = skeleton(text);
+    const query = skeletonOf(text);
     return keys.filter((key) => key.startsWith(query)).length > 1;
   };
   match.verses = verses;
@@ -97,38 +101,55 @@ export function createMatcher(verses) {
 /**
  * Follows a recitation from unfinished speech results. Each call gets all the
  * words of the current phrase so far and returns the verse being recited, or null.
+ * It can also get several guesses at the same words, best first. `sound` is a matcher
+ * that forgives letters heard alike. It judges only the verse that should come next.
  */
-export function createFollower(match) {
+export function createFollower(match, sound = match) {
   const { verses } = match;
   let at = -1, seen = "", waiting = null;
-  const strong = ({ heard, covered, letters }) => heard >= 0.7 && (covered >= 0.6 || letters >= 14);
+  const expected = ({ heard, covered, letters }) => heard >= 0.6 && (covered >= 0.5 || letters >= 12);
   return (text, finished = false) => {
-    const clean = normalizeArabic(text);
-    if (!finished && clean === seen) return null; // the same words again prove nothing new
-    seen = finished ? "" : clean;
-    const words = clean.split(" ").filter(Boolean);
-    const tail = (count) => words.slice(-count).join(" ");
-    const sizes = (from) => [...new Set([2, 3, 4, 6, 9, 14, words.length])].filter((n) => n >= from && n <= words.length);
+    const guesses = [...new Set([].concat(text).map(normalizeArabic))].filter(Boolean);
+    const all = guesses.join("|");
+    if (!finished && all === seen) return null; // the same words again prove nothing new
+    seen = finished ? "" : all;
+    // The last few words of each guess, shortest first.
+    const tails = (from) => guesses.flatMap((guess, i) => {
+      const words = guess.split(" "), least = Math.min(from, words.length);
+      return [...new Set([2, 3, 4, 6, 9, 14, words.length])].filter((n) => n >= least && n <= words.length)
+        .map((n) => ({ n, i, words: words.slice(-n).join(" ") }));
+    }).sort((a, b) => a.n - b.n);
     // The next verse is expected, so a few words are enough, even when it is repeated elsewhere.
-    if (at >= 0 && verses[at + 1]?.surah === verses[at].surah && sizes(2).some((n) => {
-      const next = match.fit(tail(n), at + 1);
-      return strong(next) && next.heard > match.fit(tail(n), at).heard + 0.15;
+    if (at >= 0 && verses[at + 1]?.surah === verses[at].surah && tails(2).some(({ n, words }) => {
+      if (n < 2) return false;
+      return [match, sound].some((matcher) => {
+        const next = matcher.fit(words, at + 1);
+        return expected(next) && next.heard > matcher.fit(words, at).heard + 0.15;
+      });
     })) {
       waiting = null;
       return verses[++at];
     }
     // A whole short verse, word for word, needs no second result.
-    const whole = words.length >= 3 ? match(clean) : null;
-    if (whole?.verse && whole.heard === 1 && whole.covered === 1 && !match.shared(clean)) {
-      waiting = null;
-      at = verses.indexOf(whole.verse);
-      return whole.verse;
+    for (const guess of guesses) {
+      const whole = guess.split(" ").length >= 3 ? match(guess) : null;
+      if (whole?.verse && whole.heard === 1 && whole.covered === 1 && !match.shared(guess)) {
+        waiting = null;
+        at = verses.indexOf(whole.verse);
+        return whole.verse;
+      }
     }
     // Anywhere else in the Quran needs more words, and two results that agree.
+    // A verse from a lower guess counts only when a second guess agrees.
     let found = null;
-    for (const n of sizes(Math.min(4, words.length))) {
-      const result = match(tail(n));
-      if (result.verse && result.heard >= 0.7 && (result.covered >= 0.6 || result.letters >= 16)) { found = result.verse; break; }
+    const backed = new Map();
+    for (const { i, words } of tails(4)) {
+      const result = match(words);
+      if (result.verse && result.heard >= 0.7 && (result.covered >= 0.6 || result.letters >= 16)) {
+        const first = backed.get(result.verse) ?? i;
+        if (i === 0 || first !== i) { found = result.verse; break; }
+        backed.set(result.verse, first);
+      }
     }
     if (!found || found === verses[at]) { waiting = null; return found; }
     if (!finished && waiting !== found) { waiting = found; return null; }

@@ -1,4 +1,6 @@
 // Arabic OCR that runs on the device. The photo is never uploaded.
+import { brightness, cleanPage, looks } from "./picture.js";
+
 let ready, reading;
 function engine() {
   ready ??= import("tesseract.js").then(async ({ createWorker, OEM, PSM }) => {
@@ -13,24 +15,30 @@ function engine() {
   return ready;
 }
 
-/** Reads a photo file, or one `area` of a playing camera video. */
-export async function readArabic(source, area) {
+/** Reads a photo file, or one `area` of a playing camera video. `turn` picks how the picture is cleaned. */
+export async function readArabic(source, area, turn = 0) {
   const image = area
     ? await createImageBitmap(source, area.x, area.y, area.width, area.height)
     : await createImageBitmap(source);
-  const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
+  const look = looks[turn % looks.length];
+  const scale = Math.min(1, 2200 / Math.max(image.width, image.height)) * look.scale;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
-  const context = canvas.getContext("2d");
-  context.filter = "grayscale(1) contrast(1.3)";
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.imageSmoothingQuality = "high";
+  context.fillStyle = "#fff"; // Pictures of Quran pages are often transparent.
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
+  const picture = context.getImageData(0, 0, canvas.width, canvas.height), light = brightness(picture.data);
+  cleanPage(picture.data, canvas.width, canvas.height, look.smooth);
+  context.putImageData(picture, 0, 0);
   const opened = engine();
   const worker = await opened;
   if (opened !== ready) throw new Error("Reading was stopped.");
   reading = worker.recognize(canvas);
-  return (await reading).data.text;
+  return { text: (await reading).data.text, light };
 }
 
 export async function closeOcr() {

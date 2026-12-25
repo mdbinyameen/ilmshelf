@@ -46,7 +46,7 @@ public class Tasbeeh extends Activity {
     private boolean startImmediately;
     private TasbeehMotion.Calibration calibration;
     private Button automatic, calibrate;
-    private TextView roundTotal, progress, autoStatus;
+    private TextView tap, roundTotal, progress, autoStatus;
     private WatchRing ring;
     private String calibrationStatus = "";
 
@@ -117,8 +117,7 @@ public class Tasbeeh extends Activity {
         countButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55f8c46c), surface, null));
         countButton.setBackgroundTintList(null);
         roundTotal = label(content, "", 12, NibrasTile.BRASS);
-        TextView tap = label(content, "Tap to count", 11, NibrasTile.MUTED);
-        tap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tap = label(content, "Tap to count", 11, NibrasTile.MUTED);
         progress = label(panel, "", 12, NibrasTile.MUTED);
         autoStatus = label(panel, "", 12, NibrasTile.MUTED);
         automatic = button(panel, "", 48, () -> toggleAutomatic(false));
@@ -153,6 +152,7 @@ public class Tasbeeh extends Activity {
         super.onResume();
         prefs.registerOnSharedPreferenceChangeListener(changes);
         refresh();
+        listen();
     }
 
     @Override protected void onPause() {
@@ -197,7 +197,14 @@ public class Tasbeeh extends Activity {
             startCounting();
             return;
         }
+        listen();
+    }
+
+    /** While this screen is open, a double pinch starts counting without pressing a button first. */
+    private void listen() {
         TasbeehMotion.Profile profile = profile(prefs);
+        if (gestureSensors != null || calibration != null || TasbeehService.starting
+                || TasbeehService.mode() != TasbeehService.OFF || !profile.valid()) return;
         gestureDetector = new TasbeehMotion(profile);
         gestureSensors = new TasbeehSensors(getSystemService(SensorManager.class), (time, acceleration, rotation) -> {
             if (gestureDetector == null) return;
@@ -214,7 +221,7 @@ public class Tasbeeh extends Activity {
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         calibrationStatus = "";
-        handler.postDelayed(disarm, 30_000);
+        handler.postDelayed(disarm, 120_000);
         refresh();
     }
 
@@ -296,7 +303,8 @@ public class Tasbeeh extends Activity {
             TasbeehMotion.Profile profile = calibration.profile();
             prefs.edit().putFloat(THRESHOLD, (float) profile.threshold)
                     .putFloat(MAXIMUM, (float) profile.maximum).remove("tasbeehSensorError").apply();
-            endCalibration("Calibrated · arm auto to start");
+            endCalibration("");
+            listen();
         } else if (calibration.readyForTaps()) {
             String instruction = "Tap thumb to fingers · " + calibration.taps() + "/10";
             if (!instruction.equals(calibrationStatus)) {
@@ -340,18 +348,19 @@ public class Tasbeeh extends Activity {
         boolean practicing = calibration != null;
         automatic.setVisibility(calibrated && !practicing ? android.view.View.VISIBLE : android.view.View.GONE);
         automatic.setText(mode == TasbeehService.COUNTING ? "Pause auto"
-                : gestureSensors != null ? "Cancel gesture" : "Listen for double pinch");
+                : gestureSensors != null ? "Stop listening" : "Listen for double pinch");
         startNow.setVisibility(calibrated && !practicing && mode == TasbeehService.OFF
                 ? android.view.View.VISIBLE : android.view.View.GONE);
         calibrate.setText(practicing ? "Cancel calibration" : calibrated ? "Recalibrate" : "Calibrate taps");
         calibrate.setEnabled(mode == TasbeehService.OFF);
         countButton.setEnabled(!practicing);
-        if (gestureSensors != null) autoStatus.setText("Pinch thumb and index twice");
+        if (gestureSensors != null) autoStatus.setText("Pinch twice to start counting");
         else if (mode == TasbeehService.COUNTING) autoStatus.setText("Auto counting");
         else if (!calibrationStatus.isEmpty()) autoStatus.setText(calibrationStatus);
         else if (prefs.getBoolean("tasbeehPaused", false)) autoStatus.setText("Auto paused");
         else if (prefs.getBoolean("tasbeehSensorError", false)) autoStatus.setText("Auto unavailable · tap to count");
         else autoStatus.setText(calibrated ? "" : "Wear on your counting wrist to calibrate");
+        tap.setText(gestureSensors != null ? "Pinch twice" : mode == TasbeehService.COUNTING ? "Auto counting" : "Tap to count");
         autoStatus.setVisibility(autoStatus.length() == 0 ? View.GONE : View.VISIBLE);
         undo.setEnabled(count > 0);
         reset.setEnabled(count > 0);

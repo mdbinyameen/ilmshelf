@@ -48,7 +48,7 @@ public class Counter extends Activity  {
     private ScrollView scroll;
     private int count, type, bows, sujood;
     private long lastSample;
-    private boolean active, liveShown;
+    private boolean active, liveShown, opened = true;
     private Calibration calibration;
     private final Runnable watchdog = new Runnable() {
         public void run() {
@@ -334,6 +334,7 @@ public class Counter extends Activity  {
                 .setTitle("Prayer help")
                 .setMessage("Calibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
                         + "Start in Qiyam. Rakats are counted from your movements. Review any marked uncertain.\n\n"
+                        + "With Auto on, raise your hands for takbir and counting starts. Two pulses confirm it. Opening this screen also makes the watch listen for 20 minutes.\n\n"
                         + "Auto listens through each synced prayer time, or 45 min when the battery is low. It stops soon after your prayer. The 12-hour mode uses more battery.")
                 .setPositiveButton("Done", null).show();
     }
@@ -372,7 +373,9 @@ public class Counter extends Activity  {
         } else if (prefs.getBoolean("auto",false)) {
             if (!prefs.getBoolean("askedMotion",false)) permissionReady();
             Plan.armCurrent(this);
+            if (opened) Plan.listenNow(this);
         }
+        opened = false;
         Reports.sync(this);
         Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
             try { for(DataItem item:items) Sync.read(this,item); }
@@ -437,7 +440,7 @@ public class Counter extends Activity  {
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
-        String cue = armed ? ("Ruku".equals(phase) ? "Waiting for Ruku" : phase) : phase;
+        String cue = armed ? ("Ruku".equals(phase) ? "Raise your hands for takbir" : phase) : phase;
         String warning = extra > 0 ? "+" + extra + " Sujood" : "";
         if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
         sessionPhase.setText(warning.isEmpty() ? cue : warning);

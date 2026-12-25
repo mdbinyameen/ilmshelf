@@ -108,6 +108,11 @@ const ignored = new Set(
 
 export const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
 
+/** "Isa" written next to a prayer word is the night prayer, unless a title shows it is the Prophet Isa. */
+export const clarify = (query) => query
+  .replace(/(?<!\b(?:prophet|nabi|hazrat|hazrath|jesus|sayyiduna|paighambar)\s+)\b(?:isa|esa|ishaa|esha)(?='?\s+(?:ki\s+)?(?:salah|salat|salaah|namaz|prayers?|time)\b)/gi, "isha")
+  .replace(/\b((?:pray|prayed|praying|miss|missed|offer|offered|delay|delayed)\s+(?:my\s+|the\s+)?)(?:isa|esa)\b/gi, "$1isha");
+
 /** Word forms of a plain English word. The index stores exact words. */
 function forms(word) {
   if (!/^[a-z]{3,}$/.test(word)) return [word];
@@ -210,6 +215,7 @@ export function bestQuote(body, groups, language, similarity) {
  * `meaning` is optional, so search still works when the model is not installed.
  */
 export async function smartSearch({ query, read, meaning, offset = 0, size = 12, current = () => true }) {
+  query = clarify(query);
   const groups = parse(query);
   const language = languageOf(query);
   const bounds = await read("bounds");

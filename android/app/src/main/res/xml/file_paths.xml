@@ -2,4 +2,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="profile_backups" path="profile-backups/" />
     <cache-path name="ayah_cards" path="ayah-cards/" />
+    <cache-path name="problem_reports" path="problem-reports/" />
 </paths>

@@ -62,6 +62,7 @@ public class TasbeehService extends Service {
         wakeLock.acquire(SESSION_MS + 5000);
         current = this;
         setCounting();
+        Diagnostics.note(this, "Tasbeeh counting started");
         handler.postDelayed(idle, TasbeehRules.IDLE_MS);
         handler.postDelayed(expire, SESSION_MS);
         return START_NOT_STICKY;
@@ -100,6 +101,7 @@ public class TasbeehService extends Service {
 
     private void pauseIdle() {
         mode = OFF;
+        Diagnostics.note(this, "Tasbeeh paused after two minutes without a tap");
         prefs.edit().putBoolean("tasbeehPaused", true).putInt(MODE, OFF).apply();
         getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[]{0, 90, 100, 90}, -1));
         stopSelf();

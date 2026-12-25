@@ -10,7 +10,9 @@ import java.util.Locale;
 final class TraceReplay {
     public static void main(String[] args) throws IOException {
         if (args.length != 1) throw new IllegalArgumentException("Pass the prayer-trace.csv path");
-        try (BufferedReader reader = Files.newBufferedReader(Path.of(args[0]))) {
+        try (BufferedReader reader = args[0].endsWith(".gz")
+                ? new BufferedReader(new java.io.InputStreamReader(new java.util.zip.GZIPInputStream(Files.newInputStream(Path.of(args[0])))))
+                : Files.newBufferedReader(Path.of(args[0]))) {
             String version = reader.readLine();
             boolean legacy = "# nibras-motion-trace,1".equals(version);
             if (!legacy && !MotionTrace.VERSION.equals(version)) throw new IOException("Unknown trace version");

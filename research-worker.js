@@ -2,7 +2,7 @@ import { unpack } from "./library-data";
 import { meaning } from "./hybrid-search.js";
 import { allowed } from "./research-sources";
 import { searchPdfs } from "./pdf-search.js";
-import { smartSearch } from "./smart-rank.js";
+import { clarify, smartSearch } from "./smart-rank.js";
 
 const cache = new Map();
 function read(key) {
@@ -45,7 +45,7 @@ self.onmessage = async ({ data: { query, request, offset = 0, pdfs = {}, pdfVers
     const mine = await own(pdfs, query);
     if (!current()) return;
     postMessage({ request, refining: true, ...allowed(words), mine });
-    const near = await meaning(query).catch(() => null);
+    const near = await meaning(clarify(query)).catch(() => null);
     if (!current()) return;
     const found = near && await smartSearch({ query, read, meaning: near, offset, current });
     const closer = near && mine.length ? await own(pdfs, query, near.similarity) : mine;

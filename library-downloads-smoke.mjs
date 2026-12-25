@@ -67,6 +67,10 @@ try {
   assert.equal(chosen["nur.lessonLanguage"], '"Roman"');
   assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "urdu"]);
   assert.equal(chosen.appearance, '"Dark"');
+  // Everything about downloads is in Books.
+  assert.equal(await page.getByText("Full library not downloaded", { exact: true }).count(), 0);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Books", exact: true }).first().click();
   await page.getByText("Full library not downloaded", { exact: true }).waitFor();
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/notice.png" });
   await page.getByRole("button", { name: "Retry", exact: true }).click();
@@ -97,8 +101,6 @@ try {
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.getByRole("button", { name: "Retry", exact: true }).waitFor();
-  await page.getByRole("button", { name: "Open menu", exact: true }).click();
-  await page.getByRole("button", { name: "Library downloads", exact: true }).click();
   await page.getByText("Available offline · about 316 MB of content").waitFor();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove Printed Quran pages", exact: true }).click();

@@ -17,6 +17,9 @@ struct WatchPrayerSequence {
     private(set) var sujood = 0
     private(set) var sitting = 0
     private(set) var uncertain = 0
+    /// When each position was recognised, in seconds from the start. Shown only in a problem report.
+    private(set) var steps = [String]()
+    private var startTime: Double?
     private(set) var durations = [Double](repeating: 0, count: 7)
 
     var cue: String {
@@ -33,6 +36,11 @@ struct WatchPrayerSequence {
     }
 
     mutating func sample(_ vector: SIMD3<Double>?, at time: Double) {
+        let before = phase
+        startTime = startTime ?? time
+        defer {
+            if phase != before, steps.count < 200 { steps.append("\(Int(time - (startTime ?? time)))s \(cue)") }
+        }
         let elapsed = lastTime.map { time - $0 } ?? 0
         guard elapsed >= 0 else { return }
         lastTime = time
@@ -60,6 +68,27 @@ struct WatchPrayerSequence {
         }
         // A held second sujood can only exit to sitting or the next Qiyam.
         let expected = [0, 1, 2, 3, 4, 3, 0][phase]
+        // Never stay stuck on a position that was not recognised. The order of prayer shows what was passed.
+        let stoodUp = (phase == 4 || phase == 5) && (best == 0 || best == 2)
+        let wentDown = (phase == 1 && bows > 0 || phase == 2) && best == 3
+        let floorLikeSeat = phase == 3 && best == 4
+        if stoodUp || wentDown || floorLikeSeat {
+            if candidate != best { candidate = best; since = time; return }
+            guard time - since >= (floorLikeSeat ? 2 : stoodUp ? 1.5 : 0.8) else { return }
+            candidate = nil
+            lastObserved = false
+            if stoodUp {
+                rakats += 1
+                uncertain += 1
+                qiyam += 1
+                sittingAfterPair = false
+                phase = 1
+            } else {
+                sujood += 1
+                phase = 4
+            }
+            return
+        }
         let finalSeat = phase == 6 && best == 4 && !sittingAfterPair
         let standingOrRise = (phase == 0 || phase == 2 || phase == 6) && (best == 0 || best == 2)
         guard best == expected || finalSeat || standingOrRise else { candidate = nil; return }

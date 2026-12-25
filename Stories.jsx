@@ -1,3 +1,4 @@
+import { useBack } from "./back.js";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { prophets, seerah } from "./prophets.js";
@@ -159,6 +160,7 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
     left.place = main.current.scrollTop;
     openVerse(...verse);
   };
+  useBack(open === null ? null : () => choose(null));
   if (open !== null) return (
     <main className="library stories" ref={main}>
       {view === "sahabah"

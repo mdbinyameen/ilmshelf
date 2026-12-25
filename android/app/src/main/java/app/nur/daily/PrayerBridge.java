@@ -124,11 +124,10 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
                     last = event.timestamp;
                     SensorManager.getRotationMatrixFromVector(matrix, event.values);
                     JSObject reading = new JSObject();
-                    if (event.accuracy > SensorManager.SENSOR_STATUS_UNRELIABLE && matrix[8] > .65) {
-                        double angle = Math.toDegrees(Math.atan2(matrix[1], matrix[4]));
-                        int rotation = getActivity().getWindowManager().getDefaultDisplay().getRotation();
-                        reading.put("heading", (angle + correction + rotation * 90 + 360) % 360);
-                    }
+                    int rotation = getActivity().getWindowManager().getDefaultDisplay().getRotation();
+                    // Some phones always report this sensor as unreliable, so the reader is warned instead of losing the arrow.
+                    reading.put("weak", event.accuracy <= SensorManager.SENSOR_STATUS_UNRELIABLE);
+                    reading.put("heading", (CompassHeading.of(matrix, rotation) + correction + 360) % 360);
                     notifyListeners("heading", reading);
                 }
             };

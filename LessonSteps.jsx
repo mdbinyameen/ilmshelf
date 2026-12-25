@@ -5,6 +5,7 @@ import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { useRomanWords, UrduWords } from "./Urdu.jsx";
 import { lessonUrdu, lessonWords } from "./lesson-urdu.js";
+import { useBack } from "./back.js";
 import "./qaida.css";
 
 const Language = React.createContext("English");
@@ -46,14 +47,19 @@ export function Cells({ cells, wide, signs, forms, sounds }) {
   );
 }
 
+// The open step of each course, so closing an opened ayah returns to it.
+const left = {};
+export const forgetSteps = () => Object.keys(left).forEach((store) => delete left[store]);
 /** A course of numbered steps that remembers which are done. `children` draws the open step. */
 export default function LessonSteps({ steps, store, title, intro, advice, nextLabel, children }) {
   const [done, setDone] = useState(() => readProfilePreference(scoped, store, []));
   const [language, setLanguage] = useState(() => readProfilePreference(scoped, "nur.lessonLanguage", "English"));
-  const [at, open] = useState(null);
+  const [at, open] = useState(left[store] ?? null);
+  left[store] = at;
   const [sounds, show] = useState(true);
   const next = steps.findIndex((_, i) => !done.includes(i));
   const go = (i) => { open(i); document.querySelector("main").scrollTop = 0; };
+  useBack(at === null ? null : () => go(null));
   function choose(id) {
     setLanguage(id);
     setStorage(scoped("nur.lessonLanguage"), JSON.stringify(id)).catch(() => {});

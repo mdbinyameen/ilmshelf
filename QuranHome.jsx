@@ -18,9 +18,12 @@ export function juzSurahs(i) {
   return Array.from({ length: last - from + 1 }, (_, j) => [from + j, j ? 1 : ayah]);
 }
 
+// Back from a lesson returns to the list of lessons.
+let firstTab = "Surah";
 /** Choose where to read. How the page looks is chosen once, inside the reader. */
 export default function QuranHome({ rows, last, pins, open, openLearning, query, setQuery, search, jump, results }) {
-  const [tab, show] = useState("Surah");
+  const [tab, show] = useState(firstTab);
+  firstTab = "Surah";
   const go = (at, ayah = 1) => open({ id: "quran", vi: 0, at, ayah });
   // Searching looks through the surahs, whichever list was open.
   const view = query.trim() ? "Surah" : tab;
@@ -81,7 +84,7 @@ export default function QuranHome({ rows, last, pins, open, openLearning, query,
       ) : view === "Learn" ? (
         <div className="surahGrid">
           {modes.map(([id, title, text]) => (
-            <button className="chapter learnRow" key={id} onClick={() => openLearning(id)}>
+            <button className="chapter learnRow" key={id} onClick={() => { firstTab = "Learn"; openLearning(id); }}>
               <span><b>{title}</b><small>{text}</small></span><ChevronRight size={18} />
             </button>
           ))}

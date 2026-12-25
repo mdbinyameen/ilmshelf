@@ -239,7 +239,7 @@ def release():
     run("swiftc", "watch/Sources/Pair.swift", "watch/Sources/WatchPrayerSequence.swift",
         "watch/tests/main.swift", "-o", str(swift_replay))
     run(str(swift_replay))
-    for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest"):
+    for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest", "PrayerStress"):
         run("java", "-ea", "-cp", str(output), f"app.nur.watch.{test}")
     subprocess.run(["./gradlew", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
     for module, name in (("app", ASSETS[0]), ("wear", ASSETS[1])):

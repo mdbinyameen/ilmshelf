@@ -18,7 +18,16 @@ try {
   const shot = (name) => p.screenshot({ path: ".tools/" + name + "8.png" });
   await p.locator(".t0 .parallel").first().waitFor();
   await shot("today");
+  // The search button opens the search itself and closing it returns to the same card.
+  await p.locator(".deck > article").nth(1).evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await p.waitForTimeout(300);
+  const spot = await p.locator(".deck").evaluate((el) => el.scrollTop);
+  assert.ok(spot > 0);
   await click("Search");
+  assert.equal(await p.locator(":focus").getAttribute("aria-label"), "Search the library");
+  await click("Back");
+  assert.ok(Math.abs(await p.locator(".deck").evaluate((el) => el.scrollTop) - spot) < 3);
+  await click("Back to first card");
   await p
     .getByLabel("Smart search query")
     .first()

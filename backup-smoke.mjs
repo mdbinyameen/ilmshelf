@@ -19,12 +19,19 @@ try {
     const device = () => JSON.parse(sessionStorage.getItem("device") || "{}");
     window.stored = (key) => JSON.parse(JSON.parse(device()["ilmshelf.state.v1"] || "{}")[key] ?? "null");
     window.Capacitor = {
-      PluginHeaders: [plugin("Preferences", "get", "set"), plugin("BackupFile", "create", "write", "forget")],
+      PluginHeaders: [plugin("Preferences", "get", "set"), plugin("BackupFile", "create", "write", "forget"),
+        ...["Geolocation", "LocalNotifications", "QuranVoice", "LensDevices"].map((name) => plugin(name, "checkPermissions", "requestPermissions", "openSettings", "addListener", "status", "support"))],
       nativeCallback: () => Promise.resolve("1"),
       nativePromise(name, method, options) {
         if (name === "Preferences") {
           if (method === "set") sessionStorage.setItem("device", JSON.stringify({ ...device(), [options.key]: options.value }));
           return Promise.resolve({ value: device()[options.key] ?? null });
+        }
+        if (method === "openSettings") window.settings = options.screen;
+        if (/Permissions$/.test(method)) {
+          const asked = method === "requestPermissions";
+          if (name === "Geolocation") return Promise.resolve({ location: asked ? "denied" : "prompt", coarseLocation: asked ? "granted" : "prompt" });
+          return Promise.resolve({ camera: asked ? "denied" : "prompt", microphone: "granted", display: "prompt" });
         }
         if (method === "create") return window.cancelled ? Promise.reject(new Error("Cancelled")) : Promise.resolve({ uri: "content://test/1", name: options.name });
         if (method === "write") {
@@ -51,6 +58,14 @@ try {
   await tap("Open menu");
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/watchmenu.png" });
   await tap("Profiles");
+  // Each permission has a reason and is asked for only when tapped. Approximate location is enough.
+  await tap("Location: allow");
+  await p.locator(".permissions li", { hasText: "Location" }).getByText("Allowed").waitFor();
+  await p.locator(".permissions li", { hasText: "Microphone" }).getByText("Allowed").waitFor();
+  await tap("Camera: allow");
+  await p.getByText("Camera is not allowed.").waitFor();
+  await tap("Camera: open settings");
+  assert.equal(await p.evaluate(() => window.settings), "app");
   const on = p.getByRole("button", { name: "Turn on automatic backup", exact: true });
   await p.getByLabel("Backup passphrase").fill("short");
   assert.ok(await on.isDisabled());

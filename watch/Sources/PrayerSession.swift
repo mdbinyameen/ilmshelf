@@ -126,7 +126,7 @@ final class Session: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegat
                 rakats: sequence.rakats, bows: sequence.bows, sujood: sequence.sujood,
                 qiyam: sequence.qiyam, sitting: sequence.sitting,
                 uncertainRakats: sequence.uncertain + (sequence.incomplete ? 1 : 0),
-                interrupted: interrupted, positions: sequence.durations)
+                interrupted: interrupted, positions: sequence.durations, steps: sequence.steps)
             last = report
             data?.save(report)
             publish(active: false)

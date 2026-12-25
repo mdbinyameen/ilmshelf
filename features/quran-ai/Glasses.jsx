@@ -44,6 +44,7 @@ export const MicChoice = ({ settings, change }) => (
     <select value={settings.mic} onChange={(e) => change({ mic: e.target.value })}>
       <option value="phone">Phone microphone</option><option value="worn">Glasses or earbuds microphone</option>
     </select>
+    <small>To hear another person, the phone placed near them is best. Earbuds mostly pick up your own voice.</small>
   </label>
 );
 

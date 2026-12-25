@@ -21,11 +21,11 @@ final class PrayerStress {
     private boolean endedEarly;
     private double t, height = 50, lastHeight = 50;
 
-    private PrayerStress(long seed, boolean armed) {
+    private PrayerStress(long seed, boolean armed, double floorError) {
         random = new Random(seed);
         pressure = random.nextBoolean();
         // The wearer never repeats the calibrated posture exactly.
-        for (int i = 0; i < 5; i++) habit[i] = near(POSES[i], i == Pair.SIT || i == Pair.DOWN ? 5 : 10);
+        for (int i = 0; i < 5; i++) habit[i] = near(POSES[i], i == Pair.SIT || i == Pair.DOWN ? floorError : 10);
         pair = new Pair(POSES, armed, pressure ? DROPS : null, !armed);
     }
 
@@ -100,6 +100,30 @@ final class PrayerStress {
         return pair;
     }
 
+    /** Hands rise to the ears and fold. A phone call rarely looks like it, and nothing is saved without a full rakat. */
+    private static void takbir() {
+        double[] ear = unit(.85, .2, .45);
+        int slow = 0, restless = 0, call = 0;
+        for (int seed = 0; seed < 500; seed++) {
+            PrayerStress prayer = new PrayerStress(seed, true, 5);
+            prayer.hold(Pair.ARMS_DOWN, 3);
+            prayer.hold(prayer.near(ear, 12), 50.4, prayer.between(.3, 2.5));
+            prayer.hold(Pair.STAND, 3);
+            if (prayer.pair.takbir) slow++;
+            prayer = new PrayerStress(seed, true, 5);
+            for (int i = 0; i < 4; i++) prayer.hold(prayer.near(POSES[Pair.ARMS_DOWN], 25), 49.7, .4);
+            prayer.hold(prayer.near(ear, 12), 50.4, .4);
+            prayer.hold(Pair.STAND, 3);
+            if (prayer.pair.takbir) restless++;
+            prayer = new PrayerStress(seed, true, 5);
+            prayer.hold(prayer.near(ear, 12), 50.4, 20);
+            prayer.hold(Pair.ARMS_DOWN, 5);
+            if (prayer.pair.takbir) call++;
+        }
+        System.out.printf("Takbir heard: %.1f%% slow, %.1f%% after restless hands, %.1f%% phone calls mistaken%n", slow / 5., restless / 5., call / 5.);
+        assert slow > 470 && restless > 450 && call < 30 : "Takbir detection fell";
+    }
+
     public static void main(String[] args) {
         int runs = 1500;
         double lowest = 1;
@@ -110,7 +134,7 @@ final class PrayerStress {
                 boolean auto = armed;
                 int length = rakats;
                 PrayerStress[] results = java.util.stream.IntStream.range(0, runs).parallel().mapToObj(seed -> {
-                    PrayerStress prayer = new PrayerStress(seed * 31L + length, auto);
+                    PrayerStress prayer = new PrayerStress(seed * 31L + length, auto, 5);
                     prayer.pray(length);
                     return prayer;
                 }).toArray(PrayerStress[]::new);
@@ -129,6 +153,12 @@ final class PrayerStress {
                         armed ? "auto  " : "manual", rakats, 100.0*right/runs, 100.0*over/runs, 100.0*extra/runs, 100.0*silent/runs, 100.0*ended/runs);
             }
         System.out.println("Ended too early: " + early);
+        // The hand often lies differently in sujood than it did in calibration. The count must not stay in the first rakat.
+        long moved = java.util.stream.IntStream.range(0, runs).parallel()
+                .filter(seed -> new PrayerStress(seed * 31L + 2, false, 10).pray(2).rakats == 2).count();
+        System.out.printf("Different hand in sujood: %.1f%% exact%n", 100.0 * moved / runs);
+        assert moved > .93 * runs : "Stuck when the hand lies differently in sujood";
+        takbir();
         if (args.length > 0) assert lowest >= Double.parseDouble(args[0]) : "Accuracy fell to " + lowest;
     }
 }

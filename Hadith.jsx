@@ -1,11 +1,10 @@
 import { Urdu } from "./Urdu.jsx";
 import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
-import { useSpreadWidth, usePageTurn } from "./page-turn";
+import { usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
 import { PaperBook } from "./PaperReader.jsx";
 import { paperSource } from "./paper-source.js";
-import ScanPage from "./ScanPage.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import {
   ArrowUpRight,
@@ -17,7 +16,6 @@ import {
 import { get, fold, loadBook } from "./database.js";
 export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
   const [catalog, setCatalog] = useState([]),
-    [kind, setKind] = useState("numbered"),
     [id, setId] = useState(initialBook);
   const [db, setDb] = useState(null),
     [error, setError] = useState(false),
@@ -25,14 +23,12 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
     [results, setResults] = useState([]),
     [pos, setPos] = useState(0);
   const [paper, setPaper] = useState(null);
-  const wide = useSpreadWidth();
   const gestures = usePageTurn();
   const reader = useRef(null);
   const alternate = id === "muslim-en";
   const book = catalog.find((x) => x.id === id);
-  const scans = kind === "scan",
-    options = catalog.filter((x) => x.kind === kind && x.id !== "muslim-en");
-  const unit = scans ? "PDF page" : "Hadith";
+  // Printed volumes are in Books.
+  const options = catalog.filter((x) => x.kind === "numbered" && x.id !== "muslim-en");
   useEffect(() => {
     const ctrl = new AbortController();
     get("/hadith/catalog.json", ctrl.signal)
@@ -138,18 +134,8 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
       reader.current.scrollTop = 0;
     }
   }
-  const spread = scans && wide;
-  function turn(delta) {
-    const target = Number(number) + delta * (spread ? 2 : 1);
-    if (target > book.count || (target < 1 && Number(number) === 1)) return;
-    setQuery(String(Math.max(1, target)));
-    reader.current
-      .querySelector(".archivePages")
-      ?.scrollIntoView({ block: "start" });
-  }
   function move(delta) {
-    if (!direct && !(scans && !query) && !results[pos + delta]) return;
-    if (scans && (!query || direct)) return turn(delta);
+    if (!direct && !results[pos + delta]) return;
     if (fold(query) && /^\d+(\.\d+)?$/.test(fold(query))) {
       const next = db.exec("SELECT number FROM readings WHERE rowid=?", [
         row + delta,
@@ -174,26 +160,10 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
         <p>Opening library…</p>
       ) : (
         <>
-          <div className="modes">
-            {["numbered", "scan"].map((k) => (
-              <button
-                key={k}
-                aria-pressed={kind === k}
-                onClick={() => {
-                  if (kind !== k) {
-                    setKind(k);
-                    select(catalog.find((x) => x.kind === k).id);
-                  }
-                }}
-              >
-                {k === "scan" ? "Archive scans" : "Numbered texts"}
-              </button>
-            ))}
-          </div>
           <label className="book-label">
-            {options.length} {scans ? "volumes" : "collections"} ·{" "}
+            {options.length} collections ·{" "}
             {options.reduce((n, b) => n + b.count, 0).toLocaleString("en")}{" "}
-            {scans ? "pages" : "entries"}
+            entries
             <select
               aria-label="Choose volume"
               value={alternate ? "muslim" : id}
@@ -238,18 +208,14 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
               placeholder={
                 alternate
                   ? "Number, English or Arabic"
-                  : scans
-                    ? "Page number or Urdu"
-                    : "Number, Urdu or Arabic"
+                  : "Number, Urdu or Arabic"
               }
             />
           </label>
           <div className="provenance">
             {alternate
               ? "Hadith JSON · English and Arabic · Begins with the Book of Faith"
-              : scans
-                ? "Original printed pages · Search uses unverified OCR."
-                : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from the scans. Some translations are missing."}
+              : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from printed books. Some translations are missing."}
           </div>
           {!db ? (
             <p>Opening volume…</p>
@@ -257,7 +223,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
             <p>No matching entries in this volume.</p>
           ) : (
             <>
-              {!scans && !alternate && (
+              {!alternate && (
                 <button className="readOnPaper" onClick={async () => {
                   const list = await get("/books/catalog.json").then((response) => response.json());
                   const source = list.find((each) => each.id === id);
@@ -278,7 +244,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 </button>
                 <div>
                   <b>
-                    {unit} {number}
+                    Hadith {number}
                   </b>
                   <small>
                     {direct
@@ -293,11 +259,9 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 <button
                   aria-label="Next entry"
                   disabled={
-                    scans && (direct || !query)
-                      ? Number(number) + (spread ? 1 : 0) >= book.count
-                      : direct
-                        ? row === book.count
-                        : pos === results.length - 1
+                    direct
+                      ? row === book.count
+                      : pos === results.length - 1
                   }
                   onClick={() => move(1)}
                 >
@@ -308,33 +272,6 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 className="pageSurface hadithPageSurface"
                 {...gestures(move, true)}
               >
-                {scans ? (
-                  <>
-                    <div
-                      className={
-                        spread ? "archivePages readingSpread" : "archivePages"
-                      }
-                      dir="rtl"
-                    >
-                      <ScanPage
-                        volume={book}
-                        title={book.title}
-                        page={number}
-                        goTo={(page) => setQuery(String(page))}
-                        key={book.id + ":" + number}
-                      />
-                      {spread && Number(number) < book.count && (
-                        <ScanPage
-                          volume={book}
-                          title={book.title}
-                          second
-                          page={Number(number) + 1}
-                          key={book.id + ":" + (Number(number) + 1)}
-                        />
-                      )}
-                    </div>
-                  </>
-                ) : (
                   <a
                     className="source"
                     href={editionURL}
@@ -344,24 +281,22 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                     Edition files
                     <ArrowUpRight size={15} />
                   </a>
-                )}
                 {arabic && (
                   <p lang="ar" dir="rtl">
                     {arabic}
                   </p>
                 )}
                 {alternate && <p lang="en">{urdu}</p>}
-                {!scans && !alternate && (
+                {!alternate && (
                   <Translation book={id} number={number} jump={nextEnglish} />
                 )}
-                {!scans &&
-                  !alternate &&
+                {!alternate &&
                   (urdu?.trim() ? (
                     <Urdu>{urdu}</Urdu>
                   ) : (
                     <p>Urdu translation unavailable.</p>
                   ))}
-                <ReportReading reference={book.title + " · " + unit + " " + number} source={scans ? undefined : editionURL} />
+                <ReportReading reference={book.title + " · Hadith " + number} source={editionURL} />
               </div>
             </>
           )}

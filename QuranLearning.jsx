@@ -8,6 +8,8 @@ import { setStorage } from "./app-storage.js";
 import { dayNumber } from "./content.js";
 import Qaida from "./Qaida.jsx";
 import Tajweed from "./Tajweed.jsx";
+import { useBack } from "./back.js";
+import { forgetSteps } from "./LessonSteps.jsx";
 import Course, { CourseReview, useCourse } from "./Course.jsx";
 import names from "./tools/surah-names.json" with { type: "json" };
 
@@ -106,8 +108,14 @@ function Memorise({ rows }) {
   );
 }
 
+// The section that was open, so closing an opened ayah returns to it.
+let left = {};
 export default function QuranLearning({ rows = [], openVerse, back, start = "course" }) {
-  const [mode, setMode] = useState(start);
+  const [mode, setMode] = useState(left.start === start ? left.mode : start);
+  left = { start, mode };
+  // Leaving Learn forgets the section, so the next choice opens what was tapped.
+  const leave = back && (() => { left = {}; back(); });
+  useBack(leave, 0);
   const [course, update] = useCourse();
-  return <main className="library quranLearning"><button onClick={back}>Back</button><h1>Learn Quran Arabic</h1><div className="learningModes">{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{title}</button>)}</div>{mode !== "course" && <p className="courseNote">{modes.find(([id]) => id === mode)[2]}</p>}{mode === "course" && <Course course={course} update={update} openVerse={openVerse} />}{mode === "practice" && <CourseReview course={course} update={update} />}{mode === "daily" && <DailyLesson rows={rows} openVerse={openVerse} />}{mode === "beginner" && <Qaida rows={rows} openVerse={openVerse} />}{mode === "tajweed" && <Tajweed openVerse={openVerse} />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
+  return <main className="library quranLearning"><button onClick={leave}>Back</button><h1>Learn Quran Arabic</h1><div className="learningModes">{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => { forgetSteps(); setMode(id); }}>{title}</button>)}</div>{mode !== "course" && <p className="courseNote">{modes.find(([id]) => id === mode)[2]}</p>}{mode === "course" && <Course course={course} update={update} openVerse={openVerse} />}{mode === "practice" && <CourseReview course={course} update={update} />}{mode === "daily" && <DailyLesson rows={rows} openVerse={openVerse} />}{mode === "beginner" && <Qaida rows={rows} openVerse={openVerse} />}{mode === "tajweed" && <Tajweed openVerse={openVerse} />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
 }
