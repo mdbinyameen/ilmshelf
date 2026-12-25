@@ -18,6 +18,7 @@ function phone() {
   const answers = {
     get: ({ key }) => ({ value: localStorage.getItem(key) }), set: ({ key, value }) => { localStorage.setItem(key, value); return {}; },
     list: () => ({ files }), page: ({ page }) => { window.asked = Math.max(window.asked || 0, page); return { jpeg: picture(page) }; }, cancel: () => ({}),
+    read: () => { throw new Error("The PDF could not be read"); }, // these stand-in files have no words
     add: ({ sizes }) => {
       if (window.next.error) throw new Error(window.next.error);
       const { name, size, pages } = window.next, id = Object.keys(sizes).find((each) => sizes[each] === size) || "my-0123456789ab";
@@ -30,7 +31,7 @@ function phone() {
   window.androidBridge = { postMessage() {} };
     localStorage.setItem("nur.setup", "1"); // not a new install
   window.Capacitor = {
-    PluginHeaders: [plugin("Preferences", ["get", "set"]), plugin("ScanReader", ["add", "cancel", "list", "remove", "page"])],
+    PluginHeaders: [plugin("Preferences", ["get", "set"]), plugin("ScanReader", ["add", "cancel", "list", "remove", "page", "read"])],
     nativeCallback: () => Promise.resolve("1"),
     nativePromise: async (_, name, data) => answers[name](data),
   };

@@ -1,6 +1,6 @@
 import { Tokenizer } from "@huggingface/tokenizers";
-import { gunzipSync, strFromU8 } from "fflate";
-import { get } from "./packaged-file.js";
+import { findTerms, scoreOf, scoreTable } from "./hybrid-format.js";
+import { get, unzip } from "./packaged-file.js";
 import { fold, originalIndex } from "./text-normalization.js";
 import {
   bm25,
@@ -29,11 +29,9 @@ function cached(key, load) {
 async function binary(root, file) {
   return (await get(root + file)).arrayBuffer();
 }
-function packet(root, file) {
-  return cached(root + file, async () =>
-    JSON.parse(strFromU8(gunzipSync(new Uint8Array(await binary(root, file))))),
-  );
-}
+const unzipped = (root, file) =>
+  cached(root + file, async () => unzip(await get(root + file)));
+const packet = async (root, file) => JSON.parse(new TextDecoder().decode(await unzipped(root, file)));
 const indexes = new Map();
 const models = new Map();
 const passages = new Map();
@@ -52,11 +50,12 @@ function index(root) {
   return loadOnce(indexes, root, async () => {
     // Check the manifest first so a pending pack costs only one request.
     const meta = await get(root + "index.json").then((r) => r.json());
-    const [locations, lengths] = await Promise.all([
+    const [locations, lengths, parts] = await Promise.all([
       packet(root, "locations.bin"),
       binary(root, "lengths.u16").then((b) => new Uint16Array(b)),
+      binary(root, "parts.u16").then((b) => new Uint16Array(b)),
     ]);
-    return [meta, locations, lengths];
+    return [meta, locations, lengths, parts];
   });
 }
 
@@ -69,7 +68,7 @@ async function semanticIndex(root, modelRoot) {
       binary(modelRoot, "tokens.i8").then((b) => new Int8Array(b)),
       binary(modelRoot, "scales.f32").then((b) => new Float32Array(b)),
     ])),
-    loadOnce(passages, root, () => binary(root, "passages.i8").then((b) => new Int8Array(b))),
+    loadOnce(passages, root, () => binary(root, "passages.i4").then((b) => new Uint8Array(b))),
   ]);
   return [...model, vectors];
 }
@@ -85,7 +84,7 @@ function getVector(query, tokenizer, table, scales, dimension) {
       vector[k] += table[id * dimension + k] * scales[id];
   }
   const norm = Math.hypot(...vector);
-  return norm ? vector.map((v) => v / (norm * 127)) : null;
+  return norm ? vector.map((v) => v / norm) : null;
 }
 
 function best(scores, limit = 85) {
@@ -132,14 +131,14 @@ export async function meaning(query) {
         packet(modelRoot, "refs.bin"),
       ]);
       const vector = getVector(query, tokenizer, table, scales, meta.dim);
-      if (!vector || vectors.length !== meta.count * meta.dim) return null;
+      if (!vector || vectors.length !== meta.count * meta.dim / 2) return null;
+      const width = meta.dim / 2, scores = scoreTable(vector, meta.steps);
       const wanted = meta.books.map((id) => SMART_BOOKS.includes(id));
       const places = new Map();
       for (let id = 0; id < meta.count; id++) {
         const place = locations[id];
         if (!wanted[place[0]]) continue;
-        let score = 0;
-        for (let k = 0, at = id * meta.dim; k < meta.dim; k++) score += vectors[at + k] * vector[k];
+        const score = scoreOf(vectors, scores, id, width);
         if (score < 0.3) continue;
         const key = place[0] + ":" + place[4];
         if (!(places.get(key)?.score >= score))
@@ -159,7 +158,7 @@ export async function meaning(query) {
           if (!other) return 0;
           let score = 0;
           for (let k = 0; k < meta.dim; k++) score += other[k] * vector[k];
-          return score * 127 * 127;
+          return score;
         },
       };
     } catch {
@@ -169,20 +168,21 @@ export async function meaning(query) {
   return null;
 }
 
-export async function bookSearch(books, query) {
+/** `read` gives the words of the passages found. passage-text.js has it, because only the app can open books. */
+export async function bookSearch(books, query, read) {
   try {
-    return await searchIndex(FULL, books, query);
+    return await searchIndex(FULL, books, query, read);
   } catch (fullError) {
     try {
-      return { ...await searchIndex(STARTER, books, query), starter: true };
+      return { ...await searchIndex(STARTER, books, query, read), starter: true };
     } catch {
       throw fullError;
     }
   }
 }
 
-async function searchIndex(root, books, query) {
-  const [meta, locations, lengths] = await index(root);
+async function searchIndex(root, books, query, read) {
+  const [meta, locations, lengths, parts] = await index(root);
   const catalog = new Map(books.map((book) => [book.id, book]));
   const allowedBooks = meta.books.map((id) => catalog.has(id));
   const allowed = (id) => allowedBooks[locations[id][0]];
@@ -191,11 +191,8 @@ async function searchIndex(root, books, query) {
   if (!queryTerms.length) return { results: [], semantic: false };
   const terms = await Promise.all(
     queryTerms.map(async (token) => {
-      const shard = await packet(
-        root,
-        "terms-" + termBucket(token, meta.shards) + ".bin",
-      );
-      return Object.hasOwn(shard, token) ? shard[token] : [];
+      const shard = await unzipped(root, "terms-" + termBucket(token, meta.shards) + ".bin");
+      return findTerms(shard, [token]).get(token) || [];
     }),
   );
   for (const posting of terms) {
@@ -239,18 +236,16 @@ async function searchIndex(root, books, query) {
     semantic = false;
   if (!exact.length) {
     const model = await semanticIndex(root, meta.modelRoot === STARTER ? STARTER : root).catch(() => null);
-    if (model && model[3].length === meta.count * meta.dim) {
+    if (model && model[3].length === meta.count * meta.dim / 2) {
       const [tokenizer, table, scales, vectors] = model;
       const queryVector = getVector(query, tokenizer, table, scales, meta.dim);
       if (queryVector) {
         semantic = true;
+        const width = meta.dim / 2, scoring = scoreTable(queryVector, meta.steps);
         const scores = (function* () {
           for (let id = 0; id < meta.count; id++) {
             if (!allowed(id)) continue;
-            let score = 0;
-            const offset = id * meta.dim;
-            for (let k = 0; k < meta.dim; k++)
-              score += vectors[offset + k] * queryVector[k];
+            const score = scoreOf(vectors, scoring, id, width);
             if (score >= 0.36) yield { id, score };
           }
         })();
@@ -272,43 +267,43 @@ async function searchIndex(root, books, query) {
   }
   const exactIds = new Set(exact);
   const relatedIds = new Set(related.map(({ id }) => id));
-  const results = await Promise.all(
-    picked.map(async (id) => {
-      const [b, vi, at, ayah, label, scanned] = locations[id];
-      const book = catalog.get(meta.books[b]);
-      const text = (
-        await packet(root, "text-" + Math.floor(id / meta.block) + ".bin")
-      )[id % meta.block];
-      const volume = book.vols[vi];
-      const normalized = fold(text);
-      const phrase = normalized.indexOf(fold(query));
-      const pos = phrase < 0 ? 0 : originalIndex(text, normalized, phrase);
-      // Keep preview boundaries in the displayed excerpt and keep citations bound to this page.
-      return {
-        id: book.id,
-        vi,
-        at,
-        ayah: ayah || undefined,
-        title: book.title,
-        label,
-        volume: volume.name,
-        scanned,
-        match: exactIds.has(id)
-          ? "Reference"
-          : phrase >= 0
-            ? "Exact phrase"
-            : wordMatches[id] > 0
-              ? relatedIds.has(id)
-                ? "Keyword + related"
-                : "Keyword"
-              : "Related",
-        preview:
-          (pos > 36 ? "…" : "") +
-          text.slice(Math.max(0, pos - 36), pos + 215) +
-          (text.length > pos + 215 ? "…" : ""),
-      };
-    }),
-  );
+  const texts = await read(picked.map((id) => {
+    const [b, vi, at, ayah] = locations[id];
+    return { book: catalog.get(meta.books[b]), vi, at, ayah, part: parts[id] & 3, number: parts[id] >> 2 };
+  }), meta);
+  const results = picked.map((id, i) => {
+    const [b, vi, at, ayah, label, scanned] = locations[id];
+    const book = catalog.get(meta.books[b]);
+    const text = texts[i];
+    const volume = book.vols[vi];
+    const normalized = fold(text);
+    const phrase = normalized.indexOf(fold(query));
+    const pos = phrase < 0 ? 0 : originalIndex(text, normalized, phrase);
+    // Keep preview boundaries in the displayed excerpt and keep citations bound to this page.
+    return {
+      id: book.id,
+      vi,
+      at,
+      ayah: ayah || undefined,
+      title: book.title,
+      label,
+      volume: volume.name,
+      scanned,
+      match: exactIds.has(id)
+        ? "Reference"
+        : phrase >= 0
+          ? "Exact phrase"
+          : wordMatches[id] > 0
+            ? relatedIds.has(id)
+              ? "Keyword + related"
+              : "Keyword"
+            : "Related",
+      preview:
+        (pos > 36 ? "…" : "") +
+        text.slice(Math.max(0, pos - 36), pos + 215) +
+        (text.length > pos + 215 ? "…" : ""),
+    };
+  });
   const priority = { Reference: 0, "Exact phrase": 1 };
   results.sort((a, b) => (priority[a.match] ?? 2) - (priority[b.match] ?? 2));
   return { results: results.slice(0, 24), semantic };

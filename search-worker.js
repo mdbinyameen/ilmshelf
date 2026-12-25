@@ -8,6 +8,7 @@ import {
 import { fold } from "./database.js";
 import { originalIndex } from "./text-normalization.js";
 import { bookSearch } from "./hybrid-search.js";
+import { passageTexts } from "./passage-text.js";
 // Match normalized text but display the original script and diacritics.
 function excerpt(text, pos) {
   const start = originalIndex(text, fold(text), pos);
@@ -20,7 +21,7 @@ self.onmessage = async ({ data: { books, query, request } }) => {
     if (request === latest) self.postMessage({ ...data, request });
   };
   try {
-    const result = await bookSearch(books, query);
+    const result = await bookSearch(books, query, passageTexts);
     const term = fold(query);
     const classics = [];
     for (const book of books.filter((book) => book.vols[0]?.classic)) {

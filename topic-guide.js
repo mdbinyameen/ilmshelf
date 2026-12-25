@@ -15,7 +15,8 @@ Fasting in Ramadan|fast/ramadan|2:183 2:185|fasting;ramadān|bukhari:38 bukhari:
 Forgetting while fasting|fast,forget|2:286|forget|bukhari:1933
 Intoxicants|alcohol/beer/drugs|5:90 5:91 2:219|intoxicant|bukhari:5575
 Gambling|gambling/lottery/betting|5:90 5:91 2:219|gambling|
-Interest and usury|interest/usury/mortgage|2:275 2:278 3:130|usury;interest|
+Interest and usury|interest/usury|2:275 2:278 3:130|usury;interest|muslim:4093~cursed
+Mortgages and loans with interest|interest/usury,loan/loans/bank/house/home/car/credit/card|2:275 2:278 3:130|usury;interest|muslim:4093~cursed
 Forbidden food|pork/carrion/meat|5:3 2:173 6:145|swine;pig|
 Parents|parents/mother/father|17:23 31:14 46:15|parents|bukhari:5971 bukhari:527
 Dua for parents|dua,parents|17:24 14:41 71:28|parents;mercy|
@@ -123,6 +124,7 @@ Ayahs in the Quran|ayah/ayahs/ayat/ayaat/verses/آیات/آیت/آية/آيات,
 Parts of the Quran|juz/para/paras/siparah/sipara/ajza/پارے/سپارے/جزء/أجزاء,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد||||The Quran is divided into 30 parts, called juz or para.
 The five daily prayers|pray/prayer/prayers/salah/salat/namaz/namazein/نماز/نمازیں/صلاة/الصلوات/صلوات,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد,+times/time/day/daily/every/each/obligatory/compulsory/fard/farz/five/din/فرض/دن|||bukhari:46~five times bukhari:1395~five prayers|Five prayers are obligatory every day: Fajr, Dhuhr, Asr, Maghrib and Isha.
 Rakats in the daily prayers|rakat/rakats/rakah/rakahs/rakaat/raka/rakaats/رکعت/رکعات/رکعتیں/ركعة/ركعات,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد,+fajr/dhuhr/zuhr/zuhur/asr/maghrib/isha/فجر/ظہر/عصر/مغرب/عشاء/prayer/prayers/pray/salah/salat/namaz/نماز/fard/farz/فرض/obligatory/daily/day/each/every|||bukhari:350|The obligatory prayers are Fajr 2, Dhuhr 4, Asr 4, Maghrib 3 and Isha 4 rakats. Sunnah and Witr prayers are extra. On a journey the prayers of 4 are shortened to 2.
+Mortgages and interest|mortgage/mortgages/remortgage,+halal/halala/haram/allowed/permissible/permitted/forbidden/islam/islamic/ok/okay/home/house/bank/loan/loans/interest/riba/usury/buy/buying/take/taking/get/can/muslim/muslims/ruling/house/property/usa/uk/west|2:275 2:278 3:130|usury;interest|muslim:4093~cursed|These sources forbid riba, which is interest or usury. They do not mention modern mortgages. Whether a particular contract involves riba, and what to do if you have no other way, are questions for a qualified scholar.
 How many angels|angel/angels/farishte/فرشتے/ملائكة/الملائكة,many/number/count/total/kitne/kitni/kitna/کتنے/کتنی/کتنا/تعداد/كم/عدد|74:31|none knows||The Quran gives no total number of angels. Only Allah knows it.
 `.trim().split("\n");
 

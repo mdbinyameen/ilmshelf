@@ -1,9 +1,8 @@
 import { get, loadBook } from "./database.js";
-import { gunzipSync, strFromU8 } from "fflate";
+import { unzip } from "./packaged-file.js";
 import { withoutNoteMarks } from "./verse-text.js";
 export async function unpack(path, signal) {
-  const b = await (await get(path, signal)).arrayBuffer();
-  return JSON.parse(strFromU8(gunzipSync(new Uint8Array(b))));
+  return JSON.parse(new TextDecoder().decode(await unzip(await get(path, signal))));
 }
 export const digital = (n, signal) =>
   unpack("/tafsir/text/" + n + ".bin", signal);

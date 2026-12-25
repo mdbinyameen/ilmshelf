@@ -198,7 +198,7 @@ private final class PhoneWatchLink: NSObject, WCSessionDelegate {
 class ScanReader: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     let identifier = "ScanReader"
     let jsName = "ScanReader"
-    let pluginMethods = ["page", "add", "cancel", "list", "remove"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods = ["page", "read", "add", "cancel", "list", "remove"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
     private let queue = DispatchQueue(label: "app.nur.pages", qos: .userInitiated)
 
     private var picking: CAPPluginCall?
@@ -287,6 +287,21 @@ class ScanReader: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
                 if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
                 call.resolve()
             } catch { call.reject("The PDF could not be deleted") }
+        }
+    }
+
+    /// Part of a PDF, so that its words can be read without holding the whole file in memory.
+    @objc func read(_ call: CAPPluginCall) {
+        queue.async {
+            do {
+                let file = try FileHandle(forReadingFrom: self.volume(call))
+                defer { try? file.close() }
+                guard let start = call.getInt("start"), start >= 0,
+                      let length = call.getInt("length"), (1...8_388_608).contains(length) else { throw CocoaError(.fileReadUnknown) }
+                try file.seek(toOffset: UInt64(start))
+                guard let part = try file.read(upToCount: length), !part.isEmpty else { throw CocoaError(.fileReadUnknown) }
+                call.resolve(["data": part.base64EncodedString()])
+            } catch { call.reject("The PDF could not be read") }
         }
     }
 

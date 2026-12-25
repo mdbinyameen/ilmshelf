@@ -35,7 +35,7 @@ Pack delivery works only when the app is installed from a Play test track.
 
 - Open the app before the packs arrive. The base features must work.
 - After the download, turn on airplane mode. Open a printed Quran page, a book in the paper reader and a book-search result.
-- Add a PDF of your own, read a few pages, then delete it.
+- Add a PDF of your own, read a few pages, ask Smart search about it, then delete it.
 - Restart the app and repeat.
 - Turn off Wi-Fi during a download. The app should wait for Wi-Fi and never use mobile data without your approval in the Play prompt.
 - Retry one failed pack. Installed packs must stay.

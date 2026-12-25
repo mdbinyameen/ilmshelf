@@ -124,6 +124,21 @@ public class ScanReader extends Plugin {
         } catch (IOException e) { call.reject("The PDF could not be deleted"); }
     }
 
+    /** Part of a PDF, so that its words can be read without holding the whole file in memory. */
+    @PluginMethod public void read(PluginCall call) {
+        pages.execute(() -> {
+            try (RandomAccessFile file = new RandomAccessFile(volume(call.getString("id")), "r")) {
+                long start = call.getLong("start", 0L);
+                int length = call.getInt("length", 0);
+                if (start < 0 || length < 1 || length > 8_388_608 || start >= file.length()) throw new IOException();
+                byte[] part = new byte[(int) Math.min(length, file.length() - start)];
+                file.seek(start);
+                file.readFully(part);
+                call.resolve(new JSObject().put("data", Base64.encodeToString(part, Base64.NO_WRAP)));
+            } catch (Exception e) { call.reject("The PDF could not be read"); }
+        });
+    }
+
     @PluginMethod public void page(PluginCall call) {
         pages.execute(() -> {
             try {

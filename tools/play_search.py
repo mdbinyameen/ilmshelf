@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 import sys
 
+from search_format import read_terms, write_terms
+
 STARTER_BOOKS = frozenset((
     "quran", "urdu", "ibn", "tafheem", "printed",
     "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah",
@@ -41,7 +43,7 @@ def build(source: Path, starter: Path):
     if not count or any(row[0] < len(core) for row in locations[count:]):
         raise ValueError("Starter search passages must be a contiguous prefix of the full index")
 
-    for filename, size in (("passages.i8", count * meta["dim"]), ("lengths.u16", count * 2)):
+    for filename, size in (("passages.i4", count * meta["dim"] // 2), ("lengths.u16", count * 2), ("parts.u16", count * 2)):
         with (source / filename).open("rb") as stream:
             data = stream.read(size)
         if len(data) != size:
@@ -53,18 +55,10 @@ def build(source: Path, starter: Path):
         lengths.byteswap()
 
     write_packet(starter, "locations.bin", locations[:count])
-    for start in range(0, count, meta["block"]):
-        filename = f"text-{start // meta['block']}.bin"
-        if start + meta["block"] <= count:
-            shutil.copyfile(source / filename, starter / filename)
-        else:
-            write_packet(starter, filename, read_packet(source, filename)[:count - start])
-
     for shard in range(meta["shards"]):
         filename = f"terms-{shard}.bin"
-        terms = read_packet(source, filename)
         retained = {}
-        for word, posting in terms.items():
+        for word, posting in read_terms(source / filename).items():
             # The full index stores sorted pairs of passage ID and frequency.
             lo, hi = 0, len(posting) // 2
             while lo < hi:
@@ -75,7 +69,7 @@ def build(source: Path, starter: Path):
                     hi = middle
             if lo:
                 retained[word] = posting[:2 * lo]
-        write_packet(starter, filename, retained)
+        write_terms(starter / filename, retained)
 
     meta.update(books=core, count=count, average=sum(lengths) / count)
     (starter / "index.json").write_text(json.dumps(meta))
