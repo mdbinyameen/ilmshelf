@@ -3,8 +3,7 @@ name: Release IlmShelf
 # Merged PRs publish to GitHub and Google Play Internal testing automatically.
 # Manual runs default to a dry run; production remains an explicit gated choice.
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -31,7 +30,6 @@ permissions:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: macos-15
     timeout-minutes: 180
     env:
@@ -42,7 +40,7 @@ jobs:
       ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
     steps:
       - name: Publishing is only allowed from main
-        if: (github.event_name == 'workflow_dispatch' && inputs.publish) && github.ref != 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref != 'refs/heads/main'
         run: exit 1
 
       - uses: actions/checkout@v4
@@ -120,9 +118,9 @@ jobs:
 
       - name: Build, verify and release
         env:
-          PUBLISH: ${{ github.event_name == 'pull_request' && 'true' || inputs.publish }}
-          PLAY_UPLOAD: ${{ github.event_name == 'pull_request' && 'true' || inputs.play_upload }}
-          PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'internal' || inputs.play_track }}
+          PUBLISH: ${{ github.event_name == 'push' && 'true' || inputs.publish }}
+          PLAY_UPLOAD: ${{ github.event_name == 'push' && 'true' || inputs.play_upload }}
+          PLAY_TRACK: ${{ github.event_name == 'push' && 'internal' || inputs.play_track }}
           PLAY_PRODUCTION_ENABLED: ${{ vars.PLAY_PRODUCTION_ENABLED }}
         run: |
           if [ "$PLAY_TRACK" = production ] && [ "$PLAY_PRODUCTION_ENABLED" != true ]; then
