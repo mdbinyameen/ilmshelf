@@ -60,12 +60,16 @@ GOOD TO KNOW
 
 Upload the video to YouTube as public or unlisted, with ads off and no age restriction. Allow embedding. Paste its YouTube address into **Preview video**.
 
-Title: IlmShelf: Quran, hadith, Qaida and Tajweed, offline
+Title: IlmShelf: Quran, hadith, prayer times and Smart search, offline
 
 Description:
 
-IlmShelf is a free offline Islamic library for Android. There are no ads and no account.
+IlmShelf is a free offline Islamic library for Android. No ads. No account.
 
-Read the Quran with English, Urdu and Tajweed colours. Read hadith and tafsir on a paper-like page. Learn with 21 Qaida steps and 24 Tajweed lessons in English, Urdu or Roman Urdu. See prayer times, Qibla, duas and stories of the prophets.
+Read the Quran in Arabic with English and Urdu, and switch on Tajweed colours. Read hadith and tafsir on pages that feel like paper. Learn with the Qaida and Tajweed lessons in English, Urdu or Roman Urdu. Ask Smart search a question and see the source, on your phone. Prayer times, Qibla and duas are there every day.
 
-The lessons and stories have not been reviewed by a scholar. Quran Lens and the watch counter are experimental.
+On your devices: the prayer now, Tasbeeh and a daily ayah on a Wear OS watch, live translation in your earbuds, clear words on glasses that mirror your phone, and a floating library on Android XR.
+
+Quran Lens, the earbuds and glasses features and the watch counter are experimental. The lessons and stories have not been reviewed by a scholar.
+
+The voice is computer generated (Kokoro, Apache 2.0). There is no music.

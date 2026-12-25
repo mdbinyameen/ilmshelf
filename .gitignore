@@ -20,5 +20,8 @@ public/quran/
 public/books/
 public/research/
 
-public/hybrid/
+public/hybrid/*
+# Licence texts that ship with the search model. The library build does not make them.
+!public/hybrid/MODEL-CARD.md
+!public/hybrid/MODEL2VEC-LICENSE.txt
 public/ocr/
