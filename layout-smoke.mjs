@@ -194,6 +194,10 @@ try {
   await p.locator(".bookFlow [data-ayah]").first().waitFor();
   const rail = await p.locator("nav").boundingBox();
   assert.ok(rail.x + rail.width <= (await p.locator(".bookFrame").boundingBox()).x);
+  // On a wide window the surah list opens beside the rail, not under it.
+  await p.setViewportSize({ width: 1280, height: 720 });
+  assert.ok(rail.x + rail.width <= (await p.locator(".readerIndex").boundingBox()).x);
+  await p.setViewportSize({ width: 768, height: 800 });
   await click("Full page");
   await p.locator("nav").waitFor({ state: "hidden" });
   await click("Reading settings");

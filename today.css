@@ -540,7 +540,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
     padding-inline-start: calc(var(--reader-index-width) + 36px);
   }
   #root .books.inReader:not(.fullPageReader) .readerIndex {
-    inset-inline-start: 16px;
+    inset-inline-start: calc(var(--rail, 0px) + 16px);
     width: var(--reader-index-width);
     top: calc(var(--top) + 76px);
     bottom: calc(var(--bottom) + 20px);
