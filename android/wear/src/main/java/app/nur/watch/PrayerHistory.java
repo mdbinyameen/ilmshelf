@@ -109,7 +109,7 @@ public class PrayerHistory extends Activity {
         panel.addView(heading(title(report)));
         panel.addView(label(date(report), 12, NibrasTile.MUTED));
         TextView total = label(duration(report.optDouble("seconds", -1)), 29, NibrasTile.CREAM);
-        total.setTypeface(getResources().getFont(R.font.source_serif));
+        total.setTypeface(getResources().getFont(R.font.literata));
         total.setPadding(0, dp(8), 0, 0);
         panel.addView(total);
         panel.addView(label("Total time · " + rakats(report), 11, NibrasTile.MUTED));
@@ -204,7 +204,7 @@ public class PrayerHistory extends Activity {
         text.setText(value);
         text.setTextSize(size);
         text.setTextColor(color);
-        text.setTypeface(getResources().getFont(R.font.dm_sans));
+        text.setTypeface(getResources().getFont(R.font.figtree));
         return text;
     }
 

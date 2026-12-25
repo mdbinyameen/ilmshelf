@@ -30,6 +30,18 @@ html[data-xr="true"] #root {
   backdrop-filter: blur(18px) saturate(125%);
 }
 
+/* The dark theme keeps its navy and gold, so words stay clear on the glass. */
+html[data-xr="true"][data-theme="Dark"] #root {
+  --xr-glass: rgba(19, 22, 41, 0.72);
+  --xr-glass-strong: rgba(29, 33, 57, 0.86);
+  --xr-ink: #f1eefc;
+  --xr-muted: #cfcbe4;
+  --xr-green: #f8c46c;
+  --xr-gold: #f8c46c;
+  --xr-line: rgba(241, 238, 252, 0.22);
+  color-scheme: dark;
+}
+
 html[data-xr="true"] #root nav {
   min-height: 72px;
   padding-inline: clamp(24px, 4vw, 64px);
@@ -113,6 +125,14 @@ html[data-xr="true"] .studyTabs button[aria-pressed="true"] {
   color: #fff;
 }
 
+html[data-xr="true"][data-theme="Dark"] .studyTabs button[aria-pressed="true"] {
+  color: #2a1c05;
+}
+
+html[data-xr="true"][data-theme="Dark"] .verseStudy {
+  background: rgba(255, 255, 255, 0.06);
+}
+
 html[data-xr="true"] .readingSpread,
 html[data-xr="true"] .pageSurface {
   padding: clamp(18px, 4vw, 56px);
@@ -150,4 +170,9 @@ html[data-xr="true"][data-xr-window="solid"] #root {
   --xr-glass-strong: #ffffff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+html[data-xr="true"][data-xr-window="solid"][data-theme="Dark"] #root {
+  --xr-glass: #131629;
+  --xr-glass-strong: #1d2139;
 }

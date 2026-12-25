@@ -108,13 +108,13 @@ public class Tasbeeh extends Activity {
         });
         countButton.setLayoutParams(new LinearLayout.LayoutParams(dp(88), dp(72)));
         countButton.setTextSize(39);
-        countButton.setTypeface(getResources().getFont(R.font.source_serif));
+        countButton.setTypeface(getResources().getFont(R.font.literata));
         countButton.setPadding(0, 0, 0, 0);
         countButton.setIncludeFontPadding(false);
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(dp(36));
         surface.setColor(NibrasTile.TRACK);
-        countButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55eea583), surface, null));
+        countButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55f8c46c), surface, null));
         countButton.setBackgroundTintList(null);
         roundTotal = label(content, "", 12, NibrasTile.BRASS);
         TextView tap = label(content, "Tap to count", 11, NibrasTile.MUTED);
@@ -363,7 +363,7 @@ public class Tasbeeh extends Activity {
         label.setText(value);
         label.setTextSize(size);
         label.setTextColor(color);
-        label.setTypeface(getResources().getFont(R.font.dm_sans));
+        label.setTypeface(getResources().getFont(R.font.figtree));
         label.setGravity(Gravity.CENTER);
         panel.addView(label);
         return label;
@@ -373,7 +373,7 @@ public class Tasbeeh extends Activity {
         Button button = new Button(this);
         button.setText(title);
         button.setTextColor(NibrasTile.CREAM);
-        button.setTypeface(getResources().getFont(R.font.dm_sans));
+        button.setTypeface(getResources().getFont(R.font.figtree));
         button.setBackgroundTintList(ColorStateList.valueOf(NibrasTile.TRACK));
         button.setAllCaps(false);
         button.setOnClickListener(view -> click.run());

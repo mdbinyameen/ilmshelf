@@ -25,14 +25,14 @@ Last updated 25 December 2026, at version 1.2.7. Check `android/app/build.gradle
 - Speech stops when the phone is locked.
 - Automatic backup is for Android only.
 - The 1.2.6 APK contains page pictures of two books that are no longer listed. New builds leave them out.
-- Qaida, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
+- Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - Rights are not confirmed for every book and dataset. This blocks a public store release.
 - The first profile cannot be deleted. Added ones can.
 
 ## New in 1.2.7
 
 - New Today, Quran reader, stories, duas, Quran Lens, glass bars, dark theme, fonts, Roman Urdu and automatic backup.
-- Qaida: 21 reading steps. It has no sound yet.
+- Qaida (21 steps) and Tajweed (24 lessons) share `LessonSteps.jsx`. English sentences are the keys of `lesson-urdu.js`. They have no sound yet.
 - Today moves one card for each swipe. A very hard flick can still pass a card.
 - Quran tab with Read, Translate, Words and Tafsir, all sections on the left when unfolded, paper reader, My PDFs, Find books and device pictures.
 - The archive.org download was removed. The app no longer links to or downloads PDFs of books.
@@ -44,6 +44,6 @@ Last updated 25 December 2026, at version 1.2.7. Check `android/app/build.gradle
 ## Release
 
 - 1.2.6 is on GitHub and was published from a Mac. It is not on Google Play.
-- Since pull request 29, merging any pull request into `main` publishes a GitHub release and uploads to Play internal testing. See `docs/releasing.md`.
+- Since pull request 29, merging any pull request into `main` publishes a GitHub release and uploads to the Play closed test (`alpha` track). See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - The release workflow has not completed a full run on GitHub.

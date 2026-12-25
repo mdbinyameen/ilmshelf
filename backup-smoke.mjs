@@ -12,6 +12,7 @@ try {
   p.on("pageerror", (error) => { throw error; });
   const android = () => {
     window.androidBridge = { postMessage() {} };
+    localStorage.setItem("nur.setup", "1"); // not a new install
     window.files = [];
     const plugin = (name, ...methods) => ({ name, methods: methods.map((method) => ({ name: method, rtype: "promise" })) });
     // Kept across reloads, like the phone's own storage.
@@ -122,6 +123,7 @@ try {
   if (process.env.SHOTS) await broken.screenshot({ path: process.env.SHOTS + "/damaged.png" });
   broken.once("dialog", (dialog) => dialog.accept());
   await broken.getByRole("button", { name: "Start fresh", exact: true }).click();
+  await broken.getByRole("button", { name: "Start reading" }).click();
   await broken.getByRole("main", { name: "Today’s readings" }).waitFor();
   assert.equal(await broken.evaluate(() => JSON.parse(sessionStorage.getItem("device"))["ilmshelf.state.v1.damaged"]), '{"profiles":');
   console.log("Backup, profile and recovery checks passed");

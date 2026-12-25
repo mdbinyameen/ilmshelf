@@ -88,6 +88,13 @@ final class WatchData: NSObject, ObservableObject, WCSessionDelegate {
         return windows.last { $0.startsAt <= time && time < $0.endsAt }
     }
 
+    /// The prayers counted on this day.
+    func logged(on day: Date) -> Set<String> {
+        Set(reports.filter {
+            Calendar.current.isDate($0.date, inSameDayAs: day) && !$0.interrupted && $0.rakats > 0
+        }.compactMap(\.prayer))
+    }
+
     func card(_ label: String) -> ReadingCard? {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)

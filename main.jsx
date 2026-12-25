@@ -22,7 +22,7 @@ import { readProfilePreference, readPrayers } from "./preferences.js";
 import Profiles from "./Profiles.jsx";
 import { Urdu } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
-import { DamagedStorage, initializeStorage, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
+import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -83,6 +83,7 @@ import Stories from "./Stories.jsx";
 import GlassBar from "./GlassBar.jsx";
 import "./learn.css";
 
+const Welcome = React.lazy(() => import("./Welcome.jsx"));
 const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
 import { initializeXR } from "./xr.js";
 
@@ -153,6 +154,7 @@ function App() {
   const [savedGlass, setGlass] = useLocal("nur.glass", "Frosted");
   const glass = savedGlass === "Clear" ? "Clear" : "Frosted";
   useEffect(() => { document.documentElement.dataset.glass = glass; }, [glass]);
+  const [welcome, setWelcome] = useState(isNewInstall);
   const [awayFromTop, setAwayFromTop] = useState(false);
   const [limit, extend] = useState(10);
   const [studyPool, setStudyPool] = useState(null);
@@ -619,6 +621,11 @@ function App() {
         </button>
       ))}
     </GlassBar>
+  );
+  if (welcome) return (
+    <React.Suspense fallback={null}>
+      <Welcome mode={mode} setMode={setMode} done={() => { setStorage("nur.setup", "1").catch(() => {}); setWelcome(false); }} />
+    </React.Suspense>
   );
   return (
     <>

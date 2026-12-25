@@ -35,8 +35,8 @@
 	<string>IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>dm_sans.ttf</string>
-		<string>source_serif.ttf</string>
+		<string>figtree.ttf</string>
+		<string>literata.ttf</string>
 	</array>
 	<key>WKApplication</key>
 	<true/>

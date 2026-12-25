@@ -33,7 +33,7 @@ The APKs are signed with a test key. Install the phone and watch APKs from the s
 - **Hadith, tafsir and books** can be read and searched offline. **Read on paper** opens a text book full page with an e-ink, cream or night look. An unfolded phone shows two pages with a turning leaf.
 - **My PDFs** (Android and iPhone) keeps your own PDFs on the device and opens them in the same reader. Find books searches Google for a printed edition by title. IlmShelf does not supply PDFs.
 - **Duas** come from the Quran and six hadith collections.
-- **Learn Quran Arabic** starts with Qaida: 21 steps from single letters to reading Al-Fatihah. Then come 24 short lessons on meaning, common words and memorisation practice.
+- **Learn Quran Arabic** starts with Qaida: 21 steps from single letters to reading Al-Fatihah. Tajweed has 24 lessons with Quran examples, a rule finder and practice. Both can be read in English, Urdu or Roman Urdu. Then come 24 short lessons on meaning, common words and memorisation practice.
 - **Prophets, Seerah & Sahabah** covers the 25 prophets named in the Quran, 20 events of the seerah and 29 companions, with the Quran passages and hadith they come from.
 - **Prayers** has times, Qibla, phone reminders, a prayer log and an experimental rakat counter.
 - **Quran Lens (beta)** finds a verse from the live camera, a photo, typed Arabic or a recitation, then shows and speaks its translation. Live translation follows a reciter ayah by ayah. It has its own settings for earbuds and for mirror or XR glasses, and the glasses view can speak the translation. The page shows a picture and the name of the connected device.

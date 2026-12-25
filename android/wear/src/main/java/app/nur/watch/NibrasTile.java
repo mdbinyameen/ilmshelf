@@ -17,18 +17,18 @@ import static androidx.wear.protolayout.ModifiersBuilders.SEMANTICS_ROLE_BUTTON;
 
 abstract class NibrasTile extends TileService {
     // Also used by the watch activities.
-    static final int BACKGROUND = 0xff172324;
-    static final int SURFACE = 0xff223231;
-    static final int CREAM = 0xfff7efdf;
+    static final int BACKGROUND = 0xff131629;
+    static final int SURFACE = 0xff1d2139;
+    static final int CREAM = 0xfff1eefc;
 
-    static final int INK = 0xff172324;
-    static final int OLIVE = 0xff223231;
-    static final int TRACK = 0xff314440;
-    static final int MUTED = 0xffb7c7c3;
-    static final int BRASS = 0xffeac193;
-    static final int COPPER = 0xffeac193;
-    static final int FOREGROUND = 0xff30241a;
-    private static final String VERSION = "8";
+    static final int INK = 0xff131629;
+    static final int OLIVE = 0xff1d2139;
+    static final int TRACK = 0xff343956;
+    static final int MUTED = 0xffb3afce;
+    static final int BRASS = 0xfff8c46c;
+    static final int COPPER = 0xfff8c46c;
+    static final int FOREGROUND = 0xff2a1c05;
+    private static final String VERSION = "9";
 
     int faceWidth(RequestBuilders.TileRequest request) {
         int width = request.getDeviceConfiguration().getScreenWidthDp();

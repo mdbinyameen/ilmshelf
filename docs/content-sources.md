@@ -20,7 +20,7 @@ This page records where the content comes from. It is not legal clearance. Check
 
 ## Written for IlmShelf
 
-Qaida (`qaida.js`), the Arabic lessons (`course.js`), prophet and seerah timelines (`prophets.js`), companion introductions (`story-sources.js`), short facts (`knowledge.js`), kind words on Today (`heart.js`) and search topics (`topic-guide.js`) are original. The verses and reports shown for each feeling were picked by hand in `heart.js`. No scholar or Arabic teacher has reviewed them. The Quran gives no dates for the prophets, so the order shown is the traditional one. The app has no pictures of prophets.
+Qaida (`qaida.js`), Tajweed lessons (`tajweed.js`), their Urdu (`lesson-urdu.js`), the Arabic lessons (`course.js`), prophet and seerah timelines (`prophets.js`), companion introductions (`story-sources.js`), short facts (`knowledge.js`), kind words on Today (`heart.js`) and search topics (`topic-guide.js`) are original. The verses and reports shown for each feeling were picked by hand in `heart.js`. No scholar or Arabic teacher has reviewed them. The Quran gives no dates for the prophets, so the order shown is the traditional one. The app has no pictures of prophets.
 
 ## Rules
 

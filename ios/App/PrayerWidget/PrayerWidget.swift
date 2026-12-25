@@ -40,19 +40,20 @@ struct Provider: TimelineProvider {
 
 struct PrayerView: View {
     let entry: Record
-    let green = Color(red:0.06,green:0.32,blue:0.28)
+    let ground = Color(red:19/255,green:22/255,blue:41/255)
+    let gold = Color(red:248/255,green:196/255,blue:108/255)
     var content: some View {
         VStack(alignment:.leading,spacing:5) {
-            Text(entry.title).font(.headline).foregroundColor(.yellow)
+            Text(entry.title).font(.headline).foregroundColor(gold)
             Text("Ayah · " + entry.ayah).font(.caption).lineLimit(4)
             Text("Hadith summary · " + entry.hadith).font(.caption).lineLimit(4)
-            Text(entry.text).font(.caption.bold()).foregroundColor(.yellow).layoutPriority(1)
+            Text(entry.text).font(.caption.bold()).foregroundColor(gold).layoutPriority(1)
         }.foregroundColor(.white).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
     }
     @ViewBuilder var body: some View {
         if #available(iOSApplicationExtension 17.0, *) {
-            content.containerBackground(for:.widget) { green }
-        } else { content.padding().background(green) }
+            content.containerBackground(for:.widget) { ground }
+        } else { content.padding().background(ground) }
     }
 }
 

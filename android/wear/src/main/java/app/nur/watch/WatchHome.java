@@ -51,12 +51,12 @@ public class WatchHome extends Activity {
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER_HORIZONTAL);
         face.addView(center, new FrameLayout.LayoutParams(Math.round(width * .7f), -2, Gravity.CENTER));
-        when = label(center, 13, NibrasTile.MUTED, R.font.dm_sans);
-        prayer = label(center, 34, NibrasTile.CREAM, R.font.source_serif);
+        when = label(center, 13, NibrasTile.MUTED, R.font.figtree);
+        prayer = label(center, 34, NibrasTile.CREAM, R.font.literata);
         prayer.setIncludeFontPadding(false);
         prayer.setAccessibilityHeading(true);
-        time = label(center, 14, NibrasTile.BRASS, R.font.dm_sans);
-        start = label(center, 15, NibrasTile.FOREGROUND, R.font.dm_sans);
+        time = label(center, 14, NibrasTile.BRASS, R.font.figtree);
+        start = label(center, 15, NibrasTile.FOREGROUND, R.font.figtree);
         start.setGravity(Gravity.CENTER);
         start.setBackground(surface(NibrasTile.COPPER, 24));
         start.setOnClickListener(view -> startActivity(new Intent(this, Counter.class)
@@ -135,7 +135,7 @@ public class WatchHome extends Activity {
     }
 
     private TextView row(LinearLayout page, String title, int icon, Intent target) {
-        TextView row = label(page, 15, NibrasTile.CREAM, R.font.dm_sans);
+        TextView row = label(page, 15, NibrasTile.CREAM, R.font.figtree);
         row.setText(title);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setMinHeight(dp(52));

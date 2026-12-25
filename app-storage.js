@@ -8,7 +8,7 @@ const profileKeys = [
   "nur.size", "nur.language", "nur.urdu", "nur.glass",
 ];
 const globalKeys = [
-  "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore",
+  "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore", "nur.setup",
 ];
 
 export class DamagedStorage extends Error {}
@@ -52,6 +52,9 @@ export async function resetDamagedStorage() {
   await Preferences.set({ key: key + ".damaged", value: value ?? "" });
   await Preferences.set({ key, value: "{}" });
 }
+
+/** True in a new install of the app, before anything has been saved. */
+export const isNewInstall = () => Boolean(records) && !Object.keys(records).length;
 
 export function readStorage(name) {
   return records ? (Object.hasOwn(records, name) ? records[name] : null) : localStorage.getItem(name);

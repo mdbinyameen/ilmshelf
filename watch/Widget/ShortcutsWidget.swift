@@ -31,7 +31,7 @@ private struct ShortcutTimeline: TimelineProvider {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .widgetURL(URL(string: "ilmshelf-watch://home"))
-            .containerBackground(Color(red: 23/255, green: 35/255, blue: 36/255), for: .widget)
+            .containerBackground(Color(red: 19/255, green: 22/255, blue: 41/255), for: .widget)
         }
         .configurationDisplayName("IlmShelf")
         .description("Open Prayer, Tasbeeh, Daily Ayah or Today’s Fact.")

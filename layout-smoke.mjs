@@ -155,7 +155,12 @@ try {
     return on?.textContent === name && Math.abs(on.getBoundingClientRect().left - lens.left) < 1;
   }, name);
   await p.waitForFunction(() => document.querySelectorAll("nav button").length === 4);
-  assert.match(await p.locator("nav").evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
+  // The computer running this may have "reduce transparency" on, as GitHub's does, so set both states here.
+  const media = await p.context().newCDPSession(p);
+  for (const [value, expected] of [["reduce", /^none$/], ["no-preference", /blur/]]) {
+    await media.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value }] });
+    assert.match(await p.locator("nav").evaluate((el) => getComputedStyle(el).backdropFilter), expected);
+  }
   await section("Quran").click();
   await lensOn("Quran");
   const from = await section("Quran").boundingBox(), to = await section("Duas").boundingBox();
@@ -189,6 +194,10 @@ try {
   await p.locator(".bookFlow [data-ayah]").first().waitFor();
   const rail = await p.locator("nav").boundingBox();
   assert.ok(rail.x + rail.width <= (await p.locator(".bookFrame").boundingBox()).x);
+  // On a wide window the surah list opens beside the rail, not under it.
+  await p.setViewportSize({ width: 1280, height: 720 });
+  assert.ok(rail.x + rail.width <= (await p.locator(".readerIndex").boundingBox()).x);
+  await p.setViewportSize({ width: 768, height: 800 });
   await click("Full page");
   await p.locator("nav").waitFor({ state: "hidden" });
   await click("Reading settings");

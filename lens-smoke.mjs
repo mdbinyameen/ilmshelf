@@ -119,6 +119,7 @@ try {
   await phone.getByRole("button", { name: "Open menu" }).first().waitFor();
   await phone.evaluate(() => {
     window.androidBridge = { postMessage() {} };
+    localStorage.setItem("nur.setup", "1"); // not a new install
     window.spoken = [];
     const listeners = {}, method = (name, rtype = "promise") => ({ name, rtype });
     const shared = [method("addListener", "callback"), method("removeListener", "callback")];
@@ -198,6 +199,7 @@ try {
   asked.on("pageerror", (error) => { throw error; });
   await asked.addInitScript(() => {
     window.androidBridge = { postMessage() {} };
+    localStorage.setItem("nur.setup", "1"); // not a new install
     window.place = "camera";
     const names = ["get", "set", "openRequest", "publish", "systemBars", "support", "listen", "stopListening", "speak", "silence"];
     const methods = [...names.map((name) => ({ name, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener", rtype: "callback" }];

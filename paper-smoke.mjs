@@ -28,6 +28,7 @@ function phone() {
   };
   const plugin = (name, methods) => ({ name, methods: [...["addListener", "removeListener"].map((n) => ({ name: n, rtype: "callback" })), ...methods.map((n) => ({ name: n, rtype: "promise" }))] });
   window.androidBridge = { postMessage() {} };
+    localStorage.setItem("nur.setup", "1"); // not a new install
   window.Capacitor = {
     PluginHeaders: [plugin("Preferences", ["get", "set"]), plugin("ScanReader", ["add", "cancel", "list", "remove", "page"])],
     nativeCallback: () => Promise.resolve("1"),
@@ -105,6 +106,7 @@ try {
       assert.ok(link.startsWith("https://www.google.com/search?q="));
       assert.doesNotMatch(decodeURIComponent(link), /pdf|free|download|archive\.org/i);
     }
+    assert.equal(links.filter((link) => link.includes("Tadabbur")).length, 2);
     await p.locator(".findBooks .item").nth(2).click();
     assert.equal(await p.locator(".findBooks .pdfRow .read").count(), native ? 1 : 0);
     await button("Find books").click();

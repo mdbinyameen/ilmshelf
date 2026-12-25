@@ -59,6 +59,7 @@ const learningShapes = {
       object(card) && Number.isFinite(card.gap) && Number.isFinite(card.due)) &&
     [1, 2, 3, 5, 7].includes(value.pace),
   "quran.qaida": (value) => Array.isArray(value) && value.every(count),
+  "quran.tajweed": (value) => Array.isArray(value) && value.every(count),
   "quran.review": (value) =>
     Array.isArray(value) &&
     value.every((item) =>
@@ -72,6 +73,7 @@ const settingShapes = {
   appearance: oneOf("System", "Light", "Dark"),
   "nur.glass": oneOf("Frosted", "Clear"),
   "nur.urdu": oneOf("Urdu", "Roman"),
+  "nur.lessonLanguage": oneOf("English", "Urdu", "Roman"),
   "nur.pageColor": word,
   "nur.quranPageColor": word,
   "nur.quranOptions": (value) => Array.isArray(value) && value.length < 20 && value.every(word),

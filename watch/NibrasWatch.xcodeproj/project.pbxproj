@@ -14,10 +14,10 @@
 		7DB13B27F8ECC6CFBF39C1DF /* PrayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 241C51AC6CF71C500A304D0F /* PrayerView.swift */; };
 		82D89161D572F85D3FD5D447 /* ShortcutsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AADD0D74DD6E4863A7AF93C /* ShortcutsWidget.swift */; };
 		83A1B7372169A88D3D9EF78C /* WatchHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0477214F0B41440E7D3166 /* WatchHome.swift */; };
-		ABE74C0AD343E18898FBD7BD /* dm_sans.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 16FD41A66035B38368F6550C /* dm_sans.ttf */; };
+		ABE74C0AD343E18898FBD7BD /* figtree.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 16FD41A66035B38368F6550C /* figtree.ttf */; };
 		AFCE4C5BDE05F8423F410480 /* WatchPrayerSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B047C117EFEBEA8C297869 /* WatchPrayerSequence.swift */; };
 		B5D546E822DEB5AB1CA7C414 /* PrayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2606886A44693F37EFFF69 /* PrayerSession.swift */; };
-		DB40E51B4B6C8FCE700AED8D /* source_serif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 835C2FEC9647BFA040FFD590 /* source_serif.ttf */; };
+		DB40E51B4B6C8FCE700AED8D /* literata.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 835C2FEC9647BFA040FFD590 /* literata.ttf */; };
 		DBF21E7A68D2CF8D486AB971 /* Pair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 660FF4DA0BDA41129C277661 /* Pair.swift */; };
 		E900960DDA45C92EC5F39021 /* Nibras.swift in Sources */ = {isa = PBXBuildFile; fileRef = F684E74EAACC041A34AD1C29 /* Nibras.swift */; };
 /* End PBXBuildFile section */
@@ -47,13 +47,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		16FD41A66035B38368F6550C /* dm_sans.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = dm_sans.ttf; sourceTree = "<group>"; };
+		16FD41A66035B38368F6550C /* figtree.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = figtree.ttf; sourceTree = "<group>"; };
 		1CA78C253FC13CF23854CFDE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		241C51AC6CF71C500A304D0F /* PrayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerView.swift; sourceTree = "<group>"; };
 		34BB9A19E274545E37D09A0E /* licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = licenses; path = ../android/wear/src/main/assets/licenses; sourceTree = SOURCE_ROOT; };
 		5AADD0D74DD6E4863A7AF93C /* ShortcutsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsWidget.swift; sourceTree = "<group>"; };
 		660FF4DA0BDA41129C277661 /* Pair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pair.swift; sourceTree = "<group>"; };
-		835C2FEC9647BFA040FFD590 /* source_serif.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = source_serif.ttf; sourceTree = "<group>"; };
+		835C2FEC9647BFA040FFD590 /* literata.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = literata.ttf; sourceTree = "<group>"; };
 		840204CCCEBE0789E5F8B918 /* IlmShelfWatchShortcuts.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IlmShelfWatchShortcuts.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7B047C117EFEBEA8C297869 /* WatchPrayerSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPrayerSequence.swift; sourceTree = "<group>"; };
 		BC2606886A44693F37EFFF69 /* PrayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerSession.swift; sourceTree = "<group>"; };
@@ -78,8 +78,8 @@
 		674B39C955C5AC74507558C0 /* font */ = {
 			isa = PBXGroup;
 			children = (
-				16FD41A66035B38368F6550C /* dm_sans.ttf */,
-				835C2FEC9647BFA040FFD590 /* source_serif.ttf */,
+				16FD41A66035B38368F6550C /* figtree.ttf */,
+				835C2FEC9647BFA040FFD590 /* literata.ttf */,
 			);
 			name = font;
 			path = ../android/wear/src/main/res/font;
@@ -194,9 +194,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				204E750569C15701591A9D3C /* Assets.xcassets in Resources */,
-				ABE74C0AD343E18898FBD7BD /* dm_sans.ttf in Resources */,
+				ABE74C0AD343E18898FBD7BD /* figtree.ttf in Resources */,
 				2748BF8AC3BFFBAA77064BF4 /* licenses in Resources */,
-				DB40E51B4B6C8FCE700AED8D /* source_serif.ttf in Resources */,
+				DB40E51B4B6C8FCE700AED8D /* literata.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

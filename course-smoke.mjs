@@ -51,7 +51,7 @@ try {
   await p.getByRole("button", { name: "Qaida", exact: true }).click();
   assert.equal(await p.locator(".courseList li").count(), 21);
   await click("Start: The 28 letters");
-  assert.equal(await p.locator(".qaidaCells button").count(), 28);
+  assert.equal(await p.locator(".qaidaCells button").count(), 29);
   await p.getByRole("switch", { name: "Show how it is read" }).click();
   const ba = p.locator(".qaidaCells button").nth(1);
   assert.equal((await ba.innerText()).includes("Ba"), false);
@@ -61,10 +61,41 @@ try {
   await p.getByRole("heading", { name: "Letters that look alike" }).waitFor();
   await fits("qaida");
   await click("All steps");
+  await p.locator(".courseList button").nth(7).click();
+  const boxes = await p.locator(".qaidaCells button:visible").count();
+  await p.getByText("More practice: 14 words").click();
+  assert.equal(await p.locator(".qaidaCells button:visible").count(), boxes + 14);
+  await fits("qaida practice");
+  await click("All steps");
   await p.getByText("1 of 21 done").waitFor();
   await p.locator(".courseList button").last().click();
   assert.equal(await p.locator(".lessonArabic").count(), 7);
   await fits("qaida end");
+
+  // Tajweed: the finder names a rule, the language is kept, and practice reaches a result.
+  await p.getByRole("button", { name: "Tajweed", exact: true }).click();
+  assert.equal(await p.locator(".courseList li").count(), 24);
+  await p.locator(".courseList button", { hasText: "Find the rule" }).click();
+  await p.locator(".finder button", { hasText: "ل" }).click();
+  await p.locator(".ruleFound", { hasText: "Idgham without ghunnah" }).waitFor();
+  await p.getByRole("button", { name: "Mim", exact: true }).click();
+  await p.locator(".ruleFound", { hasText: "Izhar shafawi" }).waitFor();
+  await fits("tajweed finder");
+  await p.getByRole("button", { name: "Roman Urdu", exact: true }).click();
+  await p.locator('.courseLesson h2[lang="ur-Latn"]', { hasText: /qaida/i }).waitFor();
+  await p.getByRole("group", { name: "Lesson language" }).getByRole("button", { name: "Urdu", exact: true }).click();
+  await p.locator('.courseLesson h2[lang="ur"]').waitFor();
+  await fits("tajweed Urdu");
+  await p.getByRole("button", { name: "Qaida", exact: true }).click();
+  await p.locator('.coursePlan h2[lang="ur"]').waitFor();
+  await p.getByRole("button", { name: "English", exact: true }).click();
+  await p.getByRole("button", { name: "Tajweed", exact: true }).click();
+  await p.locator(".courseList button").last().click();
+  for (let i = 0; i < 10; i++) {
+    await p.locator(".ruleOptions button").first().click();
+    await click("Next question");
+  }
+  await p.getByText(/You named \d+ of 10/).waitFor();
 
   const ayah = p.locator(".lessonArabic");
   await p.getByRole("button", { name: "Memorisation", exact: true }).click();

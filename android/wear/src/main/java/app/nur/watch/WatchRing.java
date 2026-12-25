@@ -13,7 +13,7 @@ final class WatchRing extends View {
     private float fraction;
     private boolean[] loggedPrayers;
     private static final int[] PRAYER_COLORS = {
-            0xffeac193, 0xffdf9c82, 0xffc6decf, 0xffc4b3d0, 0xff9ebfc9
+            0xfff8c46c, 0xfff2937b, 0xff8fd8b8, 0xffb9a5f2, 0xff86c5ee
     };
 
     static int prayerColor(int index) {

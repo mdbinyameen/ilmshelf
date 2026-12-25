@@ -58,6 +58,8 @@ The Apple Watch app is included in the iPhone app. GitHub has simulator builds o
 
 Prayer reminders are available, but counting does not start by itself. Automatic Tasbeeh works only while its screen is open. The counting improvements in 1.2.6 are for Wear OS only.
 
+The app opens on the current or next prayer, like Wear OS. Turn the crown for Tasbeeh, readings, history and the counter. Rings follow the rounded rectangle of the screen.
+
 ## Record a movement trace
 
 Real recordings are needed to improve counting. Recording works in the test APK, is off by default and stays on the watch until you export it. It does not add to your prayer reports.

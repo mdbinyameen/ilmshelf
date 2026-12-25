@@ -45,7 +45,7 @@ public class Readings extends Activity {
                 all.setText("All readings");
                 all.setAllCaps(false);
                 all.setTextColor(NibrasTile.CREAM);
-                all.setTypeface(getResources().getFont(R.font.dm_sans));
+                all.setTypeface(getResources().getFont(R.font.figtree));
                 all.setBackgroundTintList(android.content.res.ColorStateList.valueOf(NibrasTile.TRACK));
                 all.setOnClickListener(view -> startActivity(new Intent(this, Readings.class)));
                 panel.addView(all, new LinearLayout.LayoutParams(-1, dp(48)));
@@ -82,7 +82,7 @@ public class Readings extends Activity {
         if (text.isEmpty() && arabic.isEmpty()) text = "Open IlmShelf on your phone to sync.";
         if (!text.isEmpty()) {
             TextView content = label(panel, text, 14, NibrasTile.CREAM);
-            if ("Today’s fact".equals(title)) content.setTypeface(getResources().getFont(R.font.source_serif));
+            if ("Today’s fact".equals(title)) content.setTypeface(getResources().getFont(R.font.literata));
         }
         if (!source.isEmpty()) {
             TextView reference = label(panel, source, 11, NibrasTile.MUTED);
@@ -97,7 +97,7 @@ public class Readings extends Activity {
         label.setText(value);
         label.setTextSize(size);
         label.setTextColor(color);
-        label.setTypeface(getResources().getFont(R.font.dm_sans));
+        label.setTypeface(getResources().getFont(R.font.figtree));
         panel.addView(label, new LinearLayout.LayoutParams(-1, -2));
         return label;
     }

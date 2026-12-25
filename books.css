@@ -312,22 +312,6 @@
   font-size: 13px;
   gap: 10px;
 }
-:is(.verseStudy, .quranScroll) [data-rule="length"] {
-  color: light-dark(#b22c38, #ff9ba8);
-}
-:is(.verseStudy, .quranScroll) [data-rule="echo"] {
-  color: light-dark(#145db0, #94caff);
-}
-:is(.verseStudy, .quranScroll) [data-rule="silent"] {
-  color: light-dark(#686666, #c5c4c2);
-}
-:is(.verseStudy, .quranScroll) [data-rule="nasal"] {
-  color: light-dark(#047543, #6cebaa);
-}
-:is(.verseStudy, .quranScroll) [data-rule="merge"] {
-  color: light-dark(#8546aa, #e0aefb);
-}
-
 .wordStudy .wordRow {
   width: 100%;
   text-align: left;
