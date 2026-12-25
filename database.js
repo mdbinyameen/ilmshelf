@@ -1,7 +1,6 @@
 import initSqlJs from "sql.js";
 import wasm from "sql.js/dist/sql-wasm-browser.wasm?url";
-import { gunzipSync } from "fflate";
-import { get } from "./packaged-file.js";
+import { get, unzip } from "./packaged-file.js";
 
 let engine;
 export { get };
@@ -12,8 +11,8 @@ export async function loadBook(path, signal) {
     .then((wasmBinary) => initSqlJs({ wasmBinary }));
   const [SQL, body] = await Promise.all([
     engine,
-    get(path, signal).then((r) => r.arrayBuffer()),
+    get(path, signal).then(unzip),
   ]);
   if (signal?.aborted) return;
-  return new SQL.Database(gunzipSync(new Uint8Array(body)));
+  return new SQL.Database(body);
 }

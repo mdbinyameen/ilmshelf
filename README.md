@@ -28,10 +28,10 @@ The APKs are signed with a test key. Install the phone and watch APKs from the s
 ## What is in the app
 
 - **Today** starts with an ayah, dua, fact, quiz, hadith and history event, then keeps going as an endless feed. Each swipe brings one card. Choose one kind of card, or tell it how your heart is and it shows ayahs, duas, hadith and stories picked for that feeling. The feeling is never saved. Tap the date for the Hijri calendar.
-- **Smart search** answers with short quotations from the Quran, hadith and tafsir, each with its source. It does not write answers. If nothing fits, it says so.
+- **Smart search** answers with short quotations from the Quran, hadith and tafsir, each with its source. It does not write answers. If nothing fits, it says so. It also finds pages in PDFs that you added.
 - **Quran** always shows the Arabic. Read one ayah at a time or a whole surah as running text, with or without Tajweed colours. Then choose Read for the Arabic alone, Translate, Words for word-by-word grammar, or Tafsir. English and Urdu can be picked in each. The index lists surahs and juz.
 - **Hadith, tafsir and books** can be read and searched offline. **Read on paper** opens a text book full page with an e-ink, cream or night look. An unfolded phone shows two pages with a turning leaf.
-- **My PDFs** (Android and iPhone) keeps your own PDFs on the device and opens them in the same reader. Find books searches Google for a printed edition by title. IlmShelf does not supply PDFs.
+- **My PDFs** (Android and iPhone) keeps your own PDFs on the device and opens them in the same reader. Smart search reads their words on the device. Scanned pages, and Urdu PDFs whose font hides the letters, cannot be searched yet. Find books searches Google for a printed edition by title. IlmShelf does not supply PDFs.
 - **Duas** come from the Quran and six hadith collections.
 - **Learn Quran Arabic** starts with Qaida: 21 steps from single letters to reading Al-Fatihah. Tajweed has 24 lessons with Quran examples, a rule finder and practice. Both can be read in English, Urdu or Roman Urdu. Then come 24 short lessons on meaning, common words and memorisation practice.
 - **Prophets, Seerah & Sahabah** covers the 25 prophets named in the Quran, 20 events of the seerah and 29 companions, with the Quran passages and hadith they come from.

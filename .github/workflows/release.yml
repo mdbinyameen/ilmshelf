@@ -135,6 +135,12 @@ jobs:
           if [ "$PUBLISH" != true ]; then set -- "$@" --dry-run
           elif [ "$PLAY_UPLOAD" = true ]; then set -- "$@" --play-upload --play-track "$PLAY_TRACK"; fi
           ./tools/release.sh "$@"
+          # A version published from a Mac: build it again with the upload key and send only the bundle to Play.
+          if [ "$PUBLISH" != true ] && [ "$PLAY_UPLOAD" = true ]; then
+            code="$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/app/build.gradle)"
+            python3 tools/play_upload.py --package "$ILMSHELF_PLAY_PACKAGE" --bundle "$(ls "$PWD"/builds/v*/IlmShelf-v*.aab)" \
+              --version-code "$code" --track "$PLAY_TRACK" --service-account "$ILMSHELF_PLAY_SERVICE_ACCOUNT"
+          fi
 
       - name: Remove temporary credentials
         if: always()

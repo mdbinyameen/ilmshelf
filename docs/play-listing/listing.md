@@ -18,7 +18,7 @@ READ
 • The Quran in Arabic, one ayah at a time or a whole surah. Add English, Urdu, Tajweed colours, word-by-word grammar or tafsir.
 • Six hadith collections, and duas from the Quran and hadith.
 • A paper reader with an e-ink, cream or night look. An unfolded phone shows two pages, like an open book.
-• Your own PDFs, kept on your device.
+• Your own PDFs, kept on your device. Smart search finds answers in them, with the page number.
 
 LEARN
 • Qaida: 21 steps from single letters to reading Al-Fatihah.

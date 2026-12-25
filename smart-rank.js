@@ -106,7 +106,7 @@ const ignored = new Set(
     .map(fold),
 );
 
-const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
+export const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
 
 /** Word forms of a plain English word. The index stores exact words. */
 function forms(word) {
@@ -130,7 +130,7 @@ export function parse(query) {
   return groups;
 }
 
-function languageOf(text) {
+export function languageOf(text) {
   if (!/[\u0600-\u06ff]/.test(text)) return "en";
   return /[ٹڈڑںےہگچپ]/.test(text) ? "ur" : "ar";
 }

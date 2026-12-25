@@ -62,7 +62,7 @@ export function AddPdf({ books = [], wanted, title, read, className = "action" }
             <div role="status">
               <span className="pdfDone"><Check size={24} /></span>
               <h2>{known ? "This is " + known : state.id === wanted ? "This is " + title : "Added to My PDFs"}</h2>
-              <p>{wanted && state.id !== wanted ? "It is another printing than the volume on this page, so its page numbers may differ. " : ""}It opens without internet, and it is only on this device.</p>
+              <p>{wanted && state.id !== wanted ? "It is another printing than the volume on this page, so its page numbers may differ. " : ""}It opens without internet, and it is only on this device. Its words are being added to Smart search.</p>
               <button className="action" onClick={() => { close(); read(state.id); }}><BookOpen size={19} /> Read now</button>
               <button className="plain" onClick={close}>Later</button>
             </div>
@@ -102,8 +102,11 @@ function Options({ id, title, own, size, about, close }) {
 }
 
 /** The reader's own PDFs on the bookshelf, and the way to more. */
+const searchable = (about) => !about ? "" : about.failed ? "Words could not be read"
+  : about.read < about.pages ? `Reading for Smart search, ${Math.floor(100 * about.read / about.pages)}%`
+  : about.withText ? "In Smart search" : "Pictures of pages, not in Smart search";
 export default function MyPdfs({ books, find }) {
-  const { files, details } = usePdfs();
+  const { files, details, texts } = usePdfs();
   const [open, read] = useState(null), [options, choose] = useState(null);
   const list = Object.entries(files || {}).map(([id, size]) => {
     const known = volumeOf(books, id), about = details[id] || {};
@@ -114,7 +117,7 @@ export default function MyPdfs({ books, find }) {
       <h3>My PDFs</h3>
       {list.map((each) => (
         <div className="pdfRow" key={each.id}>
-          <button className="item" onClick={() => read(each.id)}><BookOpen size={20} /><span>{each.title}<em>Page {each.about.page || 1}{each.pages && " of " + each.pages}</em></span></button>
+          <button className="item" onClick={() => read(each.id)}><BookOpen size={20} /><span>{each.title}<em>Page {each.about.page || 1}{each.pages && " of " + each.pages}{texts[each.id] && ". " + searchable(texts[each.id])}</em></span></button>
           <button aria-label={"Options for " + each.title} onClick={() => choose(each)}><Ellipsis size={22} /></button>
         </div>
       ))}

@@ -7,7 +7,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 import play_assets as delivery
 import research_packets as research
-from play_search import MODEL_FILES, read_packet, write_packet
+from play_search import MODEL_FILES, write_packet
+from search_format import read_terms, write_terms
 
 
 class PlayAssetsTest(unittest.TestCase):
@@ -36,13 +37,13 @@ class PlayAssetsTest(unittest.TestCase):
             file.write_bytes(body)
         hybrid = assets / "public/hybrid"
         hybrid.mkdir()
-        metadata = dict(books=["quran", "other"], count=2, dim=1, block=2, shards=1)
+        metadata = dict(books=["quran", "other"], count=2, dim=2, shards=1)
         (hybrid / "index.json").write_text(json.dumps(metadata))
-        (hybrid / "passages.i8").write_bytes(b"\x01\x02")
+        (hybrid / "passages.i4").write_bytes(b"\x01\x02")
+        (hybrid / "parts.u16").write_bytes(b"\x00\x00\x04\x00")
         (hybrid / "lengths.u16").write_bytes(b"\x04\x00\x05\x00")
         write_packet(hybrid, "locations.bin", [[0, 0, 1], [1, 0, 2]])
-        write_packet(hybrid, "text-0.bin", ["first", "second"])
-        write_packet(hybrid, "terms-0.bin", {"both": [0, 1, 1, 2], "extra": [1, 1]})
+        write_terms(hybrid / "terms-0.bin", {"both": [0, 1, 1, 2], "extra": [1, 1]})
         for name in MODEL_FILES:
             (hybrid / name).write_bytes(b"model file")
         self.research = assets / "public/research"
@@ -87,9 +88,8 @@ class PlayAssetsTest(unittest.TestCase):
         self.archive()
         starter = self.android / "app/build/nibras-play/base-assets/public/hybrid-starter"
         self.assertEqual(json.loads((starter / "index.json").read_text())["count"], 1)
-        self.assertEqual(read_packet(starter, "text-0.bin"), ["first"])
-        self.assertEqual(read_packet(starter, "terms-0.bin"), {"both": [0, 1]})
-        self.assertEqual((starter / "passages.i8").read_bytes(), b"\x01")
+        self.assertEqual(read_terms(starter / "terms-0.bin"), {"both": [0, 1]})
+        self.assertEqual((starter / "passages.i4").read_bytes(), b"\x01")
 
     def test_rejects_duplicate_payload_or_size_regression(self):
         self.archive(bad=True)

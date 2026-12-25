@@ -1,6 +1,6 @@
 # State
 
-Last updated 25 December 2026, at version 1.2.7. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 25 December 2026, at version 1.2.8. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -29,7 +29,13 @@ Last updated 25 December 2026, at version 1.2.7. Check `android/app/build.gradle
 - Rights are not confirmed for every book and dataset. This blocks a public store release.
 - The first profile cannot be deleted. Added ones can.
 
-## New in 1.2.7
+## New in 1.2.8
+
+- Smart search reads the reader's own PDFs. Scans and many Nastaliq PDFs have no usable letters and are left out. Meaning only reorders pages that share words with the question.
+- The search index went from 376 MB to 99 MB: no copy of the text, 4-bit vectors, compact word lists and a language model cut to 103,616 word pieces. On 20 questions, 93% of book results stayed the same.
+- First-run setup page, and watch, widget and XR colours that match the phone.
+
+## New in 1.2.7, first published in 1.2.8
 
 - New Today, Quran reader, stories, duas, Quran Lens, glass bars, dark theme, fonts, Roman Urdu and automatic backup.
 - Qaida (21 steps) and Tajweed (24 lessons) share `LessonSteps.jsx`. English sentences are the keys of `lesson-urdu.js`. They have no sound yet.

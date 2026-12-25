@@ -32,6 +32,8 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 
 `research-worker.js` finds passages, `smart-rank.js` orders and shortens them, and `topic-guide.js` maps common questions to checked references. It only quotes. An honest "No direct answer found" is better than a loose match. After a change, run `topic-guide.test.js` and try questions the topic guide does not cover.
 
+Pages of the reader's own PDFs come from `pdf-search.js` and stay in their own section, apart from the checked library. `pdf-text.js` drops pages whose letters are broken. The words are in IndexedDB and never leave the device.
+
 ## Command line and MCP
 
 `agent/tools.js` defines every tool once, for both the command line and the MCP server. Search is the app's own `smart-rank.js`, so a ranking change affects both. The server writes only protocol messages to standard output. Keep the tools read-only, and keep the source and grading with every quotation. The guide is `docs/assistants.md`.
@@ -46,4 +48,4 @@ Android actions are in `BaseAssistantService.kt` and iPhone ones in `AssistantIn
 
 ## Library
 
-`public/hybrid` must match the book catalog. After changing texts, run `npm run shelf`. The build refuses a library that contains IslamQA.info answers.
+`public/hybrid` must match the book catalog and texts exactly, because it stores only where each passage starts. `tools/search_format.py` and `hybrid-format.js` describe the same files; change them together. After changing texts, run `npm run shelf`. The build refuses a library that contains IslamQA.info answers.

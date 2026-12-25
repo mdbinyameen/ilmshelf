@@ -22,7 +22,7 @@ npm run library
 
 This downloads the sources into `library/`, builds the databases and writes the app files under `public/`. Both are ignored by Git. Later runs reuse verified downloads.
 
-The search index in `public/hybrid` must match the books. `npm run library` builds it last. If you change a text or the catalog, rebuild it with `npm run shelf`.
+The search index in `public/hybrid` must match the books. `npm run library` builds it last. If you change a text or the catalog, rebuild it with `npm run shelf`. The index holds no text of its own: it stores where each passage starts, so an index that does not match the books shows the wrong words.
 
 `npm run dev` starts the app in a browser. It also needs the library. `npx vite build` skips that check, but the result has no books.
 
@@ -66,6 +66,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `layout-smoke.mjs` | Narrow, wide and folding layouts |
 | `quran-smoke.mjs` | Quran reader and word study |
 | `paper-smoke.mjs` | Paper reader, My PDFs and Find books, with a simulated Android phone |
+| `pdf-search-smoke.mjs` | Reading the words of PDFs and finding them in Smart search |
 | `course-smoke.mjs` | Arabic course and timelines |
 | `learning-smoke.mjs` | Hadith, duas and book browsing |
 | `hybrid-smoke.mjs` | Book search |
@@ -102,9 +103,10 @@ Pull requests run three workflows:
 | Duas | `duas.js`, `dua-list.json`, `Learning.jsx` |
 | Urdu and Roman Urdu | `Urdu.jsx`, `urdu-roman.js`, `public/roman-words.json` |
 | Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js` |
+| Your own PDFs | `MyPdfs.jsx`, `my-pdfs.js`, `pdf-text.js`, `pdf-store.js`, `pdf-search.js` |
 | Command line and MCP server | `agent/`, `.claude-plugin/`, `packaged-file.js` |
 | Phone assistant actions | `BaseAssistantService.kt`, `OpenActivity.java`, `shortcuts.xml`, `AssistantIntents.swift`, `open-request.js` |
-| Book search | `hybrid-search.js`, `hybrid-ranking.js`, `search-worker.js` |
+| Book search | `hybrid-search.js`, `hybrid-format.js`, `hybrid-ranking.js`, `passage-text.js`, `search-worker.js` |
 | Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
 | Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
 | Quran Lens | `features/quran-ai/`, `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |

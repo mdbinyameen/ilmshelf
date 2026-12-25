@@ -92,6 +92,18 @@ test("counting questions get their fact, and other questions do not", () => {
     assert.equal(fact(query), "", query);
 });
 
+test("a question about mortgages quotes the sources on interest and nothing about pawning", { skip: !installed && "library not built" }, async () => {
+  const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
+  const sources = ["Quran · 2:275", "Quran · 2:278", "Quran · 3:130", "Sahih Muslim · 4093"];
+  for (const query of ["mortgage is halala?", "is mortgage halal?", "Is it haram to take a mortgage to buy a house?"]) {
+    const { answer } = await smartSearch({ query, read, meaning });
+    assert.match(answer.fact, /do not mention modern mortgages/, query);
+    assert.deepEqual(answer.points.map((point) => point.source), sources, query);
+  }
+  const loan = (await smartSearch({ query: "is interest on a home loan haram?", read, meaning })).answer;
+  assert.deepEqual(loan.points.filter(({ kind }) => kind !== "Tafsir").map((point) => point.source), sources);
+});
+
 test("a fact is shown with only its own references", { skip: !installed && "library not built" }, async () => {
   const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
   const ask = async (query) => (await smartSearch({ query, read, meaning })).answer;
