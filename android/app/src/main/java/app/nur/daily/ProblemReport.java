@@ -3,6 +3,7 @@ package app.nur.daily;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import com.getcapacitor.*;
@@ -107,8 +108,21 @@ public class ProblemReport extends Plugin {
                 call.reject("Could not save the report", e);
                 return;
             }
-            call.resolve(new JSObject().put("uri", Uri.fromFile(file).toString()));
+            call.resolve();
         }).start();
+    }
+
+    /** Opens the phone's own list of apps. An email app also gets the address and subject. */
+    @PluginMethod public void share(PluginCall call) {
+        File file = new File(getContext().getCacheDir(), "problem-reports/ilmshelf-report.zip");
+        Uri uri = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+        Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
+            .putExtra(Intent.EXTRA_EMAIL, new String[] { call.getString("email", "") })
+            .putExtra(Intent.EXTRA_SUBJECT, "IlmShelf problem report")
+            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(android.content.ClipData.newRawUri("", uri));
+        getActivity().startActivity(Intent.createChooser(send, "Send the report"));
+        call.resolve();
     }
 
     @PluginMethod public void forgetCrash(PluginCall call) {

@@ -40,7 +40,7 @@ The APKs are signed with a test key. Install the phone and watch APKs from the s
 - **Urdu or Roman Urdu**, light or dark theme, and frosted or clear glass bars can be chosen in Profiles.
 - **Unfolded phones and tablets** show every section on the left, and the Quran as two facing pages.
 - **Watch apps** count rakats and Tasbeeh and show daily readings. See the [watch guide](watch/README.md).
-- **Profiles** keep separate settings, bookmarks and prayer logs. Encrypted backups need no account. On Android, automatic backup keeps one file up to date in a place you choose, such as Google Drive.
+- **Profiles** keep separate settings, bookmarks and prayer logs. Encrypted backups need no account. **Permissions** shows what the app may use and why, and **Report a problem** prepares a report that you read before you send it. On Android, automatic backup keeps one file up to date in a place you choose, such as Google Drive.
 
 ## Use it from a terminal or an AI assistant
 
@@ -61,6 +61,7 @@ AI assistants can use it through MCP, or as a Claude Code plugin. It is read-onl
 - The course, stories, companion introductions, search topics and the cards picked for each feeling have not been reviewed by a scholar.
 - Roman Urdu is written by the app from the Urdu text. Some names and rare words may be misspelled.
 - Automatic backup has been tested with a file on an Android emulator, not with Google Drive.
+- Low light, noise and quiet voices were tested only with simulated pictures and speech. Total darkness needs the phone’s light. Earbud microphones mostly hear the wearer, so put the phone near a reciter.
 - Quran Lens has not been tested with real earbuds, live recitation or XR glasses. Listening works only in the Android app.
 - Some actions need internet: nearby mosques, finding a book and source links. The [privacy policy](https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html) explains what is sent.
 

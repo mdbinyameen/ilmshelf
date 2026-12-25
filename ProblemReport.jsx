@@ -6,6 +6,7 @@ import { readPreference } from "./preferences.js";
 import { readProblems, reportText } from "./problem-log.js";
 
 const Native = registerPlugin("ProblemReport");
+const support = "bmtechstudios@gmail.com";
 const android = () => Capacitor.getPlatform() === "android";
 
 /** Lets the reader look at a report and choose where to send it. Nothing is sent by itself. */
@@ -24,8 +25,8 @@ export default function ProblemReport() {
     setStatus("");
     try {
       if (android()) {
-        const { uri } = await Native.save({ text, prayer: Boolean(native.prayer && movements) });
-        await Share.share({ title: "IlmShelf problem report", files: [uri] });
+        await Native.save({ text, prayer: Boolean(native.prayer && movements) });
+        await Native.share({ email: support });
         await Native.forgetCrash();
       } else if ((await Share.canShare()).value) await Share.share({ title: "IlmShelf problem report", text });
       else { await navigator.clipboard.writeText(text); setStatus("Report copied."); }
@@ -37,7 +38,7 @@ export default function ProblemReport() {
   return (
     <section className="problemReport">
       <h2><Bug size={19} aria-hidden="true" /> Report a problem</h2>
-      <p>Nothing is sent by itself. You see the report first and choose who gets it.</p>
+      <p>Nothing is sent by itself. You see the report first, then send it to <a href={"mailto:" + support}>{support}</a>.</p>
       <textarea aria-label="What went wrong?" placeholder="What went wrong?" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
       {native.prayer && (
         <label><input type="checkbox" checked={movements} onChange={(e) => setMovements(e.target.checked)} /> Include wrist movements of my last prayer, to fix wrong counts</label>

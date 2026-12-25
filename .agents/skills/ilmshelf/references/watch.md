@@ -17,6 +17,8 @@ On the phone, everything for the watch is in **Menu → Watch**. The entry shows
 - After any change to `Pair` or `Calibration`, run `Replay` and `PrayerStress 0.95`.
 - Cover a missed bow, a short second bow, a missed sujood, a true extra sujood, and sitting that looks like sujood.
 - Pressure readings are optional. The counter must work without them.
+- Always leave a way forward. A position that is not recognised must never stop the count.
+- `PrayerStress` also checks a different hand position in sujood, and takbir.
 - Simulated results do not prove accuracy on a wrist.
 
 ## Common problems

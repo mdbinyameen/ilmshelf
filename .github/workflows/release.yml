@@ -31,15 +31,11 @@ permissions:
 
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true || (github.event_name == 'workflow_dispatch' && (inputs.publish || !inputs.play_upload))
     runs-on: macos-15
     timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
-      ILMSHELF_PLAY_PACKAGE: app.nur.daily
-      ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
-      ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
-      ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
     steps:
       - name: Publishing is only allowed from main
         if: (github.event_name == 'workflow_dispatch' && inputs.publish) && github.ref != 'refs/heads/main'
@@ -60,26 +56,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Prepare signing and Play credentials
+      - name: Prepare the test signing key
         env:
-          KEYSTORE_B64: ${{ secrets.ILMSHELF_UPLOAD_KEYSTORE_B64 }}
           # Optional. Without it, test APKs get a new key and cannot update an installed app.
           DEBUG_KEYSTORE_B64: ${{ secrets.ILMSHELF_DEBUG_KEYSTORE_B64 }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          test -n "$KEYSTORE_B64"
-          test -n "$PLAY_SERVICE_ACCOUNT_JSON"
           umask 077
           mkdir -p "$HOME/.android"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/ilmshelf-upload.p12"
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
             printf '%s' "$DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
           else
             echo "::warning::No ILMSHELF_DEBUG_KEYSTORE_B64 secret. These test APKs cannot update an installed test build."
           fi
-          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
-          echo "ILMSHELF_UPLOAD_KEYSTORE=$RUNNER_TEMP/ilmshelf-upload.p12" >> "$GITHUB_ENV"
-          echo "ILMSHELF_PLAY_SERVICE_ACCOUNT=$RUNNER_TEMP/play-service-account.json" >> "$GITHUB_ENV"
 
       - run: npm ci
       - run: npx playwright install chromium
@@ -121,26 +109,115 @@ jobs:
       - name: Build, verify and release
         env:
           PUBLISH: ${{ github.event_name == 'pull_request' && 'true' || inputs.publish }}
-          PLAY_UPLOAD: ${{ github.event_name == 'pull_request' && 'true' || inputs.play_upload }}
-          PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'alpha' || inputs.play_track }}
-          PLAY_PRODUCTION_ENABLED: ${{ vars.PLAY_PRODUCTION_ENABLED }}
         run: |
-          if [ "$PLAY_TRACK" = production ] && [ "$PLAY_PRODUCTION_ENABLED" != true ]; then
-            echo "Production upload is disabled. Set repository variable PLAY_PRODUCTION_ENABLED=true first."
-            exit 1
-          fi
-          set -- --prepared --signed
+          set -- --prepared
           notes="docs/release-notes/$(sed -n 's/.*versionName "\(.*\)".*/\1/p' android/app/build.gradle).md"
           if [ -f "$notes" ]; then set -- "$@" --notes-file "$notes"; fi
-          if [ "$PUBLISH" != true ]; then set -- "$@" --dry-run
-          elif [ "$PLAY_UPLOAD" = true ]; then set -- "$@" --play-upload --play-track "$PLAY_TRACK"; fi
+          if [ "$PUBLISH" != true ]; then set -- "$@" --dry-run; fi
           ./tools/release.sh "$@"
-          # A version published from a Mac: build it again with the upload key and send only the bundle to Play.
-          if [ "$PUBLISH" != true ] && [ "$PLAY_UPLOAD" = true ]; then
-            code="$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/app/build.gradle)"
-            python3 tools/play_upload.py --package "$ILMSHELF_PLAY_PACKAGE" --bundle "$(ls "$PWD"/builds/v*/IlmShelf-v*.aab)" \
-              --version-code "$code" --track "$PLAY_TRACK" --service-account "$ILMSHELF_PLAY_SERVICE_ACCOUNT"
-          fi
+
+  # Only the Apple builds need a Mac, so Google Play does not wait for one.
+  play:
+    if: github.event.pull_request.merged == true || (github.event_name == 'workflow_dispatch' && inputs.play_upload)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'alpha' || inputs.play_track }}
+    steps:
+      - name: Uploading is only allowed from main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: exit 1
+
+      - name: Production needs its own switch
+        if: env.PLAY_TRACK == 'production' && vars.PLAY_PRODUCTION_ENABLED != 'true'
+        run: |
+          echo "Production upload is disabled. Set repository variable PLAY_PRODUCTION_ENABLED=true first."
+          exit 1
+
+      - name: Make room for the library
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - run: npm ci
+
+      - name: Restore the generated library
+        id: library
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            public/books
+            public/hadith
+            public/hybrid
+            public/quran
+            public/research
+            public/tafsir
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
+
+      - name: Build the offline library
+        if: steps.library.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy poppler-utils
+          pipx install uv
+          npm run library
+          # Sources are no longer needed and the runner disk is small.
+          rm -rf library
+
+      - name: Save the generated library
+        if: steps.library.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            public/books
+            public/hadith
+            public/hybrid
+            public/quran
+            public/research
+            public/tafsir
+          key: ${{ steps.library.outputs.cache-primary-key }}
+
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - name: Build, sign and check the bundle
+        env:
+          KEYSTORE_B64: ${{ secrets.ILMSHELF_UPLOAD_KEYSTORE_B64 }}
+          ILMSHELF_UPLOAD_KEY_ALIAS: ${{ secrets.ILMSHELF_UPLOAD_KEY_ALIAS }}
+          ILMSHELF_UPLOAD_STORE_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_STORE_PASSWORD }}
+          ILMSHELF_UPLOAD_KEY_PASSWORD: ${{ secrets.ILMSHELF_UPLOAD_KEY_PASSWORD }}
+          ILMSHELF_UPLOAD_KEYSTORE: ${{ runner.temp }}/ilmshelf-upload.p12
+        run: |
+          test -n "$KEYSTORE_B64"
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ILMSHELF_UPLOAD_KEYSTORE"
+          (cd android && ./gradlew --no-daemon -PnibrasPlayDelivery=true :app:verifyPlayBundle)
+          verdict="$(jarsigner -J-Duser.language=en -verify android/app/build/outputs/bundle/release/app-release.aab)"
+          echo "$verdict" | tail -5
+          case "$verdict" in *"unsigned entries"*) exit 1;; *"jar verified."*) ;; *) exit 1;; esac
+
+      - name: Send it to Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.ILMSHELF_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON"
+          umask 077
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
+          code="$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/app/build.gradle)"
+          python3 tools/play_upload.py --package app.nur.daily --bundle android/app/build/outputs/bundle/release/app-release.aab \
+            --version-code "$code" --track "$PLAY_TRACK" --service-account "$RUNNER_TEMP/play-service-account.json"
 
       - name: Remove temporary credentials
         if: always()

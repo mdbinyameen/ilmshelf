@@ -1,12 +1,15 @@
 # State
 
-Last updated 25 December 2026, at version 1.2.8. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
 - Wear OS rakat counting. In 1.2.6 the counter was rebuilt after a Galaxy Watch 7 counted 2 of 4 rakats. Simulated prayers are about 96% exact. No recording from a wrist exists yet.
 - Automatic start on Wear OS through a whole prayer time, including battery use.
-- Automatic Tasbeeh. An earlier version counted nothing on a Galaxy Watch 7.
+- Automatic Tasbeeh. A user found that taps were often missed. 1.2.9 reads the sensors twice as fast and removes arm movement. Tested only with simulated taps.
+- Takbir as the start of a prayer, and the recovery after a missed sujood. A user’s watch stayed on the second sujood of the first rakat. The cause was found by simulation, not from a recording.
+- Watch notes arriving in the phone’s problem report. Each half was tested on its own emulator.
+- Qibla, and Arabic listening on phones without an Arabic speech pack.
 - Quran Lens with a real mushaf page, live recitation, earbuds or glasses. Live translation was tested with typed text and simulated speech and camera.
 - The microphone and speaker of real glasses or earbuds, and Siri or Gemini calling the assistant actions. The Android actions were tested on an emulator. The iPhone ones were only compiled.
 - Automatic backup to Google Drive. Saving to a file, restarting and a deleted file were tested on an Android 15 emulator.
@@ -18,7 +21,7 @@ Last updated 25 December 2026, at version 1.2.8. Check `android/app/build.gradle
 
 ## Known gaps
 
-- The Apple Watch counter did not get the 1.2.6 improvements.
+- The Apple Watch counter is simpler than the Wear OS one. It moves on after a missed position, but has no automatic start.
 - Quran Lens listening works only on Android.
 - Phone-connected display glasses are not supported.
 - Roman Urdu is made by the app from the Urdu text, with a list of about 7,500 words. A published Roman Urdu edition needs permission.
@@ -28,6 +31,14 @@ Last updated 25 December 2026, at version 1.2.8. Check `android/app/build.gradle
 - Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - Rights are not confirmed for every book and dataset. This blocks a public store release.
 - The first profile cannot be deleted. Added ones can.
+
+## New in 1.2.9
+
+- `Pair` uses the wearer’s own sujood height and posture when calibration does not match, and never stays on a missed position.
+- Tasbeeh listens for a double pinch when its screen opens. Auto listens for 20 minutes when the prayer counter opens.
+- Problem reports go only through the user. Never send them automatically: prayer movements are private.
+- A question about what is allowed no longer quotes a passage that only shares a word.
+- The answers on Isha, missed prayers, smoking, women and work, and dogs were not written by a scholar.
 
 ## New in 1.2.8
 
@@ -49,7 +60,7 @@ Last updated 25 December 2026, at version 1.2.8. Check `android/app/build.gradle
 
 ## Release
 
-- 1.2.6 is on GitHub and was published from a Mac. It is not on Google Play.
+- 1.2.8 is on GitHub and was published from a Mac. It is not on Google Play, because GitHub never supplied a Mac runner. The Play build now runs on Linux and has not been tried yet.
 - Since pull request 29, merging any pull request into `main` publishes a GitHub release and uploads to the Play closed test (`alpha` track). See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - The release workflow has not completed a full run on GitHub.

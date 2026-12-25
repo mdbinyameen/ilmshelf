@@ -32,6 +32,8 @@ If the watch misses a position but the order of prayer shows the rakat was compl
 4. Check that the next prayer and time are correct. If something is missing, the watch shows what it is under **Auto count**.
 5. Tap **Test in 1 min** for a three-minute trial.
 
+Raise your hands to your ears for takbir, then fold them. Two pulses confirm that counting has started. Opening the prayer counter also makes the watch listen for 20 minutes, for a prayer later than its usual listening time.
+
 The watch listens until the prayer time ends, for up to 4 hours. With a low battery (under 25%) it listens for 45 minutes. It stops 25 minutes after a complete Fard. If the next prayer begins while it is still listening, it saves the last prayer and continues with the new one. Longer listening uses more battery.
 
 **Detect for 12 hours** listens outside prayer times. It uses the most battery and may mistake other movements for prayer.
@@ -40,7 +42,7 @@ The watch listens until the prayer time ends, for up to 4 hours. With a low batt
 
 Tap the screen to count, and choose the round size. The watch vibrates at the end of each round.
 
-To count finger taps, open **Calibrate taps** and make ten normal thumb-to-finger taps. Then tap **Start auto now**, or **Listen for double pinch** and pinch twice. It pauses after two minutes without a tap.
+To count finger taps, open **Calibrate taps** and make ten normal thumb-to-finger taps. After that, opening Tasbeeh makes the watch listen for two minutes: pinch twice and it starts counting. **Start auto now** starts without the pinch. Counting pauses after two minutes without a tap. If you calibrated before 1.2.9, calibrate again once.
 
 ### Tile, watch face and history
 
@@ -56,9 +58,13 @@ The Apple Watch app is included in the iPhone app. GitHub has simulator builds o
 2. On the watch, open **Prayer → Settings** and calibrate. Hold each position until the vibration.
 3. Tap **Start prayer**.
 
-Prayer reminders are available, but counting does not start by itself. Automatic Tasbeeh works only while its screen is open. The counting improvements in 1.2.6 are for Wear OS only.
+Prayer reminders are available, but counting does not start by itself. Automatic Tasbeeh works only while its screen is open. Like Wear OS, it no longer stays on a position it did not recognise: standing up ends the rakat and marks it uncertain.
 
 The app opens on the current or next prayer, like Wear OS. Turn the crown for Tasbeeh, readings, history and the counter. Rings follow the rounded rectangle of the screen.
+
+## When a count is wrong
+
+The watch keeps the wrist movements of the last counted prayer and copies them to your phone. Open **Menu → Profiles → Report a problem** on the phone, write the true count, and share the report. Nothing is sent by itself. A developer can replay `last-prayer.csv.gz` with `TraceReplay`.
 
 ## Record a movement trace
 

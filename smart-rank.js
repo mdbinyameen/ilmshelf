@@ -325,7 +325,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
     if (rows.length) results.push({ key: kind, total: Math.max(strong, Math.min(ranked.length, offset + rows.length)), rows });
   }
   results.sort((a, b) => kinds.indexOf(a.key) - kinds.indexOf(b.key));
-  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query)), events: known.events }, terms: groups.map((g) => g.word) };
+  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query), asksRuling(query)), events: known.events }, terms: groups.map((g) => g.word) };
 }
 
 const factTopic = ({ title, text, refs }) => ({
@@ -364,8 +364,11 @@ const explains = (source, refs) => {
   });
 };
 
+const asksRuling = (query) => /\b(?:halal|halala|haram|haraam|allowed|permissible|permitted|forbidden|prohibited|jaiz|makruh|sin)\b|حلال|حرام|جائز|يجوز/i.test(query);
+const givesRuling = /forb[ia]d|prohibit|unlawful|lawful|permi(?:t|ss)|allow|curse|\bsins?\b|sinful|disliked|حرام|حلال|حرم|جائز|لعن|لعنت|منع|گناہ/i;
+
 /** The answer quotes the library or states a listed fact. It never writes a ruling of its own. */
-function compose(results, groups, topic, language, factOnly) {
+function compose(results, groups, topic, language, factOnly, ruling) {
   // A passage that only shares a word does not say who, when, where or how many.
   if (factOnly && !topic) return { fact: "", points: [], confident: false };
   const pick = (kind, most) => {
@@ -375,6 +378,8 @@ function compose(results, groups, topic, language, factOnly) {
     // Checked references answer alone. Otherwise a quotation must contain the question's own words.
     if (topic && kind !== "Tafsir" && topic[kind.toLowerCase()].length) rows = rows.filter((row) => row.key);
     else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.75));
+    // Sharing a word with a passage does not say whether something is allowed.
+    if (ruling) rows = rows.filter((row) => row.key || givesRuling.test(row.preview));
     // Headings, fragments and other languages do not answer anything on their own.
     if (kind !== "Quran") rows = rows.filter((row) => row.key || languageOf(row.preview) === language && row.preview.length >= 60 && /^[\p{L}"“'‘]/u.test(row.preview) && /[.!?۔؟…]["”’')]*$/u.test(row.preview));
     if (topic && kind === "Tafsir") rows = rows.filter((row) => explains(row.source, topic.quran));

@@ -1,6 +1,6 @@
 # Releasing
 
-Merging any pull request into `main` starts **Release IlmShelf**. It publishes a GitHub release and uploads the bundle to the Play closed test (`alpha` track). Merge only what is ready to be public. This route has not yet completed a full release.
+Merging any pull request into `main` starts **Release IlmShelf**. One job builds on a Mac and publishes the GitHub release. The other builds on Linux and uploads the bundle to the Play closed test (`alpha` track), so Google Play does not wait for a Mac. Merge only what is ready to be public. This route has not yet completed a full release.
 
 To stop a release, cancel its run on the Actions page before it publishes.
 
@@ -9,10 +9,10 @@ To stop a release, cancel its run on the Actions page before it publishes.
 On a branch:
 
 ```sh
-./tools/release.sh 1.2.8 --bump
+./tools/release.sh 1.2.9 --bump
 ```
 
-This updates the version numbers of all the apps. Write `docs/release-notes/1.2.8.md`, open a pull request and merge it when the checks pass.
+This updates the version numbers of all the apps. Write `docs/release-notes/1.2.9.md`, open a pull request and merge it when the checks pass.
 
 ## 2. Publish
 
@@ -22,13 +22,13 @@ Choose one way.
 
 ```sh
 git switch main && git pull --ff-only
-./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/1.2.8.md
-./tools/release.sh --prepared --notes-file docs/release-notes/1.2.8.md
+./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/1.2.9.md
+./tools/release.sh --prepared --notes-file docs/release-notes/1.2.9.md
 ```
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.
 
-**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to the Play closed test (`alpha` track). After a release from a Mac, turn on only **play_upload** and choose the `alpha` track. It builds the same version with the upload key and sends it to Play, and leaves the GitHub release alone.
+**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to the Play closed test (`alpha` track). After a release from a Mac, turn on only **play_upload** and choose the `alpha` track. It builds the same version with the upload key on Linux and sends it to Play, and leaves the GitHub release alone. There is no dry run for the Play job.
 
 `./tools/release.sh --check` tests and builds locally without changing versions. The script stops if the tag already exists.
 
