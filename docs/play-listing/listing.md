@@ -39,4 +39,24 @@ GOOD TO KNOW
 • The lessons, stories and chosen readings have not been reviewed by a scholar.
 • Some books were read by software and contain errors.
 
-**Screenshots:** `phone-1-today.jpg` to `phone-6-learn.jpg`, and `unfolded-1-quran.jpg` and `unfolded-2-paper.jpg` for the 7-inch tablet section.
+**Screenshots**
+
+| Play Console section | Files |
+| --- | --- |
+| Phone | `phone-1-today.jpg` to `phone-8-stories.jpg` |
+| 7-inch and 10-inch tablet | `tablet-1-today.jpg` to `tablet-4-tajweed.jpg` |
+| Wear OS | `watch-1-prayers.jpg` |
+
+**Preview video**
+
+Upload the video to YouTube as public or unlisted, with ads off and no age restriction. Allow embedding. Paste its YouTube address into **Preview video**.
+
+Title: IlmShelf: Quran, hadith, Qaida and Tajweed, offline
+
+Description:
+
+IlmShelf is a free offline Islamic library for Android. There are no ads and no account.
+
+Read the Quran with English, Urdu and Tajweed colours. Read hadith and tafsir on a paper-like page. Learn with 21 Qaida steps and 24 Tajweed lessons in English, Urdu or Roman Urdu. See prayer times, Qibla, duas and stories of the prophets.
+
+The lessons and stories have not been reviewed by a scholar. Quran Lens and the watch counter are experimental.
