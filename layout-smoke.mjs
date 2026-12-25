@@ -95,7 +95,10 @@ try {
     // The greeting stays on one line.
     assert.ok(await p.locator(".skyWords h1").evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < parseFloat(getComputedStyle(el).fontSize) * 1.6));
     assert.equal(await p.locator(".deck > .feedTopics + article").count(), 1);
-    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "none");
+    // One card for each swipe: everything in the feed is a stop.
+    assert.equal(await p.locator(".deck").evaluate(el => getComputedStyle(el).scrollSnapType), "y mandatory");
+    assert.ok(await p.locator(".deck").evaluate((el) => [...el.children].every((child) =>
+      child.matches(".feedTopics") || getComputedStyle(child).scrollSnapStop === "always")));
     if (width >= 660) {
       const cover = await p.locator(".todayCover").boundingBox();
       const deck = await p.locator(".deck").boundingBox();

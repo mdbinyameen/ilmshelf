@@ -14,7 +14,8 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 ## Look and settings
 
 - Dark mode is navy and gold on every page. Use the colour variables in `style.css` and `home.css`. `--green` is the action colour, and is gold in dark mode.
-- Keep one row of topics at the top of Today and one row of sections at the bottom. The user removed extra icon rows because they were confusing.
+- Today moves one card for each swipe (`home.css`, scroll snap). Every new kind of block in `.deck` needs a snap point.
+- Keep one row of topics at the top of Today and one row of sections at the bottom. From 580 px wide, all sections move to a rail on the left, and the bottom row goes. The user removed extra icon rows because they were confusing.
 - Ayahs have no box or coloured background. A short gold line closes them.
 - The page stays cream or navy. Only the bars are glass, frosted or clear (`data-glass`). Write `-webkit-backdrop-filter` before `backdrop-filter`, or the build drops the standard one.
 - The glass top bar lies over the page. A new page needs the spacer in `glass.css`, or its first line is hidden.
@@ -25,7 +26,7 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 
 ## Backup
 
-`auto-backup.js` saves when the app opens and when it is left, only if something changed. It keeps the derived key and never the passphrase. The location is never in a backup. Keep the backup text in `public/privacy.html` correct.
+`auto-backup.js` saves when the app opens and when it is left, only if something changed. It keeps the derived key and never the passphrase. The location is never in a backup. Added PDFs and their bookmarks are not in a backup. Keep the backup text in `public/privacy.html` correct.
 
 ## Smart search
 

@@ -8,9 +8,9 @@ This page records where the content comes from. It is not legal clearance. Check
 | Word meanings and Tajweed | [Quran.com API](https://api.quran.com) | English and Urdu word meanings |
 | Word grammar | [Quranic Arabic Corpus 0.4](https://corpus.quran.com) | GNU GPL. Keep `public/study/copyright.txt` with the data |
 | Numbered hadith | [Hadith API](https://github.com/fawazahmed0/hadith-api) | Six collections. Missing translations are marked |
-| Urdu hadith scans | [Internet Archive](https://archive.org/details/all-hadith-books-pdf/) | 75 PDFs with software-read text |
-| Ibn Kathir, English | [tafsir_api](https://github.com/spa5k/tafsir_api) and a [scanned edition](https://archive.org/details/TafsirIbnKathirVolume0110English_201702) | Abridged. The digital text and the scan differ |
-| Tafheem ul Quran, Urdu | [quran-ebook](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0) and [scans](https://archive.org/details/tafheem-urdu/) | A separate commentary, not a translation of Ibn Kathir |
+| Urdu hadith scans | [Internet Archive](https://archive.org/details/all-hadith-books-pdf/) | Only the software-read text of 75 volumes is in the app. The PDFs are not, and the app does not link to them |
+| Ibn Kathir, English | [tafsir_api](https://github.com/spa5k/tafsir_api) and a [scanned edition](https://archive.org/details/TafsirIbnKathirVolume0110English_201702) | Abridged. The digital text and the scan differ. The app includes 43 page pictures where the digital text has gaps |
+| Tafheem ul Quran, Urdu | [quran-ebook](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0) and [scans](https://archive.org/details/tafheem-urdu/) | Text only. A separate commentary, not a translation of Ibn Kathir |
 | Other Arabic hadith collections | [OpenITI](https://openiti.org/) | Section numbers differ from the Urdu scans |
 | History events | [On This Day](https://history.muffinlabs.com/), from Wikipedia | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Duas from hadith | The six collections of the Hadith API | Chosen by `tools/duas.mjs` and shown with their grade |
@@ -20,7 +20,7 @@ This page records where the content comes from. It is not legal clearance. Check
 
 ## Written for IlmShelf
 
-The Arabic lessons (`course.js`), prophet and seerah timelines (`prophets.js`), companion introductions (`story-sources.js`), short facts (`knowledge.js`), kind words on Today (`heart.js`) and search topics (`topic-guide.js`) are original. The verses and reports shown for each feeling were picked by hand in `heart.js`. No scholar or Arabic teacher has reviewed them. The Quran gives no dates for the prophets, so the order shown is the traditional one. The app has no pictures of prophets.
+Qaida (`qaida.js`), the Arabic lessons (`course.js`), prophet and seerah timelines (`prophets.js`), companion introductions (`story-sources.js`), short facts (`knowledge.js`), kind words on Today (`heart.js`) and search topics (`topic-guide.js`) are original. The verses and reports shown for each feeling were picked by hand in `heart.js`. No scholar or Arabic teacher has reviewed them. The Quran gives no dates for the prophets, so the order shown is the traditional one. The app has no pictures of prophets.
 
 ## Rules
 

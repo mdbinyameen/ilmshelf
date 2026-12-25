@@ -2,7 +2,14 @@
 
 ![IlmShelf app icon](public/lantern.png)
 
-An offline Islamic library for phone and watch. Read the Quran, hadith and tafsir in Arabic, Urdu and English, learn Quranic Arabic, and track prayers. IlmShelf is free, with no ads, purchases or account.
+An offline Islamic library for phone, foldable and watch. Read the Quran, hadith and tafsir in Arabic, Urdu and English, learn Quranic Arabic, and track prayers. IlmShelf is free, with no ads, purchases or account.
+
+<p>
+  <img src="docs/play-listing/phone-1-today.jpg" width="190" alt="Today: an ayah of the day filling the screen">
+  <img src="docs/play-listing/phone-2-quran.jpg" width="190" alt="Quran tab with Read, Translate, Words and Tafsir">
+  <img src="docs/play-listing/phone-3-paper.jpg" width="190" alt="A book in the paper reader">
+  <img src="docs/play-listing/phone-4-prayers.jpg" width="190" alt="Prayer times">
+</p>
 
 ## Install
 
@@ -20,17 +27,18 @@ The APKs are signed with a test key. Install the phone and watch APKs from the s
 
 ## What is in the app
 
-- **Today** starts with an ayah, dua, fact, quiz, hadith and history event, then keeps going as an endless feed. Choose one kind of card, or tell it how your heart is and it shows ayahs, duas, hadith and stories picked for that feeling. The feeling is never saved. Tap the date for the Hijri calendar.
+- **Today** starts with an ayah, dua, fact, quiz, hadith and history event, then keeps going as an endless feed. Each swipe brings one card. Choose one kind of card, or tell it how your heart is and it shows ayahs, duas, hadith and stories picked for that feeling. The feeling is never saved. Tap the date for the Hijri calendar.
 - **Smart search** answers with short quotations from the Quran, hadith and tafsir, each with its source. It does not write answers. If nothing fits, it says so.
 - **Quran** always shows the Arabic. Read one ayah at a time or a whole surah as running text, with or without Tajweed colours. Then choose Read for the Arabic alone, Translate, Words for word-by-word grammar, or Tafsir. English and Urdu can be picked in each. The index lists surahs and juz.
 - **Hadith, tafsir and books** can be read and searched offline. **Read on paper** opens a text book full page with an e-ink, cream or night look. An unfolded phone shows two pages with a turning leaf.
 - **My PDFs** (Android and iPhone) keeps your own PDFs on the device and opens them in the same reader. Find books searches Google for a printed edition by title. IlmShelf does not supply PDFs.
 - **Duas** come from the Quran and six hadith collections.
-- **Learn Quran Arabic** has 24 short lessons for beginners, plus letters, common words and memorisation practice.
+- **Learn Quran Arabic** starts with Qaida: 21 steps from single letters to reading Al-Fatihah. Then come 24 short lessons on meaning, common words and memorisation practice.
 - **Prophets, Seerah & Sahabah** covers the 25 prophets named in the Quran, 20 events of the seerah and 29 companions, with the Quran passages and hadith they come from.
 - **Prayers** has times, Qibla, phone reminders, a prayer log and an experimental rakat counter.
-- **Quran Lens (beta)** finds a verse from the live camera, a photo, typed Arabic or a recitation, then shows and speaks its translation. Live translation follows a reciter ayah by ayah. It has its own settings for earbuds and for mirror or XR glasses, and the glasses view can speak the translation.
+- **Quran Lens (beta)** finds a verse from the live camera, a photo, typed Arabic or a recitation, then shows and speaks its translation. Live translation follows a reciter ayah by ayah. It has its own settings for earbuds and for mirror or XR glasses, and the glasses view can speak the translation. The page shows a picture and the name of the connected device.
 - **Urdu or Roman Urdu**, light or dark theme, and frosted or clear glass bars can be chosen in Profiles.
+- **Unfolded phones and tablets** show every section on the left, and the Quran as two facing pages.
 - **Watch apps** count rakats and Tasbeeh and show daily readings. See the [watch guide](watch/README.md).
 - **Profiles** keep separate settings, bookmarks and prayer logs. Encrypted backups need no account. On Android, automatic backup keeps one file up to date in a place you choose, such as Google Drive.
 
@@ -54,7 +62,7 @@ AI assistants can use it through MCP, or as a Claude Code plugin. It is read-onl
 - Roman Urdu is written by the app from the Urdu text. Some names and rare words may be misspelled.
 - Automatic backup has been tested with a file on an Android emulator, not with Google Drive.
 - Quran Lens has not been tested with real earbuds, live recitation or XR glasses. Listening works only in the Android app.
-- Some actions need internet: nearby mosques, finding a book and source links. The [privacy policy](public/privacy.html) explains what is sent.
+- Some actions need internet: nearby mosques, finding a book and source links. The [privacy policy](https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html) explains what is sent.
 
 ## Run from source
 

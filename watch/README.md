@@ -27,7 +27,7 @@ If the watch misses a position but the order of prayer shows the rakat was compl
 ### Start automatically
 
 1. On the phone, set your location in **Prayers → Times**.
-2. Open **Menu → Watch**, choose a delay and tap **Send times to watch**. This sends 30 days. Send again after travelling or changing prayer settings.
+2. Open **Watch** from the menu, or from the left side on an unfolded phone. It shows a picture and the name of your watch when it is connected. Choose a delay and tap **Send times to watch**. This sends 30 days. Send again after travelling or changing prayer settings.
 3. On the watch, open the prayer counter, then **Settings → Enable auto**. Allow notifications and alarms.
 4. Check that the next prayer and time are correct. If something is missing, the watch shows what it is under **Auto count**.
 5. Tap **Test in 1 min** for a three-minute trial.

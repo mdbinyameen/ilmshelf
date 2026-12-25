@@ -95,7 +95,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 #root .feedBar.solid :is(.date, .date small, .todayShortcutsButton) { color: var(--today-ink); }
 
 .todayLayout { background: var(--today-ground); --today-inset: 0px; }
-.todayLayout .deck { padding: 0 0 24px; scroll-snap-type: none; scroll-padding-top: calc(var(--bar) + 60px); }
+.todayLayout .deck { padding: 0 0 24px; scroll-snap-type: y mandatory; scroll-padding-top: calc(var(--bar) + 60px); }
 #root .feedTopics { position: sticky; z-index: 3; top: var(--bar); display: flex; gap: 2px; margin: 0; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; background: var(--today-ground); }
 #root .feedTopics button { flex: 1 0 auto; flex-direction: row; min-width: 0; min-height: 34px; padding: 0 10px; font-size: 14px; }
 #root .feedTopics button:first-child { min-width: 46px; }
@@ -158,3 +158,14 @@ html:not([data-xr="true"]) #root:has(.feedBar) .homeDrawer {
 #root .feedBar:has(+ .libraryDownloads) { position: static; color: var(--today-ink); background: var(--today-ground); }
 #root .feedBar:has(+ .libraryDownloads) :is(.date, .date small, .todayShortcutsButton) { color: var(--today-ink); }
 #root:has(.feedBar + .libraryDownloads) { --bar: 0px; }
+
+/* One card for each swipe. A card fills the space between the bars, and a longer one scrolls to its end first. */
+.todayLayout .deck { --card: calc(100dvh - var(--bar) - 60px - 104px); }
+.todayLayout .deck > :is(.homeTop, article, .pause) { scroll-snap-align: start; scroll-snap-stop: always; }
+.todayLayout .deck > article { min-block-size: var(--card); justify-content: center; content-visibility: visible; }
+.todayLayout .deck > article > section { flex: none; min-block-size: 0; }
+.todayLayout .deck > .pause { min-block-size: var(--card); align-content: center; }
+.todayLayout .deck > .homeTop:has(.sky) { display: flex; flex-direction: column; min-block-size: calc(100dvh - 60px - 104px); }
+.homeTop > .sky { flex: 1; }
+.homeTop > .sky > .skyWords { flex: 1; }
+@media (min-width: 580px) { .todayLayout .deck { --card: calc(100dvh - var(--bar) - 60px - 28px); } }

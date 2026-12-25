@@ -22,6 +22,6 @@ Changes to Arabic text, translations, religious summaries or quiz answers must c
 
 ## Third-party material
 
-Do not commit texts, scans or recordings unless that edition allows redistribution. Record its terms in [content sources](docs/content-sources.md). A book being free to download does not make it free to republish.
+Do not commit texts, PDFs, scans or recordings, or links that download them, unless that edition allows redistribution. Record its terms in [content sources](docs/content-sources.md). A book being free to download does not make it free to republish.
 
 Never commit keystores, passwords, service account files or personal data.

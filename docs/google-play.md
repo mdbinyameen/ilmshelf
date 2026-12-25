@@ -34,7 +34,8 @@ Each upload needs a version code that Play has not seen. The upload tool checks 
 Pack delivery works only when the app is installed from a Play test track.
 
 - Open the app before the packs arrive. The base features must work.
-- After the download, turn on airplane mode. Open a printed Quran page, a book and a book-search result.
+- After the download, turn on airplane mode. Open a printed Quran page, a book in the paper reader and a book-search result.
+- Add a PDF of your own, read a few pages, then delete it.
 - Restart the app and repeat.
 - Turn off Wi-Fi during a download. The app should wait for Wi-Fi and never use mobile data without your approval in the Play prompt.
 - Retry one failed pack. Installed packs must stay.
@@ -43,13 +44,13 @@ Pack delivery works only when the app is installed from a Play test track.
 ## Before public release
 
 - [ ] Confirm the right to publish every translation, book, scan and dataset in [content sources](content-sources.md).
-- [ ] Put the [privacy policy](../public/privacy.html) at a public HTTPS address and add it to Play Console.
-- [ ] Add a support contact.
+- [ ] Add the privacy policy address to Play Console: <https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html>. It is served from the `codex/ilmshelf-privacy-page` branch. Copy [privacy.html](../public/privacy.html) there whenever it changes.
+- [ ] Add the website <https://bmtechstudios.pages.dev> and its support page, `/support.html`.
 - [ ] Set the app to free, with no ads.
 - [ ] Complete Data safety, App access, Content rating and Target audience.
-- [ ] Add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and current screenshots.
+- [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
 - [ ] Review the pre-launch report.
-- [ ] Complete the closed test if Google requires one for the account.
+- [ ] Complete the closed test if Google requires one. Personal accounts created after 13 November 2023 need 12 testers who stay opted in for 14 days in a row. Internal testing does not count.
 - [ ] Test the watch app on a real wrist and submit it with its own version code.
 
 ## Declarations
@@ -62,7 +63,8 @@ Compare these with the final build before you submit.
 | Microphone | Asked for when the user starts listening in Quran Lens, or asks the phone's assistant to. The user can choose the microphone of connected glasses or earbuds. The phone's speech service may send audio to its provider |
 | Camera | Asked for when the user opens the live camera in Quran Lens, or asks the phone's assistant to. Pictures are read on the device and never kept |
 | Photos | Quran Lens reads them on the device and does not keep them |
-| Files | On Android the user can pick one file for automatic backup. IlmShelf can open only that file. The backup is encrypted with the user’s passphrase, and holds prayer history, which Play may treat as religious information |
+| Files | The user can pick PDFs to read. IlmShelf keeps a copy inside the app and does not upload it. On Android the user can also pick one file for automatic backup. IlmShelf can open only the files that were picked. The backup is encrypted with the user’s passphrase, and holds prayer history, which Play may treat as religious information |
+| Connected devices | The Watch and Quran Lens pages show the name of a connected watch, headset or glasses. It is not stored or sent |
 | Physical activity | Used by the watch for prayer counting. It does not read heart rate, body sensors or Health Connect |
 | Exact alarms and notifications | Used for prayer times and counters |
 | `health` and `specialUse` foreground services | Prayer and Tasbeeh counting on the watch. Google asks for a video that shows how to start and stop each one |
