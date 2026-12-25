@@ -387,6 +387,21 @@ nav button[aria-current] svg {
 .learningModes small { margin-top: 3px; }
 .lessonCard { padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); }
 .lessonMeta { display: flex; align-items: center; gap: 7px; color: var(--green); font-weight: 600; }
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="length"] {
+  color: light-dark(#b22c38, #ff9ba8);
+}
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="echo"] {
+  color: light-dark(#145db0, #94caff);
+}
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="silent"] {
+  color: light-dark(#686666, #c5c4c2);
+}
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="nasal"] {
+  color: light-dark(#047543, #6cebaa);
+}
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="merge"] {
+  color: light-dark(#8546aa, #e0aefb);
+}
 .lessonArabic { font: 32px/1.9 Amiri, serif; color: var(--ink); }
 .lessonActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .lessonActions button, .lessonCard > button { padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }

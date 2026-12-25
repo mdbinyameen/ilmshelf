@@ -22,6 +22,7 @@ READ
 
 LEARN
 • Qaida: 21 steps from single letters to reading Al-Fatihah.
+• Tajweed: 24 lessons with Quran examples and practice, in English, Urdu or Roman Urdu.
 • 24 short Quranic Arabic lessons for beginners, with common words and practice.
 • Stories of the prophets, the seerah and the companions, with the passages they come from.
 • Smart search that answers with short quotations and their sources.

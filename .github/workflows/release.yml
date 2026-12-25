@@ -1,6 +1,6 @@
 name: Release IlmShelf
 
-# Merged PRs publish to GitHub and Google Play Internal testing automatically.
+# Merged PRs publish to GitHub and the Google Play closed test (the alpha track) automatically.
 # Manual runs default to a dry run; production remains an explicit gated choice.
 on:
   pull_request:
@@ -19,7 +19,7 @@ on:
       play_track:
         description: Google Play track for a manual upload
         type: choice
-        options: [internal, production]
+        options: [internal, alpha, production]
         default: internal
 
 concurrency:
@@ -122,7 +122,7 @@ jobs:
         env:
           PUBLISH: ${{ github.event_name == 'pull_request' && 'true' || inputs.publish }}
           PLAY_UPLOAD: ${{ github.event_name == 'pull_request' && 'true' || inputs.play_upload }}
-          PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'internal' || inputs.play_track }}
+          PLAY_TRACK: ${{ github.event_name == 'pull_request' && 'alpha' || inputs.play_track }}
           PLAY_PRODUCTION_ENABLED: ${{ vars.PLAY_PRODUCTION_ENABLED }}
         run: |
           if [ "$PLAY_TRACK" = production ] && [ "$PLAY_PRODUCTION_ENABLED" != true ]; then

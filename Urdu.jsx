@@ -23,6 +23,12 @@ function loadWords() {
     return response.json();
   }).then((list) => { words = list; changed(); }).catch(() => { loading = undefined; });
 }
+/** The word list for text that is always shown in Roman Urdu. */
+export function useRomanWords(on) {
+  const list = useSyncExternalStore(subscribe, () => words);
+  useEffect(() => { if (on) loadWords(); }, [on]);
+  return on ? list : undefined;
+}
 /** The chosen script, and the word list once Roman Urdu can be shown. */
 export function useUrdu() {
   const script = useSyncExternalStore(subscribe, current);
@@ -33,8 +39,13 @@ export function useUrdu() {
 /** For text that leaves the page, such as sharing. */
 export const urduText = (text) => (current() === "Roman" && words ? toRoman(text, words) : text);
 
-export function UrduWords({ text, words }) {
-  const pieces = useMemo(() => romanPieces(text, words), [text, words]);
+/** `joined` text carries on a sentence, so it does not start with a capital letter. */
+export function UrduWords({ text, words, joined }) {
+  const pieces = useMemo(() => {
+    const list = romanPieces(text, words);
+    if (joined && list[0]) list[0] = [list[0][0].replace(/^\s*[A-Z]/, (start) => start.toLowerCase()), list[0][1]];
+    return list;
+  }, [text, words, joined]);
   return pieces.map(([value, arabic], i) => (arabic ? <bdi key={i} className="quotedArabic" lang="ar">{value}</bdi> : value));
 }
 export function Urdu({ as: Tag = "p", children, ...rest }) {

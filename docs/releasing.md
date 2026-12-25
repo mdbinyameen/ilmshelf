@@ -1,6 +1,6 @@
 # Releasing
 
-Merging any pull request into `main` starts **Release IlmShelf**. It publishes a GitHub release and uploads the bundle to Play internal testing. Merge only what is ready to be public. This route has not yet completed a full release.
+Merging any pull request into `main` starts **Release IlmShelf**. It publishes a GitHub release and uploads the bundle to the Play closed test (`alpha` track). Merge only what is ready to be public. This route has not yet completed a full release.
 
 To stop a release, cancel its run on the Actions page before it publishes.
 
@@ -28,7 +28,7 @@ git switch main && git pull --ff-only
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.
 
-**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to Play internal testing.
+**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to the Play closed test (`alpha` track).
 
 `./tools/release.sh --check` tests and builds locally without changing versions. The script stops if the tag already exists.
 
@@ -37,14 +37,14 @@ The first release command builds and checks everything without publishing. Add `
 - The release is marked Latest and has two APKs, two simulator ZIPs and `SHA256SUMS`.
 - The downloaded files match `SHA256SUMS`.
 - The phone and watch APKs have the same signing certificate as the previous release.
-- If you used Play, the version appears in Play Console under Internal testing.
+- If you used Play, the version appears in Play Console under Closed testing.
 
 ## Recover a draft
 
 If the build finished but publishing stopped, resume the draft instead of making a new version:
 
 ```sh
-./tools/release.sh --resume VERSION --version-code CODE --play-upload --play-track internal
+./tools/release.sh --resume VERSION --version-code CODE --play-upload --play-track alpha
 ```
 
 This uploads the bundle already in the draft, then publishes the GitHub release.
