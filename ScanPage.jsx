@@ -1,95 +1,40 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Capacitor, registerPlugin } from "@capacitor/core";
-import { ZoomIn, ZoomOut, Download } from "lucide-react";
-import sizes from "./scan-sizes.json";
+import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { canAddPdf, pdfPage, usePdfs } from "./my-pdfs.js";
+import { AddPdf, FindLink, PdfReader } from "./MyPdfs.jsx";
 
-const reader = registerPlugin("ScanReader");
-const tasks = new Map();
-export default function ScanPage({ volume, page, preview }) {
-  const { id, url } = volume;
-  const size = sizes[id];
-  const [status, set] = useState("loading"),
-    [src, image] = useState(preview),
+/** One printed page. It comes from the reader's own PDF, or from `preview`, a page packed with the app. */
+export default function ScanPage({ volume, title, page, preview, books, goTo, second = false }) {
+  const { id } = volume;
+  const { files } = usePdfs();
+  const [src, image] = useState(preview),
     [zoom, change] = useState(1),
-    [attempt, retry] = useState(0);
+    [failed, fail] = useState(false),
+    [open, read] = useState(null);
   const area = useRef();
+  const here = Boolean(files?.[id]);
   useEffect(() => {
+    if (!here) return;
     let active = true;
-    async function load() {
-      try {
-        if (!Capacitor.isNativePlatform()) {
-          set("browser");
-          return;
-        }
-        if (tasks.has(id)) {
-          set("downloading");
-          await tasks.get(id);
-        }
-        if (!active) return;
-        const { jpeg } = await reader.page({ id, size, page: Number(page) });
-        if (!active) return;
-        if (jpeg) {
-          image("data:image/jpeg;base64," + jpeg);
-          set("ready");
-        } else set("missing");
-      } catch {
-        if (active) set("error");
-      }
-    }
-    load();
-    const reload = (e) => {
-      if (e.detail === id) retry((n) => n + 1);
-    };
-    window.addEventListener("volume-ready", reload);
-    return () => {
-      window.removeEventListener("volume-ready", reload);
-      active = false;
-    };
-  }, [attempt, id, page, size]);
-  function download() {
-    if (!tasks.has(id)) {
-      const link = url.replace("/details/", "/download/") + ".pdf";
-      const task = reader
-        .download({ id, size, url: link })
-        .finally(() => tasks.delete(id));
-      tasks.set(id, task);
-      task.then(
-        () =>
-          window.dispatchEvent(new CustomEvent("volume-ready", { detail: id })),
-        () => {},
-      );
-    }
-    retry((n) => n + 1);
-  }
+    pdfPage(id, Number(page)).then((picture) => active && (picture ? image(picture) : fail(true)), () => active && fail(true));
+    return () => { active = false; };
+  }, [here, id, page]);
   useEffect(() => {
     if (area.current) area.current.scrollLeft = area.current.scrollWidth;
   }, [zoom, src]);
+  const shelf = books || [{ title, vols: [volume] }];
   return (
     <div className="scanPage">
-      {status === "loading" && (
-        <small aria-live="polite">Opening original page…</small>
-      )}
-      {status === "downloading" && (
-        <p aria-live="polite">
-          Downloading the original volume… Keep IlmShelf open.
-        </p>
-      )}
-      {status === "browser" && !src && (
-        <p>Open the original scan below to read the printed Urdu.</p>
-      )}
-      {(status === "missing" || status === "error") && (
-        <>
-          <small>
-            {status === "error"
-              ? "Couldn’t open the volume. Check your connection and available space."
-              : "Save the original PDF once to read its printed Urdu offline."}
-          </small>
-          <button className="download" onClick={download}>
-            <Download size={18} />
-            {status === "error" ? "Retry" : "Download volume"} ·{" "}
-            {Math.ceil(size / 1048576)} MB
-          </button>
-        </>
+      {failed && <small>This page could not be opened. Delete the PDF in Books, then add it again.</small>}
+      {here && !src && !failed && <small aria-live="polite">Opening printed page…</small>}
+      {!here && !src && !second && (!canAddPdf() || files) && (
+        <div className="scanMissing">
+          <p>{canAddPdf() ? "Add your own PDF of this volume to read its printed pages here." : "The printed pages are not part of IlmShelf. Add your own PDF in the Android or iPhone app."}</p>
+          <div className="pdfActions">
+            {canAddPdf() && <AddPdf books={shelf} wanted={id} title={title} read={read} />}
+            <FindLink title={title} />
+          </div>
+        </div>
       )}
       {src && (
         <>
@@ -111,6 +56,7 @@ export default function ScanPage({ volume, page, preview }) {
             >
               <ZoomIn />
             </button>
+            {here && !second && <button aria-label="Read as a book" onClick={() => read(id)}><Maximize size={20} /></button>}
           </div>
           <div
             ref={area}
@@ -124,6 +70,7 @@ export default function ScanPage({ volume, page, preview }) {
           </div>
         </>
       )}
+      {open && <PdfReader id={open} books={shelf} start={open === id ? Number(page) : undefined} close={(last) => { read(null); if (open === id && last !== Number(page)) goTo?.(last); }} />}
     </div>
   );
 }

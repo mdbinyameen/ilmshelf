@@ -51,9 +51,7 @@ html:not([data-xr="true"]) #root main:not(.fullPageReader)::after { content: "";
 html:not([data-xr="true"]) #root main { scroll-padding-bottom: var(--float); }
 html:not([data-xr="true"]) #root main:not(.fullPageReader) .quranScroll .ayahBar { bottom: calc(var(--float) - 6px); padding-block: 4px; border: 1px solid var(--line); border-radius: 16px; }
 
-/* Beside the dark cover, the bar keeps to the feed half: readable, and clear of the search box. */
 @media (min-width: 660px) {
-  html:not([data-xr="true"]) #root:has(.feedBar) nav.glassBar { inset-inline-start: 50%; width: min(50% - 28px, 440px); }
   #root .feedBar header { max-width: none; }
 }
 
@@ -88,4 +86,22 @@ html:not([data-xr="true"]) #root:has(.feedBar.solid) .feedTopics button:not([ari
 
 @media (prefers-reduced-transparency: reduce) {
   #root :is(nav.glassBar, .sectionBar, .feedBar.solid, .feedTopics) { background: var(--today-ground, var(--paper)) !important; backdrop-filter: none !important; }
+}
+
+/* Unfolded, the bar becomes a rail with every section, in its own space beside the page. */
+@media (min-width: 580px) {
+  html:not([data-xr="true"]) #root { --rail: calc(88px + env(safe-area-inset-left)); --float: 10px; --head: var(--top); padding-inline-start: var(--rail); }
+  html:not([data-xr="true"]) #root:has(.fullPageReader:not(.besideRail)) { padding-inline-start: 0; }
+  html:not([data-xr="true"]) #root .sectionBar > * { display: none; }
+  html:not([data-xr="true"]) #root nav.glassBar.rail {
+    inset: calc(var(--top) + 8px) auto max(var(--bottom), 10px) calc(10px + env(safe-area-inset-left)); width: 72px; margin: 0; padding: 6px;
+    flex-direction: column; justify-content: space-between; border-radius: 26px; overflow: hidden auto; scrollbar-width: none; touch-action: pan-y;
+  }
+  html:not([data-xr="true"]) #root nav.glassBar.rail button { position: relative; flex: none; width: 100%; min-height: 46px; padding: 0; gap: 1px; border-radius: 16px; font-size: 11.5px; }
+  #root nav.glassBar.rail .glassLens { border-radius: 16px; }
+  #root nav.glassBar.rail button svg { width: 20px; height: 20px; }
+  #root nav.glassBar.rail .newGroup { margin-block-start: 7px; }
+  #root nav.glassBar.rail .newGroup::after { content: ""; position: absolute; inset: -4px 14px auto; border-block-start: 1px solid var(--today-edge, var(--line)); }
+  /* Everything else is already on the rail. */
+  html:not([data-xr="true"]) #root .homeDrawer .onRail, html:not([data-xr="true"]) #root .homeDrawer hr { display: none; }
 }

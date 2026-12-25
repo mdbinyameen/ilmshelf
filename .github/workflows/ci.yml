@@ -22,6 +22,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: python3 tools/public_release_audit.py
       - run: npm run test:core
+      - run: node agent/cli.mjs prayer-times 51.5 -0.12 --timezone Europe/London
       - run: python3 -m unittest discover -s tools -p '*_test.py'
       - run: npx playwright install --with-deps chromium
       # The prayer UI does not need the private/generated book library.

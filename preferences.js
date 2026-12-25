@@ -79,6 +79,7 @@ const settingShapes = {
   "nur.tafsir": word,
   feedTopics: (value) => Array.isArray(value) && value.length < 20 && value.every(count),
   "quran.lens": object,
+  "nur.paper": object,
 };
 // Kept beside the prayer log. The saved location and reminders are left out.
 const prayerSettings = (value) => Object.fromEntries(

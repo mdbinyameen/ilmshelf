@@ -1,8 +1,8 @@
 # Releasing
 
-A release starts only when someone starts it. Merging a pull request into `main` does not publish.
+Merging any pull request into `main` starts **Release IlmShelf**. It publishes a GitHub release and uploads the bundle to Play internal testing. Merge only what is ready to be public. This route has not yet completed a full release.
 
-Branches made before v1.2.6 may still contain an old `release.yml` that publishes when their pull request is merged, including to Google Play. GitHub also marks an old pull request as merged when its commits reach `main` through another one. Before merging, check that no open pull request has `types: [closed]` in its `release.yml`. Afterwards, check the Actions page for unexpected release runs.
+To stop a release, cancel its run on the Actions page before it publishes.
 
 ## 1. Prepare the version
 
@@ -28,7 +28,7 @@ git switch main && git pull --ff-only
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.
 
-**From GitHub Actions.** Start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to Play internal testing. This route has not yet completed a full release.
+**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to Play internal testing.
 
 `./tools/release.sh --check` tests and builds locally without changing versions. The script stops if the tag already exists.
 

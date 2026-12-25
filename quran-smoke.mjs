@@ -6,14 +6,17 @@ const server = await preview({
 });
 const url = "http://127.0.0.1:" + server.httpServer.address().port;
 const browser = await chromium.launch();
+const tajweed = (p) => p.getByRole("switch", { name: "Tajweed" });
 // Folded: the whole surah is one running text, and the place is remembered.
 async function checkContinuous(p, button) {
   const text = p.locator('.quranScroll .bookText[lang="ar"]');
   const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("nur.reading"))?.ayah);
   await button("Full surah").tap();
-  await button("English").tap();
-  await button("Urdu").tap();
+  await button("Read").tap();
   await text.waitFor();
+  // Read shows the Arabic alone.
+  assert.equal(await p.locator('.quranScroll .bookText:not([lang="ar"])').count(), 0);
+  assert.equal(await p.locator(".languageOptions").count(), 0);
   assert.equal(await text.count(), 1);
   assert.equal(await text.locator("[data-ayah]").count(), 7);
   // Ayahs share lines instead of starting new ones.
@@ -24,22 +27,23 @@ async function checkContinuous(p, button) {
   await p.locator(".nextSurah").tap();
   await text.locator('[data-ayah="286"]').waitFor();
   // Tajweed colours the running text too, not only a single ayah.
-  await button("Tajweed").tap();
+  await tajweed(p).tap();
   await text.locator("[data-rule]").first().waitFor();
   assert.ok(await text.evaluate((el) => new Set([...el.querySelectorAll("[data-rule]")].map((part) => getComputedStyle(part).color)).size) >= 3);
-  await button("Tajweed").tap();
+  await tajweed(p).tap();
   await p.waitForTimeout(500); // the view ignores its own scrolling for a moment
   await p.locator("main").evaluate((el) => el.scrollTo(0, 6000));
   await p.waitForFunction(() => JSON.parse(localStorage.getItem("nur.reading"))?.ayah > 5);
   const ayah = await stored();
   assert.ok(await p.locator("main").evaluate((el) => el.scrollTop > 5900));
-  await button("English").tap();
+  await button("Translate").tap();
+  if (await button("English").getAttribute("aria-pressed") !== "true") await button("English").tap();
   await p.locator('.quranScroll .bookText[lang="en"]').first().waitFor();
   const top = await p.locator(`[data-ayah="${ayah}"]`).evaluate((el) => el.getClientRects()[0].top);
   assert.ok(top > 0 && top < 810, "Lost the place: " + top);
   await p.locator(`[data-ayah="${ayah}"]`).tap();
   await button("Share ayah 2:" + ayah).waitFor();
-  await button("Urdu").tap();
+  await button("Read").tap();
   await button("Index").tap();
   await p.locator(".surahRow").first().tap();
   await button("Ayah mode").tap();
@@ -49,10 +53,8 @@ async function checkBook(p, button) {
   const pages = p.locator(".bookPaging b");
   const ayah = (n) => p.locator(`[data-ayah="${n}"]`);
   await ayah(1).waitFor();
+  await button("Read").tap();
   assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
-  assert.equal(await button("Ayah mode").count(), 0);
-  await button("English").tap();
-  await button("Urdu").tap();
   await button("Index").tap();
   await p.locator(".surahRow").nth(1).tap();
   await pages.filter({ hasText: /^Al-Baqarah · 1 of \d+$/ }).waitFor();
@@ -82,7 +84,7 @@ async function checkBook(p, button) {
   await p.waitForFunction(() => window.sharedAyah);
   assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/2/" + n + "$"));
   await button("Close ayah actions").tap();
-  await button("Tajweed").tap();
+  await tajweed(p).tap();
   await p.locator(".bookFlow [data-rule]").first().waitFor();
   await pages.filter({ hasText: /· 2 of/ }).waitFor();
   await p.keyboard.press("ArrowRight");
@@ -94,7 +96,8 @@ async function checkBook(p, button) {
   await tapAyah(2);
   await button("Words").tap();
   await p.locator(".verseStudy .wordRow").first().waitFor();
-  await button("Words & grammar").tap();
+  await button("Read").tap();
+  await button("Full surah").tap();
   await ayah(2).waitFor();
   console.log("Quran checks passed 768");
 }
@@ -249,19 +252,19 @@ try {
     await button("Same root").tap();
     await button("1:3:1").tap();
     await verse.getByText("Grammar · 1:3:1").waitFor();
-    await button("Tajweed").tap();
+    await tajweed(p).tap();
     await verse.locator(".studyWord [data-rule]").first().waitFor();
     await verse.locator(".studyWord").first().tap();
     await button("1:1:3").tap();
     await verse.getByText("Grammar · 1:1:3").waitFor();
-    assert.equal(await button("Tajweed").getAttribute("aria-pressed"), "true");
+    assert.equal(await tajweed(p).getAttribute("aria-checked"), "true");
     await button("1:3:1").tap();
     await verse.getByText("Grammar · 1:3:1").waitFor();
     await check(3);
     await button("Next").tap();
     const step = 1;
     await check(3 + step);
-    assert.equal(await button("Tajweed").getAttribute("aria-pressed"), "true");
+    assert.equal(await tajweed(p).getAttribute("aria-checked"), "true");
     await button("Previous").tap();
     await check(3);
     {
@@ -282,7 +285,7 @@ try {
       await button("Previous").tap();
       await check(3);
     }
-    await button("Ayah mode").tap();
+    await button("Read").tap();
     await line.waitFor();
     const session = await p.context().newCDPSession(p);
     const box = await line.boundingBox();
@@ -305,7 +308,6 @@ try {
     await button("Continue: Al-Fatihah · Ayah " + (3 + step)).tap();
     await check(3 + step);
     await p.goto(url);
-    await button("Open menu").tap();
     await button("Saved").tap();
     await button("Al-Fatihah · Ayah " + ayah).tap();
     await check(ayah);

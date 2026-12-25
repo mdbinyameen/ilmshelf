@@ -11,14 +11,15 @@ export async function voiceSupport() {
 
 // Calls onText(text, finished) while a phrase is being recited and once at its end.
 // Returns a function that stops listening.
-export async function listen({ onText, onState }) {
+export async function listen({ onText, onState, mic = "phone" }) {
   const handles = await Promise.all([
     Native.addListener("heard", ({ text, finished }) => onText(text, finished)),
     Native.addListener("listening", ({ active, message }) => onState(active, message)),
   ]);
   const release = () => handles.forEach((handle) => handle.remove());
   try {
-    await Native.listen();
+    const { mic: used } = await Native.listen({ mic });
+    if (mic === "worn" && used === "phone") onState(true, "No microphone was found on your glasses or earbuds. Using the phone’s.");
   } catch (error) {
     release();
     throw error;

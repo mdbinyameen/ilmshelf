@@ -1,5 +1,5 @@
 // Arabic OCR that runs on the device. The photo is never uploaded.
-let ready;
+let ready, reading;
 function engine() {
   ready ??= import("tesseract.js").then(async ({ createWorker, OEM, PSM }) => {
     const worker = await createWorker("ara", OEM.LSTM_ONLY, {
@@ -26,12 +26,18 @@ export async function readArabic(source, area) {
   context.filter = "grayscale(1) contrast(1.3)";
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
-  const worker = await engine();
-  return (await worker.recognize(canvas)).data.text;
+  const opened = engine();
+  const worker = await opened;
+  if (opened !== ready) throw new Error("Reading was stopped.");
+  reading = worker.recognize(canvas);
+  return (await reading).data.text;
 }
 
 export async function closeOcr() {
   const worker = ready;
   ready = null;
-  await (await worker?.catch(() => null))?.terminate();
+  const open = await worker?.catch(() => null);
+  // Closing the engine in the middle of a picture makes it fail outside our reach.
+  await reading?.catch(() => null);
+  await open?.terminate();
 }

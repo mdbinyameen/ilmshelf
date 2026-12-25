@@ -151,9 +151,12 @@ export function matchReading(match, text) {
   // enough text, or most of a short verse.
   const verses = [...new Set(found.filter(({ verse, heard, covered, letters }) =>
     verse && heard >= 0.66 && (letters >= 16 || covered >= 0.6)).map(({ verse }) => verse))];
-  if (verses.length === 1) return found.find(({ verse }) => verse);
+  if (verses.length === 1) return found.find(({ verse }) => verse === verses[0]);
   // Two different verses can share a picture. Let the reader choose.
   if (verses.length) return { status: "ambiguous", verse: null, candidates: verses.slice(0, 6) };
-  const close = found.filter(({ candidates }) => candidates.length).sort((a, b) => b.heard - a.heard)[0];
-  return close ? { ...close, status: "ambiguous", verse: null } : found[0];
+  // Random letters fit some verse a little, so even a suggestion needs half of the text to fit.
+  // Repeated verses that were read exactly have no letter count.
+  const close = found.filter(({ candidates, heard, covered, letters }) =>
+    candidates.length && (!letters || (heard >= 0.5 && (letters >= 10 || covered >= 0.6)))).sort((a, b) => b.heard - a.heard)[0];
+  return close ? { ...close, status: "ambiguous", verse: null } : { ...found[0], status: "unknown", verse: null, candidates: [] };
 }

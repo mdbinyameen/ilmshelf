@@ -80,7 +80,7 @@ export function SurahText({ rows, basmala, at, options, colours, picked, opened,
   );
 }
 
-export function AyahBar({ at, picked, close, isMarked, bookmark, share, tafsir, study }) {
+export function AyahBar({ at, picked, close, isMarked, bookmark, share, study }) {
   const place = { id: "quran", vi: 0, at, ayah: picked };
   return (
     <div className="ayahBar" role="group" aria-label={`Ayah ${at}:${picked} actions`}>
@@ -89,8 +89,8 @@ export function AyahBar({ at, picked, close, isMarked, bookmark, share, tafsir, 
         <Bookmark size={20} fill={isMarked(place) ? "currentColor" : "none"} />Save
       </button>
       <button aria-label={`Share ayah ${at}:${picked}`} onClick={() => share(picked)}><Share2 size={20} />Share</button>
-      <button onClick={() => tafsir(picked)}><BookOpenText size={20} />Tafsir</button>
-      <button onClick={() => study(picked)}><Languages size={20} />Words</button>
+      <button onClick={() => study(picked, "Tafsir")}><BookOpenText size={20} />Tafsir</button>
+      <button onClick={() => study(picked, "Words")}><Languages size={20} />Words</button>
       <button aria-label="Close ayah actions" onClick={close}><X size={20} /></button>
     </div>
   );

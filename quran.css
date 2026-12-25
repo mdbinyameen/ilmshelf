@@ -21,16 +21,44 @@
 .juzSurahs { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 52px; }
 #root .juzSurahs button { min-height: 44px; padding-inline: 12px; border-radius: 12px; font-size: 13.5px; color: var(--ink); background: var(--soft); }
 
-/* One icon bar for how the Quran looks */
+/* How the Quran looks: a title row, one toggle and one switch, then the tabs */
+#root .quranToolbar { padding: 0; }
 #root .quranToolbar .bookbar { gap: 2px; }
 #root .quranToolbar .bookbar button { flex: none; min-width: 44px; margin: 0; }
 .quranToolbar .bookbar strong { flex: 1; font: 400 21px/1.2 "Literata Variable", serif; }
-.quranView { display: flex; gap: 2px; max-width: 620px; margin-inline: auto; }
-.quranView button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 52px; border-radius: 12px; color: var(--muted); font-size: 11.5px; }
-.quranView i { height: 20px; font: 600 19px/20px "Figtree Variable", Amiri, serif; }
-.quranView i:lang(ur) { font: 19px/14px Amiri, serif; }
-.quranView button[aria-pressed="true"] { color: var(--ink); background: var(--soft); font-weight: 600; }
-.quranView button[aria-pressed="true"] :is(svg, i) { color: var(--green); }
+.quranView { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 4px; }
+#root .ayahOrSurah { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--soft); }
+#root .ayahOrSurah button { position: relative; min-width: 78px; min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--muted); }
+#root .ayahOrSurah button[aria-pressed="true"] { color: var(--green); }
+#root .ayahOrSurah .glassLens { border-radius: 999px; }
+#root .tajweedSwitch { gap: 10px; font-size: 15px; font-weight: 600; }
+.tajweedSwitch i { position: relative; width: 46px; height: 27px; border-radius: 20px; background: color-mix(in srgb, var(--muted) 45%, var(--paper)); transition: background 0.18s; }
+.tajweedSwitch i::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: transform 0.18s; }
+.tajweedSwitch[aria-checked="true"] i { background: var(--solid); }
+.tajweedSwitch[aria-checked="true"] i::after { transform: translateX(19px); }
+.quranModes { display: flex; }
+#root .quranModes button { flex: 1 1 0; min-width: 0; padding: 0; border-block-end: 3px solid transparent; font-size: 15px; font-weight: 600; color: var(--muted); }
+#root .quranModes button[aria-pressed="true"] { color: var(--green); border-color: var(--green); }
+/* The languages float over the page, so the words pass behind the glass. */
+.quranToolbar.withLanguages { margin-block-end: 66px; }
+.languageOptions { position: absolute; inset: 100% 0 auto; display: flex; justify-content: center; gap: 10px; padding-block-start: 12px; pointer-events: none; }
+#root .languageOptions button {
+  pointer-events: auto; min-width: 92px; min-height: 46px; padding: 0 18px; gap: 6px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--paper) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.9); backdrop-filter: blur(var(--glass-blur)) saturate(1.9);
+  box-shadow: inset 1.5px 2px 1.5px -0.5px #fff, inset -1.5px -2px 1.5px -1px #ffffffd9, inset 0 0 14px #ffffff66, 0 0 0 0.5px #4a3b1f40, 0 8px 24px #2b221233;
+}
+html[data-theme="Dark"] #root .languageOptions button { box-shadow: inset 1.5px 2px 1.5px -0.5px #ffffff80, inset -1.5px -2px 1.5px -1px #ffffff40, inset 0 0 14px #ffffff14, 0 0 0 0.5px #0009, 0 8px 24px #0008; }
+#root .languageOptions button[aria-pressed="true"] { color: var(--green); background: color-mix(in srgb, color-mix(in srgb, var(--green) 24%, var(--paper)) 72%, transparent); }
+#root .books.inReader[data-reader="quran"] { scroll-padding-block-start: calc(var(--head) + 226px); }
+@media (prefers-reduced-transparency: reduce) { #root .languageOptions button { background: var(--paper); backdrop-filter: none; } }
+@media (min-width: 580px) {
+  .quranToolbar { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; }
+  .quranModes { grid-column: 1 / -1; }
+  #root .books.inReader[data-reader="quran"] { scroll-padding-block-start: calc(var(--head) + 174px); }
+}
+.ayahTafsir { margin-block-start: 8px; }
+.ayahTafsir h3 { margin: 0 0 6px; font-size: 16px; color: var(--gold); }
 
 /* Facing pages */
 .quranBook { --gap: clamp(36px, 7vw, 84px); }
@@ -75,6 +103,9 @@ html[data-theme="Dark"]:not([data-xr="true"]) .surahBand { background: radial-gr
 .books:not(.fullPageReader) .readerSettings { min-height: 40px; margin: 0; padding: 0; color: var(--muted); font-size: 13px; }
 .bookTools[hidden] { display: none; }
 #root .ayahActions { margin: 0; }
+/* Save and share sit beside the closed reading settings. */
+#root .readerSettings[aria-expanded="false"] ~ .pageSurface .ayahActions { position: relative; margin-block-start: -56px; }
+/* The ayah actions share its line, and their box would otherwise cover it. */
+.readerSettings[aria-expanded="false"] { position: relative; z-index: 1; width: fit-content; }
 #root .ayahActions button { min-width: 46px; padding: 0; justify-content: center; border: 0; border-radius: 50%; }
 .fullPageReader .quranScroll .ayahBar { bottom: calc(-24px - var(--bottom)); padding-block-end: calc(18px + var(--bottom)); }
-@media (width < 420px) { .quranView button { font-size: 10.5px; } }

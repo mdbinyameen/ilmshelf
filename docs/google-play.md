@@ -59,8 +59,8 @@ Compare these with the final build before you submit.
 | Feature | What to declare |
 | --- | --- |
 | Location | Asked for when the user taps **Use current location**. A nearby-mosque search sends rounded coordinates to an OpenStreetMap service |
-| Microphone | Asked for when the user taps **Listen to recitation**. The phone's speech service may send audio to its provider |
-| Camera | Asked for when the user opens the live camera in Quran Lens. Pictures are read on the device and never kept |
+| Microphone | Asked for when the user starts listening in Quran Lens, or asks the phone's assistant to. The user can choose the microphone of connected glasses or earbuds. The phone's speech service may send audio to its provider |
+| Camera | Asked for when the user opens the live camera in Quran Lens, or asks the phone's assistant to. Pictures are read on the device and never kept |
 | Photos | Quran Lens reads them on the device and does not keep them |
 | Files | On Android the user can pick one file for automatic backup. IlmShelf can open only that file. The backup is encrypted with the user’s passphrase, and holds prayer history, which Play may treat as religious information |
 | Physical activity | Used by the watch for prayer counting. It does not read heart rate, body sensors or Health Connect |

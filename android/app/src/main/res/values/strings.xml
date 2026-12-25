@@ -4,4 +4,8 @@
     <string name="title_activity_main">IlmShelf</string>
     <string name="package_name">app.nur.daily</string>
     <string name="custom_url_scheme">app.nur.daily</string>
+    <string name="open_camera">Translate the Quran</string>
+    <string name="open_live">Live translation</string>
+    <string name="open_glasses">Glasses view</string>
+    <string name="assistant_description">Today’s reading, prayer times and ayahs of the Quran</string>
 </resources>

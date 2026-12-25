@@ -1,13 +1,10 @@
 import initSqlJs from "sql.js";
 import wasm from "sql.js/dist/sql-wasm-browser.wasm?url";
 import { gunzipSync } from "fflate";
+import { get } from "./packaged-file.js";
 
 let engine;
-export async function get(path, signal) {
-  const result = await fetch(path, { signal });
-  if (!result.ok) throw Error("Reading failed");
-  return result;
-}
+export { get };
 export { fold } from "./text-normalization.js";
 export async function loadBook(path, signal) {
   engine ??= fetch(wasm)

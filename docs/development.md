@@ -7,7 +7,7 @@ Some folders, storage keys and build options still use the old names `nur` and `
 ## Requirements
 
 - Node 22.12 or later
-- For Android: JDK 21 and Android SDK 36
+- For Android: JDK 21 and Android SDK 37
 - For iOS and Apple Watch: a Mac with Xcode
 - For the library: Python 3.11 or later, `curl`, Poppler, `uv` and about 7 GB of free space
 
@@ -65,6 +65,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `smoke.mjs` | Main screens |
 | `layout-smoke.mjs` | Narrow, wide and folding layouts |
 | `quran-smoke.mjs` | Quran reader and word study |
+| `paper-smoke.mjs` | Paper reader, My PDFs and Find books, with a simulated Android phone |
 | `course-smoke.mjs` | Arabic course and timelines |
 | `learning-smoke.mjs` | Hadith, duas and book browsing |
 | `hybrid-smoke.mjs` | Book search |
@@ -74,6 +75,8 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |
 | `library-downloads-smoke.mjs` | Play download screen |
 | `play-search-smoke.mjs` | Search with Play packs. Stage the Play assets first |
+
+`AssistantServiceTest.kt` calls the Android assistant actions on a connected device with Android 16 or later: `./gradlew :app:connectedDebugAndroidTest`. On the first Android 17 emulator image, every call timed out, including those to Google's own apps. The Canary image works.
 
 Without the library, `library-downloads-smoke.mjs`, `prayer-reliability-smoke.mjs` and `ILMSHELF_CORE_TESTS=1 node prayer-smoke.mjs` still work after `npx vite build`.
 
@@ -99,10 +102,12 @@ Pull requests run three workflows:
 | Duas | `duas.js`, `dua-list.json`, `Learning.jsx` |
 | Urdu and Roman Urdu | `Urdu.jsx`, `urdu-roman.js`, `public/roman-words.json` |
 | Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js` |
+| Command line and MCP server | `agent/`, `.claude-plugin/`, `packaged-file.js` |
+| Phone assistant actions | `BaseAssistantService.kt`, `OpenActivity.java`, `shortcuts.xml`, `AssistantIntents.swift`, `open-request.js` |
 | Book search | `hybrid-search.js`, `hybrid-ranking.js`, `search-worker.js` |
 | Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
 | Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
-| Quran Lens | `features/quran-ai/`, `QuranVoice.java`, `LensDevices.java` |
+| Quran Lens | `features/quran-ai/`, `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
 | Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
 | Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
 | Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |

@@ -1,6 +1,6 @@
 import { unpack } from "./library-data";
 import { meaning } from "./hybrid-search.js";
-import { isExternalOnlyResearchSource } from "./research-sources";
+import { allowed } from "./research-sources";
 import { smartSearch } from "./smart-rank.js";
 
 const cache = new Map();
@@ -14,15 +14,6 @@ function read(key) {
   }
   return cache.get(key);
 }
-
-const allowed = (found) => {
-  const results = found.results.map((group) => ({
-    ...group,
-    rows: group.rows.filter((row) => !isExternalOnlyResearchSource(row.source, row.url)),
-  })).filter((group) => group.rows.length);
-  const shown = new Set(results.flatMap((group) => group.rows.map((row) => row.id)));
-  return { ...found, results, answer: found.answer && { ...found.answer, points: found.answer.points.filter((p) => shown.has(p.id)) } };
-};
 
 let latest;
 self.onmessage = async ({ data: { query, request, offset = 0 } }) => {

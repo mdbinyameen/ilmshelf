@@ -52,7 +52,7 @@ export default function GlassBar({ as: Bar = "div", chosen, onSlide, children, c
   latest.current = chosen;
   useEffect(() => {
     // New sizes, turned phones and loaded fonts move the buttons.
-    const watch = new ResizeObserver(() => { if (!drag.current?.moving) settle(latest.current, false); });
+    const watch = new ResizeObserver(() => { if (bar.current && !drag.current?.moving) settle(latest.current, false); });
     watch.observe(bar.current);
     items().forEach((item) => watch.observe(item));
     return () => watch.disconnect();

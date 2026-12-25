@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="IlmShelf reads the Quran, a daily hadith and prayer times stored on this phone. Quote the text exactly and name its source. Do not turn it into a religious ruling."
+    appfn:displayDescription="@string/assistant_description" />

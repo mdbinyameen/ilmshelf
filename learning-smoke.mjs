@@ -99,7 +99,6 @@ try {
     () => document.querySelector("p[lang=en]").textContent.length > 40,
   );
   await p.setViewportSize({ width: 745, height: 790 });
-  await click("Open menu");
   await click("Explore");
   await shot("explore");
   console.log(

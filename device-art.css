@@ -1,0 +1,9 @@
+.deviceCard { display: grid; justify-items: center; gap: 4px; padding: 20px 18px 18px; border-radius: 22px; background: radial-gradient(70% 62% at 50% 38%, color-mix(in srgb, var(--gold) 17%, transparent), transparent), var(--soft); font-size: 14px; line-height: 1.45; text-align: center; }
+.deviceCard svg { width: min(100%, 300px); height: 196px; margin-block-end: 10px; filter: drop-shadow(0 14px 16px #10222433); transition: opacity 0.4s, filter 0.4s; }
+.deviceCard[data-on="false"] svg { opacity: 0.42; filter: grayscale(1); }
+.deviceCard b { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.deviceCard b::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
+.deviceCard[data-on="true"] b::before { border-color: var(--green); background: var(--green); }
+.deviceCard text { font-family: "Figtree Variable", sans-serif; }
+.deviceCard .artSerif { font-family: "Literata Variable", serif; }
+.deviceCard .artArabic { font-family: Amiri, serif; }

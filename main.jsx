@@ -1,5 +1,6 @@
 import excludedEditions from "./excluded-editions.json";
-import AppMenu from "./AppMenu.jsx";
+import AppMenu, { pages as menuPages } from "./AppMenu.jsx";
+import { useSpreadWidth } from "./page-turn.js";
 import CalendarSheet from "./CalendarSheet.jsx";
 import ReportReading from "./ReportReading.jsx";
 import { Sky } from "./TodayIntro.jsx";
@@ -10,6 +11,7 @@ import { Heart, Moods, Pause } from "./Heart.jsx";
 import { endless, moodFeed, factCards, hadithCards, storyCards } from "./endless-feed.js";
 import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
 import { stopAutoBackup, watchAutoBackup } from "./auto-backup.js";
+import { watchOpenRequests } from "./open-request.js";
 import { paintSystemBars } from "./system-bars.js";
 import { duaBooks, duaCount, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
@@ -25,6 +27,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
+  House,
+  CircleUserRound,
   Watch,
   Moon,
   HandHeart,
@@ -138,6 +142,13 @@ function App() {
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
+  // Unfolded, every section fits in a rail on the left. Glasses keep their own bar.
+  const rail = useSpreadWidth() && document.documentElement.dataset.xr !== "true";
+  const sections = !rail ? tabs : [
+    [0, "Today", House], ...tabs,
+    ...menuPages.map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
+    ...(supportsWatch ? [[9, "Watch", Watch]] : []), ["profiles", "Profiles", CircleUserRound],
+  ];
   const [mode, setMode] = useLocal("appearance", "System");
   const [savedGlass, setGlass] = useLocal("nur.glass", "Frosted");
   const glass = savedGlass === "Clear" ? "Clear" : "Frosted";
@@ -439,7 +450,7 @@ function App() {
   useEffect(() => {
     function back(event) {
       const dialog = document.querySelector("dialog[open]");
-      if (dialog) dialog.close();
+      if (dialog) { if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close(); }
       else if (
         !window.dispatchEvent(
           new Event("nibrasReaderBack", { cancelable: true }),
@@ -466,6 +477,15 @@ function App() {
     navigate(destination === "profiles" ? 0 : destination);
     if (destination === "profiles") profilesOpen(true);
   }
+  const [lens, openLens] = useState(null);
+  const goTo = useRef();
+  goTo.current = (place) => {
+    drawer.current?.close();
+    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    openLens({ place });
+    navigate(12);
+  };
+  useEffect(() => watchOpenRequests((place) => goTo.current(place)), []);
   const onHome = !page && !open && !verse && !readingPlace && !research && !profilePage;
   const underSky = onHome && !wide && !awayFromTop;
   useEffect(() => {
@@ -695,7 +715,7 @@ function App() {
         />
       ) : page === 12 && !verse ? (
         <React.Suspense fallback={<main className="library"><p>Loading…</p></main>}>
-          <QuranFinder back={() => navigate(0)} openVerse={setVerse} openStore={openStore} />
+          <QuranFinder request={lens} back={() => { openLens(null); navigate(0); }} openVerse={setVerse} openStore={openStore} />
         </React.Suspense>
       ) : page === 11 && !verse ? (
         <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
@@ -1132,18 +1152,23 @@ function App() {
         logs={logs}
         events={events}
       />
-      <GlassBar as="nav" aria-label="Main sections" chosen={tabs.findIndex(([destination]) => destination === currentTab)}
-        onSlide={(index) => navigate(tabs[index][0])}>
-        {tabs.map(([destination, label, Icon]) => (
+      <GlassBar key={rail ? "rail" : "dock"} as="nav" className={rail ? "rail" : ""} aria-label="Main sections"
+        chosen={sections.findIndex(([destination]) => destination === (profilePage ? "profiles" : onHome ? 0 : currentTab))}
+        onSlide={rail ? undefined : (index) => navigate(tabs[index][0])}>
+        {sections.map(([destination, label, Icon, name]) => (
           <button
             key={label}
-            aria-current={currentTab === destination ? "page" : undefined}
-            onClick={() => navigate(destination)}
+            aria-label={name}
+            title={name}
+            className={rail && [4, supportsWatch ? 9 : "profiles"].includes(destination) ? "newGroup" : undefined}
+            aria-current={(profilePage ? "profiles" : onHome ? 0 : currentTab) === destination ? "page" : undefined}
+            onClick={() => rail ? openDrawerPage(destination) : navigate(destination)}
           >
             <Icon size={22} />
             {label}
           </button>
         ))}
+        {rail && <button aria-haspopup="dialog" onClick={() => drawer.current.showModal()}><Menu size={22} />More</button>}
       </GlassBar>
       <div className="appToast" role="status">{notice}</div>
     </>

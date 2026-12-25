@@ -5,14 +5,16 @@ import { quran } from "../../library-data.js";
 import names from "../../tools/surah-names.json";
 import { createFollower, createMatcher, matchReading } from "./core.js";
 import { closeOcr, readArabic } from "./ocr.js";
+import { coverSystemBars } from "../../system-bars.js";
 import { canSeeDevices, openDeviceSettings, useAwake, useDevices } from "./devices.js";
-import { GlassesSettings, GlassesView } from "./Glasses.jsx";
+import { GlassesSettings, GlassesView, MicChoice } from "./Glasses.jsx";
+import DeviceCard, { AudioArt } from "../../DeviceArt.jsx";
 import LiveCamera from "./LiveCamera.jsx";
 import { readLensSettings, saveLensSettings } from "./settings.js";
 import { listen, silence, speak, voiceSupport } from "./voice.js";
 import "./panel.css";
 
-export default function QuranAI({ back, openVerse, openStore }) {
+export default function QuranAI({ request, back, openVerse, openStore }) {
   const [rows, setRows] = useState(null);
   const [support, setSupport] = useState({});
   const [tab, showTab] = useState("find");
@@ -34,10 +36,13 @@ export default function QuranAI({ back, openVerse, openStore }) {
   const [live, setLive] = useState(false); // listening and speaking together
   const alive = useRef(true), stop = useRef(null), starting = useRef(0), prefs = useRef({});
   const shown = useRef(null), lastRead = useRef(null);
+  const lastSeen = useRef([]); // what the previous camera reading suggested
   const talking = useRef(false), upNext = useRef(null);
   useAwake(listening);
   // Without earbuds the translation stays silent, so it never surprises a mosque or a room.
-  const mayPlay = (automatic || live) && (!settings.earbudsOnly || !devices || Boolean(devices.earbuds));
+  const inXR = document.documentElement.dataset.xr === "true"; // A headset's own speakers are at the ears.
+  const mayPlay = (view === "glasses" ? settings.glassesVoice : automatic || live) &&
+    (!settings.earbudsOnly || !devices || inXR || Boolean(devices.earbuds));
   prefs.current = { ...settings, mayPlay };
 
   const stopListening = useCallback(() => {
@@ -124,8 +129,11 @@ export default function QuranAI({ back, openVerse, openStore }) {
       if (found.verse && !again) return setStatus("Checking… hold still");
       if (!found.verse) {
         if (shown.current) return setStatus("Showing the last verse. Move to the next line.");
-        setCandidates(found.candidates.slice(0, 3));
-        return setStatus(found.candidates.length ? "It may be one of these. Tap the right one, or hold closer." : "Hold one line of the Quran inside the frame.");
+        // Noise suggests something else each time. A real line suggests the same verses again.
+        const same = found.candidates.filter((item) => lastSeen.current.includes(item)).slice(0, 3);
+        lastSeen.current = found.candidates;
+        setCandidates(same);
+        return setStatus(same.length ? "It may be one of these. Tap the right one, or hold closer." : "Hold one line of the Quran inside the frame.");
       }
     }
     // Keep the last verse on screen when a phrase is not recognised.
@@ -158,6 +166,11 @@ export default function QuranAI({ back, openVerse, openStore }) {
     }
   };
   const closeView = () => { setView(null); setReading(false); stopListening(); quiet(); };
+  useEffect(() => {
+    if (!view) return;
+    coverSystemBars(true);
+    return () => coverSystemBars(false);
+  }, [view]);
   // Back closes the camera or glasses view before leaving the page.
   useEffect(() => {
     if (!view) return;
@@ -165,7 +178,7 @@ export default function QuranAI({ back, openVerse, openStore }) {
     window.addEventListener("nibrasReaderBack", close);
     return () => window.removeEventListener("nibrasReaderBack", close);
   }, [view, stopListening]);
-  const forget = () => { setVerse(null); setCandidates([]); shown.current = lastRead.current = null; };
+  const forget = () => { setVerse(null); setCandidates([]); shown.current = lastRead.current = null; lastSeen.current = []; };
   const start = async (together = false) => {
     const attempt = ++starting.current;
     forget();
@@ -176,6 +189,7 @@ export default function QuranAI({ back, openVerse, openStore }) {
     setStatus("Listening…");
     try {
       const end = await listen({
+        mic: prefs.current.mic,
         onText: (text, finished) => hearRef.current(text, finished),
         onState: (active, message) => {
           if (!alive.current) return;
@@ -192,6 +206,20 @@ export default function QuranAI({ back, openVerse, openStore }) {
       setStatus(error.message);
     }
   };
+
+  const openCamera = () => { stopListening(); forget(); setStatus("Hold one line of the Quran inside the frame."); setView("camera"); };
+  // Opened by voice or from the app icon: go straight there once the Quran text is ready.
+  const handled = useRef(null);
+  useEffect(() => {
+    if (!request || !match || handled.current === request || support.speak === undefined) return;
+    handled.current = request;
+    quiet();
+    setView(null);
+    if (request.place === "camera") { showTab("find"); openCamera(); return; }
+    showTab(request.place === "glasses" ? "glasses" : "earbuds");
+    if (request.place === "glasses") setView("glasses");
+    if (support.listen) start(true);
+  }, [request, match, support]);
 
   const translation = verse && (language === "Urdu"
     ? <Urdu>{verse.urdu}</Urdu> : <p lang="en">{verse.english}</p>);
@@ -246,19 +274,17 @@ export default function QuranAI({ back, openVerse, openStore }) {
               {verseCard}
             </div>
           )}
-          <div className="lensDevice" data-on={Boolean(devices?.earbuds)}>
-            <Headphones size={26} />
-            <span>
-              <b>{devices?.earbuds ? "Connected" : devices ? "No earbuds connected" : "Connect your earbuds"}</b>
-              {devices?.earbuds || "Pair them in your phone’s Bluetooth settings. Sound then plays through them."}
-            </span>
-          </div>
+          <DeviceCard on={devices?.earbuds} art={<AudioArt name={devices?.earbuds} />}
+            title={devices?.earbuds || (devices ? "No earbuds connected" : "Connect your earbuds")}>
+            {devices?.earbuds ? "Connected" : "Pair them in your phone’s Bluetooth settings. Sound then plays through them."}
+          </DeviceCard>
           {canSeeDevices() && (
             <button className="lensButton" onClick={() => openDeviceSettings("bluetooth").catch((error) => setStatus(error.message))}>
               <Bluetooth size={20} /> {devices?.earbuds ? "Change earbuds" : "Connect earbuds"}
             </button>
           )}
           {languages}
+          {support.listen && canSeeDevices() && <MicChoice {...{ settings, change }} />}
           <label>Voice speed
             <select value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })}>
               <option value={0.8}>Slow</option><option value={1}>Normal</option><option value={1.2}>Fast</option>
@@ -273,18 +299,18 @@ export default function QuranAI({ back, openVerse, openStore }) {
           {support.speak && rows && (
             <button className="lensButton main" onClick={() => play(rows[1])}><Volume2 size={20} /> Play a test</button>
           )}
-          <small>Recitation is heard through the phone’s microphone, so keep the phone near the reciter. Your phone’s speech service may send that audio to its provider.</small>
+          <small>Keep the chosen microphone near the reciter. Your phone’s speech service may send that audio to its provider.</small>
           {!live && <p role="status">{status === "Ready" ? "" : status}</p>}
         </div>
       )}
       {tab === "glasses" && (
         <div className="lensSettings">
-          <GlassesSettings {...{ settings, change, devices, openStore }} openView={() => setView("glasses")} />
+          <GlassesSettings {...{ settings, change, devices, openStore }} verse={rows?.find(({ surah, ayah }) => surah === 112 && ayah === 1)} canListen={support.listen} canSpeak={support.speak} openView={() => setView("glasses")} />
         </div>
       )}
       {tab === "find" && (
         <>
-          <button className="lensCamera" disabled={!match || busy} onClick={() => { stopListening(); forget(); setStatus("Hold one line of the Quran inside the frame."); setView("camera"); }}>
+          <button className="lensCamera" disabled={!match || busy} onClick={openCamera}>
             <Camera size={34} strokeWidth={1.6} /><b>Point your camera</b>Hold it over a line of the Quran and read the translation
           </button>
           <div className="finderActions">
@@ -335,7 +361,8 @@ export default function QuranAI({ back, openVerse, openStore }) {
       )}
       {view === "glasses" && (
         <GlassesView {...{ verse, settings, status, listening }} canListen={support.listen && Boolean(match)}
-          toggleListening={listening ? stopListening : () => start()}
+          toggleListening={listening ? () => { stopListening(); quiet(); } : () => start(true)}
+          canSpeak={support.speak} toggleVoice={() => { if (settings.glassesVoice) quiet(); change({ glassesVoice: !settings.glassesVoice }); }}
           canRead={Boolean(match)} reading={reading} close={closeView}
           toggleCamera={() => { if (!reading) { stopListening(); forget(); setStatus("Point the phone at a line of the Quran."); } setReading(!reading); }}>
           {reading && <LiveCamera strip close={() => setReading(false)} onText={(text) => acceptRef.current(text, "camera")} />}

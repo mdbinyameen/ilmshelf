@@ -24,6 +24,7 @@ The Arabic lessons (`course.js`), prophet and seerah timelines (`prophets.js`), 
 
 ## Rules
 
+- Do not add PDFs, or links that download one. Readers add their own copies, and `scan-sizes.json` only recognises a volume by its size.
 - Do not store IslamQA.info answers. Link to them. The build rejects a library that contains them.
 - Do not treat software-read text as Quran text.
 - Pick verses and reports for a feeling or topic by reading them in full. Searching for a word finds texts about something else.

@@ -1,11 +1,13 @@
 import { Urdu } from "../../Urdu.jsx";
 import React, { useEffect, useState } from "react";
-import { Camera, Glasses as GlassesIcon, Mic, Square, X } from "lucide-react";
+import { Camera, Glasses as GlassesIcon, Mic, Square, Volume2, VolumeX, X } from "lucide-react";
+import DeviceCard, { GlassesArt } from "../../DeviceArt.jsx";
+import { glassesKind } from "../../device-kind.js";
 import names from "../../tools/surah-names.json";
 import { canSeeDevices, openDeviceSettings, useAwake } from "./devices.js";
 
 /** Black shows as clear glass in mirror glasses, so only the words are visible. */
-export function GlassesView({ verse, settings, status, listening, toggleListening, canListen, reading, toggleCamera, canRead, close, children }) {
+export function GlassesView({ verse, settings, status, listening, toggleListening, canListen, reading, toggleCamera, canRead, canSpeak, toggleVoice, close, children }) {
   const [controls, show] = useState(true);
   useAwake(true);
   useEffect(() => {
@@ -27,6 +29,7 @@ export function GlassesView({ verse, settings, status, listening, toggleListenin
         <div className="glassesControls">
           {canListen && <button onClick={toggleListening}>{listening ? <Square size={20} /> : <Mic size={20} />} {listening ? "Stop listening" : "Listen"}</button>}
           {canRead && <button onClick={toggleCamera}>{reading ? <Square size={20} /> : <Camera size={20} />} {reading ? "Stop camera" : "Camera"}</button>}
+          {canSpeak && <button aria-pressed={settings.glassesVoice} onClick={toggleVoice}>{settings.glassesVoice ? <Volume2 size={20} /> : <VolumeX size={20} />} {settings.glassesVoice ? "Voice on" : "Voice off"}</button>}
           <button onClick={close}><X size={20} /> Close</button>
           <span role="status">{status}</span>
         </div>
@@ -35,7 +38,16 @@ export function GlassesView({ verse, settings, status, listening, toggleListenin
   );
 }
 
-export function GlassesSettings({ settings, change, devices, openView, openStore }) {
+/** Which microphone hears the recitation. */
+export const MicChoice = ({ settings, change }) => (
+  <label>Listen through
+    <select value={settings.mic} onChange={(e) => change({ mic: e.target.value })}>
+      <option value="phone">Phone microphone</option><option value="worn">Glasses or earbuds microphone</option>
+    </select>
+  </label>
+);
+
+export function GlassesSettings({ settings, change, devices, verse, openView, openStore, canListen, canSpeak }) {
   const xr = document.documentElement.dataset.xr === "true";
   const [kind, choose] = useState(xr ? "xr" : "mirror");
   const [message, setMessage] = useState("");
@@ -47,13 +59,10 @@ export function GlassesSettings({ settings, change, devices, openView, openStore
       </div>
       {kind === "mirror" ? (
         <>
-          <div className="lensDevice" data-on={Boolean(devices?.display)}>
-            <GlassesIcon size={26} />
-            <span>
-              <b>{devices?.display ? "Display connected" : devices ? "No display found" : "Connect your glasses"}</b>
-              {devices?.display || "Plug the glasses into the phone, or connect them with screen casting."}
-            </span>
-          </div>
+          <DeviceCard on={devices?.display} art={<GlassesArt kind={glassesKind(devices?.display)} verse={verse} />}
+            title={devices?.display || (devices ? "No display found" : "Connect your glasses")}>
+            {devices?.display ? "Display connected" : "Plug the glasses into the phone, or connect them with screen casting."}
+          </DeviceCard>
           {canSeeDevices() && <button className="lensButton" onClick={() => openDeviceSettings("display").catch((error) => setMessage(error.message))}>Open screen casting</button>}
           <label>Text size
             <select value={settings.size} onChange={(e) => change({ size: Number(e.target.value) })}>
@@ -68,18 +77,20 @@ export function GlassesSettings({ settings, change, devices, openView, openStore
           <label className="lensSwitch">Show the Arabic too
             <input type="checkbox" checked={settings.arabic} onChange={(e) => change({ arabic: e.target.checked })} />
           </label>
+          {canSpeak && (
+            <label className="lensSwitch">Speak the translation
+              <input type="checkbox" checked={settings.glassesVoice} onChange={(e) => change({ glassesVoice: e.target.checked })} />
+            </label>
+          )}
+          {canListen && canSeeDevices() && <MicChoice {...{ settings, change }} />}
           <button className="lensButton main" onClick={openView}><GlassesIcon size={20} /> Open glasses view</button>
-          <small>The background is black, which looks clear in most mirror glasses. Keep IlmShelf open on the phone. The camera used is the phone’s, not the glasses’.</small>
+          <small>The background is black, which looks clear in most mirror glasses. Keep IlmShelf open on the phone. The camera used is the phone’s, not the glasses’. Glasses with a speaker are heard like earbuds. Their own microphone needs Android 13 or later, and not every speech service supports it.</small>
         </>
       ) : (
         <>
-          <div className="lensDevice" data-on={xr}>
-            <GlassesIcon size={26} />
-            <span>
-              <b>{xr ? "Running on Android XR" : "Install IlmShelf on your glasses"}</b>
-              {xr ? "The spatial layout is on." : "On Google Play, open the device list next to Install and select your XR glasses or headset."}
-            </span>
-          </div>
+          <DeviceCard on={xr} art={<GlassesArt kind="headset" verse={verse} />} title={xr ? "Running on Android XR" : "Install IlmShelf on your glasses"}>
+            {xr ? "The spatial layout is on." : "On Google Play, open the device list next to Install and select your XR glasses or headset."}
+          </DeviceCard>
           {!xr && canSeeDevices() && <button className="lensButton main" onClick={() => openStore().catch(() => setMessage("Couldn’t open Google Play."))}>Open Google Play</button>}
           <label>Window
             <select value={settings.window} onChange={(e) => change({ window: e.target.value })}>

@@ -8,3 +8,13 @@ export function isExternalOnlyResearchSource(source, url) {
     return false;
   }
 }
+
+/** Search results without passages that may only be linked to. */
+export const allowed = (found) => {
+  const results = found.results.map((group) => ({
+    ...group,
+    rows: group.rows.filter((row) => !isExternalOnlyResearchSource(row.source, row.url)),
+  })).filter((group) => group.rows.length);
+  const shown = new Set(results.flatMap((group) => group.rows.map((row) => row.id)));
+  return { ...found, results, answer: found.answer && { ...found.answer, points: found.answer.points.filter((p) => shown.has(p.id)) } };
+};

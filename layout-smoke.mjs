@@ -151,6 +151,7 @@ try {
     const on = document.querySelector("nav [aria-current]");
     return on?.textContent === name && Math.abs(on.getBoundingClientRect().left - lens.left) < 1;
   }, name);
+  await p.waitForFunction(() => document.querySelectorAll("nav button").length === 4);
   assert.match(await p.locator("nav").evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
   await section("Quran").click();
   await lensOn("Quran");
@@ -175,16 +176,18 @@ try {
   }));
   await click("Today");
   await p.setViewportSize({ width: 768, height: 800 });
+  // Unfolded, every section is on the left. It gives way only to a full page.
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
-    "Quran",
-    "Hadith",
-    "Duas",
-    "Prayers",
+    "Today", "Quran", "Hadith", "Duas", "Prayers", "Books", "Stories", "Lens",
+    "Learn", "Explore", "Saved", "Profiles", "More",
   ]);
   await click("Quran");
   await p.locator(".chapter").first().click();
   await p.locator(".bookFlow [data-ayah]").first().waitFor();
-  assert.equal(await p.locator("nav").isVisible(), false);
+  const rail = await p.locator("nav").boundingBox();
+  assert.ok(rail.x + rail.width <= (await p.locator(".bookFrame").boundingBox()).x);
+  await click("Full page");
+  await p.locator("nav").waitFor({ state: "hidden" });
   await click("Reading settings");
   await p.getByLabel("Page color").selectOption("Sepia");
   await p.getByLabel("Larger text").click();
@@ -196,17 +199,17 @@ try {
   await p.locator(".quranBook").waitFor();
   await click("Reading settings");
   await p.getByLabel("Page color").selectOption("Paper");
-  await click("Exit full page");
   await click("Today");
-  await p.getByLabel("Open menu").first().click();
+  await click("More");
+  await p.getByRole("dialog", { name: "IlmShelf menu" }).waitFor();
   await shot("navigation-drawer");
+  await p.keyboard.press("Escape");
   await click("Profiles");
   await click("Dark");
   await p.locator("html[data-theme=Dark]").waitFor();
   await click("Duas");
   await p.getByText(/Knowledge · Quran/).waitFor();
   await shot("duas7");
-  await p.getByLabel("Open menu").first().click();
   await click("Books");
   await p
     .locator(".shelfGrid button:visible")
@@ -220,12 +223,11 @@ try {
     .click();
   await p.locator(".typeset p[lang=ur]").first().waitFor();
   await p.getByText("Ayah 114:1", { exact: true }).first().waitFor();
-  await click("Exit full page");
+  if (!(await p.getByLabel("Jump to").isVisible())) await click("Reading settings");
   await p.getByLabel("Jump to").fill("114:2");
   await click("Go");
   await p.getByText("Ayah 114:2", { exact: true }).first().waitFor();
   await shot("volume7");
-  await click("Open menu");
   await click("Explore");
   await p.locator(".studyEntry").click();
   const input = p.getByLabel("Search the library", { exact: true });

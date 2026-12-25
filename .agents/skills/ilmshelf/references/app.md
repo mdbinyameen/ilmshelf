@@ -2,6 +2,7 @@
 
 The code layout is in `docs/development.md`. These are the points that are easy to get wrong.
 
+- `PaperReader.jsx` shows text books (`paper-source.js`) and PDFs on this device (`my-pdfs.js`). The native half is `ScanReader` on Android and iPhone.
 - `main.jsx` chooses screens by page number. When adding a page, check that opening an ayah from it still works and that Back returns to it.
 - Read and write saved data through `app-storage.js` and `profiles.js`. Direct `localStorage` use loses data on phones.
 - Keep the old `nur` and `nibras` names in keys, events and paths.
@@ -30,9 +31,17 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 
 `research-worker.js` finds passages, `smart-rank.js` orders and shortens them, and `topic-guide.js` maps common questions to checked references. It only quotes. An honest "No direct answer found" is better than a loose match. After a change, run `topic-guide.test.js` and try questions the topic guide does not cover.
 
+## Command line and MCP
+
+`agent/tools.js` defines every tool once, for both the command line and the MCP server. Search is the app's own `smart-rank.js`, so a ranking change affects both. The server writes only protocol messages to standard output. Keep the tools read-only, and keep the source and grading with every quotation. The guide is `docs/assistants.md`.
+
 ## Quran Lens
 
-The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct.
+The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
+
+## Phone assistant
+
+Android actions are in `BaseAssistantService.kt` and iPhone ones in `AssistantIntents.swift`. Both open the app through `PrayerBridge.open` and `open-request.js`. Keep `OpenActivity` unexported, so no app or website can start the camera or microphone. Never return the location.
 
 ## Library
 

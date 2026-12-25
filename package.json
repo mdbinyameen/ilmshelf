@@ -16,6 +16,9 @@
     "shelf": "sh tools/shelf.sh",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
   },
+  "bin": {
+    "ilmshelf": "agent/cli.mjs"
+  },
   "keywords": [],
   "author": "",
   "license": "UNLICENSED",

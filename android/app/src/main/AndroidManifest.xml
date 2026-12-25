@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Used only while the reader taps Listen in Quran Lens & Live. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Lets Quran Lens listen through the microphone of glasses or earbuds. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Used only while the live camera of Quran Lens is open. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -40,6 +42,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <service android:name=".LivePrayer" android:exported="true">
@@ -48,6 +51,21 @@
                 <data android:scheme="wear" android:host="*" android:path="/nibras/live"/>
             </intent-filter>
         </service>
+        <activity android:name=".OpenActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
+        <!-- Lets the phone's own assistant ask for a reading. Android allows only system assistants to call it. -->
+        <service
+            android:name=".AssistantService"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            android:exported="true"
+            tools:targetApi="36">
+            <property android:name="android.app.appfunctions.schema" android:value="app_functions_schema.xsd" />
+            <property android:name="android.app.appfunctions.v2" android:value="assistant_service.xml" />
+            <intent-filter><action android:name="android.app.appfunctions.AppFunctionService" /></intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/assistant_metadata" />
         <receiver android:name=".PrayerWidget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget"/>

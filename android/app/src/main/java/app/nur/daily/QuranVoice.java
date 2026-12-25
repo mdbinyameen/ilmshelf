@@ -5,7 +5,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -42,6 +44,8 @@ public class QuranVoice extends Plugin {
     private int failures;
     /** The microphone waits while the translation plays through a speaker. */
     private boolean muted;
+    /** The microphone of glasses or earbuds, or null for the phone's own. */
+    private WornMicrophone worn;
     private String partial = "";
     private final Runnable starter = this::startRecognizer;
     private TextToSpeech speech;
@@ -92,8 +96,11 @@ public class QuranVoice extends Plugin {
             }
             wanted = true;
             failures = 0;
+            closeWorn();
+            if ("worn".equals(call.getString("mic")) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                worn = WornMicrophone.find((AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE));
             startRecognizer();
-            call.resolve();
+            call.resolve(new JSObject().put("mic", worn == null ? "phone" : "worn"));
         });
     }
 
@@ -111,10 +118,24 @@ public class QuranVoice extends Plugin {
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+        if (worn != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                worn.feed(intent);
+            } catch (java.io.IOException | RuntimeException unavailable) {
+                closeWorn();
+                state(true, "The microphone on your glasses or earbuds could not be used. Using the phone’s.");
+            }
+        }
         recognizer.startListening(intent);
     }
 
+    private void closeWorn() {
+        if (worn != null) worn.close();
+        worn = null;
+    }
+
     private void restart(long delay) {
+        if (worn != null) worn.pause();
         main.removeCallbacks(starter);
         main.postDelayed(starter, delay);
     }
@@ -129,6 +150,7 @@ public class QuranVoice extends Plugin {
     private void endListening(String message) {
         boolean was = wanted;
         wanted = false;
+        closeWorn();
         if (recognizer != null) {
             recognizer.destroy();
             recognizer = null;
@@ -217,8 +239,10 @@ public class QuranVoice extends Plugin {
             // The microphone must not hear the translation from a speaker. Earbuds keep it private,
             // so listening goes on and nothing recited in the meantime is missed.
             AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-            if (LensDevices.earbuds(audio).isEmpty()) {
+            // The microphone on glasses sits next to their speaker, so it waits as well.
+            if (worn != null || LensDevices.earbuds(audio).isEmpty()) {
                 muted = true;
+                if (worn != null) worn.pause();
                 if (recognizer != null) recognizer.cancel();
             }
             if (speech != null && speechReady) {
@@ -243,6 +267,8 @@ public class QuranVoice extends Plugin {
             return;
         }
         speech.setSpeechRate(rate);
+        speech.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .setUsage(worn != null && worn.likeCall() ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA).build());
         String id = Long.toString(System.nanoTime());
         utterance = id;
         speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {

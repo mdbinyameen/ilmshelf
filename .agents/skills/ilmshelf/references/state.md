@@ -1,6 +1,6 @@
 # State
 
-Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 25 December 2026, at version 1.2.7. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -8,10 +8,13 @@ Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle
 - Automatic start on Wear OS through a whole prayer time, including battery use.
 - Automatic Tasbeeh. An earlier version counted nothing on a Galaxy Watch 7.
 - Quran Lens with a real mushaf page, live recitation, earbuds or glasses. Live translation was tested with typed text and simulated speech and camera.
+- The microphone and speaker of real glasses or earbuds, and Siri or Gemini calling the assistant actions. The Android actions were tested on an emulator. The iPhone ones were only compiled.
 - Automatic backup to Google Drive. Saving to a file, restarting and a deleted file were tested on an Android 15 emulator.
 - How smooth the glass bars are on a phone.
 - Android XR on a headset or glasses. Only the emulator was used.
 - Google Play pack delivery.
+- The paper reader and My PDFs with large scanned books. Adding, refusing, reading and going back were tested with small PDFs on an Android 17 emulator. The iPhone version was only compiled.
+- The names of connected watches, earbuds and glasses, and the picture chosen for each. They were tested with made-up names.
 
 ## Known gaps
 
@@ -26,9 +29,12 @@ Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle
 - Rights are not confirmed for every book and dataset. This blocks a public store release.
 - The first profile cannot be deleted. Added ones can.
 
-## Fixed after 1.2.6, not released
+## New in 1.2.7
 
 - New Today, Quran reader, stories, duas, Quran Lens, glass bars, dark theme, fonts, Roman Urdu and automatic backup.
+- Quran tab with Read, Translate, Words and Tafsir, all sections on the left when unfolded, paper reader, My PDFs, Find books and device pictures.
+- The archive.org download was removed. The app no longer links to or downloads PDFs of books.
+- Command line, MCP server, phone assistant actions, icon shortcuts, spoken glasses view and a choice of microphone.
 - Damaged saved data can be set aside to start fresh, added profiles can be deleted, and the 6 November history card names Madinah.
 - Ordinary Android phones used the Android XR theme.
 - The watch did not arm the next prayer when the previous prayer's listening ended at the same moment, and it stopped prayers started by hand after 45 minutes.
@@ -36,5 +42,5 @@ Last updated 24 December 2026, at version 1.2.6. Check `android/app/build.gradle
 ## Release
 
 - 1.2.6 is on GitHub and was published from a Mac. It is not on Google Play.
+- Since pull request 29, merging any pull request into `main` publishes a GitHub release and uploads to Play internal testing. See `docs/releasing.md`.
 - The release workflow has not completed a full run on GitHub.
-- Old branches still contain a `release.yml` that publishes when their pull request is merged. Merging 1.2.6 started such runs, and they were cancelled. See `docs/releasing.md`.
