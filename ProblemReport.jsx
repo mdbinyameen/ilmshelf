@@ -27,7 +27,6 @@ export default function ProblemReport() {
       if (android()) {
         await Native.save({ text, prayer: Boolean(native.prayer && movements) });
         await Native.share({ email: support });
-        await Native.forgetCrash();
       } else if ((await Share.canShare()).value) await Share.share({ title: "IlmShelf problem report", text });
       else { await navigator.clipboard.writeText(text); setStatus("Report copied."); }
     } catch (error) {
@@ -54,13 +53,14 @@ export default function ProblemReport() {
 /** After a crash, offers a report once. */
 export function CrashNotice({ open }) {
   const [crashed, setCrashed] = useState(false);
-  useEffect(() => { if (android()) Native.read().then(({ crash }) => setCrashed(Boolean(crash)), () => {}); }, []);
+  useEffect(() => { if (android()) Native.read().then(({ newCrash }) => setCrashed(Boolean(newCrash)), () => {}); }, []);
   if (!crashed) return null;
+  const close = () => { setCrashed(false); Native.crashSeen().catch(() => {}); };
   return (
     <aside className="crashNotice" role="status">
       <p>IlmShelf closed unexpectedly last time.</p>
-      <button onClick={() => { setCrashed(false); open(); }}>See report</button>
-      <button onClick={() => { setCrashed(false); Native.forgetCrash().catch(() => {}); }}>Dismiss</button>
+      <button onClick={() => { close(); open(); }}>See report</button>
+      <button onClick={close}>Dismiss</button>
     </aside>
   );
 }

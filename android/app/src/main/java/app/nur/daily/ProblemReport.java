@@ -65,7 +65,7 @@ public class ProblemReport extends Plugin {
     @PluginMethod public void read(PluginCall call) {
         JSObject answer = new JSObject()
             .put("device", "IlmShelf " + BuildConfig.VERSION_NAME + " on " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.SDK_INT)
-            .put("crash", lastCrash()).put("stops", recentStops()).put("watch", "").put("prayer", false);
+            .put("crash", lastCrash()).put("newCrash", crash(getContext()).lastModified() > 0).put("stops", recentStops()).put("watch", "").put("prayer", false);
         prayer = null;
         Wearable.getDataClient(getContext()).getDataItems().addOnSuccessListener(items -> {
             try {
@@ -81,7 +81,7 @@ public class ProblemReport extends Plugin {
         }).addOnFailureListener(noWatch -> call.resolve(answer));
     }
 
-    /** Writes the report, with the movements of the last prayer if the reader agreed, and returns the file. */
+    /** Writes the report, with the movements of the last prayer if the reader agreed, ready to share. */
     @PluginMethod public void save(PluginCall call) {
         String text = call.getString("text", "");
         Asset movements = call.getBoolean("prayer", false) ? prayer : null;
@@ -125,8 +125,9 @@ public class ProblemReport extends Plugin {
         call.resolve();
     }
 
-    @PluginMethod public void forgetCrash(PluginCall call) {
-        crash(getContext()).delete();
+    /** Stops the notice. The details stay for a report until the next crash replaces them. */
+    @PluginMethod public void crashSeen(PluginCall call) {
+        crash(getContext()).setLastModified(0);
         call.resolve();
     }
 }
