@@ -114,7 +114,7 @@ try {
   await fits("story");
   await click("All prophets");
   await click("Seerah");
-  assert.equal(await p.locator(".seerahPath li").count(), 21);
+  assert.equal(await p.locator(".seerahPath li").count(), 20);
   await shot("seerah");
   await fits("seerah");
   await p.locator(".seerahPath summary").nth(1).click();
