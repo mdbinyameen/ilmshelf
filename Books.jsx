@@ -442,6 +442,7 @@ export default function Books({
           >
             Try again
           </button>
+          <LibraryDownloads manage />
         </>
       ) : !books.length ? (
         <p className="placeholder" aria-live="polite">
