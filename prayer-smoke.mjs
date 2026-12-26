@@ -23,6 +23,7 @@ try {
   await p.getByText(/Sunrise/).waitFor();
   const nextPrayer = p.getByText("Next prayer", { exact: true });
   await nextPrayer.waitFor();
+  assert.equal(await p.locator(".extraPrayers summary").count(), 3);
   await click("Previous day");
   await nextPrayer.waitFor({ state: "detached" });
   await click("Next day");
@@ -45,6 +46,8 @@ try {
     ),
   );
   await p.getByText("Facing Qibla").waitFor();
+  await click("Close");
+  await p.locator(".qiblaSheet").waitFor({ state: "detached" });
   await p.route("https://overpass-api.de/**", (r) =>
     r.fulfill({
       json: {
@@ -54,6 +57,7 @@ try {
   );
   await click("Search within 10 km");
   await p.getByText(/Test Mosque/).waitFor();
+  assert.match(await p.getByText("Open in Maps").getAttribute("href"), /query=51\.51,-0\.12$/);
   if (process.env.ILMSHELF_CORE_TESTS) {
     // Exercise recovery from a partial local file on library-free CI runners.
     let partial = true;
@@ -68,14 +72,17 @@ try {
   if (process.env.ILMSHELF_CORE_TESTS) await click("Retry loading verses");
   await p.getByText(/Knowledge · Quran/).waitFor();
   await click("Today");
+  await p.waitForFunction(() => {
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientationabsolute", { absolute: true, alpha: (241 + screen.orientation.angle) % 360 }));
+    return document.querySelector(".skyQibla[data-facing] .qiblaDot i");
+  });
+  await p.locator(".skyQibla").click();
+  await p.getByText(/119.*true north/).waitFor();
+  await click("Close");
   await p.locator(".date").first().click();
   assert.ok((await p.locator(".month button").count()) >= 29);
   await click("Close");
   await click("Prayers");
-  assert.deepEqual(await p.locator(".prMenu .glassTabs button").allTextContents(), [
-    "Times",
-    "Qibla",
-  ]);
   await click("Open menu");
   await click("Profiles");
   await p.getByLabel("Profile name").fill("Second");

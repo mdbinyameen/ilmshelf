@@ -24,13 +24,16 @@ const colours = [
   ["#0c213d", "#35547a", "#faac83", "#795374", "#323e61", "#0e2940"],
 ];
 const subjects = [...new Set(groups.flat().map(scene))];
-const variants = subjects.map((name) => name + "-twilight");
-for (const file of process.argv.includes("--variants")
+// Today draws the moon of the date itself.
+subjects.push("moonless");
+const variants = subjects.filter((name) => name !== "moonless").map((name) => name + "-twilight");
+for (const file of process.argv[2] === "--only" ? process.argv.slice(3) : process.argv.includes("--variants")
   ? variants
   : [...subjects, ...variants]) {
-  const name = file.split("-")[0];
-  const twilight = name !== file;
-  let seed = [...file].reduce(
+  const moonless = file === "moonless";
+  const name = moonless ? "crescent" : file.split("-")[0];
+  const twilight = file.endsWith("-twilight");
+  let seed = [...(moonless ? name : file)].reduce(
     (s, x) => ((s * 13) % 100000) + x.charCodeAt(),
     83,
   );
@@ -77,7 +80,7 @@ for (const file of process.argv.includes("--variants")
         p("M-50 3Q-10 1 0 -5T45 -12Q65 -28 99 -12L170 2Z", "#fff0c638"),
       ),
     );
-  s += circle(sun, 316, 235, "url(#shine)");
+  if (!moonless) s += circle(sun, 316, 235, "url(#shine)");
   if (is("moons"))
     s += times(5, (i) =>
       at(
@@ -88,6 +91,7 @@ for (const file of process.argv.includes("--variants")
           (i === 2 ? "" : circle((i - 2) * 14, -6, 35, "#34446a")),
       ),
     );
+  else if (moonless);
   else if (night)
     s += at(
       sun,

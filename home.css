@@ -29,25 +29,64 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   --today-action: #f8c46c;
 }
 
-.sky { --ground: #3f2d47; --sun: #ffe9b0; container-type: inline-size; position: relative; display: flex; flex-direction: column; color: #fff; background: var(--ground); }
-.sky.summit { --ground: #19353f; }
-.sky.path { --ground: #532b33; }
-.sky.crescent { --ground: #16203f; }
+.sky { --ground: #3f2d47; --top: #10122a; --sun: #ffe9b0; container-type: inline-size; position: relative; display: flex; flex-direction: column; color: #fff; background: var(--ground); }
+.sky.summit { --ground: #1c567c; --top: #134a73; }
+.sky.path { --ground: #4f4850; --top: #38465a; }
+.sky.qibla { --ground: #5c2a3c; --top: #35204a; }
+.sky.moonless { --ground: #131a36; }
 .skyWords {
   display: flex; flex-direction: column; justify-content: flex-start;
   min-height: 236px;
   padding: calc(var(--bar) + 6px) 20px 22px;
-  background: linear-gradient(#10122ab8, #10122a80 45%, color-mix(in srgb, var(--ground) 88%, transparent) 72%, var(--ground)), var(--sky) 50% 100% / cover;
+  background: linear-gradient(color-mix(in srgb, var(--top) 74%, transparent), color-mix(in srgb, var(--top) 50%, transparent) 45%, color-mix(in srgb, var(--ground) 88%, transparent) 72%, var(--ground)), var(--sky) 50% 100% / cover;
 }
 .skyGreeting { font-weight: 600; font-size: 16px; }
 /* One line at every width; a long name is cut short. */
 #root .skyWords h1 { max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 400 clamp(21px, 7.6cqi, 42px)/1.3 "Literata Variable", serif; letter-spacing: -0.015em; text-align: start; }
 /* Its own background: Android's web view otherwise repeats a strip of the moods here. */
-.skyGround { position: relative; padding: 4px 16px 16px; background: var(--ground); }
-.skyTimes { width: 100%; justify-content: space-between; gap: 2px; margin-block-end: 10px; }
-.skyTimes span { display: grid; gap: 1px; padding: 6px 7px; border-radius: 10px; font-size: 13px; color: #ffffffd0; text-align: center; }
-.skyTimes b { font-size: 13px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.skyTimes .next, .skyTimes .next b { background: var(--sun); color: #2a2036; }
+.skyGround { --pad: 16px; position: relative; padding: 4px var(--pad) 16px; background: var(--ground); }
+.skyActions { display: flex; align-items: center; gap: 8px; }
+.skyActions form { flex: 1; min-width: 0; }
+#root .skyQibla { flex: none; justify-content: center; width: 50px; min-width: 50px; height: 50px; min-height: 50px; padding: 0; border-radius: 50%; background: #fff; }
+.qiblaDot { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.qiblaDot svg { width: 20px; height: 20px; }
+.qiblaDot i { position: absolute; inset: 0; transition: transform 0.15s linear; }
+.qiblaDot i::before { content: ""; position: absolute; inset: 0 auto auto calc(50% - 7px); width: 14px; height: 10px; background: #c0392b; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+[data-facing] .qiblaDot { border-radius: 50%; background: #11805f24; }
+[data-facing] .qiblaDot i::before { background: #11805f; }
+.skyNow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.skyNow h1 { min-width: 0; }
+#root .skyNow:has(.skyMoon) h1 { font-size: clamp(18px, 6.3cqi, 36px); }
+.skyMoon { flex: none; width: clamp(40px, 13cqi, 58px); margin-block: -10px; filter: drop-shadow(0 0 12px #fff1c980); }
+.skyTimes { width: 100%; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-block-end: 12px; padding: 88px 0 6px; border-radius: 0; }
+.dayStrip { --dark: linear-gradient(90deg, #0d1030d9 calc(var(--now) - 48%), transparent calc(var(--now) - 14%), transparent calc(var(--now) + 14%), #0d1030d9 calc(var(--now) + 48%)); position: absolute; inset: -26px calc(var(--pad) * -1) auto; height: 178px; pointer-events: none; }
+/* Fajr, Dhuhr, Asr, Maghrib and Isha. It fades into the page above, and through the hills behind the times below. */
+.dayStrip::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 5% 40%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 9% 29%, #fffc 0 0.7px, transparent 1.3px),
+    radial-gradient(circle at 84% 39%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 90% 48%, #fffc 0 0.8px, transparent 1.4px), radial-gradient(circle at 96% 35%, #fff 0 0.7px, transparent 1.3px),
+    var(--dark),
+    radial-gradient(13% 34% at calc(var(--rise) + 2%) 60%, #ffc79a, #f3a58466 55%, transparent),
+    radial-gradient(18% 40% at 68% 60%, #ffc873, #ff9a5566 55%, transparent),
+    linear-gradient(90deg, #11143a 4%, #282d60 11%, #6a6c9b 18%, #7fb3d9 25%, #72b8e8 32%, #8cb6cc 41%, #a3aaa8 50%, #bf9f89 58%, #da8260 67%, #a3526b 75%, #4b3064 82%, #11143a 92%);
+  mask-image: linear-gradient(transparent, #0003 18%, #000b 38%, #000 50%, #000 64%, transparent);
+}
+.dayStrip.night { --dark: linear-gradient(#0d1030f2, #0d1030f2); }
+.dayStrip.night::after {
+  content: ""; position: absolute; inset: 0 0 45%;
+  background: radial-gradient(circle at 22% 62%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 34% 38%, #fffc 0 0.7px, transparent 1.3px), radial-gradient(circle at 43% 74%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 55% 48%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 66% 70%, #fffc 0 0.7px, transparent 1.3px), radial-gradient(circle at 75% 40%, #fff 0 0.8px, transparent 1.4px);
+}
+.dayStrip > div { position: absolute; inset: 0 var(--pad); }
+.dayStrip > svg { position: absolute; inset: auto 0 -1px; width: 100%; height: 92px; fill: var(--ground); }
+.dayStrip i { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; }
+.dayStrip .sun { background: #fff3c4; box-shadow: 0 0 20px 9px #ffe08a99; }
+.dayStrip .pale { opacity: 0.6; }
+.dayStrip .moon { position: absolute; width: 22px; height: 22px; margin: -11px; }
+.skyTimes span { position: relative; display: grid; gap: 2px; padding: 5px 0; border-radius: 12px; font-size: 13px; color: #fff; text-align: center; }
+.skyTimes b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.skyTimes .next { color: var(--sun); }
+.skyTimes .next::after { content: ""; position: absolute; inset: auto 0 -1px; margin-inline: auto; width: 18px; height: 2px; border-radius: 1px; background: currentColor; }
 .skyLocation { justify-content: flex-start; margin-block-end: 10px; color: var(--sun); text-align: start; }
 #root .homeSearch { min-height: 50px; margin: 0; padding: 0 5px 0 16px; gap: 10px; border: 0; border-radius: 27px; color: #221c3a; background: #fff; }
 #root .homeSearch:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
@@ -131,19 +170,19 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   .todayLayout { gap: 0; }
   .todayCover { margin: 0 0 0 16px; border-radius: 22px 22px 0 0; }
   .sky { min-height: 100%; }
-  .skyWords { flex: 1; padding: 30px 28px 120px; background-image: linear-gradient(#10122ab8, #10122a80 45%, transparent 75%), var(--sky); }
-  .skyGround { padding: 6px 24px 26px; }
+  .skyWords { flex: 1; padding: 30px 28px 120px; background-image: linear-gradient(color-mix(in srgb, var(--top) 74%, transparent), color-mix(in srgb, var(--top) 50%, transparent) 45%, transparent 75%), var(--sky); }
+  .skyGround { --pad: 24px; padding-block: 6px 26px; }
   #root .feedBar .brand { font-size: 21px; }
   .todayLayout .deck > article:first-of-type { min-height: 0; }
   .todayLayout .deck { max-width: 760px; }
 }
 @media (min-width: 660px) and (max-height: 480px) {
-  .skyWords { min-height: 0; padding: 14px 18px 22px; background-image: linear-gradient(#10122ab8, #10122a99 55%, var(--ground)), var(--sky); }
+  .skyWords { min-height: 0; padding: 14px 18px 22px; background-image: linear-gradient(color-mix(in srgb, var(--top) 74%, transparent), color-mix(in srgb, var(--top) 60%, transparent) 55%, var(--ground)), var(--sky); }
 }
 @media (max-width: 370px) {
-  .skyTimes span { padding: 5px 3px; font-size: 11px; }
-  .skyTimes b { font-size: 11px; }
-  .skyGround { padding-inline: 12px; }
+  .skyGround { --pad: 12px; }
+  .skyActions { gap: 6px; }
+  #root .homeSearch { padding-inline-start: 12px; gap: 6px; }
 }
 
 .homeDrawer::backdrop { background: #0b0d1aa6; }

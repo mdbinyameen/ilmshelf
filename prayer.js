@@ -109,3 +109,41 @@ export function nearest(coords, items) {
     .sort((a, b) => a.km - b.km)
     .slice(0, 10);
 }
+
+/**
+ * The day as a strip: each prayer in the middle of its fifth, a smooth curve from the real sunrise to sunset.
+ * x runs from 0 to 100. Height is 0 on the horizon and 1 at the top.
+ */
+export function dayArc(times, sunrise, now) {
+  const rise = +sunrise, set = +times[3];
+  const x = (time) => {
+    if (time <= +times[0]) return 4;
+    if (time >= +times[4]) return 96;
+    const i = times.findIndex((next) => next > time) - 1;
+    return 10 + 20 * (i + (time - times[i]) / (times[i + 1] - times[i]));
+  };
+  const place = (time) => [x(time), time > rise && time < set ? (1 - Math.cos(2 * Math.PI * (time - rise) / (set - rise))) / 2 : 0];
+  return {
+    rise: x(rise),
+    day: +now >= rise && +now < set,
+    now: place(+now),
+  };
+}
+
+export const extraNames = ["Tahajjud", "Ishraq", "Chasht"];
+/** Start and end of the voluntary prayers on a day. The night of Tahajjud is the one still running, or the coming one. */
+export function extraPrayers(config, date, now = date) {
+  const beside = (days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 12);
+  const today = schedule(config, date);
+  const early = day(now) === day(date) && now < today.times?.[0];
+  const sunset = early ? schedule(config, beside(-1)).times?.[3] : today.times?.[3];
+  const fajr = early ? today.times?.[0] : schedule(config, beside(1)).times?.[0];
+  const minutes = (time, more) => new Date(+time + more * 60000);
+  const noon = minutes(today.times?.[1], -10);
+  return [
+    [new Date(fajr - (fajr - sunset) / 3), fajr],
+    [minutes(today.sunrise, 20), noon],
+    [new Date(+today.sunrise + (today.times?.[3] - today.sunrise) / 4), noon],
+  ].map(([start, end], i) => ({ name: extraNames[i], start, end }))
+    .filter(({ start, end }) => validPrayerTime(start) && validPrayerTime(end) && start < end);
+}

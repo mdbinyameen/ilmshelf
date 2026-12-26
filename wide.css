@@ -851,11 +851,6 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
   .prContent > .panel {
     margin: 0;
   }
-  .prContent[data-tab="Qibla"] > .panel:only-child {
-    grid-column: 1/-1;
-    width: min(100%, 520px);
-    margin: auto;
-  }
   .deck article {
     background: var(--paper);
   }
@@ -991,10 +986,14 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
   .watchPage .deviceCard {grid-column:1;grid-row:3 / span 2;margin-block-start:12px}
   .watchPage .watchReports {grid-column:2;grid-row:3 / span 4}
 }
+#root .prayerPage .prMenu { width: 100%; max-width: none; padding-inline: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#root .qiblaButton { flex: none; width: auto; min-height: 44px; margin: 0; padding-inline: 0; gap: 8px; color: var(--green); }
+#root .qiblaSheet .action { display: flex; justify-content: center; margin: 10px auto; padding-inline: 24px; color: var(--on-solid); background: var(--green); border-radius: 14px; }
+#root .qiblaSheet .panel { border: 0; box-shadow: none; background: none; text-align: center; }
 .qiblaDial {
   width: 148px;
   height: 148px;
-  margin: 4px auto 15px;
+  margin: 22px auto 30px;
   border: 2px solid var(--line);
   background: radial-gradient(circle, var(--soft) 47%, transparent 48%);
   border-radius: 50%;
@@ -1009,4 +1008,6 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
   font-weight: 600;
   color: var(--gold);
 }
+.qiblaMark { position: absolute; inset: -18px; pointer-events: none; }
+.qiblaMark svg { display: block; margin: auto; }
 .singleReading { display: contents; }

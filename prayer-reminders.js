@@ -1,8 +1,9 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import { names, schedule, validPrayerTime } from "./prayer.js";
+import { extraNames, extraPrayers, names, schedule, validPrayerTime } from "./prayer.js";
 
 const firstId = 1_000_000_000;
+const extraId = 1_300_000_000;
 const lastId = 1_500_000_000;
 export const supportsPrayerReminders = Capacitor.isNativePlatform() &&
   Capacitor.isPluginAvailable("LocalNotifications");
@@ -23,8 +24,19 @@ export function upcomingPrayerReminders(config, now) {
         schedule: { at: time, allowWhileIdle: true },
       });
     });
+    for (const { name, start } of config.extraReminders?.length ? extraPrayers(config, date) : []) {
+      if (!config.extraReminders.includes(name) || start <= now) continue;
+      reminders.push({
+        id: extraId + Math.floor(start.getTime() / 60000) * extraNames.length + extraNames.indexOf(name),
+        title: name,
+        body: name === "Tahajjud" ? "The last third of the night has begun." : "Its time has begun.",
+        isExactNotification: false,
+        schedule: { at: start, allowWhileIdle: true },
+      });
+    }
   }
-  return reminders;
+  // iPhone keeps at most 64.
+  return reminders.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 60);
 }
 
 let pending = Promise.resolve();
