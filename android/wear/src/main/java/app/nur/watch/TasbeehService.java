@@ -14,7 +14,8 @@ public class TasbeehService extends Service {
     static final int OFF = 0, COUNTING = 2;
     private static final long SESSION_MS = 60 * 60_000L;
     private static final int NOTIFICATION_ID = 31;
-    private static final String CHANNEL = "tasbeeh_auto";
+    // A quiet channel of low importance showed nothing on a Galaxy Watch, not even the icon on the watch face.
+    private static final String CHANNEL = "tasbeeh_live";
     private static TasbeehService current;
     static boolean starting;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -45,8 +46,12 @@ public class TasbeehService extends Service {
         }
         if (current == this) return START_NOT_STICKY;
         prefs = Plan.store(this);
-        getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Tasbeeh auto-counting", NotificationManager.IMPORTANCE_LOW));
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.deleteNotificationChannel("tasbeeh_auto");
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "Tasbeeh auto-counting", NotificationManager.IMPORTANCE_HIGH);
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        manager.createNotificationChannel(channel);
         startForeground(NOTIFICATION_ID, notification("Counting · tap to view"));
         TasbeehMotion.Profile profile = Tasbeeh.profile(prefs);
         sensors = new TasbeehSensors(getSystemService(SensorManager.class), this::sample);
@@ -121,10 +126,10 @@ public class TasbeehService extends Service {
                 new Intent(this, TasbeehService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ilmshelf_notification).setContentTitle("IlmShelf · Tasbeeh")
-                .setContentText(message).setOngoing(true).setOnlyAlertOnce(true)
+                .setContentText(message).setOngoing(true).setOnlyAlertOnce(true).setCategory("workout")
                 .setContentIntent(open).addAction(0, "Stop", stop);
         new OngoingActivity.Builder(this, NOTIFICATION_ID, builder)
-                .setStaticIcon(R.drawable.ic_ongoing).setTouchIntent(open).build().apply(this);
+                .setStaticIcon(R.drawable.ic_tile_tasbeeh).setTouchIntent(open).build().apply(this);
         return builder.build();
     }
 
