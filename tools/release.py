@@ -42,9 +42,7 @@ def checks():
     run("npm", "test")
     run(sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "*_test.py")
     run("npm", "run", "build")
-    for smoke in ("prayer-reliability", "quran", "layout", "library-downloads"):
-        run("node", smoke + "-smoke.mjs")
-
+    run("npm", "run", "test:pages")
 
 
 def ensure_synced_main():
@@ -210,7 +208,8 @@ def release():
     if run("git", "remote", "get-url", "origin", capture=True).removesuffix(".git") != f"https://github.com/{REPO}":
         raise RuntimeError("Unexpected origin URL")
     run("gh", "auth", "status")
-    run("git", "fetch", "origin", "main", "--tags")
+    # Named in full, because a clone without a fetch setting would keep an old origin/main.
+    run("git", "fetch", "origin", "+refs/heads/main:refs/remotes/origin/main", "--tags")
     if not args.dry_run:
         ensure_synced_main()
     existing = run("gh", "release", "list", "--repo", REPO, "--limit", "100", "--json", "tagName,isDraft", capture=True)

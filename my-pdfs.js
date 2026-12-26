@@ -90,8 +90,8 @@ const subscribe = (listener) => {
 /** `files` holds the size of every PDF on this device by id, or null until that is known. `texts` says how far each was read. */
 export const usePdfs = () => useSyncExternalStore(subscribe, () => (shown ??= { files, details: read(), texts }));
 
-export const pdfName = (file) => file.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim().slice(0, 120) || "My book";
-export const readsRightToLeft = (name) => /[\u0600-\u06ff]|urdu|arabic/i.test(name);
+const pdfName = (file) => file.replace(/\.pdf$/i, "").replace(/[_\s]+/g, " ").trim().slice(0, 120) || "My book";
+const readsRightToLeft = (name) => /[\u0600-\u06ff]|urdu|arabic/i.test(name);
 
 /** Asks for a PDF and keeps a copy. Resolves to nothing when the reader changes their mind. */
 export async function addPdf(progress) {

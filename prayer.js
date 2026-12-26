@@ -135,9 +135,6 @@ export function daySky(times, sunrise, nextFajr, now) {
   const at = stretchOf(+now + shift), x = place(+now + shift);
   return {
     sun: [x, height(x)],
-    // The 24 hours that are drawn: when they began, and where another moment of them stands.
-    began: new Date(start - shift),
-    at: (moment) => place(+moment + shift),
     // The whole way of the sun, to draw it.
     path: Array.from({ length: 51 }, (_, i) => [i * 2, height(i * 2)]),
     // The parts of the line that belong to the current prayer. Isha has both ends.

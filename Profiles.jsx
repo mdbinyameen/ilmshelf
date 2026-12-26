@@ -9,13 +9,27 @@ const Permissions = lazy(() => import("./Permissions.jsx"));
 
 export default function Profiles({ mode, setMode, glass, setGlass, useProfile, deleteProfile, onRestore }) {
   const [profileName, setProfileName] = useState("");
+  const people = profiles();
+  const [yourName, setYourName] = useState(people[active] === "Me" ? "" : people[active]);
+  const taken = (name) => Object.values(people).includes(name.trim());
   return (
     <main className="library profilesPage">
       <h1>Profiles</h1>
       <section>
+        <form className="nameForm" onSubmit={(e) => { e.preventDefault(); useProfile(active, yourName.trim()); }}>
+          <h2>Your name</h2>
+          <label className="search">
+            <CircleUserRound size={20} />
+            <input aria-label="Your name" placeholder="Shown in the greeting on Today" value={yourName} onChange={(e) => setYourName(e.target.value)} maxLength={20} autoComplete="off" />
+          </label>
+          <div className="profileActions">
+            <button disabled={!yourName.trim() || taken(yourName)}>Save name</button>
+          </div>
+        </form>
+        {Object.keys(people).length > 1 && <>
         <h2>Who’s reading?</h2>
         <div className="people">
-          {Object.entries(profiles()).map(([id, name]) => (
+          {Object.entries(people).map(([id, name]) => (
             <button
               key={id}
               disabled={id === active}
@@ -31,35 +45,20 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, d
             </button>
           ))}
         </div>
-        <h2>Manage profiles</h2>
+        </>}
+        <h2>Add another person</h2>
         <label className="search">
           <CircleUserRound size={20} />
           <input
             aria-label="Profile name"
-            placeholder="Enter a name"
+            placeholder="Their name"
             value={profileName}
             onChange={(e) => setProfileName(e.target.value)}
             maxLength={20}
           />
         </label>
         <div className="profileActions">
-          {["Add profile", "Rename profile"].map((label, i) => (
-            <button
-              key={label}
-              disabled={
-                !profileName.trim() ||
-                Object.values(profiles()).includes(profileName.trim())
-              }
-              onClick={() =>
-                useProfile(
-                  i ? active : crypto.randomUUID(),
-                  profileName.trim(),
-                )
-              }
-            >
-              {label}
-            </button>
-          ))}
+          <button disabled={!profileName.trim() || taken(profileName)} onClick={() => useProfile(crypto.randomUUID(), profileName.trim())}>Add profile</button>
         </div>
         {active !== "default" && (
           <button className="deleteProfile" onClick={deleteProfile}><Trash2 size={18} /> Delete this profile</button>

@@ -44,9 +44,11 @@ test("native migration retains legacy profiles and subsequent writes use native 
     ["prayers", '{"logs":{}}'],
     ["other-site-state", "ignore"],
   ]);
-  globalThis.localStorage = {
-    getItem: (key) => legacy.get(key) ?? null,
-  };
+  globalThis.localStorage = new Proxy({}, {
+    ownKeys: () => [...legacy.keys()],
+    getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+    get: (_, method) => ({ getItem: (key) => legacy.get(key) ?? null, removeItem: (key) => legacy.delete(key) })[method],
+  });
   let native = null;
   Capacitor.nativePromise = async (_plugin, method, { value }) => {
     if (method === "get") return { value: native };
@@ -58,13 +60,16 @@ test("native migration retains legacy profiles and subsequent writes use native 
   assert.equal(readStorage("activeProfile"), "child");
   assert.equal(readStorage("child.nur.saved"), '["ayah"]');
   assert.equal(readStorage("other-site-state"), null);
+  // The old copy goes once it is moved, and also on a phone where an earlier version left it.
+  assert.deepEqual([...legacy.keys()], ["other-site-state"]);
+  legacy.set("child.nur.saved", "left behind");
 
   await Promise.all([
     writeStorage({ "child.nur.saved": '["new-ayah"]' }),
     writeStorage({ prayers: '{"logs":{"example":true}}' }),
   ]);
-  legacy.clear();
   await initializeStorage();
+  assert.deepEqual([...legacy.keys()], ["other-site-state"]);
   assert.equal(readStorage("child.nur.saved"), '["new-ayah"]');
   assert.equal(readStorage("prayers"), '{"logs":{"example":true}}');
 });

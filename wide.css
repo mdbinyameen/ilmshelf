@@ -722,6 +722,7 @@ html[data-theme="Dark"] .deleteProfile {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.nameForm .profileActions { margin-block: 8px 18px; }
 .profileActions button {
   border-radius: 14px;
   background: var(--soft);

@@ -4,7 +4,7 @@ import { quranMarks } from "./quran-marks.js";
 
 // The same spaces that Python's str.split() uses, because the index counted words that way.
 const SPACES = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;
-export const wordsAt = (text, number, { step, length }) =>
+const wordsAt = (text, number, { step, length }) =>
   String(text ?? "").split(SPACES).filter(Boolean).slice(number * step, number * step + length).join(" ");
 
 let verses;

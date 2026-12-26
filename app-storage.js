@@ -13,6 +13,14 @@ const globalKeys = [
 
 export class DamagedStorage extends Error {}
 
+/** Earlier versions kept the same data in the web view, where a deleted profile would stay behind. */
+function clearLegacy() {
+  try {
+    for (const name of Object.keys(localStorage))
+      if (globalKeys.includes(name) || profileKeys.some((key) => name === key || name.endsWith("." + key))) localStorage.removeItem(name);
+  } catch {} // Tried again at the next start.
+}
+
 let records;
 let persisted;
 let pending = Promise.resolve();
@@ -28,6 +36,7 @@ export async function initializeStorage() {
       throw new DamagedStorage("Invalid IlmShelf device storage");
     }
     records = persisted = stored;
+    clearLegacy();
     return;
   }
 
@@ -44,6 +53,7 @@ export async function initializeStorage() {
   );
   await Preferences.set({ key, value: JSON.stringify(migrated) });
   records = persisted = migrated;
+  clearLegacy();
 }
 
 /** Starts again with empty data. The damaged text is set aside, not erased. */

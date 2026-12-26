@@ -1,5 +1,5 @@
 {
-  "name": "islamicapps",
+  "name": "ilmshelf",
   "version": "1.0.0",
   "description": "Free offline Islamic library: Quran, hadith, tafsir, Quranic Arabic, prayer times and a paper-like book reader",
   "scripts": {
@@ -13,6 +13,7 @@
     "prebuild": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "predev": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "shelf": "sh tools/shelf.sh",
+    "test:pages": "cap copy android && python3 tools/play_assets.py stage && ls *smoke.mjs | xargs -n 1 -P 3 node",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
   },
   "bin": {
@@ -29,7 +30,6 @@
     "@capacitor/geolocation": "^8.2.6",
     "@capacitor/ios": "^8.7.1",
     "@capacitor/local-notifications": "^8.3.2",
-    "@capacitor/motion": "^8.0.1",
     "@capacitor/preferences": "^8.0.2",
     "@capacitor/share": "^8.0.3",
     "@fontsource-variable/figtree": "^5.3.1",

@@ -77,10 +77,13 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   const lastSeen = useRef([]); // what the previous camera reading suggested
   const talking = useRef(false), upNext = useRef([]); // the ayahs waiting to be spoken
   useAwake(listening);
-  // Without earbuds the translation stays silent, so it never surprises a mosque or a room.
+  // Live translation started without earbuds speaks through the phone. Earbuds that disconnect later never lead to that.
+  const [aloud, setAloud] = useState(false);
+  useEffect(() => { if (devices?.earbuds) setAloud(false); }, [devices]);
+  // Otherwise the translation stays silent without earbuds, so it never surprises a mosque or a room.
   const inXR = document.documentElement.dataset.xr === "true"; // A headset's own speakers are at the ears.
   const mayPlay = (view === "glasses" ? settings.glassesVoice : automatic || live) &&
-    (!settings.earbudsOnly || !devices || inXR || Boolean(devices.earbuds));
+    (!settings.earbudsOnly || !devices || inXR || Boolean(devices.earbuds) || (live && aloud && view !== "glasses"));
   prefs.current = { ...settings, mayPlay };
 
   const stopListening = useCallback(() => {
@@ -320,6 +323,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     setReading(false);
     follow.current = null; // made for the first words heard
     setLive(together);
+    setAloud(together && !devices?.earbuds);
     setListening(true);
     setStatus("Listening…");
     try {
@@ -379,7 +383,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       ))}
     </GlassBar>
   );
-  const silentNote = !mayPlay && <small>No earbuds are connected, so the translation is only shown. To hear it, connect them or turn off “Only when earbuds are connected”.</small>;
+  const silentNote = !mayPlay && <small>No earbuds are connected, so the translation is only shown. To hear it, connect them, or stop and start live translation to use the phone’s speaker.</small>;
   const choices = candidates.map((item) => (
         <button className="finderCandidate" key={item.surah + ":" + item.ayah}
           onClick={() => {
@@ -460,7 +464,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
             <input type="checkbox" checked={automatic} onChange={(e) => change({ automatic: e.target.checked })} />
           </label>
           <label className="lensSwitch">Only when earbuds are connected
-            <input type="checkbox" checked={settings.earbudsOnly} disabled={!automatic && !support.listen} onChange={(e) => change({ earbudsOnly: e.target.checked })} />
+            <input type="checkbox" checked={settings.earbudsOnly} disabled={!automatic} onChange={(e) => change({ earbudsOnly: e.target.checked })} />
           </label>
           {support.speak && rows && (
             <button className="lensButton main" onClick={() => playNow(rows[1])}><Volume2 size={20} /> Play a test</button>

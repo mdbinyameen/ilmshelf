@@ -50,9 +50,15 @@ try {
   await click("Today");
   await phone.locator(".skyUntil").getByText("Test Town").waitFor();
   assert.equal(await phone.locator(".skyTimes b").count(), 5);
-  await click("Add your name");
-  await phone.getByLabel("Profile name").waitFor();
-
+  await click("Open menu");
+  await click("Profiles");
+  // The reader names the only profile, and no second one appears.
+  await phone.getByLabel("Your name").fill("Sara");
+  await click("Save name");
+  await phone.waitForFunction(() => localStorage.getItem("profiles") === '{"default":"Sara"}');
+  await phone.waitForFunction(() => document.querySelector('[aria-label="Your name"]')?.value === "Sara");
+  await click("Today");
+  await phone.locator(".skyGreeting").getByText("Sara").waitFor();
   await click("Open menu");
   await click("Profiles");
   const passphrase = "IlmShelf test passphrase";

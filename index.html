@@ -6,6 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: https://overpass-api.de; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
     <meta name="theme-color" content="#092e42" />
     <title>IlmShelf: Islamic Library</title>
     <meta name="description" content="IlmShelf is a free offline Islamic library: Quran, hadith and tafsir in Arabic, Urdu and English, Quranic Arabic lessons, prayer times and a paper-like book reader." />

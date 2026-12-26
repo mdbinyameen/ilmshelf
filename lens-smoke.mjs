@@ -139,7 +139,7 @@ try {
       },
       nativePromise(plugin, name, options) {
         if (name === "support") return Promise.resolve({ listen: true, speak: true });
-        if (name === "status") return Promise.resolve({ earbuds: "Test buds", display: "" });
+        if (name === "status") return Promise.resolve({ earbuds: window.earbuds ?? "", display: "" });
         if (name === "listen") { window.hearing = true; window.mic = options.mic; }
         if (name === "stopListening") window.hearing = false;
         if (name === "voices") return Promise.resolve({ voices: options.language === "en" ? [["en-in-x-ena-local", "IN"], ["en-gb-x-gbb-local", "GB"], ["en-gb-x-gba-local", "GB"]].map(([name, region]) => ({ name, region })) : [] });
@@ -153,6 +153,7 @@ try {
         return Promise.resolve({ value: null });
       },
     };
+    window.wear = (earbuds) => { window.earbuds = earbuds; listeners.changed({ earbuds, display: "" }); };
     window.hear = (text, finished = false) => listeners.heard({ texts: [text], finished });
   });
   await phone.goto(url);
@@ -168,6 +169,22 @@ try {
   await tap("Add voices for your region");
   assert.equal(await phone.evaluate(() => window.voiceSettings), true);
   if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/voices.png", fullPage: true });
+  // Without earbuds, live translation speaks through the phone by itself. Taking earbuds out must not lead to that.
+  await phone.getByText("No earbuds connected").waitFor();
+  await tap("Start live translation");
+  await phone.waitForFunction(() => window.hearing);
+  await phone.evaluate(() => window.hear("قل هو الله احد"));
+  await phone.waitForFunction(() => window.spoken.length === 1);
+  await phone.evaluate(() => window.wear("Test buds"));
+  await phone.locator("main").getByText("Test buds").waitFor();
+  await phone.evaluate(() => window.wear(""));
+  await phone.getByText("so the translation is only shown").waitFor();
+  await phone.evaluate(() => { window.finishSpeaking(); window.hear("قل هو الله احد الله الصمد"); });
+  await phone.locator(".lensLive h2").filter({ hasText: "112:2" }).waitFor();
+  assert.equal(await phone.evaluate(() => window.spoken.length), 1);
+  await tap("Stop live translation");
+  await phone.evaluate(() => { window.spoken = []; window.wear("Test buds"); });
+  await phone.locator("main").getByText("Test buds").waitFor();
   await tap("Start live translation");
   await phone.waitForFunction(() => window.hearing);
   const heading = (name) => phone.locator(".lensLive h2").filter({ hasText: name }).waitFor();
