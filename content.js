@@ -319,14 +319,6 @@ const history = [
     source: "The Metropolitan Museum of Art",
     url: "https://artistproject.metmuseum.org/toah/ht/06/wam.html",
   },
-  {
-    day: "12/20",
-    year: 1522,
-    title: "Negotiations at Rhodes",
-    text: "After months of siege, leaders of the Knights Hospitaller met Ottoman Sultan Suleiman to discuss surrender on the island of Rhodes.",
-    source: "Siege of Rhodes · PDF",
-    url: "https://www.stmoderna.it/uploads/pubblicazioni/1066/UnOspitalierobozza4.pdf#page=91",
-  },
   ...records.map(([day, year, text]) => ({
     day,
     year,

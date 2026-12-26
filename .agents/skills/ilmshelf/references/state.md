@@ -1,6 +1,6 @@
 # State
 
-Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 26 December 2026, at version 1.2.10. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -29,6 +29,13 @@ Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle
 - Automatic backup is for Android only.
 - Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - The first profile cannot be deleted. Added ones can.
+
+## New in 1.2.10
+
+- Each profile has its own PDFs. `ownFiles` in `my-pdfs.js` gives a PDF that no profile lists to the first profile.
+- The automatic backup key is in Android's key store. `moveKey` in `auto-backup.js` moves a key saved by an older version.
+- The first Google Play upload was refused until the manifest said that ARCore is optional. Android XR brings ARCore in.
+- `imported` books are the four small hadith collections in `public/classics`. The code for scanned pages is gone.
 
 ## New in 1.2.9
 

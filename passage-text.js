@@ -22,10 +22,6 @@ async function pageReader(book, vi) {
       },
     };
   }
-  if (book.kind === "facsimile") {
-    const pages = await unpack("/books/" + book.id + ".bin");
-    return { text: ({ at }) => pages[at - 1] };
-  }
   const db = await volumeDb(book, book.vols[vi]);
   const row = (sql, at) => {
     const found = db.prepare(sql);
@@ -35,7 +31,6 @@ async function pageReader(book, vi) {
   return {
     close: () => db.close(),
     async text({ at, part }) {
-      if (book.kind === "imported") return row("SELECT text FROM readings WHERE page = ?", at)[0];
       const [number, arabic, urdu] = row("SELECT number,arabic,urdu FROM readings WHERE rowid = ?", at);
       if (part) return part === 1 ? arabic : urdu;
       english ??= await unpack("/research/eng-" + book.id + ".bin");

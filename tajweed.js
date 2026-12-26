@@ -2,7 +2,7 @@
 // The rules are centuries old. The wording, order and choice of examples were made for IlmShelf.
 // Examples: "surah:ayah Arabic=how it is read", with [ ] around the letters the rule is about.
 // After a semicolon comes a note, which is translated in lesson-urdu.js.
-// tajweed.test.js checks each one against the Quran text, and against the packaged Tajweed data where it has the rule.
+// lessons.test.js checks each one against the Quran text, and against the packaged Tajweed data where it has the rule.
 
 const pick = (list) => list.split(" ");
 const examples = (text) => text.split(" | ").map((part) => {

@@ -365,7 +365,6 @@ nav button[aria-current] svg {
 }
 .quranLearning { padding-bottom: 28px; }
 .lessonCard { padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); }
-.lessonMeta { display: flex; align-items: center; gap: 7px; color: var(--green); font-weight: 600; }
 :is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="length"] {
   color: light-dark(#b22c38, #ff9ba8);
 }
@@ -384,7 +383,6 @@ nav button[aria-current] svg {
 .lessonArabic { font: 32px/1.9 Amiri, serif; color: var(--ink); }
 .lessonActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .lessonActions button, .lessonCard > button { padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
-.beginnerLetter { font: 72px Amiri, serif; color: var(--green); text-align: center; }
 .commonWords { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .commonWords button { display: block; min-height: 72px; padding: 10px; text-align: right; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
 .commonWords b, .commonWords small { display: block; }

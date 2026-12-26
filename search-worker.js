@@ -1,7 +1,6 @@
 import {
   digital,
   quran,
-  unpack,
   volumeDb,
   versePlace,
 } from "./library-data.js";
@@ -99,9 +98,6 @@ self.onmessage = async ({ data: { books, query, request } }) => {
               g.first,
             );
           }
-      } else if (book.kind === "facsimile") {
-        const rows = await unpack("/books/" + book.id + ".bin");
-        rows.forEach((s, k) => check(s, "Page " + (k + 1), 0, k + 1));
       } else
         for (const [vi, v] of book.vols.entries()) {
           const db = await volumeDb(book, v);

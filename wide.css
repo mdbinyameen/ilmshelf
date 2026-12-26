@@ -147,9 +147,6 @@
   font-size: calc(24px * var(--scale));
   line-height: 1.95;
 }
-.books .editionNote {
-  margin: 10px 0;
-}
 .books .prose {
   user-select: text;
 }
@@ -333,12 +330,6 @@
     overflow: auto;
     display: block;
     overscroll-behavior: contain;
-  }
-  #root .books .zoom {
-    margin-inline: 0;
-  }
-  #root .books .zoom img:not(.large) {
-    width: calc(50vw - var(--gutter) * 2);
   }
   .inIndex .chapter {
     width: calc(50% - var(--gutter));
@@ -612,18 +603,6 @@
   max-width: 70ch;
   margin-inline: auto;
 }
-.fullPageReader .prose:has(.zoom) {
-  max-width: none;
-}
-.fullPageReader .zoom {
-  margin-inline: 0;
-}
-#root .fullPageReader .zoom img:not(.large) {
-  width: auto;
-  max-width: 100%;
-  max-height: calc(100dvh - 75px);
-  object-fit: contain;
-}
 .fullPageReader .paging {
   max-width: 70ch;
   margin-inline: auto;
@@ -672,8 +651,7 @@
 .fullPageReader:has(.readingSpread) > :is(h2, small) {
   display: none;
 }
-.fullPageReader .readingSpread,
-.archivePages.readingSpread {
+.fullPageReader .readingSpread {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
@@ -689,17 +667,8 @@
 .readingSpread > * {
   min-width: 0;
 }
-#root .readingSpread .zoom button:not(:has(.large)),
-#root .books .readingSpread .zoom img:not(.large) {
-  width: 100%;
-}
-.readingSpread img,
-.pageSurface img {
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.readingSpread:not(:has(.large, .enlarged)),
-.pageSurface:not(:has(.large, .enlarged)) {
+.readingSpread,
+.pageSurface {
   touch-action: pan-y pinch-zoom;
 }
 .prophetShelf {
@@ -818,6 +787,11 @@ html[data-theme="Dark"] .deleteProfile {
 #root .prayers .dates small {
   color: var(--gold);
 }
+/* Green and gold are the same colour in the dark theme, but the two dates must differ. */
+html[data-theme="Dark"] .dateKey b,
+html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"]) {
+  color: #8fd3bb;
+}
 #root .hijriPanel .month button[aria-pressed="true"] {
   color: var(--on-solid);
 }
@@ -876,11 +850,6 @@ html[data-theme="Dark"] .deleteProfile {
   }
   .prContent > .panel {
     margin: 0;
-  }
-  .prContent[data-tab="Qibla"] > .panel:only-child {
-    grid-column: 1/-1;
-    width: min(100%, 520px);
-    margin: auto;
   }
   .deck article {
     background: var(--paper);
@@ -1017,10 +986,14 @@ html[data-theme="Dark"] .deleteProfile {
   .watchPage .deviceCard {grid-column:1;grid-row:3 / span 2;margin-block-start:12px}
   .watchPage .watchReports {grid-column:2;grid-row:3 / span 4}
 }
+#root .prayerPage .prMenu { width: 100%; max-width: none; padding-inline: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#root .qiblaButton { flex: none; width: auto; min-height: 44px; margin: 0; padding-inline: 0; gap: 8px; color: var(--green); }
+#root .qiblaSheet .action { display: flex; justify-content: center; margin: 10px auto; padding-inline: 24px; color: var(--on-solid); background: var(--green); border-radius: 14px; }
+#root .qiblaSheet .panel { border: 0; box-shadow: none; background: none; text-align: center; }
 .qiblaDial {
   width: 148px;
   height: 148px;
-  margin: 4px auto 15px;
+  margin: 22px auto 30px;
   border: 2px solid var(--line);
   background: radial-gradient(circle, var(--soft) 47%, transparent 48%);
   border-radius: 50%;
@@ -1035,4 +1008,6 @@ html[data-theme="Dark"] .deleteProfile {
   font-weight: 600;
   color: var(--gold);
 }
+.qiblaMark { position: absolute; inset: -18px; pointer-events: none; }
+.qiblaMark svg { display: block; margin: auto; }
 .singleReading { display: contents; }

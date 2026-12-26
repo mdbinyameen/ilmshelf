@@ -19,7 +19,7 @@ try {
     const device = () => JSON.parse(sessionStorage.getItem("device") || "{}");
     window.stored = (key) => JSON.parse(JSON.parse(device()["ilmshelf.state.v1"] || "{}")[key] ?? "null");
     window.Capacitor = {
-      PluginHeaders: [plugin("Preferences", "get", "set"), plugin("BackupFile", "create", "write", "forget"),
+      PluginHeaders: [plugin("Preferences", "get", "set"), plugin("BackupFile", "create", "write", "forget", "keepKey", "seal"),
         ...["Geolocation", "LocalNotifications", "QuranVoice", "LensDevices"].map((name) => plugin(name, "checkPermissions", "requestPermissions", "openSettings", "addListener", "status", "support"))],
       nativeCallback: () => Promise.resolve("1"),
       nativePromise(name, method, options) {
@@ -34,6 +34,19 @@ try {
           return Promise.resolve({ camera: asked ? "denied" : "prompt", microphone: "granted", display: "prompt" });
         }
         if (method === "create") return window.cancelled ? Promise.reject(new Error("Cancelled")) : Promise.resolve({ uri: "content://test/1", name: options.name });
+        if (method === "keepKey") {
+          if (window.noKeys) return Promise.reject(new Error("Could not store the backup key on this device"));
+          sessionStorage.setItem("key " + options.salt, options.key);
+        }
+        if (method === "forget") sessionStorage.removeItem("key " + options.salt);
+        if (method === "seal") return (async () => {
+          const bytes = Uint8Array.from(atob(sessionStorage.getItem("key " + options.salt)), (c) => c.charCodeAt(0));
+          const key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt"]);
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(options.text));
+          const base64 = (data) => btoa(Array.from(new Uint8Array(data), (byte) => String.fromCharCode(byte)).join(""));
+          return { iv: base64(iv), ciphertext: base64(sealed) };
+        })();
         if (method === "write") {
           if (window.full) return Promise.reject(new Error("Could not save the backup"));
           window.files.push(options.text);
@@ -79,6 +92,7 @@ try {
   await on.click();
   await p.getByText(/^On\. Saving to ilmshelf-backup\.json\. Last saved/).waitFor();
   assert.ok(!JSON.stringify(await kept()).includes(passphrase));
+  assert.equal((await kept()).key, undefined, "The key is only in Android's key store");
   const open = async () => JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase)).records;
   assert.equal((await open())["nur.glass"], undefined);
   // Leaving the app saves only when something changed.
@@ -102,9 +116,31 @@ try {
   await p.evaluate(() => { window.full = false; });
   await leave();
   await p.waitForFunction(() => window.files.length === 3 && window.stored("nur.autoBackup").failed === false);
+  // A key saved by 1.2.9 moves to the key store, and stays put when that fails.
+  const secret = await p.evaluate(() => {
+    const device = JSON.parse(sessionStorage.getItem("device")), state = JSON.parse(device["ilmshelf.state.v1"]);
+    const kept = JSON.parse(state["nur.autoBackup"]), name = "key " + kept.salt, key = sessionStorage.getItem(name);
+    state["nur.autoBackup"] = JSON.stringify({ ...kept, key });
+    sessionStorage.setItem("device", JSON.stringify({ ...device, "ilmshelf.state.v1": JSON.stringify(state) }));
+    sessionStorage.removeItem(name);
+    return key;
+  });
+  await p.reload();
+  await p.evaluate(() => { window.noKeys = true; });
+  await tap("Open menu");
+  await tap("Profiles");
+  await tap("Back up now");
+  await p.getByText(/^Could not save to/).waitFor();
+  assert.equal((await kept()).key, secret);
+  await p.evaluate(() => { window.noKeys = false; });
+  await tap("Back up now");
+  await p.getByText(/^On\. Saving to/).waitFor();
+  assert.equal((await kept()).key, undefined);
+  assert.equal((await open())["nur.glass"], "Clear");
   await tap("Turn off");
   await on.waitFor();
   assert.equal(await kept(), null);
+  assert.ok(!await p.evaluate(() => Object.keys(sessionStorage).some((name) => name.startsWith("key "))));
 
   // The first profile stays. An added one goes with everything saved in it.
   const remove = p.getByRole("button", { name: "Delete this profile", exact: true });

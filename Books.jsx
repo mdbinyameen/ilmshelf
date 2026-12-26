@@ -229,7 +229,7 @@ export default function Books({
   save,
   pins,
   pin,
-  shareText,
+  sendCard,
   openStories,
   openLearning,
 }) {
@@ -364,9 +364,9 @@ export default function Books({
             {full ? <Minimize size={18} /> : <Maximize size={18} />}
             {!quranReading && (full ? "Exit full page" : "Full page")}
           </button>
-          {canReadOnPaper(book, book.vols[loc.vi]) && (
+          {canReadOnPaper(book) && (!quranReading || ["Read", "Translate"].includes(quranTab(quranOptions))) && (
             <button aria-label={quranReading ? "Surah as a book" : "Read on paper"} title={quranReading ? "Surah as a book" : "Read on paper"}
-              onClick={() => setPaper({ source: paperSource(book, loc.vi), start: loc, last: loc })}>
+              onClick={() => setPaper({ source: paperSource(book, loc.vi, quranTab(quranOptions) === "Translate" ? quranOptions : []), start: loc, last: loc })}>
               <BookOpenText size={20} />
             </button>
           )}
@@ -479,7 +479,6 @@ export default function Books({
                   .filter(
                     (b) =>
                       (b.kind === "numbered" && b.id !== "text-tafheem") ||
-                      (b.kind === "imported" && !b.collection) ||
                       b.collection === "Hadith studies",
                   )
                   .map((b) => row(b, { id: b.id }, b.desc))}
@@ -542,7 +541,7 @@ export default function Books({
                     ["Hadith · Arabic, English and Urdu", books.filter((b) => b.kind === "numbered" && !b.original)],
                     [
                       "Hadith · Arabic texts",
-                      books.filter((b) => (b.original && b.id !== "text-tafheem") || (b.kind === "imported" && !b.collection)),
+                      books.filter((b) => b.original && b.id !== "text-tafheem"),
                     ],
                     ...[
                       "Islamic history and thought",
@@ -628,7 +627,7 @@ export default function Books({
                 readAsBook: (edition, start) => setPaper({ title: edition.title, source: paperSource(edition, start.vi), start }),
                 isMarked,
                 toggleBookmark,
-                shareText,
+                sendCard,
               }}
             />
           ) : book.kind === "quran" ? (
@@ -822,7 +821,7 @@ function Paragraphs({ text }) {
 const ibnText = (group, at, ayah) =>
   at === 94 && [5, 6].includes(ayah) ? group.text.slice(group.text.indexOf("Ease after Difficulty")) : group.text;
 /** The commentary on one ayah, read inside the Quran. */
-function AyahTafsir({ edition, at, ayah, open, readAsBook }) {
+function AyahTafsir({ edition, at, ayah, readAsBook }) {
   const [found, set] = useState(null);
   useEffect(() => {
     if (!edition) return;
@@ -856,7 +855,6 @@ function AyahTafsir({ edition, at, ayah, open, readAsBook }) {
           {found.urdu !== undefined
             ? found.urdu.split(/\n\n+/).filter((part) => part.trim()).map((part, i) => <Urdu key={i}>{part}</Urdu>)
             : <Paragraphs text={found.text} />}
-          <button className="start" onClick={() => open(versePlace(edition, at, ayah))}>Open in {edition.title} <ChevronRight size={16} /></button>
         </>
       )}
     </section>
@@ -907,7 +905,7 @@ function Reader({
   readAsBook,
   isMarked,
   toggleBookmark,
-  shareText,
+  sendCard,
 }) {
   const { vi, at, ayah } = loc,
     v = book.vols[vi],
@@ -919,7 +917,6 @@ function Reader({
     [error, fail] = useState(false),
     [size, resize] = storage("nur.size", 1),
     [lang, choose] = storage("nur.language", "Both");
-  const [zoom, setZoom] = useState(false);
   const [basmala, setBasmala] = useState("");
   const [showTools, setShowTools] = useState(false);
   const wide = useSpreadWidth();
@@ -936,13 +933,12 @@ function Reader({
         return chapter;
       }
       if (kind === "digital") return digital(at, ctrl.signal);
-      if (kind === "facsimile") return [];
       const db = await volumeDb(book, v, ctrl.signal);
       if (!db) return;
       try {
         return db.exec(
           kind === "imported"
-            ? "SELECT page,text,method FROM readings WHERE page=?"
+            ? "SELECT page,text FROM readings WHERE page=?"
             : "SELECT number,urdu,arabic FROM readings WHERE rowid=?",
           [at],
         )[0].values[0];
@@ -1025,19 +1021,6 @@ function Reader({
       ? group.first
       : group.first + "–" + group.last
     : ayah;
-  const photo =
-    kind === "facsimile" ? "/quran/ur/" + at + ".webp" : null;
-  const img = photo && (
-    <div className="zoom">
-      <button onClick={() => setZoom(!zoom)} aria-label="Zoom page">
-        <img
-          className={zoom ? "large" : ""}
-          src={photo}
-          alt={"Original PDF page " + at}
-        />
-      </button>
-    </div>
-  );
   const pager = (
     <div className="paging">
       <button
@@ -1144,7 +1127,7 @@ function Reader({
               />
               <button>Go</button>
             </form>
-            {kind !== "facsimile" && (focused || !isQ) && (
+            {(focused || !isQ) && (
               <>
                 <button
                   aria-label="Smaller text"
@@ -1165,14 +1148,17 @@ function Reader({
   );
   const shareAyah = (ayah) => {
     const [arabic, english, urdu] = data[ayah - 1];
-    const text = [
-      "Quran · " + names[at - 1] + " " + at + ":" + ayah,
-      arabic,
-      shownOptions.includes("english") ? english + " — QuranEnc Rowwad, v1.0.22" : "",
-      shownOptions.includes("urdu") ? urduText(urdu) + " — QuranEnc Muhammad Junagarhi, v1.1.3" : "",
-      "https://quran.com/" + at + "/" + ayah,
-    ].filter(Boolean).join("\n");
-    shareText(text);
+    const shown = (name) => shownOptions.includes(name);
+    const urduWords = urduText(urdu);
+    sendCard({
+      id: "ayah-" + at + "-" + ayah, label: "Quran", source: names[at - 1] + " · " + at + ":" + ayah,
+      parts: [
+        { text: arabic, lang: "ar" },
+        ...(shown("english") ? [{ text: english, lang: "en" }] : []),
+        ...(shown("urdu") ? [{ text: urduWords, lang: /[\u0621-\u064a]/.test(urduWords) ? "ur" : "en" }] : []),
+      ],
+      credit: [shown("english") && "QuranEnc Rowwad, v1.0.22", shown("urdu") && "QuranEnc Muhammad Junagarhi, v1.1.3"].filter(Boolean).join(" · "),
+    });
   };
   if (bookPages || surahText) {
     const View = bookPages ? QuranBook : QuranScroll;
@@ -1243,31 +1229,6 @@ function Reader({
           >
             {kind === "imported" ? (
               <>
-                {v.onlinePages && (
-                  <p>
-                    Offline chapter index. Open the online edition to read the
-                    page.
-                  </p>
-                )}
-                {(v.poster || v.scanPath) && (
-                  <div className="zoom">
-                    <button
-                      aria-label="Zoom scanned page"
-                      onClick={() => setZoom(!zoom)}
-                    >
-                      <img
-                        src={v.poster || v.scanPath + "/" + at + ".jpg"}
-                        alt={book.title}
-                        className={zoom ? "large" : ""}
-                      />
-                    </button>
-                  </div>
-                )}
-                {data[2] === "ocr" && (
-                  <small>
-                    OCR transcription · Check against a printed copy
-                  </small>
-                )}
                 {data[1] ? (
                   data[1].split(/\n\s*\n/).map((part, i) => (
                     <p
@@ -1282,24 +1243,14 @@ function Reader({
                       {part}
                     </p>
                   ))
-                ) : v.poster || v.scanPath || v.onlinePages ? null : (
-                  <p>
-                    This page has no searchable text. Open the source PDF to
-                    view it.
-                  </p>
-                )}
+                ) : <p>This page has no text.</p>}
                 <a
                   className="source"
-                  href={v.onlinePages ? v.onlinePages + at + "/" : v.url}
+                  href={v.url}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {v.classic
-                    ? "Source edition"
-                    : v.onlinePages
-                      ? "Online edition"
-                      : "Source PDF"}{" "}
-                  · page {at} ↗
+                  Source edition · page {at} ↗
                 </a>
               </>
             ) : isQ ? (
@@ -1322,28 +1273,7 @@ function Reader({
                   </button>
                 </div>
                 <QuranContent data={data} at={at} ayah={ayah} book={book} loc={loc} {...{ tab, tajweed, quranOptions, open }} />
-                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} open={open} readAsBook={readAsBook} />)}
-                {["Read", "Translate"].includes(tab) && books.some((b) => b.kind === "facsimile") && (
-                  <>
-                    <h3>Original editions · surah opening</h3>
-                    {books.filter((b) => b.kind === "facsimile").map((b) => (
-                      <button
-                        key={b.id}
-                        className="chapter"
-                        onClick={() =>
-                          open({
-                            id: b.id,
-                            vi: 0,
-                            at: b.vols[0].chapters[at - 1][1],
-                          })
-                        }
-                      >
-                        {b.title}
-                        <ChevronRight size={16} />
-                      </button>
-                    ))}
-                  </>
-                )}
+                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} readAsBook={readAsBook} />)}
               </>
             ) : isD ? (
               <>
@@ -1360,16 +1290,6 @@ function Reader({
                     Read from the start of this surah
                   </button>
                 )}
-              </>
-            ) : kind === "facsimile" ? (
-              <>
-                {!spread && !facing && (
-                  <small>
-                    Tap the middle to zoom. Swipe or tap the outer edges to turn
-                    pages.
-                  </small>
-                )}
-                {img}
               </>
             ) : numbered ? (
               <>
@@ -1411,7 +1331,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
-            {...{ quranOptions, setQuranOptions, selectedTafsirs, readAsBook, isMarked, toggleBookmark, shareText }}
+            {...{ quranOptions, setQuranOptions, selectedTafsirs, readAsBook, isMarked, toggleBookmark, sendCard }}
           />
         )}
       </div>

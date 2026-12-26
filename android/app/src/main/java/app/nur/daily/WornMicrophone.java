@@ -15,10 +15,7 @@ import androidx.annotation.RequiresApi;
 
 import java.io.IOException;
 
-/**
- * Hands the speech service sound from the microphone of connected glasses or earbuds.
- * Without this the service always uses the phone. Sound goes only into the pipe and is never stored.
- */
+/** Gives the speech service sound from connected glasses or earbuds. Nothing is stored. */
 final class WornMicrophone {
     private static final int RATE = 16000;
     private final AudioManager audio;

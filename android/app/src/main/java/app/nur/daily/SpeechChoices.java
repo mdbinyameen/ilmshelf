@@ -3,10 +3,7 @@ package app.nur.daily;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The ways to ask a phone for Arabic speech recognition, best first. Phones differ: some have Arabic only
- * online, some under another country, and some only in Google's service and not in the maker's own.
- */
+/** Ways to ask for Arabic speech recognition, best first. Phones differ in the service and country that have it. */
 final class SpeechChoices {
     static final class Choice {
         /** Package and class of the service, or null for the phone's default. */

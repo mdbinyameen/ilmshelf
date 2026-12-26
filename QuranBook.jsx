@@ -4,10 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import names from "./tools/surah-names.json";
 import { AyahBar, SurahText, useTajweed } from "./QuranText.jsx";
 
-/**
- * A surah set as facing pages. The text flows through CSS columns, so a page
- * fills whatever screen or text size is in use. Pages turn right to left.
- */
+/** A surah as facing pages, which turn right to left. CSS columns fit the text to the screen. */
 export default function QuranBook({ rows, basmala, at, ayah, options, size, gestures, goTo, turnSurah, ...actions }) {
   const { script, words } = useUrdu();
   const frame = useRef(null);

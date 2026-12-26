@@ -9,10 +9,10 @@ To stop a release, cancel its run on the Actions page before it publishes.
 On a branch:
 
 ```sh
-./tools/release.sh 1.2.9 --bump
+./tools/release.sh 1.2.10 --bump
 ```
 
-This updates the version numbers of all the apps. Write `docs/release-notes/1.2.9.md`, open a pull request and merge it when the checks pass.
+This updates the version numbers of all the apps. Write `docs/release-notes/1.2.10.md`, open a pull request and merge it when the checks pass.
 
 ## 2. Publish
 
@@ -22,8 +22,8 @@ Choose one way.
 
 ```sh
 git switch main && git pull --ff-only
-./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/1.2.9.md
-./tools/release.sh --prepared --notes-file docs/release-notes/1.2.9.md
+./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/1.2.10.md
+./tools/release.sh --prepared --notes-file docs/release-notes/1.2.10.md
 ```
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.

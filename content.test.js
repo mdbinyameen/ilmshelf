@@ -62,17 +62,6 @@ test("all verses have Arabic, both translations and a matching digital commentar
       );
     });
   }
-  for (const b of books.filter((x) => x.kind === "facsimile" && x.id !== "urdu")) {
-    const v = b.vols[0];
-    assert.equal(v.chapters.length, 114);
-    for (let i = 1; i <= v.count; i++)
-      assert.ok(
-        existsSync(
-          "public/quran/" +
-            (b.id === "urdu" ? "ur/" + i + ".webp" : "en/" + i + ".png"),
-        ),
-      );
-  }
 });
 
 import { scene } from "./scenes.js";
@@ -84,7 +73,7 @@ test("all deck cards have packaged art and each ayah and hadith has a distinct s
 });
 import { feed, anniversaries, verseCards } from "./feed.js";
 test("continued deck keeps exact history separate and uses the full Quran after curated cards", generatedAssets, () => {
-  const date = new Date(2026, 11, 20);
+  const date = new Date(2026, 0, 9);
   const verses = verseCards(
     JSON.parse(readFileSync("public/quran/verses.json")),
   );
@@ -92,10 +81,10 @@ test("continued deck keeps exact history separate and uses the full Quran after 
   assert.deepEqual(cards.slice(0, 5), daily(date));
   assert.equal(cards.length, 850);
   assert.equal(new Set(cards.slice(0, 70).map((c) => c.id)).size, 70);
-  assert.ok(anniversaries(date).some((c) => c.year === 1522));
+  assert.ok(anniversaries(date).some((c) => c.year === 1792));
   assert.ok(cards.some((c) => c.id.startsWith("verse-")));
   for (const card of cards.filter((c) => c.type === 3 && !c.fallback))
-    assert.equal(card.day, "12/20");
+    assert.equal(card.day, "1/9");
 });
 
 import { studyCards } from "./quran-study.js";

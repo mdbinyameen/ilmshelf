@@ -16,10 +16,7 @@ const alike = (a, b) => {
   return longest > 0 && distance(a, b) <= (longest < 3 ? 0 : longest < 5 ? 1 : longest * 0.34);
 };
 
-/**
- * `words` are the Quran words from the start of the recitation, `from` is the first one not said yet, and
- * `texts` are guesses at the phrase being heard. Returns the next word to say and the words that were passed over.
- */
+/** From guesses at the phrase heard, finds the next of `words` to say, starting at `from`, and the words passed over. */
 export function reciteStep(words, from, texts) {
   const letters = (i) => bySound(words[i] ?? "");
   const steps = [].concat(texts).map((text) => {

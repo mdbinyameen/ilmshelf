@@ -23,6 +23,7 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { quran } from "./library-data";
 import { scoped } from "./profiles";
@@ -33,13 +34,13 @@ import {
   guide,
   types,
   summary,
+  extraPrayers,
   schedule,
   calculationMethods,
   highLatitudeRules,
   validPrayerTime,
   nearest,
 } from "./prayer";
-import GlassBar from "./GlassBar.jsx";
 import DeviceCard, { WatchArt } from "./DeviceArt.jsx";
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
@@ -56,7 +57,7 @@ function WatchSettings({ config }) {
   async function send(clear) {
     const plan = clear ? [] : prayerPlan(config, new Date(), delay);
     if (!clear && !plan.length) {
-      setMessage("Set your location in Times first.");
+      setMessage("Set your location in Prayers first.");
       return;
     }
     try {
@@ -432,27 +433,20 @@ export function Duas() {
     </>
   );
 }
-function QiblaCompass({ coords, bearing }) {
+export const Kaaba = (props) => (
+  <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" {...props}>
+    <path d="M16 3 29 8v16l-13 5L3 24V8Z" fill="#17171c" stroke="var(--gold)" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="m3 8 13 5 13-5M16 13v16" fill="none" stroke="#ffffff40" />
+    <path d="m3 12.5 13 5 13-5" fill="none" stroke="#e3b55b" strokeWidth="2.6" />
+    <path d="m20.5 27.2v-6.2l4-1.500v6.2Z" fill="#e3b55b" />
+  </svg>
+);
+/** Where the phone points, or null without a compass. The sensor runs only while `on`. */
+function useHeading(coords, on) {
   const [heading, setHeading] = useState(null);
-  const [permission, setPermission] = useState(
-    typeof window.DeviceOrientationEvent?.requestPermission === "function" &&
-      !hasWear,
-  );
   const [hint, setHint] = useState("");
-  async function enable() {
-    try {
-      if (
-        (await window.DeviceOrientationEvent.requestPermission()) === "granted"
-      ) {
-        setPermission(false);
-        setHint("");
-        return;
-      }
-    } catch {}
-    setHint("Allow motion access in Settings to use the compass.");
-  }
   useEffect(() => {
-    if (permission) return;
+    if (!on) return;
     let active = true,
       listener,
       timeout,
@@ -523,7 +517,52 @@ function QiblaCompass({ coords, bearing }) {
         Native.compass({ on: false }).catch(() => {});
       }
     };
-  }, [permission, coords[0], coords[1]]);
+  }, [on, coords[0], coords[1]]);
+  return [heading, hint, setHint];
+}
+/** The arrow goes round the Kaaba to the side to turn to. It shows only when the phone knows its direction. */
+export function QiblaButton({ config, bearing }) {
+  const button = useRef(), side = useRef(null);
+  const [open, setOpen] = useState(false), [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting));
+    watch.observe(button.current);
+    return () => watch.disconnect();
+  }, []);
+  // The sheet has its own compass, so this one rests meanwhile.
+  const [heading] = useHeading(config.coords, seen && !open);
+  const turn = heading === null ? null : ((bearing - heading + 540) % 360) - 180;
+  side.current = turn === null ? null : direction(turn, side.current);
+  return (
+    <>
+      <button ref={button} className="skyQibla" aria-label="Qibla" data-facing={side.current === "facing" || undefined} onClick={() => setOpen(true)}>
+        <span className="qiblaDot" aria-hidden="true">
+          <Kaaba />
+          {turn !== null && <i style={{ transform: `rotate(${turn}deg)` }} />}
+        </span>
+      </button>
+      {open && <QiblaSheet close={() => setOpen(false)} />}
+    </>
+  );
+}
+function QiblaCompass({ coords, bearing }) {
+  const [permission, setPermission] = useState(
+    typeof window.DeviceOrientationEvent?.requestPermission === "function" &&
+      !hasWear,
+  );
+  const [heading, hint, setHint] = useHeading(coords, !permission);
+  async function enable() {
+    try {
+      if (
+        (await window.DeviceOrientationEvent.requestPermission()) === "granted"
+      ) {
+        setPermission(false);
+        setHint("");
+        return;
+      }
+    } catch {}
+    setHint("Allow motion access in Settings to use the compass.");
+  }
   const turn = ((bearing - (heading ?? 0) + 540) % 360) - 180;
   const side = useRef(null);
   side.current = heading === null ? null : direction(turn, side.current);
@@ -534,9 +573,12 @@ function QiblaCompass({ coords, bearing }) {
           N
         </span>
         <Navigation
-          size={56}
+          size={76}
           style={{ transform: "rotate(" + (turn - 45) + "deg)" }}
         />
+        <div className="qiblaMark" style={{ transform: "rotate(" + turn + "deg)" }}>
+          <Kaaba style={{ transform: "rotate(" + -turn + "deg)" }} />
+        </div>
       </div>
       <h2>{bearing.toFixed(1)}° from true north</h2>
       {permission && (
@@ -562,9 +604,33 @@ function QiblaCompass({ coords, bearing }) {
   );
 }
 
-function Nearby({ coords, bearing }) {
+/** The compass over the page. Its sensor runs only while the sheet is open. */
+export function QiblaSheet({ close }) {
+  const sheet = useRef();
+  const config = readPrayers(scoped);
+  useEffect(() => { sheet.current.showModal(); }, []);
+  return (
+    <dialog
+      ref={sheet}
+      className="daySheet qiblaSheet"
+      aria-labelledby="qiblaTitle"
+      onClose={close}
+      onClick={(e) => { if (e.target === sheet.current) sheet.current.close(); }}
+    >
+      <div>
+        <div className="sheetHead">
+          <h2 id="qiblaTitle">Qibla</h2>
+          <button aria-label="Close" onClick={() => sheet.current.close()}><X /></button>
+        </div>
+        <QiblaCompass coords={config.coords} bearing={schedule(config, new Date()).bearing} />
+      </div>
+    </dialog>
+  );
+}
+
+function Nearby({ coords }) {
   const [results, set] = useState(null);
-  async function find(alternate = false) {
+  async function find() {
     set("Searching…");
     try {
       const query =
@@ -572,10 +638,7 @@ function Nearby({ coords, bearing }) {
         coords.map((v) => v.toFixed(2)).join(",") +
         ')["amenity"="place_of_worship"]["religion"="muslim"];out center tags;';
       const url =
-        (alternate
-          ? "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="
-          : "https://overpass-api.de/api/interpreter?data=") +
-        encodeURIComponent(query);
+        "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
       const data = native
         ? (
             await CapacitorHttp.get({
@@ -598,13 +661,11 @@ function Nearby({ coords, bearing }) {
     }
   }
   return (
-    <>
-      <QiblaCompass coords={coords} bearing={bearing} />
       <div className="panel">
         <b>Nearest mosques</b>
         <p>
           Search sends your location rounded to two decimal places to
-          the selected mapping service. Results use © OpenStreetMap contributors, ODbL.
+          overpass-api.de. Results use © OpenStreetMap contributors, ODbL.
           Distances are straight-line estimates.
         </p>
         <button
@@ -621,22 +682,21 @@ function Nearby({ coords, bearing }) {
                   {x.title} · {x.km.toFixed(2)} km
                 </b>
                 <br />
-                {x.address} {x.lat.toFixed(5)}, {x.lon.toFixed(5)}
+                {x.address && <>{x.address}<br /></>}
+                <a href={`https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}`} target="_blank" rel="noreferrer">Open in Maps ↗</a>
               </p>
             ))
           : results}
-        {typeof results === "string" &&
-          results.startsWith("Search unavailable") && (
-            <button onClick={() => find(true)}>
-              Retry by sharing rounded coordinates with maps.mail.ru
-            </button>
-          )}
       </div>
-    </>
   );
 }
+const extraGuide = {
+  Tahajjud: "Prayed after Isha and some sleep, two rakats at a time. It can be prayed at any part of the night. The time here is the last third, which Bukhari 1145 describes. See also Quran 17:79.",
+  Ishraq: "Two or four rakats once the sun has risen fully, about 20 minutes after sunrise. Tirmidhi 586 mentions two rakats after sitting in remembrance from Fajr until sunrise.",
+  Chasht: "Also called Duha. Two rakats or more, often four, when a quarter of the day has passed and before the sun reaches its highest point. See Bukhari 1178. Many scholars count Ishraq and Chasht as one prayer.",
+};
 export default function Prayer() {
-  const [tab, setTab] = useState("Times"),
+  const [qibla, showQibla] = useState(false),
     [now, clock] = useState(new Date()),
     [picked, pick] = useState(null),
     [error, E] = useState(""),
@@ -676,7 +736,7 @@ export default function Prayer() {
     set(next);
     return wait ? saved.then(() => true, () => false) : true;
   };
-  const { times, bearing, sunrise } = schedule(config, date);
+  const { times, sunrise } = schedule(config, date);
   const complete = Boolean(times?.every(validPrayerTime));
   const nextPrayer = key === today && complete ? times.findIndex((time) => time > now) : -1;
   const tomorrowFajr = key === today && complete && nextPrayer === -1
@@ -744,128 +804,129 @@ export default function Prayer() {
           </div>
         );
   return (
+    <>
     <main className="prayers prayerPage">
       <div className="prMenu">
         <h1>Prayers</h1>
-        <GlassBar className="glassTabs" role="group" aria-label="Prayers sections" chosen={tab === "Qibla" ? 1 : 0}>
-          {["Times", "Qibla"].map((t) => (
-            <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ))}
-        </GlassBar>
+        {coords && <button className="qiblaButton" onClick={() => showQibla(true)}><Navigation size={18} /> Qibla</button>}
       </div>
-      <div className="prContent" data-tab={tab}>
+      <div className="prContent">
         {error && <p>{error}</p>}
-        {tab !== "Qibla" && (
-          <div className="line dates">
-            <button
-              aria-label="Previous day"
-              onClick={() => pick(shift(date, -1))}
-            >
-              <ChevronLeft />
-            </button>
-            <button onClick={() => pick(null)}>
-              {date.toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-              <small>
-                {hijriDate(date)}
-                {picked ? " · Reset" : ""}
-              </small>
-            </button>
-            <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
-              <ChevronRight />
-            </button>
-          </div>
-        )}
+        <div className="line dates">
+          <button
+            aria-label="Previous day"
+            onClick={() => pick(shift(date, -1))}
+          >
+            <ChevronLeft />
+          </button>
+          <button onClick={() => pick(null)}>
+            {date.toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+            <small>
+              {hijriDate(date)}
+              {picked ? " · Reset" : ""}
+            </small>
+          </button>
+          <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
+            <ChevronRight />
+          </button>
+        </div>
 
         {!coords && locationPanel}
-        {tab === "Times" && (
-          <>
-            {times && (
-              <div className="panel timeList">
-                <small>
-                  Device time zone ·{" "}
-                  {Intl.DateTimeFormat().resolvedOptions().timeZone}
-                </small>
-                {!complete && (
-                  <p>Some prayer times are unavailable here. Check your local mosque’s timetable.</p>
-                )}
-                {names.map((n, i) => (
-                  <div key={n} className={i === nextPrayer ? "nextPrayer" : undefined}>
-                    <div className="line">
-                      <b>{n}</b>
-                      {i === nextPrayer && <small className="nextPrayerLabel">Next prayer</small>}
-                      {validPrayerTime(times[i])
-                        ? <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
-                        : <span>Unavailable</span>}
-                    </div>
-                    {i === 0 && <small>Sunrise {short(sunrise)}</small>}
-                    <p>{guide[i]}</p>
-                  </div>
-                ))}
-                {validPrayerTime(tomorrowFajr) && (
-                  <div className="line nextPrayer">
-                    <b>Fajr tomorrow</b>
-                    <small className="nextPrayerLabel">Next prayer</small>
-                    <time dateTime={tomorrowFajr.toISOString()}>{short(tomorrowFajr)}</time>
-                  </div>
-                )}
-                <small>
-                  Common Hanafi guide for residents. Optional units vary. See
-                  Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
-                  times with your mosque.
-                </small>
+        {times && (
+          <div className="panel timeList">
+            <small>
+              Device time zone ·{" "}
+              {Intl.DateTimeFormat().resolvedOptions().timeZone}
+            </small>
+            {!complete && (
+              <p>Some prayer times are unavailable here. Check your local mosque’s timetable.</p>
+            )}
+            {names.map((n, i) => (
+              <div key={n} className={i === nextPrayer ? "nextPrayer" : undefined}>
+                <div className="line">
+                  <b>{n}</b>
+                  {i === nextPrayer && <small className="nextPrayerLabel">Next prayer</small>}
+                  {validPrayerTime(times[i])
+                    ? <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
+                    : <span>Unavailable</span>}
+                </div>
+                {i === 0 && <small>Sunrise {short(sunrise)}</small>}
+                <p>{guide[i]}</p>
+              </div>
+            ))}
+            {validPrayerTime(tomorrowFajr) && (
+              <div className="line nextPrayer">
+                <b>Fajr tomorrow</b>
+                <small className="nextPrayerLabel">Next prayer</small>
+                <time dateTime={tomorrowFajr.toISOString()}>{short(tomorrowFajr)}</time>
               </div>
             )}
-            <div className="panel">
-              Calculation method
-              <select
-                aria-label="Calculation method"
-                value={config.method || "MuslimWorldLeague"}
-                onChange={(e) => update({ method: e.target.value })}
-              >
-                {Object.entries(calculationMethods).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-              <label>
-                High-latitude twilight rule
-                <select
-                  value={config.highLatitudeRule || "recommended"}
-                  onChange={(e) => update({ highLatitudeRule: e.target.value })}
-                >
-                  <option value="recommended">Recommended for location</option>
-                  {Object.entries(highLatitudeRules).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </label>
-              <small>Fajr and Isha can vary during short summer nights. Follow your local mosque’s timetable. The Moonsighting Committee method has its own high-latitude adjustments.</small>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!config.hanafi}
-                  onChange={(e) => update({ hanafi: e.target.checked })}
-                />{" "}
-                Hanafi Asr time
-              </label>
-            </div>
-            <PrayerReminderSettings
-              enabled={!!config.reminders}
-              hasLocation={complete || schedule(config, now).times?.some(validPrayerTime)}
-              update={(change) => update(change, true)}
-            />
-          </>
+            <small>
+              Common Hanafi guide for residents. Optional units vary. See
+              Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
+              times with your mosque.
+            </small>
+          </div>
         )}
-        {tab === "Qibla" && coords && (
-          <Nearby key={coords.join()} coords={coords} bearing={bearing} />
+        {complete && (
+          <div className="panel extraPrayers">
+            <b>Voluntary prayers</b>
+            {extraPrayers(config, date, now).map(({ name, start, end }) => (
+              <details key={name}>
+                <summary><b>{name}</b><span>{short(start)} – {short(end)}</span><ChevronRight size={16} /></summary>
+                <p>{extraGuide[name]}</p>
+              </details>
+            ))}
+          </div>
         )}
+        <div className="panel">
+          Calculation method
+          <select
+            aria-label="Calculation method"
+            value={config.method || "MuslimWorldLeague"}
+            onChange={(e) => update({ method: e.target.value })}
+          >
+            {Object.entries(calculationMethods).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+          <label>
+            High-latitude twilight rule
+            <select
+              value={config.highLatitudeRule || "recommended"}
+              onChange={(e) => update({ highLatitudeRule: e.target.value })}
+            >
+              <option value="recommended">Recommended for location</option>
+              {Object.entries(highLatitudeRules).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <small>Fajr and Isha can vary during short summer nights. Follow your local mosque’s timetable. The Moonsighting Committee method has its own high-latitude adjustments.</small>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!config.hanafi}
+              onChange={(e) => update({ hanafi: e.target.checked })}
+            />{" "}
+            Hanafi Asr time
+          </label>
+        </div>
+        <PrayerReminderSettings
+          enabled={!!config.reminders}
+          extra={Array.isArray(config.extraReminders) ? config.extraReminders : []}
+          hasLocation={complete || schedule(config, now).times?.some(validPrayerTime)}
+          update={(change) => update(change, true)}
+        />
         {coords && locationPanel}
+        {coords && <Nearby key={coords.join()} coords={coords} />}
       </div>
     </main>
+    {qibla && <QiblaSheet close={() => showQibla(false)} />}
+    </>
   );
 }

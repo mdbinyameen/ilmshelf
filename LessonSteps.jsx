@@ -1,5 +1,5 @@
 import GlassBar from "./GlassBar.jsx";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import { setStorage } from "./app-storage.js";
 import { readProfilePreference } from "./preferences.js";

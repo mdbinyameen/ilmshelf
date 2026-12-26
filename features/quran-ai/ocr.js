@@ -87,11 +87,7 @@ function bands(canvas, letter) {
   }).sort((a, b) => Math.abs(a.row - (count - 1) / 2) - Math.abs(b.row - (count - 1) / 2));
 }
 
-/**
- * Reads a photo file or a picture from the camera. `turn` picks how the picture is cleaned.
- * Facing pages and other blocks of writing are read one by one, and each gives one text.
- * With `onPart`, each page is read a few lines at a time, and it gets the texts so far.
- */
+/** Gives one text for each page or block in a picture. `turn` picks how it is cleaned. `onPart` gets the texts so far. */
 export async function readArabic(source, turn = 0, onPart = null) {
   const image = await createImageBitmap(source);
   try {

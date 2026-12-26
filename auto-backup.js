@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { readStorage, setStorage } from "./app-storage.js";
-import { encryptWithKept, keepKey } from "./backup-encryption.js";
+import { keepKey, packBackup } from "./backup-encryption.js";
 import { profileBackup } from "./preferences.js";
 import { scoped } from "./profiles.js";
 
@@ -13,7 +13,7 @@ export const supportsAutoBackup = () => Capacitor.getPlatform() === "android";
 export function autoBackup() {
   try {
     const kept = JSON.parse(readStorage(scoped(key)));
-    return typeof kept?.uri === "string" && typeof kept.key === "string" && typeof kept.salt === "string" ? kept : null;
+    return typeof kept?.uri === "string" && typeof kept.salt === "string" ? kept : null;
   } catch {
     return null;
   }
@@ -31,34 +31,53 @@ export function saveAutoBackup(always = false) {
   return (running ??= save(always).finally(() => { running = undefined; }));
 }
 async function save(always) {
-  const kept = autoBackup();
+  let kept = autoBackup();
   if (!kept || !supportsAutoBackup()) return kept;
+  if (kept.key) kept = await moveKey(kept);
+  if (!kept || kept.key) return kept;
   const text = profileBackup(scoped);
   const mark = await digest(text);
   if (!always && !kept.failed && kept.mark === mark) return kept;
   let next;
   try {
-    await Native.write({ uri: kept.uri, text: await encryptWithKept(text, kept) });
+    await Native.write({ uri: kept.uri, text: packBackup({ salt: kept.salt, ...await Native.seal({ salt: kept.salt, text }) }) });
     next = { ...kept, mark, saved: Date.now(), failed: false };
   } catch {
     next = { ...kept, failed: true };
   }
   // It may have been turned off, or moved to another file, while saving.
-  if (autoBackup()?.uri !== kept.uri) return autoBackup();
+  if (autoBackup()?.salt !== kept.salt) return autoBackup();
+  await keep(next);
+  return next;
+}
+/** Up to 1.2.9 the key was saved with the settings. It stays there until Android has it. */
+async function moveKey({ key: old, ...kept }) {
+  let next = kept;
+  try { await Native.keepKey({ salt: kept.salt, key: old }); } catch { next = { ...kept, key: old, failed: true }; }
+  if (autoBackup()?.salt !== kept.salt) {
+    await Native.forget({ salt: kept.salt }).catch(() => {});
+    return autoBackup();
+  }
   await keep(next);
   return next;
 }
 
 export async function startAutoBackup(passphrase) {
-  const kept = await keepKey(passphrase);
+  const { salt, key: secret } = await keepKey(passphrase);
   const { uri, name } = await Native.create({ name: "ilmshelf-backup.json" });
-  await keep({ ...kept, uri, name });
+  try {
+    await Native.keepKey({ salt, key: secret });
+    await keep({ salt, uri, name });
+  } catch (error) {
+    await Native.forget({ uri, salt }).catch(() => {});
+    throw error;
+  }
   return saveAutoBackup(true);
 }
 export async function stopAutoBackup() {
   const kept = autoBackup();
   await keep(null);
-  if (kept) await Native.forget({ uri: kept.uri }).catch(() => {});
+  if (kept) await Native.forget({ uri: kept.uri, salt: kept.salt }).catch(() => {});
 }
 
 /** Saves soon after opening and whenever the app is left. */

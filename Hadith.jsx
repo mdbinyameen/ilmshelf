@@ -7,12 +7,13 @@ import { PaperBook } from "./PaperReader.jsx";
 import { paperSource } from "./paper-source.js";
 import React, { useEffect, useState, useRef } from "react";
 import {
-  ArrowUpRight,
   Search,
   ChevronRight,
   ChevronLeft,
   BookOpenText,
 } from "lucide-react";
+import { duaBooks } from "./duas.js";
+import GlassBar from "./GlassBar.jsx";
 import { get, fold, loadBook } from "./database.js";
 export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
   const [catalog, setCatalog] = useState([]),
@@ -160,25 +161,16 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
         <p>Opening library…</p>
       ) : (
         <>
-          <label className="book-label">
-            {options.length} collections ·{" "}
-            {options.reduce((n, b) => n + b.count, 0).toLocaleString("en")}{" "}
-            entries
-            <select
-              aria-label="Choose volume"
-              value={alternate ? "muslim" : id}
-              onChange={(e) => select(e.target.value)}
-            >
-              {options.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <GlassBar className="glassTabs collections" role="group" aria-label="Collection" chosen={options.findIndex((x) => x.id === (alternate ? "muslim" : id))}>
+            {options.map((x) => (
+              <button key={x.id} aria-pressed={x.id === (alternate ? "muslim" : id)} aria-label={x.title} onClick={() => select(x.id)}>
+                {duaBooks[x.id][0]}
+              </button>
+            ))}
+          </GlassBar>
           {(id === "muslim" || alternate) && (
             <>
-              <div className="modes">
+              <GlassBar className="glassTabs short" role="group" aria-label="Edition" chosen={alternate ? 1 : 0}>
                 <button
                   aria-pressed={!alternate}
                   onClick={() => select("muslim")}
@@ -191,7 +183,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 >
                   English edition
                 </button>
-              </div>
+              </GlassBar>
               <small>
                 Each edition uses its own numbering. Switching opens its first
                 entry.
@@ -212,11 +204,6 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
               }
             />
           </label>
-          <div className="provenance">
-            {alternate
-              ? "Hadith JSON · English and Arabic · Begins with the Book of Faith"
-              : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from printed books. Some translations are missing."}
-          </div>
           {!db ? (
             <p>Opening volume…</p>
           ) : !row ? (
@@ -272,15 +259,6 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 className="pageSurface hadithPageSurface"
                 {...gestures(move, true)}
               >
-                  <a
-                    className="source"
-                    href={editionURL}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Edition files
-                    <ArrowUpRight size={15} />
-                  </a>
                 {arabic && (
                   <p lang="ar" dir="rtl">
                     {arabic}
@@ -297,6 +275,12 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                     <p>Urdu translation unavailable.</p>
                   ))}
                 <ReportReading reference={book.title + " · Hadith " + number} source={editionURL} />
+              </div>
+              <div className="provenance">
+                {alternate
+                  ? "Hadith JSON · English and Arabic · Begins with the Book of Faith"
+                  : "Hadith API · Separate Arabic, English and Urdu editions. Numbering may differ from printed books. Some translations are missing."}{" "}
+                <a href={editionURL} target="_blank" rel="noreferrer">Edition files ↗</a>
               </div>
             </>
           )}

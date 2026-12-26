@@ -34,11 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Listens for Arabic recitation and speaks translations. Recording happens only
- * between listen() and stopListening() while the app is in the foreground.
- * Speech uses the media stream, so Android sends it to connected earbuds.
- */
+/** Hears Arabic recitation, only between listen() and stopListening() with the app open, and speaks translations. */
 @CapacitorPlugin(name = "QuranVoice", permissions = @Permission(
     alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }))
 public class QuranVoice extends Plugin {

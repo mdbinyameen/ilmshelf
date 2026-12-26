@@ -137,7 +137,7 @@ try {
   await p.reload();
   await p.locator(".t1 .source").first().click();
   await p.getByText("Hadith 6602", { exact: true }).waitFor();
-  assert.equal(await p.getByLabel("Choose volume").inputValue(), "muslim");
+  assert.equal(await p.getByRole("button", { name: "Sahih Muslim", exact: true }).getAttribute("aria-pressed"), "true");
   await p.getByText("Kindness is not to be found", { exact: false }).waitFor();
   await click("Today");
 

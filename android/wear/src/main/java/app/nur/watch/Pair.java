@@ -339,6 +339,15 @@ final class Pair {
         return floor > .81 && floor > raised + .03 && !likeOwnBow(v);
     }
 
+    private boolean reachFloor(double[] v, double[] orientation, double t) {
+        sujood++;
+        downTilt = v;
+        downOrientation = orientation;
+        matchedPose = DOWN;
+        advance(4, t);
+        return true;
+    }
+
     /** Moves on when the wearer has clearly passed a position that was not recognised. */
     private boolean skipMissedPosition(double[] v, double[] orientation, boolean moving, double t, double elapsed,
                                        double altitude) {
@@ -366,22 +375,12 @@ final class Pair {
         boolean floorNext = goneDown && (phase == 2 || (bows > 0 && (phase == 8 || phase == 0)));
         if (floorNext && held(DOWN, matchesPose(v, DOWN) && !likeOwnBow(v) && low(), phase == 2 ? .5 : .8, elapsed, t)) {
             if (phase != 2) startUnit(false, t);
-            sujood++;
-            downTilt = v;
-            downOrientation = orientation;
-            matchedPose = DOWN;
-            advance(4, t);
-            return true;
+            return reachFloor(v, orientation, t);
         }
         boolean nextFloor = goneDown && phase == 8 && bows > 0 && downMean != null && seatMean != null && backOnFloor(v);
         if ((goneDown && phase == 3 || nextFloor) && held(BOW, onFloor(v), 2, elapsed, t)) {
             if (phase == 8) startUnit(false, t);
-            sujood++;
-            downTilt = v;
-            downOrientation = orientation;
-            matchedPose = DOWN;
-            advance(4, t);
-            return true;
+            return reachFloor(v, orientation, t);
         }
         if ((phase == 4 || phase == 5) && held(STAND, standing(v) && (!Double.isFinite(heightDrop(DOWN)) || !low() || !Double.isFinite(drop)),
                 NEXT_RAKAT, elapsed, t)) {

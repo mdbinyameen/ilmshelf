@@ -5,9 +5,8 @@ final class CompassHeading {
     private CompassHeading() {}
 
     /**
-     * Degrees from magnetic north. `m` is Android's rotation matrix and `rotation` is the screen's turn from 0 to 3.
-     * Flat, the top of the screen points the way. As the phone is raised the top points at the sky, so the
-     * direction the back faces takes over gradually and the heading never jumps or disappears.
+     * Degrees from magnetic north, from Android's rotation matrix and the screen's turn (0 to 3).
+     * As the phone is raised, the direction its back faces takes over gradually, so the heading never jumps.
      */
     static double of(float[] m, int rotation) {
         int column = rotation % 2 == 0 ? 1 : 0;

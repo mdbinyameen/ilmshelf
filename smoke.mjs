@@ -72,12 +72,23 @@ try {
     await page.getByText("Save a card for later").waitFor();
     await page.getByLabel("Open menu").first().click();
     await page.locator(".homeDrawer").getByText("Explore").click();
-    await find("input").fill("Rhodes");
+    await find("input").fill("warning in the valley");
     await find(".item").click();
-    await page.getByText("Negotiations at Rhodes", {exact:true}).waitFor();
+    await page.getByText("A warning in the valley", {exact:true}).waitFor();
     await page.locator(".sectionBar").getByText("Today").click();
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");
+    // Hijri and Gregorian dates never share a colour.
+    for (const theme of ["Light", "Dark"]) {
+      const [hijri, gregorian] = await page.evaluate((theme) => {
+        const root = document.documentElement, before = root.dataset.theme;
+        root.dataset.theme = theme;
+        const colours = [".dateKey b", ".dateKey span"].map((name) => getComputedStyle(document.querySelector(name)).color);
+        root.dataset.theme = before;
+        return colours;
+      }, theme);
+      assert.notEqual(hijri, gregorian, theme);
+    }
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await find(".choices button").click();
     await find(".correct").waitFor();
@@ -132,6 +143,11 @@ try {
     await page.locator(".shelfGrid").waitFor();
     assert.equal(await page.getByText(/scans|print editions/i).count(), 0);
     assert.equal(await page.locator('a[href*="archive.org"]').count(), 0);
+    await page.locator("summary", { hasText: "Hadith studies" }).click();
+    await page.getByRole("button", { name: /Forty Hadith of an-Nawawi/ }).first().click();
+    await page.locator(".chapter").first().click();
+    await page.locator('.prose p[lang="ar"]').first().waitFor();
+    await page.getByRole("link", { name: /Source edition/ }).waitFor();
     await page.getByRole("navigation").getByRole("button", { name: "Hadith", exact: true }).first().click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();
 

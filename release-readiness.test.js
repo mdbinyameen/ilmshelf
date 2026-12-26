@@ -21,7 +21,10 @@ test("prayer reminders use future valid times and fit into the phone notificatio
   assert.ok(entries.length >= 45 && entries.length <= 50);
   assert.ok(entries.every(({ schedule }) => schedule.at > now));
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
-  assert.deepEqual(upcomingPrayerReminders({ coords: ["bad", 0] }, now), []);
+  const more = upcomingPrayerReminders({ coords: [51.5, -0.12], extraReminders: ["Tahajjud", "Chasht"] }, now);
+  assert.ok(more.length <= 60 && more.some(({ title }) => title === "Tahajjud") && !more.some(({ title }) => title === "Ishraq"));
+  assert.equal(new Set(more.map(({ id }) => id)).size, more.length);
+  assert.deepEqual(upcomingPrayerReminders({ coords: ["bad", 0], extraReminders: ["Ishraq"] }, now), []);
   const polar = upcomingPrayerReminders({ coords: [69.65, 18.96] }, now);
   assert.ok(polar.length < entries.length && polar.every(({ schedule }) => schedule.at > now));
 });

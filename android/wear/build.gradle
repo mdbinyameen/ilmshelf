@@ -3,7 +3,8 @@ apply plugin: 'com.android.application'
 def upload = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].collect {
     providers.environmentVariable('ILMSHELF_UPLOAD_' + it).orNull
 }
-def signPlay = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true' && upload.any { it }
+def playDelivery = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true'
+def signPlay = playDelivery && upload.any { it }
 if (signPlay && !upload.every { it }) {
     throw new GradleException('Set all four ILMSHELF_UPLOAD_* variables to sign the watch bundle.')
 }
@@ -14,8 +15,8 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 62
-        versionName "1.2.9"
+        versionCode 64
+        versionName "1.2.10"
     }
     if (signPlay) {
         signingConfigs {
@@ -29,7 +30,9 @@ android {
     }
     buildTypes {
         release {
+            // Downloads from GitHub keep the key that earlier versions were signed with, so they can update.
             if (signPlay) signingConfig signingConfigs.playUpload
+            else if (!playDelivery) signingConfig signingConfigs.debug
         }
         debug {
             versionNameSuffix "-watch-home"

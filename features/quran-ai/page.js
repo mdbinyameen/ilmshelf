@@ -2,9 +2,7 @@ import { skeleton } from "./core.js";
 
 /**
  * Finds the place in the Quran that lines read from a picture come from.
- * A camera sees parts of several ayahs, and vowel marks turn into noise, so one
- * line is weak evidence. True lines all point at the same place, one after the
- * other, and noise points everywhere.
+ * One line is weak evidence, but true lines point at the same place in order and noise points everywhere.
  */
 const STEP = 6; // letters a line may drift before it counts as another place
 const REACH = 420; // letters on both sides of a place that one picture can show

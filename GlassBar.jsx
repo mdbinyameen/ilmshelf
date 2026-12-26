@@ -4,11 +4,7 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
 const place = ({ x, y }, sx = 1, sy = 1) => `translate(${x}px, ${y}px) scale(${sx}, ${sy})`;
 
-/**
- * A row of buttons with one glass lens that glides to the chosen button.
- * `chosen` is the index of that button, or -1 to hide the lens. With `onSlide`
- * the lens can also be dragged, and the button under it is chosen on release.
- */
+/** Buttons with a glass lens over number `chosen` (-1 hides it). With `onSlide` the lens can be dragged. */
 export default function GlassBar({ as: Bar = "div", chosen, onSlide, children, className = "", ...rest }) {
   const bar = useRef(null), lens = useRef(null);
   const at = useRef(null); // where the lens rests, or null while hidden
