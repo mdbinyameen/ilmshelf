@@ -157,11 +157,13 @@ const muslimIntro = {
   1: "Imam Muslim explains that anyone able to distinguish sound reports from weak ones and trustworthy narrators from suspect ones should transmit reports of known reliability. He cites the command to verify news and to seek honest witnesses. He then relates through Samurah ibn Jundub and al-Mughirah ibn Shu‘bah the warning that whoever transmits a report attributed to the Prophet while believing it false is among the liars.",
   2: "Rib‘i ibn Hirash heard Ali say in a sermon that the Messenger of Allah warned against falsely attributing words to him. Whoever does so will enter the Fire.",
 };
-export function Translation({ book, number, verse, urdu, jump }) {
+/** `rows` is the book's English text when the page has it already. */
+export function Translation({ book, number, verse, urdu, rows, jump }) {
   const [s, v] = String(verse).split(":");
   const [entry, set] = useState(null);
   const key = [book, number, verse, urdu].join("/");
   useEffect(() => {
+    if (rows) return;
     let active = true;
     const work = verse
       ? urdu
@@ -180,8 +182,8 @@ export function Translation({ book, number, verse, urdu, jump }) {
     return () => {
       active = false;
     };
-  }, [key]);
-  const value = entry?.key === key ? entry.value : "Loading…";
+  }, [key, !rows]);
+  const value = rows ? rows[number] : entry?.key === key ? entry.value : "Loading…";
   const rendering = book === "muslim" && !value && muslimIntro[number];
   const label = rendering
     ? "English summary from Urdu · IlmShelf"

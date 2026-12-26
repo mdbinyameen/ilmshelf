@@ -132,6 +132,20 @@ try {
     await page.getByText("Hadith 13", { exact: true }).waitFor();
     await find("input").fill("رسول");
     await page.getByText(/matches/).waitFor();
+    // Changing the book keeps the open hadith on the page until the next one is ready.
+    await page.evaluate(() => {
+      window.gaps = 0;
+      new MutationObserver(() => {
+        if (!document.querySelector(".hadithPageSurface") || /Opening volume|Loading…|No matching/.test(document.querySelector(".hadith").innerText)) window.gaps++;
+      }).observe(document.querySelector(".hadith"), { childList: true, subtree: true, characterData: true });
+    });
+    for (const name of [/Muslim/, /Tirmidhi/, /Bukhari/]) {
+      await page.getByRole("group", { name: "Collection" }).getByRole("button", { name }).click();
+      await page.locator(".provenance").waitFor();
+      await page.waitForFunction((source) => new RegExp(source).test(document.querySelector(".hadithPageSurface a")?.href ? decodeURIComponent(document.querySelector(".hadithPageSurface a").href).replaceAll("+", " ") : ""), name.source);
+      await page.getByText("Hadith 1", { exact: true }).waitFor();
+    }
+    assert.equal(await page.evaluate(() => window.gaps), 0);
     // Books lists digital editions only.
     await page.getByRole("button", { name: "Open menu" }).first().click();
     await page.getByRole("button", { name: "Books", exact: true }).first().click();

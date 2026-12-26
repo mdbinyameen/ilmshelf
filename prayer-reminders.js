@@ -8,7 +8,8 @@ const lastId = 1_500_000_000;
 export const supportsPrayerReminders = Capacitor.isNativePlatform() &&
   Capacitor.isPluginAvailable("LocalNotifications");
 
-export function upcomingPrayerReminders(config, now) {
+/** `exact` needs Android's "Alarms & reminders" access. Without it Android may hold a reminder for up to an hour. */
+export function upcomingPrayerReminders(config, now, exact = false) {
   const reminders = [];
   for (let offset = 0; offset < 10; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
@@ -20,7 +21,8 @@ export function upcomingPrayerReminders(config, now) {
         id,
         title: names[i],
         body: "It’s time to pray.",
-        isExactNotification: false,
+        isExactNotification: exact,
+        extra: { exact },
         schedule: { at: time, allowWhileIdle: true },
       });
     });
@@ -30,13 +32,20 @@ export function upcomingPrayerReminders(config, now) {
         id: extraId + Math.floor(start.getTime() / 60000) * extraNames.length + extraNames.indexOf(name),
         title: name,
         body: name === "Tahajjud" ? "The last third of the night has begun." : "Its time has begun.",
-        isExactNotification: false,
+        isExactNotification: exact,
+        extra: { exact },
         schedule: { at: start, allowWhileIdle: true },
       });
     }
   }
   // iPhone keeps at most 64.
   return reminders.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 60);
+}
+
+/** Whether reminders can come on time: "granted" or "denied". iPhone needs no access for it. */
+export async function exactTimes(ask = false) {
+  if (Capacitor.getPlatform() !== "android") return "granted";
+  return (await LocalNotifications[ask ? "changeExactNotificationSetting" : "checkExactNotificationSetting"]()).exact_alarm;
 }
 
 let pending = Promise.resolve();
@@ -46,16 +55,17 @@ export function refreshPrayerReminders(readConfig) {
   const refresh = pending.catch(() => {}).then(async () => {
     const config = readConfig();
     const permission = await LocalNotifications.checkPermissions();
+    const exact = await exactTimes().catch(() => "denied") === "granted";
     const next = config.reminders && permission.display === "granted"
-      ? upcomingPrayerReminders(config, new Date())
+      ? upcomingPrayerReminders(config, new Date(), exact)
       : [];
     const wanted = new Set(next.map(({ id }) => id));
     const { notifications } = await LocalNotifications.getPending();
-    const stale = notifications.filter(({ id }) => id >= firstId && id < lastId && !wanted.has(id));
+    const stale = notifications.filter(({ id, extra }) => id >= firstId && id < lastId && (!wanted.has(id) || !!extra?.exact !== exact));
     if (stale.length) {
       await LocalNotifications.cancel({ notifications: stale.map(({ id }) => ({ id })) });
     }
-    const existing = new Set(notifications.map(({ id }) => id));
+    const existing = new Set(notifications.filter((each) => !stale.includes(each)).map(({ id }) => id));
     const additions = next.filter(({ id, schedule }) => !existing.has(id) && schedule.at > new Date());
     if (additions.length) await LocalNotifications.schedule({ notifications: additions });
     return next.length;

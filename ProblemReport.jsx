@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bug, Share2 } from "lucide-react";
+import { Bug, ExternalLink, Share2 } from "lucide-react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { readPreference } from "./preferences.js";
@@ -9,9 +9,14 @@ const Native = registerPlugin("ProblemReport");
 const support = "bmtechstudios@gmail.com";
 const android = () => Capacitor.getPlatform() === "android";
 
+/** A GitHub form with the reader's words filled in. The full report stays out of it, because the page is public. */
+const publicForm = (kind, what, device) => "https://github.com/mdbinyameen/ilmshelf/issues/new?" +
+  new URLSearchParams({ template: kind + ".yml", what, ...(kind === "bug" && device && { device }) });
+
 /** Lets the reader look at a report and choose where to send it. Nothing is sent by itself. */
 export default function ProblemReport() {
   const [note, setNote] = useState("");
+  const [kind, setKind] = useState("bug");
   const [native, setNative] = useState({});
   const [movements, setMovements] = useState(true);
   const [status, setStatus] = useState("");
@@ -34,17 +39,23 @@ export default function ProblemReport() {
         ? "Your watch is not connected. Connect it, or untick the prayer movements." : "The report could not be shared. Try again.");
     }
   }
+  const ask = kind === "bug" ? "What went wrong?" : "What would help you?";
   return (
     <section className="problemReport">
-      <h2><Bug size={19} aria-hidden="true" /> Report a problem</h2>
-      <p>Nothing is sent by itself. You see the report first, then send it to <a href={"mailto:" + support}>{support}</a>.</p>
-      <textarea aria-label="What went wrong?" placeholder="What went wrong?" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+      <h2><Bug size={19} aria-hidden="true" /> Report a bug or suggest a feature</h2>
+      <p>Nothing is sent by itself. You see everything first.</p>
+      <label><input type="radio" name="reportKind" checked={kind === "bug"} onChange={() => setKind("bug")} /> Something is wrong</label>
+      <label><input type="radio" name="reportKind" checked={kind === "feature"} onChange={() => setKind("feature")} /> I have an idea</label>
+      <textarea aria-label={ask} placeholder={ask} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+      <p>On GitHub, anyone can read your report, and you can follow the fix. You need a free GitHub account. {kind === "bug" && "The form gets your words, the app version and the device model."}</p>
+      <a className="action" href={publicForm(kind, note, native.device)} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> Report on GitHub</a>
+      <p>Or send it privately to <a href={"mailto:" + support}>{support}</a>, with the details below.</p>
       {native.prayer && (
         <label><input type="checkbox" checked={movements} onChange={(e) => setMovements(e.target.checked)} /> Include wrist movements of my last prayer, to fix wrong counts</label>
       )}
       <details><summary>See the report</summary><pre tabIndex={0}>{text}</pre></details>
       <p>It has no location, searches, bookmarks, profile names or prayer names.</p>
-      <button onClick={share}><Share2 size={17} aria-hidden="true" /> Share report</button>
+      <button onClick={share}><Share2 size={17} aria-hidden="true" /> Send privately</button>
       <p role="status">{status}</p>
     </section>
   );
