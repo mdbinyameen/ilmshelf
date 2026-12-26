@@ -1,0 +1,101 @@
+# English | Roman Urdu | Urdu | what the right passage says: every part must match, in any order
+can I pray while sitting if I am sick | kya bimar baith kar namaz parh sakta hai | کیا بیمار بیٹھ کر نماز پڑھ سکتا ہے | pray && sitting && (unable|can't|cannot|sick|ill|piles|could not|fell)
+what is the reward of praying in congregation | jamaat se namaz ka sawab | جماعت سے نماز پڑھنے کا ثواب | congregation && (twenty|degrees)
+I missed a prayer because I slept | namaz ke waqt so gaya to kya kare | نماز سے سو جائے تو کیا کرے | (forget|slept|sleep) && prayer && (remember|when he)
+is it a sin to pass in front of someone praying | namazi ke aage se guzarna | نمازی کے آگے سے گزرنا | (pass|passing) && front && pray && (forty|devil|satan|fight|prevent|stop|repel|sin)
+can women go to the mosque | kya aurat masjid ja sakti hai | کیا عورت مسجد جا سکتی ہے | (women|woman|wife|wives|maid) && mosque && (stop|prevent|forbid|permission|allow|allowed)
+can I pray with shoes on | joote pehen kar namaz | جوتے پہن کر نماز پڑھنا | (shoes|sandals) && pray
+how many rakats is witr | witr ki kitni rakat hain | وتر کی کتنی رکعتیں ہیں | witr && (one|three|five|seven|odd) && (rak|unit)
+what is tahajjud and when is it prayed | tahajjud ka waqt | تہجد کا وقت کب ہے | (night|tahajjud) && (third|midnight|last part|later part|half) && pray
+friday prayer importance bathing | jumma ke din ghusl | جمعہ کے دن غسل کرنا | friday && (bath|ghusl)
+sunnah before fajr reward | fajr ki do sunnat ki fazilat | فجر کی دو سنتوں کی فضیلت | (two rak|fajr|dawn) && (better than the world|better than this world|better than the whole|more precious|never missed|more regular|particular)
+can I talk during the friday sermon | khutbe ke dauran baat karna | خطبے کے دوران بات کرنا | (friday|sermon|imam) && (quiet|listen|silent)
+raising hands in prayer | rafa yadain | نماز میں رفع یدین | (raise|raised|raising) && hands && (shoulders|ears) && prayer
+do I have to recite fatiha behind the imam | imam ke peeche surah fatiha parhna | امام کے پیچھے سورۃ فاتحہ پڑھنا | (fatiha|opening) && (recite|prayer) && (invalid|incomplete|deficient|not valid|no prayer|imam|aborted)
+eclipse prayer | suraj grahan ki namaz | سورج گرہن کی نماز | eclipse && pray
+prayer for rain | barish ke liye namaz | بارش کے لیے نماز | rain && (pray|invoke|supplicat|istisqa)
+prayer for guidance when making a decision | istikhara ki dua | استخارہ کی دعا | (istikhara|guidance|knowledge) && (two rak|two-rak) && (matter|better)
+what to say after prayer | namaz ke baad ki tasbeeh | نماز کے بعد کی تسبیح | (thirty-three|thirty three|33|34|thirty-four) && (subhan|glor)
+does passing wind break wudu | hawa nikalne se wuzu toot jata hai | ہوا خارج ہونے سے وضو ٹوٹ جاتا ہے | (wind|hadath|smell|sound) && (ablution|prayer|pray|leave)
+does sleeping break wudu | sone se wuzu tootta hai | سونے سے وضو ٹوٹتا ہے | (sleep|slept|dozing|dozed|eyes) && ablution
+does touching private parts break wudu | sharamgah chhune se wuzu | شرمگاہ چھونے سے وضو | touch && (penis|private|sex organ|male organ) && ablution
+wiping over socks | mozon par masah | موزوں پر مسح | (wipe|wiped|wiping|passed wet|passed his wet) && (socks|khuff|leather|shoes)
+when is ghusl required | ghusl kab wajib hota hai | غسل کب واجب ہوتا ہے | (bath|ghusl) && (obligatory|compulsory|wet dream|discharge|intercourse|sexual|parts)
+using a toothstick | miswak ki fazilat | مسواک کی فضیلت | (siwak|miswak|tooth-stick|toothstick|tooth stick|tooth-pick)
+can I touch the quran without wudu | bina wuzu quran chhuna | بغیر وضو قرآن کو چھونا | (touch|touches) && (purified|pure)
+dog licks a bowl | kutta bartan mein munh dale | کتا برتن میں منہ ڈال دے | dog && seven && (wash|vessel|utensil)
+manners of the toilet | baitul khala ke adab | بیت الخلا کے آداب | (qibla|toilet|lavatory|privy|relieve|call of nature|defecat|urinat) && (face|right hand|turn|back|refuge)
+fasting on ashura | ashura ka roza | عاشورہ کا روزہ | ashura && fast
+six fasts of shawwal | shawwal ke chhe roze | شوال کے چھ روزے | shawwal && six
+fasting on monday and thursday | peer aur jumerat ka roza | پیر اور جمعرات کا روزہ | monday && thursday && fast
+fasting on day of arafah | arafah ka roza | عرفہ کا روزہ | arafa && fast
+is suhoor important | sehri khane ki barkat | سحری کھانے کی برکت | (suhur|suhoor|sahur|sahar|sehri|predawn|pre-dawn) && (blessing|barakah|eat|take)
+breaking fast with dates | khajoor se iftar | کھجور سے افطار | (dates|date) && (break|breaks|broke|iftar) && fast
+can I kiss my wife while fasting | roze mein biwi ko bosa dena | روزے میں بیوی کو بوسہ دینا | kiss && fast
+does vomiting break the fast | ulti se roza toot jata hai | قے سے روزہ ٹوٹ جاتا ہے | vomit && fast
+expiation for breaking the fast by intercourse | roza torne ka kaffara | روزہ توڑنے کا کفارہ | (slave) && (sixty) && (feed|fast)
+itikaf in ramadan | ramzan mein itikaf | رمضان میں اعتکاف | (itikaf|i.tikaf) && (ten|ramadan|last)
+charity of eid zakat al fitr | sadqa fitr kitna hai | صدقہ فطر کتنا ہے | (fitr) && (sa|dates|barley)
+who should I give charity to first | sadqa pehle kis ko dena chahiye | صدقہ پہلے کس کو دینا چاہیے | (charity|spend|sadaqa) && (dependents|family|relatives|kin|parents|yourself|begin)
+secret charity | chhupa kar sadqa dena | چھپا کر صدقہ دینا | (charity|alms) && (conceal|secret|left hand|hidden|hides)
+does charity reduce wealth | sadqa se maal kam nahi hota | صدقہ سے مال کم نہیں ہوتا | (charity|sadaqa|spend) && (not decrease|does not in any way decrease|not reduce|decrease|multipl|hundred)
+begging from people | logon se mangna | لوگوں سے مانگنا | (beg|begs|begging|ask others|asks others|asking people|ask people) && (face|flesh|rope|wood|upper hand)
+how to perform umrah | umrah ka tarika | عمرہ کرنے کا طریقہ | umra && (tawaf|safa|ihram|sai)
+can I perform hajj for my dead parent | walid ki taraf se hajj | والد کی طرف سے حج کرنا | hajj && (behalf) && (father|mother|parent|debt)
+what is the reward of hajj | hajj mabroor ka sawab | حج مبرور کا ثواب | hajj && (paradise|mabrur|mabroor|day his mother|mother bore|sins|newly born)
+kissing the black stone | hajr e aswad ko chumna | حجر اسود کو بوسہ دینا | (black stone|stone) && (kiss|kissed|kissing)
+what can I not wear in ihram | ehram mein kya pehenna mana hai | احرام میں کیا پہننا منع ہے | (muhrim|ihram) && (shirt|turban|trousers|wear)
+who should I marry | shadi kis se karni chahiye | شادی کس سے کرنی چاہیے | (woman|married|marry) && (four|wealth|religious|beauty|pious)
+marriage without guardian | wali ke bagair nikah | ولی کے بغیر نکاح | (guardian|wali) && (marriage|marry|married|marries)
+can a woman be forced to marry | larki ki marzi ke bagair nikah | لڑکی کی مرضی کے بغیر نکاح | (virgin|matron|woman|widow|daughter|girl) && (permission|consent|consult|against her)
+mahr dowry | haq mehar kitna hona chahiye | حق مہر کتنا ہونا چاہیے | (dowry|dower|mahr) && (marr|wive|wife|women|iron ring|bridal)
+rights of a wife | biwi ke huqooq | بیوی کے حقوق | (wife|wives|women) && (right|kind|kindly|best to|clothe|feed|treat|kindness)
+divorce said in anger or joke | mazaq mein talaq dena | مذاق میں طلاق دینا | divorce && (jest|joke|serious|three)
+three divorces at once | aik sath teen talaq | ایک ساتھ تین طلاق | divorce && (three) && (one|pronounc|once|utter|umar)
+can a woman ask for divorce khula | aurat khula le sakti hai | کیا عورت خلع لے سکتی ہے | (garden|khul|ransom|give back|gives back|return|ransoms) && (divorce|separat|wife|husband)
+mourning period for a widow | bewa ki iddat | بیوہ کی عدت | (four months) && ten
+cousin marriage | kazan se shadi | کزن سے شادی | (marr|lawful|wives) && (paternal uncle|uncle's|uncles|maternal aunt|cousin)
+rights of children | bachon ke huqooq | بچوں کے حقوق | (children|child|daughters|sons|son) && (justice|just|fair|equal|merc|kiss|teach|name|treat)
+raising daughters | betiyon ki parwarish | بیٹیوں کی پرورش | daughters && (paradise|fire|hell|shield|screen|kind|bring)
+adoption in islam | bacha god lena | بچہ گود لینا | (adopted) && (son|sons|father)
+respecting elders and mercy to young | baron ka adab | بڑوں کا ادب | (elder|elders|old|elderly) && (respect|honor|honour|mercy|young)
+visiting the sick | bimar ki ayadat | بیمار کی عیادت | (visit|visiting|visits) && (sick|ill|patient)
+rights of a muslim on another | musalman ke musalman par huqooq | مسلمان کے مسلمان پر حقوق | (rights|duties|due) && (greet|greeting|salam|funeral|sneez|sick)
+cutting ties with relatives | rishtedaron se qata talluq | رشتہ داروں سے قطع تعلق | (kin|kinship|womb|relatives) && (sever|cut|severs|ties|bond|breaks)
+not speaking to a brother for three days | teen din se zyada naraz rehna | تین دن سے زیادہ ناراض رہنا | three && (desert|forsake|boycott|abandon|estrange) && (brother|muslim)
+how to deal with enemies kindly | burai ka jawab bhalai se | برائی کا جواب بھلائی سے | (repel|good|evil|better) && (enmity|enemy|friend|evil)
+jealousy envy | hasad karna | حسد کرنا | (envy|jealous|envies|envier|envied)
+arrogance pride | takabbur ka gunah | تکبر کا گناہ | (pride|proud|arrogan|haught|conceit)
+backbiting meaning | gheebat kya hai | غیبت کیا ہے | (backbit) && (brother|flesh|dislike)
+lying to make people laugh | mazaq mein jhoot bolna | مذاق میں جھوٹ بولنا | (lie|lies|lying|falsehood) && (laugh|people|joke|hell|hypocri)
+signs of a hypocrite | munafiq ki nishaniyan | منافق کی نشانیاں | hypocrit && (promise|trust|lie|lies|betray|speaks)
+swearing an oath and breaking it | qasam torne ka kaffara | قسم توڑنے کا کفارہ | (oath|oaths) && (expiat|feeding|ten|atone)
+suicide | khudkushi ka gunah | خودکشی کا گناہ | (kill|kills|killed|suicide|commits suicide) && (himself|yourselves|themselves|suicide)
+abortion or killing children for poverty | ghurbat ke dar se aulad ko qatl karna | غربت کے ڈر سے اولاد کو قتل کرنا | (kill) && children && (poverty|want|provide|sustenance)
+is smoking haram harming yourself | apne aap ko nuqsan pohnchana | اپنے آپ کو نقصان پہنچانا | (destruction|kill yourselves|harm|poison|own hands)
+bribery | rishwat lena dena | رشوت لینا دینا | (bribe|bribes|bribery|judges|unjustly)
+cheating in business | karobar mein dhoka dena | کاروبار میں دھوکہ دینا | (cheat|cheats|deceive|deceives|defraud|short measure|give less|not one of us|weigh) 
+paying workers on time | mazdoor ki mazdoori | مزدور کی مزدوری | (laborer|labourer|worker|wages|employ|hired|servant) && (wages|pay|sweat|full)
+delay in repaying debt | qarz ki adaigi mein der | قرض کی ادائیگی میں دیر | (debt|debts|debtor|loan) && (delay|procrastinat|rich|repay|time|postpone|injustice)
+writing down a loan | qarz likhna chahiye | قرض لکھنا چاہیے | (debt|loan) && (write|writing|witness|scribe)
+wearing gold for men | mard ka sona pehenna | مرد کا سونا پہننا | gold && (men|ring|males|silk) && (forbade|prohibited|forbidden|unlawful|lawful|threw)
+growing a beard | darhi rakhna | داڑھی رکھنا | (beard|beards)
+dyeing hair | balon ko rang karna | بالوں کو رنگ کرنا | (dye|dyed|dyeing|henna) && (hair|beard|gray|grey|jews)
+tattoos | tattoo banwana | ٹیٹو بنوانا | tattoo
+pictures and images | tasveer banana | تصویر بنانا | (picture|pictures|image|images) && (angel|punish|maker|make|create)
+eating with the right hand | dayen hath se khana | دائیں ہاتھ سے کھانا | (right hand) && eat
+what to say before eating | khane se pehle ki dua | کھانے سے پہلے کی دعا | (name of allah|allah's name|bismillah) && (eat|food|meal|eating|eats)
+drinking while standing | khare ho kar pani peena | کھڑے ہو کر پانی پینا | (drink|drinking|drank) && standing
+is horse meat halal | ghore ka gosht | گھوڑے کا گوشت | horse && (eat|ate|flesh|meat)
+eating meat of jews and christians | ahle kitab ka zabiha | اہل کتاب کا ذبیحہ | (food|slaughter|meat) && (scripture|people of the book|given the book|jew)
+what happens in the grave | qabr mein kya hota hai | قبر میں کیا ہوتا ہے | grave && (angel|question|punish|torment|asked|lord)
+signs of the day of judgement | qayamat ki nishaniyan | قیامت کی نشانیاں | (hour|last day|resurrection) && (sign|signs|portent|portents|knowledge|ignorance|established)
+dajjal antichrist | dajjal ka fitna | دجال کا فتنہ | (dajjal|antichrist) && (eye|eyed|kafir|refuge|fire|affliction|trial)
+will I see my family in paradise | jannat mein ghar wale milenge | جنت میں گھر والے ملیں گے | (paradise|garden|gardens) && (offspring|descendants|families|wives|spouses|parents|join)
+can I cry for the dead | mayyat par rona | میت پر رونا | (weep|weeping|cry|crying|wail|wailing|tears) && (dead|deceased|died|death|grave|son)
+visiting graves | qabron ki ziyarat | قبروں کی زیارت | (visit|visiting) && graves
+charity on behalf of the dead | mayyat ki taraf se sadqa | میت کی طرف سے صدقہ | (died|dead|death|deceased) && (charity|sadaqa|alms) && (behalf|benefit|mother|ongoing|continu)
+dream meaning in islam | bura khwab dekhna | برا خواب دیکھنا | (dream|dreams) && (bad|satan|good|spit|allah|prophet)
+evil eye | nazar lagna | نظر لگنا | (evil eye|influence of an evil|effect of an evil|bad eye) 
+black magic protection | jadu se bachne ka tarika | جادو سے بچنے کا طریقہ | (magic|sorcery|witchcraft|witch)
+going to fortune tellers | najoomi ke paas jana | نجومی کے پاس جانا | (soothsayer|soothsayers|fortune|diviner|kahin|foreteller|foretellers|augur)

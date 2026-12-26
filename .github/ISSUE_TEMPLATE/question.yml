@@ -1,0 +1,13 @@
+name: Question without an answer
+description: Smart search did not find a good answer
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public and shows your GitHub name. For a private question, write to bmtechstudios@gmail.com. This improves the search. Nobody gives a ruling here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you ask?
+    validations:
+      required: true
