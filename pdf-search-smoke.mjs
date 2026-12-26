@@ -95,6 +95,30 @@ try {
   await mine.getByText("Garden notes · page 27").waitFor();
   assert.ok(Date.now() - began < 1500, "A repeated question is immediate");
 
+  // Another profile has its own PDFs, and deleting it leaves the others alone.
+  const change = (values) => page.evaluate((values) => {
+    localStorage.setItem("ilmshelf.state.v1", JSON.stringify({ ...JSON.parse(localStorage.getItem("ilmshelf.state.v1")), ...values }));
+  }, values);
+  await change({ profiles: JSON.stringify({ default: "Me", ali: "Ali" }), activeProfile: "ali", "ali.ilmshelf.pdfs": JSON.stringify({ "my-000000000003": { name: "Ali scan" } }) });
+  await shelf();
+  await row("Ali scan").waitFor();
+  assert.equal(await page.locator(".pdfRow").count(), 1);
+  await search("saffron bulbs in summer");
+  await page.waitForFunction(() => document.querySelector(".sources") && !document.querySelector('.answer[aria-busy="true"]'));
+  assert.equal(await page.getByText("Garden notes").count(), 0, "Smart search leaves out another profile's PDFs");
+  await change({ activeProfile: "default" });
+  await shelf();
+  await row("Garden notes").waitFor();
+  assert.equal(await page.locator(".pdfRow").count(), 2);
+  await change({ activeProfile: "ali" });
+  await page.goto(url);
+  await button("Open menu").click();
+  await button("Profiles").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("Delete this profile").click();
+  await page.waitForFunction(() => !localStorage.getItem("ilmshelf.state.v1").includes("ali"));
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("test.files"))), ["my-000000000001", "my-000000000002"]);
+
   await shelf();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Options for Garden notes" }).click();

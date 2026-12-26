@@ -43,24 +43,20 @@ export async function encryptBackup(text, passphrase) {
   return seal(text, await newKey(passphrase));
 }
 
-/** What automatic backup keeps, so the passphrase itself is never stored. */
+/** The key for automatic backup, on its way to Android’s key store. The passphrase is never stored. */
 export async function keepKey(passphrase) {
   const { salt, key } = await newKey(passphrase, true);
   return { salt: base64(salt), key: base64(new Uint8Array(await crypto.subtle.exportKey("raw", key))) };
 }
 
-export async function encryptWithKept(text, kept) {
-  const key = await crypto.subtle.importKey("raw", bytes(kept.key), "AES-GCM", false, ["encrypt"]);
-  return seal(text, { salt: bytes(kept.salt), key });
-}
-
 async function seal(text, { salt, key }) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
-  const backup = JSON.stringify({
-    format, version: 1, salt: base64(salt), iv: base64(iv),
-    ciphertext: base64(new Uint8Array(ciphertext)),
-  });
+  return packBackup({ salt: base64(salt), iv: base64(iv), ciphertext: base64(new Uint8Array(ciphertext)) });
+}
+
+export function packBackup({ salt, iv, ciphertext }) {
+  const backup = JSON.stringify({ format, version: 1, salt, iv, ciphertext });
   if (backup.length > maxBackupSize) throw new Error("Backup exceeds the supported size.");
   return backup;
 }

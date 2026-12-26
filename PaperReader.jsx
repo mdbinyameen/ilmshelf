@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ArrowLeft, Bookmark, List, ZoomIn, ZoomOut } from "lucide-react";
 import { setStorage } from "./app-storage.js";
@@ -42,10 +42,7 @@ const Choice = ({ label, value, options, choose }) => (
   </div>
 );
 
-/**
- * Everything around the page: bars, settings, taps, and the turn of a page.
- * `turn(delta)` moves the page underneath and resolves to false at either end of the book.
- */
+/** Everything around the page. `turn(delta)` resolves to false at either end of the book. */
 function Shell({ title, rtl, room, settings, change, turn, busy, close, where, seek, contents, mark, extra, zoom, children }) {
   const dialog = useRef(null), page = useRef(null), stage = useRef(null), origin = useRef(null);
   const [bars, showBars] = useState(true), [sheet, open] = useState(null);
@@ -309,7 +306,7 @@ export function PaperBook({ title, source, start, onPlace, isMarked, toggleMark,
         <div className="paperWindow" style={{ insetInline: side }} dir={rtl ? "rtl" : "ltr"}>
           <div ref={flow} className="paperFlow" style={{ columnWidth: column, columnGap: gap, fontSize: settings.size, lineHeight: spacing[settings.gap], transform: `translateX(${(rtl ? 1 : -1) * at.page * step}px)` }}>
             {open.parts[at.part].map(({ text, lang, head, runs }, i) =>
-              runs ? <span key={i} lang={lang} dir="rtl">{text}</span> : head ? <h2 key={i} lang={lang}>{text}</h2> : <p key={i} lang={lang} dir={lang === "en" ? "ltr" : "rtl"}>{text}</p>)}
+              runs ? <span key={i} lang={lang} dir="rtl">{text}</span> : head ? <h2 key={i} lang={lang}>{text}</h2> : <p key={i} lang={lang} dir={lang === "en" || lang === "ur-Latn" ? "ltr" : "rtl"}>{text}</p>)}
           </div>
         </div>
       )}

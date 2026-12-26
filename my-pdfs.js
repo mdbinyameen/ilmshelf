@@ -4,6 +4,7 @@ import { setStorage } from "./app-storage.js";
 import { openPdf } from "./pdf-text.js";
 import { forgetPdfText, readPdfs, savePdfText } from "./pdf-store.js";
 import { readPreference } from "./preferences.js";
+import { active, profiles, scoped } from "./profiles.js";
 
 const Native = registerPlugin("ScanReader");
 // What is known about each PDF on this device: its name, pages, last page and marked pages.
@@ -14,7 +15,8 @@ const listeners = new Set();
 let details, files = null, texts = {};
 let shown;
 const changed = () => { shown = undefined; listeners.forEach((listener) => listener()); };
-const read = () => (details ??= readPreference(key, {}, (value) => object(value) && Object.values(value).every(object)));
+const stored = (name) => readPreference(name, {}, (value) => object(value) && Object.values(value).every(object));
+const read = () => (details ??= stored(scoped(key)));
 
 export const canAddPdf = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("ScanReader");
 export function describePdf(id, part) {
@@ -23,11 +25,16 @@ export function describePdf(id, part) {
   else delete next[id];
   details = next;
   changed();
-  return setStorage(key, JSON.stringify(next)).catch(() => {});
+  return setStorage(scoped(key), JSON.stringify(next)).catch(() => {});
+}
+/** The PDFs of this profile. One that no profile has listed belongs to the first profile. */
+async function ownFiles() {
+  const others = Object.assign({}, ...Object.keys(profiles()).filter((id) => id !== "default").map((id) => stored(id + "." + key)));
+  const own = active === "default" ? (id) => !Object.hasOwn(others, id) : (id) => Object.hasOwn(read(), id);
+  return Object.fromEntries((await Native.list()).files.filter(({ id }) => own(id)).map(({ id, size }) => [id, size]));
 }
 const refresh = async () => {
-  const saved = (await Native.list()).files;
-  files = Object.fromEntries(saved.map(({ id, size }) => [id, size]));
+  files = await ownFiles();
   changed();
   readWords();
 };
@@ -112,6 +119,12 @@ export async function removePdf(id) {
   texts = others;
   await forgetPdfText(id).catch(() => {});
   await describePdf(id, null);
+}
+/** Part of deleting a profile. */
+export async function removeAllPdfs() {
+  if (!canAddPdf()) return;
+  files = await ownFiles();
+  for (const id of Object.keys(files)) await removePdf(id);
 }
 /** One page as a picture, or nothing when the file is not here. */
 export async function pdfPage(id, page) {

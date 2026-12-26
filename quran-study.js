@@ -87,8 +87,6 @@ export function studyCards(rows) {
   const facts = [],
     quizzes = [];
   const index = "https://quran.com/surahs";
-  const notes =
-    "https://www.notes.co.ke/uploads/CBC-IRE-NOTES-SERIES-GRADE-5.pdf#page=4";
   function add(key, title, text, question, answer, b, c, source, url, ref) {
     const info = { text, source, url, ref };
     if (title) facts.push({ ...info, type: 2, title, id: "fact-" + key });
@@ -174,7 +172,7 @@ export function studyCards(rows) {
       "The traditional list includes 25 named prophets. Quran 4:164 also mentions messengers whose stories were not related.",
     ],
   ])
-    add(key, title, text, q, a, b, c, key === "prophets" ? "Quran 4:164 · Quran study notes" : "Quran study notes", notes, key === "prophets" ? "4:164" : undefined);
+    add(key, title, text, q, a, b, c, key === "prophets" ? "Quran 4:164" : "Surahs of the Quran", key === "prophets" ? "https://quran.com/4/164" : index, key === "prophets" ? "4:164" : undefined);
   const seen = new Set();
   const excerpts = new Map();
   rows.forEach((chapter, i) =>

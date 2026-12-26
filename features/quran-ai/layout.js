@@ -46,10 +46,7 @@ function slope(ink, width, box) {
   return best;
 }
 
-/**
- * Takes a cleaned page as RGBA data, erases frames and ruling lines in place, and
- * returns the blocks of writing, the one with the most writing first.
- */
+/** Erases frames and ruling lines of a cleaned RGBA page in place. Returns its blocks of writing, the fullest first. */
 export function findWriting(data, width, height) {
   const ink = new Uint8Array(width * height);
   for (let i = 0; i < ink.length; i++) ink[i] = data[i * 4] < 140 ? 1 : 0;

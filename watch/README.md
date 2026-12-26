@@ -10,7 +10,7 @@ You need Wear OS 3 or later. The app was designed with the Galaxy Watch 7 in min
 
 ### Set up
 
-1. Install `IlmShelf-debug.apk` on the phone and `IlmShelf-WearOS.apk` on the watch, from the same release.
+1. Install `IlmShelf-Android.apk` on the phone and `IlmShelf-WearOS.apk` on the watch, from the same release.
 2. On the watch, open **IlmShelf** and tap **Set up**. Allow physical activity.
 3. Tap **Calibrate**. Wear the watch on the wrist you use for prayer. At each vibration, move to the position shown: Qiyam, Ruku, Iʿtidal, Sujood, then sitting. Two pulses mean it is ready. If it asks you to retry, hold each position still.
 

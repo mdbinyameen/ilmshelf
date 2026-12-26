@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "mdbinyameen/ilmshelf"
-ASSETS = ("IlmShelf-debug.apk", "IlmShelf-WearOS.apk", "IlmShelf-iOS-Simulator.zip", "IlmShelf-watchOS-Simulator.zip")
+ASSETS = ("IlmShelf-Android.apk", "IlmShelf-WearOS.apk", "IlmShelf-iOS-Simulator.zip", "IlmShelf-watchOS-Simulator.zip")
 
 
 def run(*args, cwd=ROOT, capture=False):
@@ -176,7 +176,7 @@ def release():
     notes = args.notes_file.resolve() if args.notes_file else ROOT / "builds" / tag / "notes.md"
     if not args.notes_file:
         notes.parent.mkdir(parents=True, exist_ok=True)
-        notes.write_text(f"IlmShelf {args.version}\n\nAndroid test builds and Apple simulator archives.\n")
+        notes.write_text(f"IlmShelf {args.version}\n\nAndroid apps and Apple simulator archives.\n")
     if not notes.is_file() or not notes.read_text().strip():
         parser.error("Provide a nonempty notes file")
     if run("git", "diff", "--cached", "--name-only", capture=True) or run("git", "ls-files", "--others", "--exclude-standard", capture=True) or set(run("git", "diff", "--name-only", capture=True).splitlines()) - release_paths:
@@ -241,9 +241,9 @@ def release():
     run(str(swift_replay))
     for test in ("Replay", "TasbeehReplay", "TasbeehRulesTest", "PrayerStress"):
         run("java", "-ea", "-cp", str(output), f"app.nur.watch.{test}")
-    subprocess.run(["./gradlew", ":app:assembleDebug", ":wear:assembleDebug", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
+    subprocess.run(["./gradlew", ":app:assembleRelease", ":wear:assembleRelease", ":wear:lintDebug"], cwd=ROOT / "android", env=env, check=True)
     for module, name in (("app", ASSETS[0]), ("wear", ASSETS[1])):
-        source = ROOT / f"android/{module}/build/outputs/apk/debug/{module}-debug.apk"
+        source = ROOT / f"android/{module}/build/outputs/apk/release/{module}-release.apk"
         (output / name).write_bytes(source.read_bytes())
     with ZipFile(output / ASSETS[0]) as phone_apk:
         entries = json.loads(phone_apk.read("assets/capacitor.plugins.json"))

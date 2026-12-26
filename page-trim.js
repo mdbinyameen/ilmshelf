@@ -1,7 +1,4 @@
-/**
- * The printed area of a page as fractions, from its brightness at a small size.
- * Null when the edges are dark, as in a photo or a page with a border to its rim.
- */
+/** The printed area of a page as fractions, from its brightness. Null when the edges are dark, as in a photo. */
 export function printedArea(light, width, height) {
   const sorted = Uint8Array.from(light).sort();
   const paper = sorted[Math.floor(sorted.length * 0.9)], ink = paper - Math.max(28, paper * 0.18);

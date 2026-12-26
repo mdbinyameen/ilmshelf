@@ -5,10 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
-/**
- * Opens one part of the app for the phone's assistant or an icon shortcut. It is not exported,
- * so no other app or website can use it to start the camera or microphone.
- */
+/** Opens one part of the app. Not exported, so no other app or website can start the camera or microphone. */
 public class OpenActivity extends Activity {
     static final String PLACE = "place";
 

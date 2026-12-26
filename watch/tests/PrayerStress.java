@@ -2,10 +2,7 @@ package app.nur.watch;
 
 import java.util.Random;
 
-/**
- * Simulated whole prayers with uneven posture, hand shifts and short positions.
- * This is synthetic. It cannot replace recordings from a real watch.
- */
+/** Simulated prayers with uneven posture. They cannot replace recordings from a real watch. */
 final class PrayerStress {
     // Up direction in the watch frame: x along the forearm, z out of the display.
     private static final double[][] POSES = {

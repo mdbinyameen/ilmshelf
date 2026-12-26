@@ -20,24 +20,28 @@ const rowsBetween = async (book, volume, from, to, columns, where = "rowid") => 
     db.close();
   }
 };
-const known = (text, lang, at) => (text?.trim() ? text.split(/\n\s*\n/).map((part) => ({ text: lang === "ur" ? urduText(part.trim()) : part.trim(), lang, at })) : []);
+const known = (text, lang, at) => (text?.trim() ? text.split(/\n\s*\n/).map((part) => {
+  const words = lang === "ur" ? urduText(part.trim()) : part.trim();
+  return { text: words, lang: lang === "ur" && !arabic.test(words) ? "ur-Latn" : lang, at };
+}) : []);
 
-/**
- * A text book for the paper reader: its chapters, and how to load one.
- * Every block keeps `at`, the ayah, hadith row or page it came from.
- */
-export function paperSource(book, vi = 0) {
+/** A text book for the paper reader. Every block keeps `at`, the ayah or row it came from. `shown` adds translations to the Quran. */
+export function paperSource(book, vi = 0, shown = []) {
   const volume = book.vols[vi];
   if (book.kind === "quran") return {
     rtl: true,
     chapters: names.map((title, i) => ({
       title, holds: (place) => place.at === i + 1, place: (ayah) => ({ id: book.id, vi, at: i + 1, ayah }),
-      // The ayahs run on, as in a mushaf.
+      // The ayahs run on, as in a mushaf, unless a translation follows each one.
       load: async () => {
         const all = await quran();
+        const english = shown.includes("english"), urdu = shown.includes("urdu"), runs = !english && !urdu;
         return [{ text: title, head: true, lang: "en", at: 1 },
           ...(i === 0 || i === 8 ? [] : [{ text: all[0][0][0], lang: "ar", at: 1 }]),
-          ...all[i].map(([arabic], j) => ({ text: `${arabic} \u06dd${(j + 1).toLocaleString("ar-EG", { useGrouping: false })} `, lang: "ar", at: j + 1, runs: true }))];
+          ...all[i].flatMap(([arabic, en, ur], j) => [
+            { text: `${arabic} \u06dd${(j + 1).toLocaleString("ar-EG", { useGrouping: false })} `, lang: "ar", at: j + 1, runs },
+            ...(english ? known(en, "en", j + 1) : []), ...(urdu ? known(ur, "ur", j + 1) : []),
+          ])];
       },
     })),
     start: (place) => place.ayah || 1,
@@ -87,7 +91,6 @@ export function paperSource(book, vi = 0) {
   };
 }
 const chapterOf = (volume, row) => parseInt(volume.chapters.findLast(([, start]) => start <= row)?.[0]);
-export const canReadOnPaper = (book, volume) =>
-  book.kind === "quran" || book.id === "ibn" || book.kind === "numbered" || (book.kind === "imported" && !volume.poster && !volume.scanPath && !volume.onlinePages);
+export const canReadOnPaper = (book) => ["quran", "numbered", "imported"].includes(book.kind) || book.id === "ibn";
 /** Mostly Arabic or Urdu text turns from left to right, like its printed book. */
 export const mostlyRtl = (list) => list.filter(({ text }) => arabic.test(text) && !/[a-z]{4}/.test(text)).length > list.length / 2;

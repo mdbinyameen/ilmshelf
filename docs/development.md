@@ -45,6 +45,8 @@ cd android
 
 Install with `adb -s SERIAL install -r FILE`. Sign both with the same key or they will not pair.
 
+GitHub releases use `:app:assembleRelease :wear:assembleRelease`, signed with the same local key. Motion trace recording on the watch needs the debug build.
+
 `tools/local-verify.sh` tests, builds and installs on every connected device. It expects a JDK in `.tools/amazon-corretto-21.jdk`. It sends the watch APK only to `emulator-5556` and the phone APK to everything else, so check `adb devices` first.
 
 For iPhone, run `npx cap open ios` and choose the **App** scheme. It includes the Apple Watch app and the widget. For the watch alone, use the **NibrasWatch** scheme in `watch/NibrasWatch.xcodeproj`. Do not force the iPhone SDK on the watch target. Device builds need your signing team on every target and the App Group `group.app.nur.daily` on App and PrayerWidget.

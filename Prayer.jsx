@@ -564,7 +564,7 @@ function QiblaCompass({ coords, bearing }) {
 
 function Nearby({ coords, bearing }) {
   const [results, set] = useState(null);
-  async function find(alternate = false) {
+  async function find() {
     set("Searching…");
     try {
       const query =
@@ -572,10 +572,7 @@ function Nearby({ coords, bearing }) {
         coords.map((v) => v.toFixed(2)).join(",") +
         ')["amenity"="place_of_worship"]["religion"="muslim"];out center tags;';
       const url =
-        (alternate
-          ? "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="
-          : "https://overpass-api.de/api/interpreter?data=") +
-        encodeURIComponent(query);
+        "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
       const data = native
         ? (
             await CapacitorHttp.get({
@@ -604,7 +601,7 @@ function Nearby({ coords, bearing }) {
         <b>Nearest mosques</b>
         <p>
           Search sends your location rounded to two decimal places to
-          the selected mapping service. Results use © OpenStreetMap contributors, ODbL.
+          overpass-api.de. Results use © OpenStreetMap contributors, ODbL.
           Distances are straight-line estimates.
         </p>
         <button
@@ -625,12 +622,6 @@ function Nearby({ coords, bearing }) {
               </p>
             ))
           : results}
-        {typeof results === "string" &&
-          results.startsWith("Search unavailable") && (
-            <button onClick={() => find(true)}>
-              Retry by sharing rounded coordinates with maps.mail.ru
-            </button>
-          )}
       </div>
     </>
   );

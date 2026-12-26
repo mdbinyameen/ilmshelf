@@ -13,17 +13,17 @@ An offline Islamic library for phone, foldable and watch. Read the Quran, hadith
 
 ## Install
 
-Download test builds from [GitHub Releases](https://github.com/mdbinyameen/ilmshelf/releases/latest).
+Download IlmShelf from [GitHub Releases](https://github.com/mdbinyameen/ilmshelf/releases/latest).
 
 | Device | File |
 | --- | --- |
-| Android phone (Android 7 or later) | `IlmShelf-debug.apk` |
-| Android XR headset or wired XR glasses | `IlmShelf-debug.apk` |
+| Android phone (Android 7 or later) | `IlmShelf-Android.apk` |
+| Android XR headset or wired XR glasses | `IlmShelf-Android.apk` |
 | Wear OS watch (Wear OS 3 or later) | `IlmShelf-WearOS.apk` |
 | iPhone simulator on an Apple Silicon Mac | `IlmShelf-iOS-Simulator.zip` |
 | Apple Watch simulator on an Apple Silicon Mac | `IlmShelf-watchOS-Simulator.zip` |
 
-The APKs are signed with a test key. Install the phone and watch APKs from the same release so they can pair.
+The APKs are not signed with the Google Play key, so uninstall one before you install the other. Make a backup in Profiles first. Install the phone and watch APKs from the same release so they can pair.
 
 ## What is in the app
 
@@ -40,7 +40,7 @@ The APKs are signed with a test key. Install the phone and watch APKs from the s
 - **Urdu or Roman Urdu**, light or dark theme, and frosted or clear glass bars can be chosen in Profiles.
 - **Unfolded phones and tablets** show every section on the left, and the Quran as two facing pages.
 - **Watch apps** count rakats and Tasbeeh and show daily readings. See the [watch guide](watch/README.md).
-- **Profiles** keep separate settings, bookmarks and prayer logs. Encrypted backups need no account. **Permissions** shows what the app may use and why, and **Report a problem** prepares a report that you read before you send it. On Android, automatic backup keeps one file up to date in a place you choose, such as Google Drive.
+- **Profiles** keep separate settings, bookmarks, PDFs and prayer logs. Encrypted backups need no account. **Permissions** shows what the app may use and why, and **Report a problem** prepares a report that you read before you send it. On Android, automatic backup keeps one file up to date in a place you choose, such as Google Drive.
 
 ## Use it from a terminal or an AI assistant
 

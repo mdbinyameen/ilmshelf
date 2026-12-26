@@ -159,6 +159,18 @@ try {
     await button("Close book").click();
     await p.locator(".paperReader").waitFor({ state: "detached" });
     await p.locator(".ayahTafsir").first().waitFor();
+    // The book icon follows the tab: translations on Translate, and none on Words or Tafsir.
+    assert.equal(await button("Surah as a book").count(), 0);
+    await button("Words & grammar").click();
+    assert.equal(await button("Surah as a book").count(), 0);
+    await button("Translate").click();
+    await button("Surah as a book").click();
+    await p.locator('.paperFlow p[lang="en"]', { hasText: "Lord of" }).first().waitFor();
+    await p.locator('.paperFlow p[lang="ur"]').first().waitFor();
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/translated" + width + ".png" });
+    await button("Close book").click();
+    await p.locator(".paperReader").waitFor({ state: "detached" });
+    await button("Read").click();
     // A surah opens as a book in Arabic, and the reader returns to the ayah of the last page.
     await button("Back").click();
     await p.locator(".surahRow").nth(66).click();

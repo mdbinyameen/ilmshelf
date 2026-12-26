@@ -8,7 +8,6 @@ export const duaBooks = {
   nasai: ["Nasai", "Sunan an-Nasai"],
   ibnmajah: ["Ibn Majah", "Sunan Ibn Majah"],
 };
-export const duaCount = (book) => list[book].length;
 
 /** Hadith wording with its last quotation closed, as the edition leaves it open. */
 export function closeQuote(text) {

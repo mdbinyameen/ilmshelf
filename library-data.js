@@ -17,9 +17,7 @@ export const volumeDb = (book, v, s) =>
     "/" +
       (v.classic
         ? "classics"
-        : book.kind === "imported"
-          ? "books"
-          : book.kind === "tafsir"
+        : book.kind === "tafsir"
             ? "tafsir"
             : "hadith") +
       "/" +

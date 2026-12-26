@@ -99,10 +99,8 @@ export function createMatcher(verses, sound = false) {
 }
 
 /**
- * Follows a recitation from unfinished speech results. Each call gets all the
- * words of the current phrase so far and returns the verse being recited, or null.
- * It can also get several guesses at the same words, best first. `sound` is a matcher
- * that forgives letters heard alike. It judges only the verse that should come next.
+ * Follows a recitation. Each call gets the words of the phrase so far, or several guesses at them, best first,
+ * and returns the verse being recited or null. `sound` forgives letters heard alike in the next verse only.
  */
 export function createFollower(match, sound = match) {
   const { verses } = match;
@@ -178,10 +176,7 @@ export function createFollower(match, sound = match) {
   return follow;
 }
 
-/**
- * Finds the verse in text read from a picture. Vowel marks are often read as
- * extra lines of noise, so each line is tried alone and joined to the next one.
- */
+/** Finds the verse in text read from a picture. Vowel marks add noise lines, so lines are tried alone and in pairs. */
 export function matchReading(match, text) {
   const lines = String(text ?? "").split("\n").map(normalizeArabic)
     .filter((line) => line.split(" ").filter((word) => word.length > 2).length >= 2);

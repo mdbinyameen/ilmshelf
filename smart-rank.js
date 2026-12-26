@@ -210,10 +210,7 @@ export function bestQuote(body, groups, language, similarity) {
   return { ...best, text: trim(best.text) };
 }
 
-/**
- * Finds passages in the packaged library. `read` loads a corpus packet and
- * `meaning` is optional, so search still works when the model is not installed.
- */
+/** Finds passages in the packaged library. Without `meaning` it matches words only. */
 export async function smartSearch({ query, read, meaning, offset = 0, size = 12, current = () => true }) {
   query = clarify(query);
   const groups = parse(query);

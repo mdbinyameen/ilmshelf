@@ -39,7 +39,6 @@ import {
   Share2,
   ChevronRight,
   ChevronsUp,
-  ImageIcon,
   BookOpen,
   BookMarked,
   LibraryBig,
@@ -199,9 +198,10 @@ function App() {
   /** Removes the current profile and opens the first one. The first profile always stays. */
   async function deleteProfile() {
     const id = active, { [id]: name, ...others } = profiles();
-    if (id === "default" || !window.confirm(`Delete “${name}”? Its bookmarks, reading position, prayer history, learning progress and settings will be erased from this device. This cannot be undone.`)) return;
+    if (id === "default" || !window.confirm(`Delete “${name}”? Its PDFs, bookmarks, reading position, prayer history, learning progress and settings will be erased from this device. This cannot be undone.`)) return;
     try {
       await stopAutoBackup();
+      await (await import("./my-pdfs.js")).removeAllPdfs();
       const erased = Object.fromEntries(profileRecords(id).map((key) => [key, null]));
       await writeStorage({ ...erased, profiles: JSON.stringify(others), activeProfile: "default" });
       returnToProfiles();
@@ -566,37 +566,46 @@ function App() {
       if (!/cancel|abort/i.test(error.message)) toast("Sharing unavailable");
     }
   }
-  function share(c) {
-    const text = [
-      c.type === 4 ? c.title : c.ar || summary(c),
-      c.excerpt ? "Verse excerpt" : "",
-      c.type === 4 ? c.choices.join(" / ") : c.text,
-      c.type === 1 && !c.exact ? "Hadith summary" : "",
-      c.source,
-      c.url,
-      c.credit
-        ? "Wikipedia contributors · CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/"
-        : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    return shareText(text);
-  }
-  async function shareAyah(c) {
-    const id = c.source.split(" · ").at(-1);
-    const [surah, ayah] = id.split(":").map(Number);
+  /** Sends a card as a picture, or its words when no picture can be made. */
+  async function sendCard(card) {
+    if (sharingImage) return;
     setSharingImage(true);
     try {
-      const rows = quranRows ?? await quran();
-      const [arabic, meaning] = rows[surah - 1][ayah - 1];
-      const { shareAyahImage } = await import("./ShareAyahImage.js");
-      const result = await shareAyahImage({ arabic, meaning, reference: c.source, id });
-      if (result === "downloaded") toast("Ayah image downloaded");
+      const { shareCard } = await import("./share-card.js");
+      if (await shareCard(card) === "downloaded") toast("Picture downloaded");
     } catch (error) {
-      if (!/cancel|abort/i.test(error.message)) toast("Could not share the ayah image");
+      if (!/cancel|abort/i.test(error.message)) {
+        console.warn("A card could not be shared as a picture", error);
+        await shareText([card.label, ...card.parts.map(({ text }) => text), card.source, card.credit].filter(Boolean).join("\n\n"));
+      }
     } finally {
       setSharingImage(false);
     }
+  }
+  async function share(c, art) {
+    const label = c.story ? "Story of " + c.person : types[c.type];
+    if (c.type === 0) {
+      const id = c.source.split(" · ").at(-1), [surah, ayah] = id.split(":").map(Number);
+      const rows = quranRows ?? await quran().catch(() => null);
+      if (!rows) return toast("Could not open this ayah");
+      const [arabic, english] = rows[surah - 1][ayah - 1];
+      return sendCard({ id: "ayah-" + id, label, source: c.source, credit: "QuranEnc Rowwad, v1.0.22",
+        parts: [{ text: arabic, lang: "ar" }, { text: english, lang: "en" }] });
+    }
+    const quiz = c.type === 4;
+    return sendCard({
+      id: c.id, label,
+      scene: (c.story || c.type === 3) && art,
+      parts: [
+        { text: c.ar, lang: "ar" },
+        { text: c.year && eventDate(c), lang: "en" },
+        { text: c.title, lang: "title" },
+        ...(quiz ? c.choices.map((text) => ({ text, lang: "en" })) : [{ text: c.text, lang: "en" }]),
+      ].filter(({ text }) => text),
+      // The source of a question can give the answer away.
+      source: quiz ? "" : c.source,
+      credit: [c.type === 1 && !c.exact && "Hadith summary", c.credit && "Wikipedia contributors · CC BY-SA 4.0"].filter(Boolean).join(" · "),
+    });
   }
   function openCardReference(c) {
     if (c.place) {
@@ -786,7 +795,7 @@ function App() {
             save={setLastReading}
             pins={readingBookmarks}
             pin={setReadingBookmarks}
-            shareText={shareText}
+            sendCard={sendCard}
             back={() => {
               if (readingPlace) setReadingPlace(null);
               else if (page === 8) navigate(4);
@@ -1114,15 +1123,9 @@ function App() {
                           <Watch />
                         </button>
                       )}
-                      <button aria-label="Share card" onClick={() => share(c)}>
+                      <button aria-label="Share card" disabled={sharingImage} onClick={() => share(c, illustrations[i])}>
                         <Share2 />
                       </button>
-                      {c.type === 0 && (
-                        <button aria-label="Share ayah as image" title="Share ayah as image"
-                          disabled={sharingImage} onClick={() => shareAyah(c)}>
-                          <ImageIcon />
-                        </button>
-                      )}
                       <button
                         aria-label={kept ? "Remove bookmark" : "Save card"}
                         aria-pressed={kept}

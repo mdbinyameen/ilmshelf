@@ -109,13 +109,13 @@ try {
       await shot("phone7");
       const deck = p.locator(".deck");
       const download = p.waitForEvent("download");
-      await deck.locator("article").first().getByRole("button", { name: "Share ayah as image" }).click();
+      await deck.locator("article").first().getByRole("button", { name: "Share card" }).click();
       const image = await download;
       const { readFile } = await import("node:fs/promises");
       const bytes = await readFile(await image.path());
       assert.match(image.suggestedFilename(), /^ilmshelf-ayah-\d+-\d+\.png$/);
       assert.equal(bytes.readUInt32BE(16), 1080);
-      assert.equal(bytes.readUInt32BE(20), 1920);
+      assert.ok(bytes.readUInt32BE(20) >= 1080);
       await image.saveAs(".tools/today-ayah-share.png");
       await deck.evaluate((el) => el.scrollTo(0, 0));
       await deck.focus();

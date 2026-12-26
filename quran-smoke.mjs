@@ -80,9 +80,11 @@ async function checkBook(p, button) {
   const bookmark = button("Bookmark ayah 2:" + n);
   await bookmark.tap();
   assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
-  await button("Share ayah 2:" + n).tap();
-  await p.waitForFunction(() => window.sharedAyah);
-  assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/2/" + n + "$"));
+  {
+    const [picture] = await Promise.all([p.waitForEvent("download"), button("Share ayah 2:" + n).tap()]);
+    assert.equal(picture.suggestedFilename(), "ilmshelf-ayah-2-" + n + ".png");
+    if (process.env.SHOTS) await picture.saveAs(process.env.SHOTS + "/share-2.png");
+  }
   await button("Close ayah actions").tap();
   await tajweed(p).tap();
   await p.locator(".bookFlow [data-rule]").first().waitFor();
@@ -114,9 +116,6 @@ try {
     await p.addInitScript(() => {
       localStorage.setItem("nur.pageColor", JSON.stringify("Paper"));
       Object.defineProperty(navigator, "share", { value: undefined });
-      Object.defineProperty(navigator.clipboard, "writeText", {
-        value: async (text) => { window.sharedAyah = text; },
-      });
     });
     await p.goto(url);
     const button = (name) =>
@@ -159,9 +158,11 @@ try {
     const bookmark = button("Bookmark ayah 1:" + ayah);
     await bookmark.tap();
     assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
-    await button("Share ayah 1:" + ayah).tap();
-    await p.waitForFunction(() => window.sharedAyah);
-    assert.match(await p.evaluate(() => window.sharedAyah), new RegExp("https://quran.com/1/" + ayah + "$"));
+    {
+      const [picture] = await Promise.all([p.waitForEvent("download"), button("Share ayah 1:" + ayah).tap()]);
+      assert.equal(picture.suggestedFilename(), "ilmshelf-ayah-1-" + ayah + ".png");
+      if (process.env.SHOTS) await picture.saveAs(process.env.SHOTS + "/share-1.png");
+    }
     assert.equal(await p.getByRole("group", { name: "Quran study mode" }).count(), 1);
     {
       const report = p.getByRole("link", { name: /Report a mistake/ }).first();

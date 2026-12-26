@@ -147,9 +147,6 @@
   font-size: calc(24px * var(--scale));
   line-height: 1.95;
 }
-.books .editionNote {
-  margin: 10px 0;
-}
 .books .prose {
   user-select: text;
 }
@@ -333,12 +330,6 @@
     overflow: auto;
     display: block;
     overscroll-behavior: contain;
-  }
-  #root .books .zoom {
-    margin-inline: 0;
-  }
-  #root .books .zoom img:not(.large) {
-    width: calc(50vw - var(--gutter) * 2);
   }
   .inIndex .chapter {
     width: calc(50% - var(--gutter));
@@ -612,18 +603,6 @@
   max-width: 70ch;
   margin-inline: auto;
 }
-.fullPageReader .prose:has(.zoom) {
-  max-width: none;
-}
-.fullPageReader .zoom {
-  margin-inline: 0;
-}
-#root .fullPageReader .zoom img:not(.large) {
-  width: auto;
-  max-width: 100%;
-  max-height: calc(100dvh - 75px);
-  object-fit: contain;
-}
 .fullPageReader .paging {
   max-width: 70ch;
   margin-inline: auto;
@@ -672,8 +651,7 @@
 .fullPageReader:has(.readingSpread) > :is(h2, small) {
   display: none;
 }
-.fullPageReader .readingSpread,
-.archivePages.readingSpread {
+.fullPageReader .readingSpread {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
@@ -689,17 +667,8 @@
 .readingSpread > * {
   min-width: 0;
 }
-#root .readingSpread .zoom button:not(:has(.large)),
-#root .books .readingSpread .zoom img:not(.large) {
-  width: 100%;
-}
-.readingSpread img,
-.pageSurface img {
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.readingSpread:not(:has(.large, .enlarged)),
-.pageSurface:not(:has(.large, .enlarged)) {
+.readingSpread,
+.pageSurface {
   touch-action: pan-y pinch-zoom;
 }
 .prophetShelf {

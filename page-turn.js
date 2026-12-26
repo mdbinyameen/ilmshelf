@@ -17,7 +17,7 @@ export function usePageTurn() {
   const ignoreClick = useRef(0);
   function blocked(target) {
     return target.closest(
-      "dialog,a,input,select,summary,.scanTools,.download,.scanViewport.enlarged,.zoom:has(.large),button:not(.zoom button,.wordRow,.studyWord)",
+      "dialog,a,input,select,summary,.download,button:not(.wordRow,.studyWord)",
     );
   }
   return (turn, rtl, { edgeTaps = true } = {}) => ({

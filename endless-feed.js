@@ -55,10 +55,7 @@ const order = ["ayah", "story", "hadith", "fact", "quiz", "ayah", "dua", "hadith
 const typeOf = { ayah: 0, hadith: 1, story: 2, fact: 2, history: 3, quiz: 4, dua: 5, hadithDua: 5 };
 let cache = {};
 
-/**
- * Cards after today's first readings. It never ends: each kind repeats only
- * after all of its cards were shown.
- */
+/** Endless cards after today's first readings. A kind repeats only after all of its cards were shown. */
 export function endless(date, length, { verses = [], hadith = [], study, duas = [], hadithDuas = [] }, chosen = []) {
   const day = Math.abs(dayNumber(date));
   const key = [day, verses.length, hadith.length, Boolean(study), duas.length, hadithDuas.length].join();

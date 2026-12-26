@@ -1,7 +1,4 @@
-/**
- * What the reader may be carrying, with a few kind words and ayahs that speak to it.
- * `notes` say who was speaking, so an ayah is not lifted out of its story.
- */
+/** Feelings, with kind words and ayahs for each. `notes` say who was speaking, so an ayah keeps its story. */
 export const feelings = [
   { name: "Grateful", art: "orchard", refs: ["16:18", "27:19"],
     words: "Alhamdulillah. Stay in this feeling a little longer.",
@@ -28,10 +25,7 @@ export const feelings = [
     words: "Not knowing the way is still part of the way.",
     step: "Ask for guidance in your next sujood. You only need the next step." },
 ];
-/**
- * What the feed shows for each feeling, chosen by hand: searching for words brings
- * verses and reports that say the word but are about something else.
- */
+/** Chosen by hand, because searching for a word finds passages about something else. */
 export const moodPicks = {
   Grateful: {
     ayah: "14:7 2:152 93:11 14:34 16:78 31:12 39:66 35:34 25:62",

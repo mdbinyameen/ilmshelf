@@ -28,10 +28,7 @@ function blurred(gray, width, height, radius) {
   return out;
 }
 
-/**
- * Ways to look at the same page. Each one reads some lines that the others miss, so the camera takes turns.
- * With `letter`, each block of writing is read by itself with letters of that height in pixels.
- */
+/** Ways to clean the same page. Each reads lines the others miss. With `letter`, blocks are read at that letter height. */
 export const looks = [
   { smooth: 1, scale: 0.75, letter: 28 }, { smooth: 0, scale: 1, letter: 42 },
   { smooth: 1, scale: 0.75 }, { smooth: 0, scale: 1 }, { smooth: 2, scale: 1 }, { smooth: 3, scale: 1 },

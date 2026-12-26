@@ -6,14 +6,20 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
+import android.security.keystore.KeyProperties;
+import android.security.keystore.KeyProtection;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.security.*;
 import java.util.Arrays;
 import java.util.concurrent.*;
+import javax.crypto.Cipher;
+import javax.crypto.spec.SecretKeySpec;
 
 /** Keeps one backup file, picked by the reader, up to date in any place Android's file picker offers. */
 @CapacitorPlugin(name="BackupFile")
@@ -89,8 +95,62 @@ public class BackupFile extends Plugin {
         }
     }
 
-    /** Gives the access back. The file stays where it is. */
+    private static KeyStore keys() throws GeneralSecurityException, IOException {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        return store;
+    }
+
+    /** Each backup key has its own salt, so the salt names it. */
+    private static String alias(String salt) throws IOException {
+        if (salt == null || !salt.matches("[A-Za-z0-9+/]{22}==")) throw new IOException("Unknown key");
+        return "ilmshelf-backup-" + salt;
+    }
+
+    static void keepKey(String salt, byte[] key) throws GeneralSecurityException, IOException {
+        if (key.length != 32) throw new IOException("Unknown key");
+        keys().setEntry(alias(salt), new KeyStore.SecretKeyEntry(new SecretKeySpec(key, "AES")),
+            new KeyProtection.Builder(KeyProperties.PURPOSE_ENCRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+    }
+
+    /** The first part is the nonce, the second the encrypted text. */
+    static byte[][] seal(String salt, byte[] text) throws GeneralSecurityException, IOException {
+        Key key = keys().getKey(alias(salt), null);
+        if (key == null) throw new IOException("Unknown key");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, key);
+        return new byte[][] { cipher.getIV(), cipher.doFinal(text) };
+    }
+
+    static void forgetKey(String salt) throws GeneralSecurityException, IOException { keys().deleteEntry(alias(salt)); }
+
+    @PluginMethod public void keepKey(PluginCall call) {
+        files.execute(() -> {
+            try {
+                keepKey(call.getString("salt"), Base64.decode(call.getString("key", ""), Base64.NO_WRAP));
+                call.resolve();
+            } catch (GeneralSecurityException | IOException | RuntimeException e) {
+                call.reject("Could not store the backup key on this device");
+            }
+        });
+    }
+
+    @PluginMethod public void seal(PluginCall call) {
+        files.execute(() -> {
+            try {
+                byte[][] sealed = seal(call.getString("salt"), call.getString("text", "").getBytes(StandardCharsets.UTF_8));
+                call.resolve(new JSObject().put("iv", Base64.encodeToString(sealed[0], Base64.NO_WRAP))
+                    .put("ciphertext", Base64.encodeToString(sealed[1], Base64.NO_WRAP)));
+            } catch (GeneralSecurityException | IOException | RuntimeException e) {
+                call.reject("Could not encrypt the backup");
+            }
+        });
+    }
+
+    /** Gives the access back and deletes the key. The file stays where it is. */
     @PluginMethod public void forget(PluginCall call) {
+        try { forgetKey(call.getString("salt")); } catch (GeneralSecurityException | IOException | RuntimeException ignored) {}
         try {
             resolver().releasePersistableUriPermission(picked(call), ACCESS);
         } catch (IOException | SecurityException ignored) {}

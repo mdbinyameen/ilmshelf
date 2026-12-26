@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Ellipsis, FilePlus2, Search } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, Ellipsis, FilePlus2, Search } from "lucide-react";
 import { fold } from "./text-normalization.js";
 import { addPdf, canAddPdf, cancelAdding, describePdf, findBook, megabytes, removePdf, usePdfs } from "./my-pdfs.js";
 import { PaperPdf } from "./PaperReader.jsx";
@@ -48,7 +48,7 @@ export function AddPdf({ read }) {
             <div role="status">
               <span className="pdfDone"><Check size={24} /></span>
               <h2>Added to My PDFs</h2>
-              <p>It opens without internet, and it is only on this device. Its words are being added to Smart search.</p>
+              <p>It opens without internet, and it is only in this profile on this device. Its words are being added to Smart search.</p>
               <button className="action" onClick={() => { close(); read(state.id); }}><BookOpen size={19} /> Read now</button>
               <button className="plain" onClick={close}>Later</button>
             </div>
