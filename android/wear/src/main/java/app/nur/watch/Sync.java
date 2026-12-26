@@ -28,6 +28,8 @@ public class Sync extends WearableListenerService {
         if (key.equals("plan")) {
             Plan.schedule(c);
             ShortcutsTile.refresh(c);
+            androidx.wear.tiles.TileService.getUpdater(c).requestUpdate(PrayerTile.class);
+            PrayerComplication.refresh(c);
         }
     }
     @Override public void onDataChanged(DataEventBuffer events) {

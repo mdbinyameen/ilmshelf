@@ -63,6 +63,13 @@ final class PrayerHistoryStore extends SQLiteOpenHelper {
                 null, null, null, "started_at DESC, _id DESC");
     }
 
+    /** The newest session, or -1 when there is none. */
+    long newest() {
+        try (Cursor session = sessions()) {
+            return session.moveToFirst() ? session.getLong(0) : -1;
+        }
+    }
+
     String payload(long rowId) {
         try (Cursor session = getReadableDatabase().query("sessions", new String[]{"payload"},
                 "_id = ?", new String[]{Long.toString(rowId)}, null, null, null)) {

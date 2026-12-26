@@ -22,10 +22,13 @@ import java.util.Date;
 
 public class PrayerHistory extends Activity {
     private static final String SESSION_ID = "sessionId";
+    static final String NEWEST = "newest";
     private static final String[] POSITIONS = {
             "Qiyam", "Ruku", "Iʿtidal", "First sujood",
             "Jalsah", "Second or extra sujood", "Sitting or rising after sujood"
     };
+    private static final int[] ICONS = {R.drawable.ic_qiyam, R.drawable.ic_bow, R.drawable.ic_itidal, R.drawable.ic_sujood,
+            R.drawable.ic_sitting, R.drawable.ic_sujood, R.drawable.ic_sitting};
     private PrayerHistoryStore store;
     private CursorAdapter sessions;
     private TextView empty;
@@ -35,7 +38,7 @@ public class PrayerHistory extends Activity {
         store = new PrayerHistoryStore(this);
         try {
             store.importRecent(this, true);
-            long rowId = getIntent().getLongExtra(SESSION_ID, -1);
+            long rowId = getIntent().getBooleanExtra(NEWEST, false) ? store.newest() : getIntent().getLongExtra(SESSION_ID, -1);
             if (rowId == -1) showHistory();
             else showSession(rowId);
         } catch (SQLiteException error) {
@@ -46,7 +49,7 @@ public class PrayerHistory extends Activity {
 
     private void showHistory() {
         ListView list = new ListView(this);
-        list.setBackgroundColor(NibrasTile.INK);
+        Sky.behind(list, Sky.READ);
         list.setPadding(horizontalInset(), dp(16), horizontalInset(), dp(38));
         list.setClipToPadding(false);
         list.setDividerHeight(dp(1));
@@ -96,7 +99,7 @@ public class PrayerHistory extends Activity {
         JSONObject report = parse(store.payload(rowId));
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(NibrasTile.INK);
+        Sky.behind(scroll, Sky.READ);
         LinearLayout panel = column();
         panel.setPadding(horizontalInset(), dp(29), horizontalInset(), dp(42));
         scroll.addView(panel);
@@ -114,7 +117,17 @@ public class PrayerHistory extends Activity {
         panel.addView(total);
         panel.addView(label("Total time · " + rakats(report), 11, NibrasTile.MUTED));
         if (report.optBoolean("interrupted")) panel.addView(label("Interrupted", 11, NibrasTile.BRASS));
-        TextView section = heading("Time by position");
+        JSONArray entered = report.optJSONArray("times");
+        LinearLayout counts = new LinearLayout(this);
+        counts.setPadding(0, dp(12), 0, dp(4));
+        count(counts, "Qiyam", R.drawable.ic_qiyam, entered == null ? -1 : entered.optInt(0));
+        count(counts, "Ruku", R.drawable.ic_bow, report.optInt("bows", -1));
+        count(counts, "Sujood", R.drawable.ic_sujood, report.optInt("sujood", -1));
+        panel.addView(counts, new LinearLayout.LayoutParams(-1, -2));
+        int extra = report.optInt("extraSujood"), unsure = report.optInt("uncertainRakats");
+        if (extra > 0) panel.addView(label(extra + " extra sujood", 11, NibrasTile.BRASS));
+        if (unsure > 0) panel.addView(label(unsure + (unsure == 1 ? " rakat" : " rakats") + " to check", 11, NibrasTile.BRASS));
+        TextView section = heading("Positions");
         section.setPadding(0, dp(14), 0, dp(5));
         panel.addView(section);
         JSONArray times = report.optJSONArray("positions");
@@ -125,10 +138,20 @@ public class PrayerHistory extends Activity {
         for (int i = 0; i < POSITIONS.length; i++) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(7), dp(8), dp(7));
+            row.setPadding(0, dp(6), 0, dp(6));
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageResource(ICONS[i]);
+            row.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
             TextView position = label(POSITIONS[i], 12, NibrasTile.CREAM);
+            position.setPadding(dp(6), 0, 0, 0);
             position.setGravity(Gravity.START);
             row.addView(position, new LinearLayout.LayoutParams(0, -2, 1));
+            // Prayers saved before 2.0.2 have no numbers.
+            if (entered != null) {
+                TextView number = label(entered.optInt(i) + "×", 14, NibrasTile.CREAM);
+                number.setPadding(dp(5), 0, dp(3), 0);
+                row.addView(number);
+            }
             double seconds = times.optDouble(i, -1);
             TextView time = label(duration(seconds), 12, NibrasTile.BRASS);
             time.setPadding(dp(5), 0, 0, 0);
@@ -138,6 +161,17 @@ public class PrayerHistory extends Activity {
         TextView note = label("Times are estimated. Movement can leave some time unassigned.", 11, NibrasTile.MUTED);
         note.setPadding(0, dp(10), 0, 0);
         panel.addView(note);
+    }
+
+    /** How many times one position was seen. A dash for prayers saved before it was kept. */
+    private void count(LinearLayout row, String name, int icon, int times) {
+        LinearLayout cell = column();
+        android.widget.ImageView picture = new android.widget.ImageView(this);
+        picture.setImageResource(icon);
+        cell.addView(picture, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        cell.addView(label(times < 0 ? "—" : Integer.toString(times), 20, NibrasTile.CREAM));
+        cell.addView(label(name, 11, NibrasTile.MUTED));
+        row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
     }
 
     private static JSONObject parse(String payload) {

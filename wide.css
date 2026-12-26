@@ -723,6 +723,15 @@ html[data-theme="Dark"] .deleteProfile {
   gap: 8px;
 }
 .nameForm .profileActions { margin-block: 8px 18px; }
+.chooseBackup { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-block: 8px; border-radius: 16px; font-size: 16px; color: var(--ink); background: var(--soft); }
+form .chooseBackup { color: var(--on-solid); background: var(--solid); }
+.chooseBackup:disabled { opacity: 0.55; }
+.restoreBackup label { display: block; text-align: start; font-size: 15px; }
+#root .restoreBackup :is(input:not([hidden]), textarea) { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 6px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; font: inherit; color: var(--ink); background: var(--field); }
+#root .restoreBackup .showPassphrase { width: auto; min-height: 44px; padding: 0; text-align: start; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; background: none; }
+.restoreBackup h3 { display: flex; align-items: center; gap: 8px; }
+.restoreBackup bdi { overflow-wrap: anywhere; }
+.restoreBackup summary { min-height: 44px; padding-block: 12px; }
 .profileActions button {
   border-radius: 14px;
   background: var(--soft);

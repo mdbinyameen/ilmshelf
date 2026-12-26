@@ -66,6 +66,7 @@ try {
   const download = phone.waitForEvent("download");
   await click("Export encrypted backup");
   const backup = await download;
+  assert.match(backup.suggestedFilename(), /^ilmshelf-backup-\d{4}-\d\d-\d\d-\d{6}\.ilmshelf$/);
   const { readFile } = await import("node:fs/promises");
   const text = await readFile(await backup.path(), "utf8");
   assert.doesNotMatch(text, /"Fajr"/);
@@ -73,14 +74,22 @@ try {
   assert.match(decoded, /"Fajr"/);
   assert.doesNotMatch(decoded, /"coords"|Test Town/);
   await phone.evaluate(() => localStorage.removeItem("prayers"));
-  await click("Restore backup");
-  await phone.getByLabel("Or paste your backup").fill(text);
-  await phone.getByLabel("Backup passphrase").fill("an incorrect passphrase");
-  await click("Restore from text");
-  await phone.getByText(/Could not unlock this backup/).waitFor();
-  await phone.getByLabel("Backup passphrase").fill(passphrase);
+  const file = (content) => ({ name: "ilmshelf-backup.ilmshelf", mimeType: "application/octet-stream", buffer: Buffer.from(content) });
+  await phone.getByLabel("Backup file").setInputFiles(file(text.slice(0, 200)));
+  await phone.getByText(/This is not an IlmShelf backup/).waitFor();
+  await phone.getByText("Paste a backup instead").click();
+  await phone.getByLabel("Backup text").fill(text);
+  await click("Open pasted backup");
+  await phone.getByRole("heading", { name: "Unlock the pasted backup" }).waitFor();
+  // The passphrase is asked for after the file is chosen, and a wrong one can be typed again.
+  await phone.getByLabel("Backup file").setInputFiles(file(text));
+  await phone.getByRole("heading", { name: "Unlock ilmshelf-backup.ilmshelf" }).waitFor();
+  await phone.getByLabel("Passphrase of this backup").fill("an incorrect passphrase");
+  await click("Unlock and restore");
+  await phone.getByText(/This passphrase does not open the backup/).waitFor();
+  await phone.getByLabel("Passphrase of this backup").fill("i" + passphrase.slice(1) + " ");
   phone.once("dialog", (dialog) => dialog.accept());
-  await click("Restore from text");
+  await click("Unlock and restore");
   await phone.waitForFunction(
     () =>
       Object.values(JSON.parse(localStorage.getItem("prayers"))?.logs || {}).flat()

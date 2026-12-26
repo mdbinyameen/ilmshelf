@@ -4,7 +4,7 @@ const prayers = [/\b(?:fajr|fajar|subh|sehri|suhoor|suhur|sahur)\b|فجر|سحر
 const next = /\bnext\s+(?:prayer|salah|salat|namaz)\b|\b(?:agli|aglee)\s+namaz\b|اگلی نماز/i;
 const time = /\b(?:when|what time|times?|timings?|until|till|ends?|starts?|begins?|finish(?:es)?|last|latest|late|kab|waqt|now|today)\b|کب|وقت|متى/i;
 // A date in the past, a rule or a count is not a question about today's clock.
-const other = /\b(?:was|were|did|rakats?|rakahs?|rakaats?|who|why|virtues?|rewards?|sunnah|missed|forgot)\b/i;
+const other = /\b(?:was|were|did|rak[a-z]*|who|why|virtues?|rewards?|sunnah|missed|forgot)\b/i;
 
 /** Which prayer times a question asks about: the place of each prayer from 0 to 4, or "next". Nothing for other questions. */
 export function askedPrayers(query) {

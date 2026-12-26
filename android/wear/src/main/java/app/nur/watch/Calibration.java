@@ -25,7 +25,12 @@ final class Calibration {
     boolean complete() { return step == ORDER.length; }
     int pose() { return ORDER[step]; }
 
-    String prompt(double t) { return LABELS[step] + " · " + (int)Math.ceil(deadline-t) + "s"; }
+    private static final String[] HOW = {"Stand as when you recite", "Bow, hands on your knees", "Stand up, arms at your sides",
+            "Forehead and hands down", "Sit, hands on your thighs"};
+
+    String name() { return LABELS[step].split(" · ")[0]; }
+    String how() { return HOW[step]; }
+    int seconds(double t) { return Math.max(0, (int)Math.ceil(deadline-t)); }
 
     void sample(double[] v, double altitude, double t) {
         if (complete() || error != null || t < deadline-1.2) return;

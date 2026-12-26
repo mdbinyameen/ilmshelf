@@ -24,6 +24,8 @@ Calibrate again after changing wrist or updating from a version before 1.2.6.
 
 If the watch misses a position but the order of prayer shows the rakat was completed, it counts the rakat and marks it uncertain. A third sujood in one rakat gives two vibrations and does not add a rakat.
 
+**Settings → Missed position alert** is off at first. When it is on, three long pulses mean that a ruku or sujood was not seen. In simulated prayers it caught about 9 of 10, with a false alarm in about 2 of 100 complete prayers. When sitting feels almost like sujood on the wrist, false alarms rise to about 20 of 100. Trust what you remember.
+
 ### Start automatically
 
 1. On the phone, set your location in **Prayers → Times**.
@@ -49,8 +51,9 @@ To count finger taps, open **Calibrate taps** and make ten normal thumb-to-finge
 ### Tile, watch face and history
 
 - Add the **IlmShelf** tile to open the counter, Tasbeeh, ayah and fact.
+- Add the **Prayer** tile for a 24-hour ring with the prayer times, sunrise, moonrise and moonset. Day is above the horizon and night below.
 - Add **IlmShelf rakats** to a watch face that supports complications.
-- **Prayer history** shows each session and the estimated time in each position. The phone shows synced reports in **Menu → Watch**.
+- **Prayer history** shows each session, how many times you were in each position and the estimated time. Tapping the result after a prayer opens the same page. The phone shows synced reports in **Menu → Watch**.
 
 ## Apple Watch
 

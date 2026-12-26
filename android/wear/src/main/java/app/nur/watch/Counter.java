@@ -32,7 +32,14 @@ public class Counter extends Activity  {
     private LinearLayout prayerTools;
     private android.app.Dialog settingsDialog;
     private LinearLayout totals, prayersToday;
+    /** One picture for each calibration step, in its order. */
+    private static final int[] STEP_ICONS = {R.drawable.ic_qiyam, R.drawable.ic_bow, R.drawable.ic_itidal, R.drawable.ic_sujood, R.drawable.ic_sitting};
+    private Button missedAlert;
+    private LinearLayout guide, steps;
+    private android.widget.ImageView pose;
+    private TextView poseName, poseHow, poseTime;
     private FrameLayout sessionFace;
+    private boolean skyShown;
     private WatchRing sessionRing, dailyRings;
     private final TextView[] prayerMarks = new TextView[Reports.PRAYERS.length];
     private TextView prayersLogged, currentPrayerLabel;
@@ -70,7 +77,7 @@ public class Counter extends Activity  {
         b.setTextSize(14);
         b.setTextColor(NibrasTile.CREAM);
         b.setTypeface(getResources().getFont(R.font.figtree));
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(NibrasTile.TRACK));
+        Sky.roundButton(b);
         b.setOnClickListener(v -> run.run());
         boolean horizontal = row.getOrientation() == LinearLayout.HORIZONTAL;
         row.addView(b, new LinearLayout.LayoutParams(horizontal ? 0 : -1, dp(48), horizontal ? 1 : 0));
@@ -139,6 +146,7 @@ public class Counter extends Activity  {
         scroll.addView(panel);
         setContentView(scroll);
 
+        buildGuide();
         buildPrayerSummary();
         action = button(panel, "Start", () -> {
             if (active) stop("Calibration stopped");
@@ -231,6 +239,10 @@ public class Counter extends Activity  {
             Plan.schedule(this);
             refresh();
         });
+        missedAlert = button(options, "", () -> {
+            prefs.edit().putBoolean(Session.MISSED_ALERT, !prefs.getBoolean(Session.MISSED_ALERT, false)).apply();
+            refresh();
+        });
         if (Session.traceAvailable(this)) {
             recordTrace = button(options, "Record trace", () -> {
                 if (prefs.contains("pose22") && !active && !Session.running) beginSession(true);
@@ -249,6 +261,9 @@ public class Counter extends Activity  {
         LinearLayout.LayoutParams faceSize = new LinearLayout.LayoutParams(-1, diameter);
         faceSize.setMargins(-dp(inset), 0, -dp(inset), 0);
         panel.addView(sessionFace, faceSize);
+        sessionFace.setOnClickListener(view -> {
+            if (!Session.running && !active) startActivity(new Intent(this, PrayerHistory.class).putExtra(PrayerHistory.NEWEST, true));
+        });
         sessionRing = new WatchRing(this, 6);
         sessionFace.addView(sessionRing, new FrameLayout.LayoutParams(diameter, diameter, Gravity.CENTER));
 
@@ -275,6 +290,60 @@ public class Counter extends Activity  {
         stopAuto.setLayoutParams(new LinearLayout.LayoutParams(dp(96), dp(48)));
         pill(stopAuto, NibrasTile.TRACK);
         stopAuto.setTextColor(NibrasTile.CREAM);
+    }
+
+    /** Shows each position to hold while calibrating, how long, and which ones are left. */
+    private void buildGuide() {
+        guide = new LinearLayout(this);
+        guide.setOrientation(LinearLayout.VERTICAL);
+        guide.setGravity(Gravity.CENTER_HORIZONTAL);
+        guide.setVisibility(View.GONE);
+        panel.addView(guide, new LinearLayout.LayoutParams(-1, -2));
+        poseTime = text(guide, 13);
+        poseTime.setTextColor(NibrasTile.BRASS);
+        pose = new android.widget.ImageView(this);
+        guide.addView(pose, new LinearLayout.LayoutParams(dp(62), dp(62)));
+        poseName = text(guide, 22);
+        poseName.setTypeface(getResources().getFont(R.font.literata));
+        poseName.setIncludeFontPadding(false);
+        poseName.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        poseHow = text(guide, 12);
+        // Every position and the Stop button fit on one screen, also with large text.
+        float unit = getResources().getDisplayMetrics().widthPixels / 227f;
+        poseTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 13 * unit);
+        poseName.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 22 * unit);
+        poseHow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 12 * unit);
+        pose.getLayoutParams().width = pose.getLayoutParams().height = Math.round(58 * unit);
+        steps = metricsRow(guide);
+        for (int icon : STEP_ICONS) {
+            android.widget.ImageView step = new android.widget.ImageView(this);
+            step.setImageResource(icon);
+            step.setPadding(dp(3), dp(3), dp(3), dp(3));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(26), dp(26));
+            size.setMargins(dp(2), 0, dp(2), 0);
+            steps.addView(step, size);
+        }
+        steps.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    }
+
+    private void showGuide(double t) {
+        String left = "Hold still · " + calibration.seconds(t) + " s";
+        if (!left.contentEquals(poseTime.getText())) poseTime.setText(left);
+        if (calibration.name().contentEquals(poseName.getText()) && guide.getVisibility() == View.VISIBLE) return;
+        guide.setVisibility(View.VISIBLE);
+        status.setVisibility(View.GONE);
+        signal.setVisibility(View.GONE);
+        pose.setImageResource(STEP_ICONS[calibration.step]);
+        poseName.setText(calibration.name());
+        poseHow.setText(calibration.how());
+        for (int i = 0; i < steps.getChildCount(); i++) {
+            android.widget.ImageView step = (android.widget.ImageView) steps.getChildAt(i);
+            android.graphics.drawable.GradientDrawable mark = new android.graphics.drawable.GradientDrawable();
+            mark.setCornerRadius(dp(13));
+            mark.setColor(i == calibration.step ? NibrasTile.BRASS : i < calibration.step ? NibrasTile.TRACK : 0);
+            step.setBackground(mark);
+            step.setImageTintList(android.content.res.ColorStateList.valueOf(i == calibration.step ? NibrasTile.FOREGROUND : i < calibration.step ? NibrasTile.BRASS : NibrasTile.MUTED));
+        }
     }
 
     private void buildPrayerSummary() {
@@ -347,6 +416,7 @@ public class Counter extends Activity  {
                 .setTitle("Prayer help")
                 .setMessage(BETA + "\n\nCalibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
                         + "Start in Qiyam. Rakats are counted from your movements. Review any marked uncertain.\n\n"
+                        + "With the missed position alert on, three long pulses mean a ruku or sujood was not seen. The watch can be wrong, so trust what you remember.\n\n"
                         + "With Auto on, raise your hands for takbir and counting starts. Two pulses confirm it. Opening this screen also makes the watch listen for 20 minutes.\n\n"
                         + "Auto listens through each synced prayer time, or 45 min when the battery is low. It stops soon after your prayer. The 12-hour mode uses more battery.")
                 .setPositiveButton("Done", null).show();
@@ -412,6 +482,7 @@ public class Counter extends Activity  {
         boolean pending = prefs.getLong("trial",0)>System.currentTimeMillis();
         trial.setVisibility(calibrated() && enabled && Plan.allowed(this) && !Session.running && !active ? View.VISIBLE : View.GONE);
         trial.setText(pending ? "Cancel test" : "Test in 1 min");
+        missedAlert.setText(prefs.getBoolean(Session.MISSED_ALERT, false) ? "Missed position alert: on" : "Missed position alert: off");
         String blocker = Plan.autoBlocker(this);
         nextTime.setText(blocker != null && !"Off".equals(blocker) ? blocker : upcoming);
         if (enabled && blocker != null && !active) status.setText("Auto needs: " + blocker);
@@ -434,6 +505,11 @@ public class Counter extends Activity  {
         String title = prefs.getString("sessionTitle", "");
         boolean showSession = !active && (running || !prefs.getBoolean("showDial", false)) && !title.isEmpty();
         sessionFace.setVisibility(showSession ? View.VISIBLE : View.GONE);
+        boolean plain = running || active;
+        // Nothing but the count is on the screen while someone prays.
+        if (plain) scroll.setBackgroundColor(NibrasTile.INK);
+        else if (!skyShown) Sky.behind(scroll, Sky.READ);
+        skyShown = !plain;
         prayersToday.setVisibility(running || active ? View.GONE : View.VISIBLE);
         if (prayersToday.getVisibility() == View.VISIBLE) updatePrayerSummary();
         boolean armed = snapshot.armed;
@@ -453,16 +529,19 @@ public class Counter extends Activity  {
         }
         updateSessionPositions();
         String phase = prefs.getString("sessionPhase", "");
+        if (!running && phase.equals("Review estimate")) phase = "Tap for details";
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
         String next = prefs.getString("sessionNext", "");
         String after = next.isEmpty() || next.equals(phase) ? "" : "Next: " + next;
         String cue = armed && "Ruku".equals(next) ? "Raise your hands for takbir" : phase;
         String warning = extra > 0 ? "+" + extra + " Sujood" : "";
-        if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
+        String missed = prefs.getString("sessionMissed", "");
+        if (running && !missed.isEmpty()) warning += (warning.isEmpty() ? "" : " · ") + missed + " missed?";
+        else if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
         String below = !warning.isEmpty() ? warning : armed || !running ? "" : after;
         android.text.SpannableString shown = new android.text.SpannableString(
-                !running && !warning.isEmpty() ? warning : below.isEmpty() ? cue : cue + "\n" + below);
+                below.isEmpty() ? cue : cue + "\n" + below);
         int second = shown.toString().indexOf('\n');
         if (second > 0) shown.setSpan(new android.text.style.RelativeSizeSpan(.8f), second, shown.length(), 0);
         sessionPhase.setText(shown);
@@ -628,6 +707,7 @@ public class Counter extends Activity  {
     private void stop(String message) {
         active = false;
         manual = false;
+        guide.setVisibility(View.GONE);
         if (motion != null) motion.stop();
         panel.removeCallbacks(watchdog);
         panel.setKeepScreenOn(false);
@@ -672,7 +752,9 @@ public class Counter extends Activity  {
         panel.postDelayed(watchdog, 1000);
         calibration = new Calibration(lastSample/1000.0);
 
-        status.setText(Pair.QIYAM);
+        scroll.setBackgroundColor(NibrasTile.INK);
+        skyShown = false;
+        showGuide(lastSample/1000.0);
     }
 
     @Override protected void onDestroy() {
@@ -726,8 +808,7 @@ public class Counter extends Activity  {
                 return;
             }
             if (previous != calibration.step) vibrate(1);
-            String prompt = calibration.prompt(t);
-            if (!prompt.contentEquals(status.getText())) status.setText(prompt);
+            showGuide(t);
             return;
         }
     }

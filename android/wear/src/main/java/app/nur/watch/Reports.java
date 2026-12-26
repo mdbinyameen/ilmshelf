@@ -56,7 +56,7 @@ final class Reports {
                     .put("uncertainRakats", count.uncertainAtEnd());
             JSONArray positions = new JSONArray();
             for (double duration : count.seconds) positions.put(Math.round(duration*10)/10.0);
-            report.put("positions",positions).put("samples",count.samples)
+            report.put("times", new JSONArray(count.entered)).put("positions",positions).put("samples",count.samples)
                     .put("stableSamples",count.stableSamples);
             try (PrayerHistoryStore history = new PrayerHistoryStore(context)) {
                 history.importRecent(context, false);

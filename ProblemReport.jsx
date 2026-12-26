@@ -3,9 +3,10 @@ import { Bug, ExternalLink, Share2 } from "lucide-react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { readPreference } from "./preferences.js";
+import { loadWatchReports } from "./WatchReports.jsx";
 import { readProblems, reportText } from "./problem-log.js";
 
-const Native = registerPlugin("ProblemReport");
+const Native = registerPlugin("ProblemReport"), Watch = registerPlugin("PrayerBridge");
 export const support = "bmtechstudios@gmail.com";
 const android = () => Capacitor.getPlatform() === "android";
 
@@ -20,10 +21,15 @@ export default function ProblemReport() {
   const [native, setNative] = useState({});
   const [movements, setMovements] = useState(true);
   const [status, setStatus] = useState("");
-  useEffect(() => { if (android()) Native.read().then(setNative, () => {}); }, []);
+  const [reports, setReports] = useState(() => readPreference("nur.deviceWatchReports", [], Array.isArray));
+  useEffect(() => {
+    if (!android()) return;
+    Native.read().then(setNative, () => {});
+    loadWatchReports(Watch).then(setReports, () => {});
+  }, []);
   const text = reportText({
     note, native, problems: readProblems(),
-    reports: readPreference("nur.deviceWatchReports", [], Array.isArray),
+    reports,
     place: "IlmShelf on " + navigator.userAgent,
   });
   async function share() {
@@ -47,7 +53,7 @@ export default function ProblemReport() {
       <label><input type="radio" name="reportKind" checked={kind === "bug"} onChange={() => setKind("bug")} /> Something is wrong</label>
       <label><input type="radio" name="reportKind" checked={kind === "feature"} onChange={() => setKind("feature")} /> I have an idea</label>
       <textarea aria-label={ask} placeholder={ask} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-      <p>On GitHub, anyone can read your report, and you can follow the fix. You need a free GitHub account. {kind === "bug" && "The form gets your words, the app version and the device model."}</p>
+      <p>On GitHub, anyone can read your report, and you can follow the fix. You need a free GitHub account. {kind === "bug" && "The form gets your words, the app version and the device model, but not your wrist movements. Those go only with Send privately."}</p>
       <a className="action" href={publicForm(kind, note, native.device)} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> Report on GitHub</a>
       <p>Or send it privately to <a href={"mailto:" + support}>{support}</a>, with the details below.</p>
       {native.prayer && (

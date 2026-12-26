@@ -75,7 +75,7 @@ public class Tasbeeh extends Activity {
         super.onCreate(state);
         prefs = Plan.store(this);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(NibrasTile.INK);
+        Sky.behind(scroll, Sky.GLANCE);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout panel = new LinearLayout(this);
@@ -383,7 +383,7 @@ public class Tasbeeh extends Activity {
         button.setText(title);
         button.setTextColor(NibrasTile.CREAM);
         button.setTypeface(getResources().getFont(R.font.figtree));
-        button.setBackgroundTintList(ColorStateList.valueOf(NibrasTile.TRACK));
+        Sky.roundButton(button);
         button.setAllCaps(false);
         button.setOnClickListener(view -> click.run());
         panel.addView(button, new LinearLayout.LayoutParams(-1, dp(height)));

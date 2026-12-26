@@ -56,6 +56,9 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 [data-facing] .qiblaDot i::before { background: #11805f; }
 .skyNow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .skyNow h1 { min-width: 0; }
+/* Beside the prayer that is now, or below it when both do not fit. */
+.skyNow:has(.skyNext) { flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.skyNext { font-size: 15px; color: #ffffffe6; }
 #root .skyNow:has(.skyMoon) h1 { font-size: clamp(18px, 6.3cqi, 36px); }
 .skyMoon { flex: none; width: clamp(40px, 13cqi, 58px); margin-block: -10px; filter: drop-shadow(0 0 12px #e9edff73); }
 .skyTimes { width: 100%; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-block-end: 14px; padding: 94px 0 8px; border-radius: 0; }

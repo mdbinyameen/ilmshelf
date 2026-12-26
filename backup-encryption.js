@@ -28,8 +28,13 @@ async function deriveKey(passphrase, salt, usage, extractable = false) {
   );
 }
 
-// No other app opens this kind of file.
-export const backupName = "ilmshelf-backup.ilmshelf";
+/** Local date and time, so that backups sort by age. No colon, because some file systems refuse it. No other app opens this ending. */
+export function backupName(now = new Date()) {
+  const two = (n) => String(n).padStart(2, "0");
+  return `ilmshelf-backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}.ilmshelf`;
+}
+/** This one file is saved over again and again, so a date in its name would soon be wrong. */
+export const autoBackupName = "ilmshelf-auto-backup.ilmshelf";
 export const minimumPassphraseLength = 12;
 export const maxBackupSize = 10_000_000;
 
@@ -65,6 +70,17 @@ export function packBackup({ salt, iv, ciphertext }) {
 
 export function isEncryptedBackup(backup) {
   return backup?.format === format;
+}
+
+/** Opens a backup also when the keyboard added a space at the end or changed the first letter, here or when it was made. */
+export async function unlockBackup(backup, passphrase) {
+  const typed = passphrase.trim(), [first = "", ...rest] = typed;
+  const other = (first === first.toLowerCase() ? first.toUpperCase() : first.toLowerCase()) + rest.join("");
+  let problem;
+  for (const each of new Set([passphrase, typed, other, typed + " ", other + " "])) {
+    try { return await decryptBackup(backup, each); } catch (error) { problem = error; }
+  }
+  throw problem;
 }
 
 export async function decryptBackup(backup, passphrase) {

@@ -27,6 +27,22 @@ export function moonNow(date, coords) {
   return { part, up, across: up ? Math.min(1, Math.max(0, (turn / half + 1) / 2)) : null };
 }
 
+/** Each moonrise and moonset between two times. Some days have only one of them, and near the poles there may be none. */
+export function moonTurns(from, to, coords) {
+  const up = (time) => moonNow(new Date(time), coords).up, turns = [], step = 600000;
+  for (let time = +from; time < +to; time += step) {
+    let before = time, after = Math.min(time + step, +to);
+    const rise = up(after);
+    if (up(before) === rise) continue;
+    while (after - before > 1000) {
+      const middle = (before + after) / 2;
+      if (up(middle) === rise) after = middle; else before = middle;
+    }
+    turns.push({ rise, time: new Date(after) });
+  }
+  return turns;
+}
+
 /** The lit part: thin beside the new moon, full in the middle. */
 export function moonShape(part) {
   const width = Math.abs(cos(360 * part)) * 10;

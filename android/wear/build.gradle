@@ -15,8 +15,8 @@ android {
         applicationId "app.nur.daily"
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 68
-        versionName "2.0.1"
+        versionCode 70
+        versionName "2.0.2"
     }
     if (signPlay) {
         signingConfigs {

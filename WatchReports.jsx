@@ -26,7 +26,7 @@ function byDay(reports) {
   return [...days];
 }
 
-function Report({ name, prayer, start, seconds, manual, interrupted, extraSujood, uncertainRakats, rakats, bows, sujood, positions: durations, samples, stableSamples }) {
+function Report({ name, prayer, start, seconds, manual, interrupted, extraSujood, uncertainRakats, rakats, times, bows, sujood, positions: durations, samples, stableSamples }) {
   return (
     <details className="report">
       <summary>
@@ -39,11 +39,11 @@ function Report({ name, prayer, start, seconds, manual, interrupted, extraSujood
       <p>{manual ? "Manual start" : "Automatic start"}{interrupted ? " · Sensor interrupted" : ""}</p>
       {Array.isArray(durations) && (
         <>
-          <p>Estimated time in each position. Movement and gaps can leave some time unassigned.</p>
+          <p>How many times you were in each position, and the estimated time. Movement and gaps can leave some time unassigned.</p>
           {positions.map((label, i) => (
             <div className="line" key={label}>
               <span>{label}</span>
-              <b>{durations[i]}s</b>
+              <b>{Array.isArray(times) && `${times[i]}× · `}{durations[i]}s</b>
             </div>
           ))}
           {Number.isFinite(stableSamples) && Number.isFinite(samples) && (
@@ -55,32 +55,34 @@ function Report({ name, prayer, start, seconds, manual, interrupted, extraSujood
   );
 }
 
+const key = "nur.deviceWatchReports";
+const hiddenBeforeKey = "nur.deviceWatchReportsHiddenBefore";
+
+/** Adds the counts waiting from the watch to the ones saved on this phone, newest first. */
+export async function loadWatchReports(bridge) {
+  const result = await bridge.watchReports();
+  const saved = readPreference(key, [], isReportList);
+  const updated = new Map(saved.map((report) => [report.id, report]));
+  for (const report of result.reports) if (isReport(report)) updated.set(report.id, report);
+  const cutoff = readPreference(hiddenBeforeKey, 0, Number.isFinite);
+  const recent = [...updated.values()]
+    .filter((report) => report.start > cutoff)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, 200);
+  if (JSON.stringify(recent) !== JSON.stringify(saved)) await setStorage(key, JSON.stringify(recent));
+  return recent;
+}
+
 export default function WatchReports({ bridge }) {
-  const key = "nur.deviceWatchReports";
   const [reports, setReports] = useState(() =>
     readPreference(key, [], isReportList),
   );
   const [status, setStatus] = useState("");
   const [older, showOlder] = useState(false);
-  const hiddenBeforeKey = "nur.deviceWatchReportsHiddenBefore";
 
   async function sync() {
     try {
-      const result = await bridge.watchReports();
-      const saved = readPreference(key, [], isReportList);
-      const updated = new Map(saved.map((report) => [report.id, report]));
-      for (const report of result.reports) {
-        if (isReport(report)) {
-          updated.set(report.id, report);
-        }
-      }
-      const cutoff = readPreference(hiddenBeforeKey, 0, Number.isFinite);
-      const recent = [...updated.values()]
-        .filter((report) => report.start > cutoff)
-        .sort((a, b) => b.start - a.start)
-        .slice(0, 200);
-      if (JSON.stringify(recent) !== JSON.stringify(saved)) await setStorage(key, JSON.stringify(recent));
-      setReports(recent);
+      setReports(await loadWatchReports(bridge));
       setStatus("");
     } catch {
       setStatus("Watch reports unavailable. Check your watch connection.");

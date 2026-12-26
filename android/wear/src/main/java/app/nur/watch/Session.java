@@ -275,6 +275,9 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         storeSession(progress, pair.now());
         getSystemService(NotificationManager.class).notify(10,notification(progress));
     }
+    /** Vibrate when a ruku or sujood was not seen. Off until the wearer turns it on, because the counter can be wrong. */
+    static final String MISSED_ALERT = "missedAlert";
+
     private void live(boolean active) {
         lastLive = SystemClock.elapsedRealtime();
         PutDataMapRequest request = PutDataMapRequest.create("/nibras/live");
@@ -300,6 +303,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         int previousSitting = pair.sitting;
         int previousExtra = pair.extraSujood;
         int previousUncertain = pair.uncertainRakats;
+        int previousMissed = pair.missedPositions;
         int phase = pair.phase();
         String next=pair.next(), now=pair.now();
         boolean raised = pair.takbir;
@@ -326,6 +330,9 @@ public class Session extends androidx.lifecycle.LifecycleService  {
         }
         if (phase != pair.phase() || previous != pair.bows + pair.sujood
                 || previousUncertain != pair.uncertainRakats) lastMovement = lastSample;
+        if (pair.missedPositions > previousMissed && !tracing && Plan.store(this).getBoolean(MISSED_ALERT, false)) {
+            getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[]{0, 350, 150, 350, 150, 350}, -1));
+        }
         if (previous != pair.bows + pair.sujood) {
             // Start the prayer clock at the first bow, even near the end of the listening window.
             if (!manual && previous == 0 && pair.bows == 1) {
@@ -444,6 +451,7 @@ public class Session extends androidx.lifecycle.LifecycleService  {
                 .putInt("sessionQiyam", pair.qiyam).putInt("sessionSitting", pair.sitting)
                 .putInt("sessionBows", pair.bows).putInt("sessionSujood", pair.sujood)
                 .putInt("sessionExtra", pair.extraSujood)
+                .putString("sessionMissed", pair.missedPositions > 0 ? pair.missedPosition : "")
                 .putInt("sessionUncertain", running ? pair.uncertainRakats : pair.uncertainAtEnd());
         edit.apply();
     }

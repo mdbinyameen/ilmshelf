@@ -1,13 +1,13 @@
 # State
 
-Last updated 26 December 2026, at version 2.0.1. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 26 December 2026, at version 2.0.2. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
-- Wear OS rakat counting. The user reports about 80 to 90% over many rakats on a wrist, so it stays a beta. Simulated prayers are about 96% exact. No recording from a wrist exists yet.
+- Wear OS rakat counting. The user reports about 80 to 90% over many rakats on a wrist, so it stays a beta. Simulated prayers are about 98% exact. Two recordings from a user's wrist (4 and 3 rakats) replay correctly, on the counter before and after the 2.0.2 fix.
 - Automatic start on Wear OS through a whole prayer time, including battery use.
 - Automatic Tasbeeh. A user found that taps were often missed. 1.2.9 reads the sensors twice as fast and removes arm movement. Tested only with simulated taps.
-- Takbir as the start of a prayer, and the recovery after a missed sujood. A user’s watch stayed on the second sujood of the first rakat. The cause was found by simulation, not from a recording.
+- Takbir as the start of a prayer, and the recovery after a missed sujood. A user’s watch stayed on the second sujood of the first rakat. The cause was found by simulation, not from a recording. In 2.0.1 a watch also stayed on Qiyam after the second sujood. `leftSecondSujood` in `Pair.java` fixes that in simulation. `watch/Sources/Pair.swift` does not have it.
 - Watch notes arriving in the phone’s problem report. Each half was tested on its own emulator.
 - The Qibla arrow on Today. It shows only on a device with a compass.
 - Arabic listening on phones without an Arabic speech pack.
@@ -57,7 +57,7 @@ Last updated 26 December 2026, at version 2.0.1. Check `android/app/build.gradle
 
 ## Release
 
-- 2.0.0 is on GitHub, and on the Google Play internal test for phone and watch. A closed test is drafted in Play Console and not sent for review. 2.0.1 is prepared.
+- 2.0.0 is on GitHub, and on the Google Play internal test for phone and watch. A closed test is drafted in Play Console and not sent for review. 2.0.1 followed on both. 2.0.2 is prepared.
 - Merging does not publish. See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - Not confirmed: the right to publish Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.

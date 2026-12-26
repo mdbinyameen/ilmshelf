@@ -86,7 +86,7 @@ export function Sky({ readerName, search, openPrayers, lastReading, continueRead
   const wayToNext = prayer.at && `${names[prayer.next]} is in ${wait(prayer.at - now)}`;
   // Between sunrise and Dhuhr there is no current prayer, so the next one is the heading. Only Fajr ends before the next prayer begins.
   const ongoing = day?.current >= 0;
-  const details = [ongoing && wayToNext, day?.current === 0 && `Fajr ends at ${clock(day.ends[0])}`, place && <bdi key="place">{place}</bdi>].filter(Boolean);
+  const details = [day?.current === 0 && `Fajr ends at ${clock(day.ends[0])}`, place && <bdi key="place">{place}</bdi>].filter(Boolean);
   return (
     <div className={"sky " + skies[prayer.sky]} style={{ "--sky": `url(/scenes/${skies[prayer.sky]}.webp)` }}>
       <div className="skyWords">
@@ -94,7 +94,7 @@ export function Sky({ readerName, search, openPrayers, lastReading, continueRead
           <>
             <div className="skyGreeting">{greeting}</div>
             <div className="skyLine">{line}</div>
-            <div className="skyNow"><h1>{ongoing ? names[day.current] + " now" : wayToNext}</h1></div>
+            <div className="skyNow"><h1>{ongoing ? names[day.current] + " now" : wayToNext}</h1>{ongoing && <span className="skyNext">{wayToNext}</span>}</div>
             {details.length > 0 && <div className="skyUntil">{details.map((detail, i) => <React.Fragment key={i}>{i > 0 && " · "}{detail}</React.Fragment>)}</div>}
           </>
         ) : (
