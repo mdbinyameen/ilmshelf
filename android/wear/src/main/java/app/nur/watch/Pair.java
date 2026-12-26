@@ -116,7 +116,7 @@ final class Pair {
             boolean lower = relativeBow && bowAltitude - altitude > .40 * heightDrop(DOWN)
                     && highAltitude - altitude > .8 * heightDrop(DOWN)
                     && dot(v,pendingBow) < .88;
-            if (lower || (!relativeBow && matchesPose(v, DOWN))) {
+            if (lower || (!relativeBow && matchesPose(v, DOWN) && !stayedUp(v, altitude, t))) {
                 if (lower) {
                     poses = new double[][]{highPose, pendingBow, v};
                     learnedDownAltitude = altitude;
@@ -296,6 +296,32 @@ final class Pair {
         return reach > .5 ? (altitude - floorAltitude) / reach : Double.NaN;
     }
 
+    // Highest wrist in this and the previous ten seconds, so slow pressure drift is harmless.
+    private double peak = Double.NaN, olderPeak = Double.NaN, peakSince = -1;
+    private double likeFloorSince = -1;
+
+    private void trackPeak(double altitude, double t) {
+        if (!Double.isFinite(altitude)) return;
+        if (peakSince < 0 || t - peakSince > 10) {
+            olderPeak = t - peakSince > 20 ? Double.NaN : peak;
+            peak = altitude;
+            peakSince = t;
+        }
+        peak = Math.max(peak, altitude);
+    }
+
+    /** A standing hand can tilt like a hand on the floor. The barometer then shows that the wearer did not go down. */
+    private boolean stayedUp(double[] v, double altitude, double t) {
+        if (!Double.isFinite(altitude) || !Double.isFinite(peak)) return false;
+        double reach = heightDrop(DOWN);
+        double top = Double.isFinite(olderPeak) ? Math.max(peak, olderPeak) : peak;
+        boolean up = top - altitude < .45 * (reach > .5 ? reach : 1);
+        // A barometer that shows nothing must not stop the count for good. Standing after Ruku is short.
+        if (!up || phase != 3 || !matchesPose(v, DOWN)) likeFloorSince = -1;
+        else if (likeFloorSince < 0) likeFloorSince = t;
+        return up && !(likeFloorSince >= 0 && t - likeFloorSince > 8);
+    }
+
     /** The wrist is back in the sujood of this rakat, whatever the calibration said. */
     private boolean ownSujood(double[] v, double altitude, double t) {
         if (downMean == null || seatMean == null || t - seatEntered < FALSE_SEAT || rise(altitude) > .16) return false;
@@ -336,7 +362,8 @@ final class Pair {
             return true;
         }
         if (learnedOpening || Double.isFinite(learnedDownAltitude) || !hasSeat()) return false;
-        boolean floorNext = phase == 2 || (bows > 0 && (phase == 8 || phase == 0));
+        boolean goneDown = !stayedUp(v, altitude, t);
+        boolean floorNext = goneDown && (phase == 2 || (bows > 0 && (phase == 8 || phase == 0)));
         if (floorNext && held(DOWN, matchesPose(v, DOWN) && !likeOwnBow(v) && low(), phase == 2 ? .5 : .8, elapsed, t)) {
             if (phase != 2) startUnit(false, t);
             sujood++;
@@ -346,8 +373,8 @@ final class Pair {
             advance(4, t);
             return true;
         }
-        boolean nextFloor = phase == 8 && bows > 0 && downMean != null && seatMean != null && backOnFloor(v);
-        if ((phase == 3 || nextFloor) && held(BOW, onFloor(v), 2, elapsed, t)) {
+        boolean nextFloor = goneDown && phase == 8 && bows > 0 && downMean != null && seatMean != null && backOnFloor(v);
+        if ((goneDown && phase == 3 || nextFloor) && held(BOW, onFloor(v), 2, elapsed, t)) {
             if (phase == 8) startUnit(false, t);
             sujood++;
             downTilt = v;
@@ -604,6 +631,7 @@ final class Pair {
             }
         }
         drop = baseline-altitude;
+        trackPeak(altitude, t);
         // A raised hand that did not lead to Qiyam was not takbir, so keep waiting for the real one.
         if (armed && takbir && bows == 0 && v != null) {
             if (awaySince < 0 || standing(v)) awaySince = t;
@@ -774,6 +802,7 @@ final class Pair {
                 match = dot(v, downTilt) < .979;
             }
         }
+        if (match && found == DOWN && (phase == 3 || phase == 8) && stayedUp(v, altitude, t)) match = false;
         double wrist = similarity(downOrientation, orientation);
         boolean leavingSujood = phase == 4 || phase == 6;
         boolean rotationOnlySit = !learnedOpening && leavingSujood && v != null && !match && wrist < WRIST_EXIT;

@@ -120,16 +120,15 @@ try {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   phone.setDefaultTimeout(8000);
   phone.on("pageerror", (error) => { throw error; });
-  await phone.goto(url);
-  await phone.getByRole("button", { name: "Open menu" }).first().waitFor();
-  await phone.evaluate(() => {
+  await phone.addInitScript(() => {
     window.androidBridge = { postMessage() {} };
     localStorage.setItem("nur.setup", "1"); // not a new install
     window.spoken = [];
     const listeners = {}, method = (name, rtype = "promise") => ({ name, rtype });
     const shared = [method("addListener", "callback"), method("removeListener", "callback")];
-    Object.assign(window.Capacitor, {
+    window.Capacitor = {
       PluginHeaders: [
+        ...["Preferences", "PrayerBridge"].map((name) => ({ name, methods: [method("addListener", "callback"), method("removeListener", "callback"), ...["get", "set", "openRequest", "publish", "systemBars"].map((each) => method(each))] })),
         { name: "QuranVoice", methods: [...shared, ...["support", "listen", "stopListening", "speak", "silence"].map((name) => method(name))] },
         { name: "LensDevices", methods: [...shared, method("status"), method("openSettings")] },
       ],
@@ -147,11 +146,12 @@ try {
           return new Promise((done) => { window.finishSpeaking = done; });
         }
         if (name === "silence") window.finishSpeaking?.();
-        return Promise.resolve({});
+        return Promise.resolve({ value: null });
       },
-    });
+    };
     window.hear = (text, finished = false) => listeners.heard({ texts: [text], finished });
   });
+  await phone.goto(url);
   const tap = (name) => phone.getByRole("button", { name, exact: true }).first().click();
   await tap("Open menu");
   await tap("Quran Lens");
@@ -213,6 +213,51 @@ try {
   await phone.locator(".glassesView").click({ position: { x: 20, y: 20 } });
   await tap("Close");
   await phone.waitForFunction(() => window.track.readyState === "ended");
+
+  // Memorisation: the words come back as they are recited, on into the next ayah.
+  const student = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  student.setDefaultTimeout(8000);
+  student.on("pageerror", (error) => { throw error; });
+  await student.addInitScript(() => {
+    window.androidBridge = { postMessage() {} };
+    localStorage.setItem("nur.setup", "1");
+    const listeners = {}, method = (name, rtype = "promise") => ({ name, rtype });
+    window.Capacitor = {
+      PluginHeaders: [...["Preferences", "PrayerBridge"].map((name) => ({ name, methods: [method("addListener", "callback"), method("removeListener", "callback"), ...["get", "set", "openRequest", "publish", "systemBars"].map((each) => method(each))] })), { name: "QuranVoice", methods: [method("addListener", "callback"), method("removeListener", "callback"), ...["support", "listen", "stopListening", "expect"].map((name) => method(name))] }],
+      nativeCallback(plugin, name, options, callback) {
+        if (name === "addListener") listeners[options.eventName] = callback;
+        return Promise.resolve("1");
+      },
+      nativePromise(plugin, name) {
+        if (name === "listen") window.hearing = true;
+        if (name === "stopListening") window.hearing = false;
+        return Promise.resolve(name === "support" ? { listen: true, speak: true } : { value: null });
+      },
+    };
+    window.hear = (text, finished = false) => listeners.heard({ texts: [text], finished });
+  });
+  await student.goto(url);
+  const press = (name) => student.getByRole("button", { name, exact: true }).first().click();
+  await press("Open menu");
+  await press("Learn Quran Arabic");
+  assert.equal(await student.getByRole("button", { name: "Ayah of the day" }).count(), 0);
+  await press("Memorisation");
+  await press("Choose surah and ayah");
+  await student.getByLabel("Search surah").fill("112");
+  await student.locator(".ayahPickerSurahs button").first().click();
+  await press("Ayah 1");
+  await press("Reveal by reciting");
+  const hidden = (count) => student.waitForFunction((left) => document.querySelectorAll(".hiddenWord").length === left, count);
+  await hidden(4);
+  await press("Recite");
+  await student.waitForFunction(() => window.hearing);
+  await student.evaluate(() => window.hear("قل هو"));
+  await hidden(2);
+  await student.evaluate(() => window.hear("قل هو الله احد الله", true));
+  await hidden(1);
+  if (process.env.SHOTS) await student.screenshot({ path: process.env.SHOTS + "/recite.png" });
+  await press("Stop");
+  await student.waitForFunction(() => !window.hearing);
 
   // Opened by the phone's assistant: straight to the camera, from a closed app and from another page.
   const asked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });

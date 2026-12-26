@@ -17,8 +17,11 @@ final class PrayerStress {
     private final Pair pair;
     private final boolean pressure;
     private final double[][] habit = new double[5][];
+    private final double[][] odd = new double[5][]; // how a restless hand sometimes lies
     private final double[] last = POSES[0].clone();
     private boolean endedEarly;
+    /** Times that sujood was shown while the wearer stood. */
+    private int jumps;
     private double t, height = 50, lastHeight = 50;
 
     private PrayerStress(long seed, boolean armed, double floorError) {
@@ -42,6 +45,11 @@ final class PrayerStress {
     private double between(double low, double high) { return low + (high-low)*random.nextDouble(); }
 
     private void hold(int pose, double seconds) {
+        if (odd[pose] != null) {
+            hold(near(habit[pose], 3), 50 - DROPS[pose], seconds * .4);
+            hold(near(odd[pose], 5), 50 - DROPS[pose], Math.min(3, seconds * .6));
+            return;
+        }
         hold(near(habit[pose], 3), 50 - DROPS[pose], seconds);
     }
 
@@ -53,8 +61,10 @@ final class PrayerStress {
                     last[1] + k*(target[1]-last[1]) + .008*random.nextGaussian(),
                     last[2] + k*(target[2]-last[2]) + .008*random.nextGaussian());
             height = lastHeight + k*(level-lastHeight) + .03*random.nextGaussian();
+            int before = pair.phase();
             pair.sample(v, null, k > .15 && k < .85 || random.nextInt(60) == 0, t += .02,
                     pressure ? height : Double.NaN, false);
+            if (k == 1 && level > 49.4 && before != pair.phase() && (pair.phase() == 4 || pair.phase() == 6)) jumps++;
         }
         System.arraycopy(target, 0, last, 0, 3);
         lastHeight = level;
@@ -173,7 +183,30 @@ final class PrayerStress {
         }
     }
 
+    /** Folded or hanging hands can tilt like hands on the floor. The wearer has not gone down, so no sujood may appear. */
+    private static void standingLikeSujood() {
+        for (int part = 0; part < 2; part++) for (double toward : new double[]{.35, .55, .7}) {
+            int jumps = 0, right = 0, prayers = 0;
+            for (int seed = 0; prayers < 500; seed++) {
+                PrayerStress prayer = new PrayerStress(seed * 13L + 5, false, 5);
+                if (prayer.pressure != (part == 0)) continue;
+                prayers++;
+                double[] down = prayer.habit[Pair.DOWN];
+                for (int pose : new int[]{Pair.STAND, Pair.ARMS_DOWN}) {
+                    double[] own = prayer.habit[pose];
+                    prayer.odd[pose] = unit(own[0] + toward * (down[0] - own[0]), own[1] + toward * (down[1] - own[1]), own[2] + toward * (down[2] - own[2]));
+                }
+                if (prayer.pray(4).rakats == 4) right++;
+                if (prayer.jumps > 0) jumps++;
+            }
+            System.out.printf("Standing hands %.0f%% toward sujood, %s: %.0f%% of prayers jump, %.0f%% rakats right%n",
+                    toward * 100, part == 0 ? "with barometer" : "without", jumps / 5., right / 5.);
+            assert part == 1 || jumps < 50 : "Sujood appears while standing";
+        }
+    }
+
     public static void main(String[] args) {
+        standingLikeSujood();
         sameHand();
         easyTakbir();
         int runs = 1500;

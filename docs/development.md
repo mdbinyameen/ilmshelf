@@ -112,7 +112,7 @@ Pull requests run three workflows:
 | Book search | `hybrid-search.js`, `hybrid-format.js`, `hybrid-ranking.js`, `passage-text.js`, `search-worker.js` |
 | Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
 | Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
-| Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
+| Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran, and `recite.js` follows a recitation in Memorisation), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
 | Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
 | Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
 | Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |

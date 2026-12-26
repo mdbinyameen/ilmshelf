@@ -383,7 +383,7 @@ export default function Books({
             {!quranReading && (full ? "Exit full page" : "Full page")}
           </button>
           {canReadOnPaper(book, book.vols[loc.vi]) && (
-            <button aria-label="Read on paper" title="Read on paper"
+            <button aria-label={quranReading ? "Surah as a book" : "Read on paper"} title={quranReading ? "Surah as a book" : "Read on paper"}
               onClick={() => setPaper({ source: paperSource(book, loc.vi), start: loc, last: loc })}>
               <BookOpenText size={20} />
             </button>

@@ -57,7 +57,9 @@ export function findWriting(data, width, height) {
   const keep = boxes.map((box) => {
     if (!box) return false;
     const w = box.right - box.left + 1, h = box.bottom - box.top + 1, filled = box.size / (w * h);
-    const line = w > width * 0.08 && w > h * 12 || h > height * 0.08 && h > w * 12;
+    const line = w > width * 0.08 && w > h * 12 || h > height * 0.08 && h > w * 12
+      || w > width * 0.2 && box.size < w * 5 // a thin line that bends with the page
+      || h > height * 0.5 && w < height * 0.15; // the ornament beside a few lines
     const frame = (w > width * 0.2 || h > height * 0.2) && filled < 0.16 || w > width * 0.6 && h > height * 0.6;
     const dark = w > width * 0.12 && h > height * 0.08 && filled > 0.5;
     return !line && !frame && !dark;

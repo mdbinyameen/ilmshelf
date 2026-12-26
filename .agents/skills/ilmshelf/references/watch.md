@@ -27,4 +27,5 @@ On the phone, everything for the watch is in **Menu → Watch**. The entry shows
 - The watch shows a phone screen: the phone APK was installed on it.
 - Automatic counting is off: check the text under **Auto count** on the watch.
 - `wear-smoke.mjs` tests only the phone side, with a simulated watch.
+- `Pair.stayedUp()` blocks sujood while the barometer shows that the wrist did not go down. Without a barometer, tilt is all there is, and a standing hand can still look like sujood. `PrayerStress.standingLikeSujood` measures both.
 - `Pair.now()` is the position on screen and `Pair.next()` the one expected after it. Do not show only the next one: people read it as where they are.

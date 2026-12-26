@@ -106,8 +106,11 @@ try {
 
   const ayah = p.locator(".lessonArabic");
   await p.getByRole("button", { name: "Memorisation", exact: true }).click();
-  await p.locator(".lessonActions select").nth(0).selectOption("111");
-  await p.locator(".lessonActions select").nth(1).selectOption("1");
+  await click("Choose surah and ayah");
+  await p.getByLabel("Search surah").fill("ikhlas");
+  await p.locator(".ayahPickerSurahs button").first().click();
+  await click("Ayah 2");
+  await p.locator(".ayahPill b").filter({ hasText: "Al-Ikhlas" }).waitFor();
   const complete = await ayah.innerText();
   await click("Hide every other word");
   await click("Hide the full ayah");

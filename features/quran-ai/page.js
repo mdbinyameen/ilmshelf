@@ -91,7 +91,16 @@ export function createPageMatcher(verses) {
         seen.set(verse, part);
       }
     }
-    const shown = [...seen].filter(([, { letters }]) => letters >= 2).sort((a, b) => a[0] - b[0]);
+    let shown = [...seen].filter(([, { letters }]) => letters >= 2).sort((a, b) => a[0] - b[0]);
+    // A line that was read far from the others is noise. Filling up to it would list ayahs that are not on the page.
+    const parts = [];
+    for (const item of shown) {
+      const before = parts.at(-1)?.at(-1);
+      if (before && starts[item[0]] - (starts[before[0] + 1] ?? all.length) <= 170) parts.at(-1).push(item);
+      else parts.push([item]);
+    }
+    const letters = (part) => part.reduce((sum, [, seen]) => sum + seen.letters, 0);
+    shown = parts.sort((a, b) => letters(b) - letters(a))[0] ?? [];
     // Lines drift by a few letters, so an ayah at either end counts only when much of it was read.
     const partly = ([id, { letters }]) => letters < Math.min(8, ((starts[id + 1] ?? all.length) - starts[id]) * 0.3);
     while (shown.length > 1 && partly(shown[0])) shown.shift();
@@ -110,7 +119,9 @@ export function createPageMatcher(verses) {
   /** Takes the text of a picture, or a list with the text of each page in it. */
   return (text) => {
     const pages = [].concat(text).map(readOne).sort((a, b) => b.score - a.score);
-    const [best] = pages, sure = pages.filter((page) => page.sure);
+    const [best] = pages, main = verses.indexOf(best.verse);
+    // Facing pages are close together in the Quran. A weaker match far away is a mistake.
+    const sure = pages.filter((page) => page.sure && (page.score >= 90 || Math.abs(verses.indexOf(page.verse) - main) <= 60));
     if (sure.length < 2) return best;
     let ends = sure.map((page) => [verses.indexOf(page.verses[0]), verses.indexOf(page.verses.at(-1))]).sort((a, b) => a[0] - b[0]);
     // An ayah that runs over from one page to the next is read on neither.

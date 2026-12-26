@@ -17,6 +17,11 @@ test("badly read lines of a printed page still give their place", { skip }, () =
     assert.ok(page.includes(found.verse.surah + ":" + found.verse.ayah), page[0]);
   }
 });
+test("one stray line from far away does not stretch the page", { skip }, () => {
+  const text = (surah, ayah) => verses.find((verse) => verse.surah === surah && verse.ayah === ayah).arabic;
+  const found = match([text(77, 20), ...[8, 9, 10, 11, 12, 13, 14, 15].map((ayah) => text(78, ayah))].join("\n"));
+  assert.deepEqual([found.verses[0], found.verses.at(-1)].map(({ surah, ayah }) => surah + ":" + ayah), ["78:8", "78:15"]);
+});
 test("the same letters out of order are nowhere in the Quran", { skip }, () => {
   for (const [page, text] of readings)
     assert.equal(match(text.split("\n").map((line) => [...line].sort().join("")).join("\n")).sure, false, page[0]);

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Flashlight, X } from "lucide-react";
 import { useAwake } from "./devices.js";
-import { readArabic } from "./ocr.js";
+import { readArabic, sharpest } from "./ocr.js";
 
 // The part of the picture that is read, as fractions of what the reader sees.
 const guide = { left: 0.02, top: 0.12, width: 0.96, height: 0.5 };
@@ -38,13 +38,17 @@ export default function LiveCamera({ onText, close, status, strip = false, child
       if (track.getCapabilities?.().torch) setTorch(false);
       video.current.srcObject = stream;
       await video.current.play();
-      await new Promise((resolve) => setTimeout(resolve, 500)); // The first pictures are out of focus.
+      await new Promise((resolve) => setTimeout(resolve, 200)); // The first pictures are out of focus.
+      // The first way of cleaning finds the place far more often than the others, so they only fill in.
+      const order = [0, 0, 1, 0, 0, 2, 0, 1, 0, 3, 0, 4, 0, 1, 0, 5];
       for (let turn = 0, raised = false; !stopped; turn++) {
         const box = video.current.getBoundingClientRect();
         const size = { width: video.current.videoWidth, height: video.current.videoHeight };
+        let found = false;
         if (size.width && box.width) {
-          const { texts, light } = await readArabic(video.current, guideArea(size, box, strip ? whole : guide), turn,
-            (texts) => stopped || read.current(texts, true));
+          const picture = await sharpest(video.current, guideArea(size, box, strip ? whole : guide));
+          const { texts, light } = await readArabic(picture, order[turn % order.length], (part) => { if (!stopped) read.current(part, true); })
+            .finally(() => picture.close());
           if (stopped) return;
           setDark(light < 50);
           const exposure = track.getCapabilities?.().exposureCompensation;
@@ -52,9 +56,9 @@ export default function LiveCamera({ onText, close, status, strip = false, child
             raised = true;
             track.applyConstraints({ advanced: [{ exposureCompensation: exposure.max * 0.7 }] }).catch(() => {});
           }
-          read.current(texts);
+          found = read.current(texts, false);
         }
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await new Promise((resolve) => setTimeout(resolve, found ? 500 : 30));
       }
     })().catch((problem) => {
       if (stopped) return;

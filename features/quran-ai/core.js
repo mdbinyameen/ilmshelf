@@ -11,7 +11,7 @@ export const skeleton = (value) => normalizeArabic(value)
 
 // Letters that speech services often mix up. Used only for what is heard, never for what is read.
 const alike = { ص: "س", ث: "س", ط: "ت", ظ: "ز", ذ: "ز", ض: "د", ق: "ك", ح: "ه", غ: "خ" };
-const bySound = (value) => skeleton(value).replace(/[صثطظذضقحغ]/gu, (letter) => alike[letter]);
+export const bySound = (value) => skeleton(value).replace(/[صثطظذضقحغ]/gu, (letter) => alike[letter]);
 
 const trigrams = (text) => {
   const grams = new Set();

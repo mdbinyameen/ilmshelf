@@ -28,6 +28,20 @@ const known = (text, lang, at) => (text?.trim() ? text.split(/\n\s*\n/).map((par
  */
 export function paperSource(book, vi = 0) {
   const volume = book.vols[vi];
+  if (book.kind === "quran") return {
+    rtl: true,
+    chapters: names.map((title, i) => ({
+      title, holds: (place) => place.at === i + 1, place: (ayah) => ({ id: book.id, vi, at: i + 1, ayah }),
+      // The ayahs run on, as in a mushaf.
+      load: async () => {
+        const all = await quran();
+        return [{ text: title, head: true, lang: "en", at: 1 },
+          ...(i === 0 || i === 8 ? [] : [{ text: all[0][0][0], lang: "ar", at: 1 }]),
+          ...all[i].map(([arabic], j) => ({ text: `${arabic} \u06dd${(j + 1).toLocaleString("ar-EG", { useGrouping: false })} `, lang: "ar", at: j + 1, runs: true }))];
+      },
+    })),
+    start: (place) => place.ayah || 1,
+  };
   if (book.id === "ibn") return {
     chapters: names.map((title, i) => ({
       title, holds: (place) => place.at === i + 1, place: (at) => versePlace(book, i + 1, at),
@@ -74,6 +88,6 @@ export function paperSource(book, vi = 0) {
 }
 const chapterOf = (volume, row) => parseInt(volume.chapters.findLast(([, start]) => start <= row)?.[0]);
 export const canReadOnPaper = (book, volume) =>
-  book.id === "ibn" || book.kind === "numbered" || (book.kind === "imported" && !volume.poster && !volume.scanPath && !volume.onlinePages);
+  book.kind === "quran" || book.id === "ibn" || book.kind === "numbered" || (book.kind === "imported" && !volume.poster && !volume.scanPath && !volume.onlinePages);
 /** Mostly Arabic or Urdu text turns from left to right, like its printed book. */
 export const mostlyRtl = (list) => list.filter(({ text }) => arabic.test(text) && !/[a-z]{4}/.test(text)).length > list.length / 2;

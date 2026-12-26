@@ -39,6 +39,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   const [live, setLive] = useState(false); // listening and speaking together
   const alive = useRef(true), stop = useRef(null), starting = useRef(0), prefs = useRef({});
   const shown = useRef(null), lastRead = useRef([]); // the verses in each of the last three camera readings
+  const glances = useRef([]); // the places that the last few quick looks pointed at
   const onPage = useRef([]); // the same ayahs as `page`, for readings that arrive before the next render
   const unread = useRef(0); // camera readings in a row that did not show the verse
   const lastSeen = useRef([]); // what the previous camera reading suggested
@@ -136,8 +137,11 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   const samePage = (verses) => {
     const old = onPage.current;
     if (!old.length || !verses.length) return false;
-    const [a, b, c, d] = [old[0], old.at(-1), verses[0], verses.at(-1)].map((item) => rows.indexOf(item));
-    if (c > b + 4 || d < a - 4) return false;
+    const [a, b] = [old[0], old.at(-1)].map((item) => rows.indexOf(item));
+    // Only the ayahs that touch the page count, not another place found in the same picture.
+    const near = verses.map((item) => rows.indexOf(item)).filter((at) => at >= a - 25 && at <= b + 25);
+    const [c, d] = [near[0], near.at(-1)];
+    if (!near.length || c > b + 4 || d < a - 4) return false;
     setPage(onPage.current = rows.slice(Math.min(a, c), Math.max(b, d) + 1));
     return true;
   };
@@ -147,7 +151,12 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     // The first lines of a page can already prove the place. The rest of the page follows.
     if (source === "glance") {
       const page = matchPage(texts);
-      if (!page.sure || page.score < 45 || samePage(page.verses)) return;
+      if (!page.likely) return;
+      // A few lines alone can mislead. Two pictures that point at the same place do not.
+      const at = rows.indexOf(page.verse), before = glances.current;
+      glances.current = [...before, at].slice(-6);
+      if (!(page.sure && page.score >= 40) && !before.some((other) => Math.abs(other - at) <= 12)) return;
+      if (samePage(page.verses)) return;
       setVerse(page.verse);
       shown.current = page.verse;
       unread.current = 0;
@@ -212,6 +221,12 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   acceptRef.current = accept;
   hearRef.current = hear;
 
+  /** Text from the camera. True once an ayah is on screen. */
+  const seen = (texts, partly) => {
+    acceptRef.current(texts, partly ? "glance" : "camera");
+    return Boolean(shown.current);
+  };
+
   const scan = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -225,7 +240,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       const enough = () => matchPage(read).sure || matchReading(match, read.at(-1)).verse;
       for (let turn = 0; turn < looks.length && !(turn > 1 && enough()); turn++) {
         if (turn) setStatus(`Reading the photo again, ${turn + 1} of ${turn > 1 ? looks.length : 2}…`);
-        const { texts } = await readArabic(file, null, turn);
+        const { texts } = await readArabic(file, turn);
         if (!alive.current) return;
         read = [...read, ...texts];
       }
@@ -249,7 +264,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     window.addEventListener("nibrasReaderBack", close);
     return () => window.removeEventListener("nibrasReaderBack", close);
   }, [view, stopListening]);
-  const forget = () => { setVerse(null); setPage(onPage.current = []); setCandidates([]); shown.current = null; lastRead.current = []; lastSeen.current = []; };
+  const forget = () => { glances.current = []; setVerse(null); setPage(onPage.current = []); setCandidates([]); shown.current = null; lastRead.current = []; lastSeen.current = []; };
   const start = async (together = false) => {
     const attempt = ++starting.current;
     forget();
@@ -309,11 +324,11 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     if (prefs.current.mayPlay) playNow(item);
   };
   const languages = (
-    <label>Translation
-      <select value={language} onChange={(e) => change({ language: e.target.value })}>
-        <option>English</option><option>Urdu</option>
-      </select>
-    </label>
+    <div className="lensPill" role="group" aria-label="Translation language">
+      {["English", "Urdu"].map((name) => (
+        <button key={name} aria-pressed={language === name} onClick={() => change({ language: name })}>{name}</button>
+      ))}
+    </div>
   );
   const silentNote = !mayPlay && <small>No earbuds are connected, so the translation is only shown. To hear it, connect them or turn off “Only when earbuds are connected”.</small>;
   const choices = candidates.map((item) => (
@@ -362,6 +377,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       </div>
       {tab === "earbuds" && (
         <div className="lensSettings">
+          {languages}
           {support.listen ? (
             <button className="lensButton main" disabled={!match} aria-pressed={live} onClick={() => { if (live) { stopListening(); quiet(); } else start(true); }}>
               {live ? <Square size={20} /> : <Mic size={20} />} {live ? "Stop live translation" : "Start live translation"}
@@ -384,7 +400,6 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
               <Bluetooth size={20} /> {devices?.earbuds ? "Change earbuds" : "Connect earbuds"}
             </button>
           )}
-          {languages}
           {support.listen && canSeeDevices() && <MicChoice {...{ settings, change }} />}
           <label>Voice speed
             <select value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })}>
@@ -434,7 +449,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       </form>
       <p role="status">{status}</p>
           {listening && silentNote}
-          <div className="finderOptions">{languages}</div>
+          {languages}
       {verseCard}
       {pageList}
       {choices}
@@ -447,14 +462,10 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
         </>
       )}
       {view === "camera" && (
-        <LiveCamera status={status} close={() => { setView(null); setStatus(shown.current ? "Verse found" : "Ready"); quiet(); }} onText={(text, partly) => acceptRef.current(text, partly ? "glance" : "camera")}>
+        <LiveCamera status={status} close={() => { setView(null); setStatus(shown.current ? "Verse found" : "Ready"); quiet(); }} onText={seen}>
           <div className="cameraHead">
             <b ref={top}>{verse ? `${names[verse.surah - 1]} ${verse.surah}:${verse.ayah}` : "Translation"}</b>
-            <div role="group" aria-label="Translation language">
-              {["English", "Urdu"].map((name) => (
-                <button key={name} aria-pressed={language === name} onClick={() => change({ language: name })}>{name}</button>
-              ))}
-            </div>
+            {languages}
           </div>
           {!verse && (candidates.length > 0 ? choices : <p>It shows here as soon as an ayah is found.</p>)}
           {verse && (
@@ -476,7 +487,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
           canSpeak={support.speak} toggleVoice={() => { if (settings.glassesVoice) quiet(); change({ glassesVoice: !settings.glassesVoice }); }}
           canRead={Boolean(match)} reading={reading} close={closeView}
           toggleCamera={() => { if (!reading) { stopListening(); forget(); setStatus("Point the phone at a page of the Quran."); } setReading(!reading); }}>
-          {reading && <LiveCamera strip close={() => setReading(false)} onText={(text, partly) => acceptRef.current(text, partly ? "glance" : "camera")} />}
+          {reading && <LiveCamera strip close={() => setReading(false)} onText={seen} />}
         </GlassesView>
       )}
     </main>
