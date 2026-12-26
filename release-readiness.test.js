@@ -21,6 +21,8 @@ test("prayer reminders use future valid times and fit into the phone notificatio
   assert.ok(entries.length >= 45 && entries.length <= 50);
   assert.ok(entries.every(({ schedule }) => schedule.at > now));
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
+  assert.ok(entries.every(({ isExactNotification }) => !isExactNotification));
+  assert.ok(upcomingPrayerReminders({ coords: [51.5, -0.12] }, now, true).every((each) => each.isExactNotification && each.extra.exact));
   const more = upcomingPrayerReminders({ coords: [51.5, -0.12], extraReminders: ["Tahajjud", "Chasht"] }, now);
   assert.ok(more.length <= 60 && more.some(({ title }) => title === "Tahajjud") && !more.some(({ title }) => title === "Ishraq"));
   assert.equal(new Set(more.map(({ id }) => id)).size, more.length);

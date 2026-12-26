@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import { extraNames } from "./prayer.js";
 import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import {
+  exactTimes,
   refreshPrayerReminders,
   requestPrayerReminderPermission,
   supportsPrayerReminders,
@@ -12,6 +13,10 @@ import {
 export default function PrayerReminderSettings({ enabled, extra = [], hasLocation, update }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (supportsPrayerReminders) exactTimes().then((state) => setLate(state !== "granted"), () => {});
+  }, []);
   if (!supportsPrayerReminders) return null;
 
   async function change(turnOn) {
@@ -37,6 +42,20 @@ export default function PrayerReminderSettings({ enabled, extra = [], hasLocatio
     }
   }
 
+  async function onTime() {
+    setBusy(true);
+    try {
+      const allowed = await exactTimes(true) === "granted";
+      setLate(!allowed);
+      await refreshPrayerReminders(() => readPrayers(scoped));
+      setStatus(allowed ? "Reminders will come on time." : "Reminders may still be late.");
+    } catch {
+      setStatus("Could not update prayer reminders. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function choose(name, on) {
     setBusy(true);
     try {
@@ -53,11 +72,17 @@ export default function PrayerReminderSettings({ enabled, extra = [], hasLocatio
   return (
     <section className="panel">
       <b><Bell size={18} /> Phone reminders</b>
-      <p>Get a reminder at each available prayer time. IlmShelf sets the coming days each time you open the app. Android may deliver reminders a little late.</p>
+      <p>Get a reminder at each available prayer time. IlmShelf sets the coming days each time you open the app.</p>
       <button disabled={busy || (!enabled && !hasLocation)} onClick={() => change(!enabled)}>
         {enabled ? "Turn off prayer reminders" : "Turn on prayer reminders"}
       </button>
       {enabled && <button disabled={busy} onClick={() => change(true)}>Refresh reminders</button>}
+      {enabled && late && (
+        <>
+          <p>Android may hold a reminder for up to an hour. To get it on time, allow “Alarms &amp; reminders” for IlmShelf.</p>
+          <button disabled={busy} onClick={onTime}>Get reminders on time</button>
+        </>
+      )}
       {enabled && extraNames.map((name) => (
         <label key={name}>
           <input type="checkbox" disabled={busy} checked={extra.includes(name)} onChange={(e) => choose(name, e.target.checked)} /> {name}

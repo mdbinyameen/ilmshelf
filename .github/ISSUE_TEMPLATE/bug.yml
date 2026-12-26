@@ -1,0 +1,21 @@
+name: Bug
+description: Something in IlmShelf does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please leave out personal information. For a private report, write to bmtechstudios@gmail.com.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What did you do, what did you expect, and what happened?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: App version and device
+      placeholder: IlmShelf 2.0.0 on Pixel 9, Android 16
+    validations:
+      required: true

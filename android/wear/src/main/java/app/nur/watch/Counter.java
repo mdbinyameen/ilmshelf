@@ -561,9 +561,13 @@ public class Counter extends Activity  {
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
-        if (code != 17) return;
+        if (code != 17 && code != 18) return;
         Intent pending = pendingSession;
         pendingSession = null;
+        if (code == 18) {
+            if (pending != null) launchSession(pending);
+            return;
+        }
         if (results.length == 0 || results[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this,"Allow physical activity in watch settings to count prayer", Toast.LENGTH_LONG).show();
         } else if (pending != null) launchSession(pending);
@@ -730,6 +734,15 @@ public class Counter extends Activity  {
     private void launchSession(Intent intent) {
         if (!permissionReady()) {
             pendingSession = intent;
+            return;
+        }
+        // The counter runs without this, but then nothing shows on the watch that it is running.
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("askedNotice", false)
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("askedNotice", true).apply();
+            pendingSession = intent;
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 18);
             return;
         }
         try {

@@ -1,0 +1,21 @@
+name: Track fixed issues
+
+# A finished issue joins the next release. tools/release.py closes that milestone when the release is out.
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  fixed:
+    if: github.event.issue.state_reason == 'completed' && !github.event.issue.milestone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/issues.py "$NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}

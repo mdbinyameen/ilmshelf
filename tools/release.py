@@ -10,6 +10,8 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
+import issues
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "mdbinyameen/ilmshelf"
 ASSETS = ("IlmShelf-Android.apk", "IlmShelf-WearOS.apk", "IlmShelf-iOS-Simulator.zip", "IlmShelf-watchOS-Simulator.zip")
@@ -26,6 +28,13 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def track_issues(version):
+    try:
+        issues.released(version)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"The release is out, but its GitHub issues were not updated: {error}")
 
 
 def checks():
@@ -84,6 +93,7 @@ def resume_release(args):
     ], cwd=ROOT, check=True, env=os.environ.copy())
     if data["isDraft"]:
         run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
+        track_issues(args.version)
     print(f"Resumed and published https://github.com/{REPO}/releases/tag/{tag}")
 
 def release():
@@ -322,6 +332,7 @@ def release():
         raise RuntimeError("Draft target mismatch")
     run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
     print(f"Published https://github.com/{REPO}/releases/tag/{tag}")
+    track_issues(args.version)
 
     if args.play_upload:
         subprocess.run([

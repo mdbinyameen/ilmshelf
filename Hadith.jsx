@@ -14,10 +14,29 @@ import {
 import { duaBooks } from "./duas.js";
 import GlassBar from "./GlassBar.jsx";
 import { get, fold, loadBook } from "./database.js";
+/** Row numbers of the entries that match, in book order. */
+function find(db, query) {
+  const q = fold(query);
+  if (!q) return db.exec("SELECT rowid FROM readings ORDER BY rowid")[0].values.flat();
+  if (/^\d+(\.\d+)?$/.test(q))
+    return db.exec("SELECT rowid FROM readings WHERE number = ?", [q])[0]?.values.flat() || [];
+  const matches = [];
+  const stmt = db.prepare("SELECT rowid,* FROM readings ORDER BY rowid");
+  try {
+    while (stmt.step()) {
+      const [row, , ur, ar] = stmt.get();
+      if (fold(ur).includes(q) || (ar && fold(ar).includes(q))) matches.push(row);
+    }
+  } finally {
+    stmt.free();
+  }
+  return matches;
+}
 export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
   const [catalog, setCatalog] = useState([]),
-    [id, setId] = useState(initialBook);
-  const [db, setDb] = useState(null),
+    [chosen, setChosen] = useState(initialBook);
+  // The last open book stays on the page until the chosen one is ready.
+  const [{ id, db, english }, setVolume] = useState({ id: initialBook, db: null }),
     [error, setError] = useState(false),
     [query, setQuery] = useState(initialNumber),
     [results, setResults] = useState([]),
@@ -52,65 +71,32 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
   useEffect(() => {
     if (!book) return;
     const ctrl = new AbortController();
-    let connection;
     async function load() {
-      connection = await loadBook(
-        alternate ? "/study/muslim-en.bin" : "/hadith/" + book.id + ".bin",
-        ctrl.signal,
-      );
+      const [connection, english] = await Promise.all([
+        loadBook(chosen === "muslim-en" ? "/study/muslim-en.bin" : "/hadith/" + chosen + ".bin", ctrl.signal),
+        chosen === "muslim-en" ? null : unpack("/research/eng-" + chosen + ".bin").catch(() => null),
+      ]);
       if (ctrl.signal.aborted) {
         connection?.close();
         return;
       }
-      setDb(connection);
+      const start = db || chosen !== initialBook ? "" : query;
+      setVolume({ id: chosen, db: connection, english });
+      setQuery(start);
+      setResults(find(connection, start));
+      setPos(0);
     }
     load().catch(() => {
       if (!ctrl.signal.aborted) setError(true);
     });
-    return () => {
-      ctrl.abort();
-      connection?.close();
-    };
-  }, [book]);
-  function select(value) {
-    if (id === value) return;
-    setDb(null);
-    setError(false);
-    setQuery("");
-    setResults([]);
-    setPos(0);
-    setId(value);
-  }
+    return () => ctrl.abort();
+  }, [chosen, !book]);
+  useEffect(() => () => db?.close(), [db]);
   useEffect(() => {
     if (!db) return;
     const delay = setTimeout(
       () => {
-        const q = fold(query);
-        let matches = [];
-        if (!q)
-          matches = db
-            .exec("SELECT rowid FROM readings ORDER BY rowid")[0]
-            .values.flat();
-        else if (/^\d+(\.\d+)?$/.test(q))
-          matches =
-            db
-              .exec("SELECT rowid FROM readings WHERE number = ?", [q])[0]
-              ?.values.flat() || [];
-        else {
-          const stmt = db.prepare(
-            "SELECT rowid,* FROM readings ORDER BY rowid",
-          );
-          try {
-            while (stmt.step()) {
-              const [row, , ur, ar] = stmt.get();
-              if (fold(ur).includes(q) || (ar && fold(ar).includes(q)))
-                matches.push(row);
-            }
-          } finally {
-            stmt.free();
-          }
-        }
-        setResults(matches);
+        setResults(find(db, query));
         setPos(0);
       },
       query ? 280 : 0,
@@ -122,13 +108,12 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
     db && row
       ? db.exec("SELECT * FROM readings WHERE rowid=?", [row])[0].values[0]
       : [];
-  async function nextEnglish() {
+  function nextEnglish() {
     const rows =
       db.exec("SELECT number FROM readings WHERE rowid>? ORDER BY rowid", [
         row,
       ])[0]?.values || [];
-    const english = await unpack("/research/eng-muslim.bin");
-    const next = rows.find(([n]) => english[n]?.trim());
+    const next = rows.find(([n]) => english?.[n]?.trim());
     if (next && reader.current) {
       setQuery(next[0]);
       reader.current.scrollTop = 0;
@@ -169,25 +154,25 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
         <p>Opening library…</p>
       ) : (
         <>
-          <GlassBar className="glassTabs collections" role="group" aria-label="Collection" chosen={options.findIndex((x) => x.id === (alternate ? "muslim" : id))}>
+          <GlassBar className="glassTabs collections" role="group" aria-label="Collection" chosen={options.findIndex((x) => x.id === (chosen === "muslim-en" ? "muslim" : chosen))}>
             {options.map((x) => (
-              <button key={x.id} aria-pressed={x.id === (alternate ? "muslim" : id)} aria-label={x.title} onClick={() => select(x.id)}>
+              <button key={x.id} aria-pressed={x.id === (chosen === "muslim-en" ? "muslim" : chosen)} aria-label={x.title} onClick={() => setChosen(x.id)}>
                 {duaBooks[x.id][0]}
               </button>
             ))}
           </GlassBar>
           {(id === "muslim" || alternate) && (
             <>
-              <GlassBar className="glassTabs short" role="group" aria-label="Edition" chosen={alternate ? 1 : 0}>
+              <GlassBar className="glassTabs short" role="group" aria-label="Edition" chosen={chosen === "muslim-en" ? 1 : 0}>
                 <button
-                  aria-pressed={!alternate}
-                  onClick={() => select("muslim")}
+                  aria-pressed={chosen !== "muslim-en"}
+                  onClick={() => setChosen("muslim")}
                 >
                   Urdu edition
                 </button>
                 <button
-                  aria-pressed={alternate}
-                  onClick={() => select("muslim-en")}
+                  aria-pressed={chosen === "muslim-en"}
+                  onClick={() => setChosen("muslim-en")}
                 >
                   English edition
                 </button>
@@ -269,7 +254,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 )}
                 {alternate && <p lang="en">{urdu}</p>}
                 {!alternate && (
-                  <Translation book={id} number={number} jump={nextEnglish} />
+                  <Translation book={id} number={number} rows={english} jump={nextEnglish} />
                 )}
                 {!alternate &&
                   (urdu?.trim() ? (
