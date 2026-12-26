@@ -4,7 +4,6 @@ import { setStorage } from "./app-storage.js";
 import { openPdf } from "./pdf-text.js";
 import { forgetPdfText, readPdfs, savePdfText } from "./pdf-store.js";
 import { readPreference } from "./preferences.js";
-import sizes from "./scan-sizes.json";
 
 const Native = registerPlugin("ScanReader");
 // What is known about each PDF on this device: its name, pages, last page and marked pages.
@@ -28,8 +27,7 @@ export function describePdf(id, part) {
 }
 const refresh = async () => {
   const saved = (await Native.list()).files;
-  // A leftover of another size is not that volume.
-  files = Object.fromEntries(saved.filter(({ id, size }) => !sizes[id] || sizes[id] === size).map(({ id, size }) => [id, size]));
+  files = Object.fromEntries(saved.map(({ id, size }) => [id, size]));
   changed();
   readWords();
 };
@@ -92,9 +90,8 @@ export const readsRightToLeft = (name) => /[\u0600-\u06ff]|urdu|arabic/i.test(na
 export async function addPdf(progress) {
   const heard = await Native.addListener("adding", progress);
   try {
-    const { id, name, size, pages } = await Native.add({ sizes });
-    const own = id.startsWith("my-") ? { name: pdfName(name), rtl: readsRightToLeft(name) } : { name: pdfName(name) };
-    await describePdf(id, { ...own, pages, page: read()[id]?.page || 1 });
+    const { id, name, size, pages } = await Native.add();
+    await describePdf(id, { name: pdfName(name), rtl: readsRightToLeft(name), pages, page: 1 });
     files = { ...files, [id]: size };
     changed();
     readWords();
@@ -118,7 +115,7 @@ export async function removePdf(id) {
 }
 /** One page as a picture, or nothing when the file is not here. */
 export async function pdfPage(id, page) {
-  const size = files?.[id] ?? sizes[id] ?? 0;
+  const size = files?.[id] ?? 0;
   const { jpeg } = await Native.page({ id, size, page });
   return jpeg && "data:image/jpeg;base64," + jpeg;
 }

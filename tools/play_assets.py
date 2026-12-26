@@ -13,17 +13,13 @@ from filter_editions import verify_filtered
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
-PACKS = ("quran_pages", "book_library", "hybrid_search")
+PACKS = ("hybrid_search",)
 BUDGET = 500_000_000
 
 
 def split_pack(path):
-    # Keep structured Quran, library catalogues, and local Hadith/Tafsir in base.
+    # Every book is in base. Only the full search index is a pack.
     # Keep this mapping in sync with LibraryPackClient.packForPath.
-    if path.startswith("public/quran/ur/"):
-        return "quran_pages"
-    if path.startswith("public/books/") and not path.endswith(".json"):
-        return "book_library"
     if path.startswith("public/hybrid/"):
         return "hybrid_search"
     return None
@@ -47,7 +43,7 @@ def stage(android=ANDROID):
     required = (
         "capacitor.config.json", "public/index.html", "public/privacy.html", "public/sources.html", "public/quran/verses.json",
         "public/books/catalog.json",
-        "public/hadith/catalog.json", "public/tafsir/catalog.json", "public/hybrid/index.json",
+        "public/hadith/catalog.json", "public/tafsir/text/114.bin", "public/hybrid/index.json",
     )
     missing = [path for path in required if not (source / path).is_file()]
     if missing:

@@ -243,7 +243,7 @@ export default function Research({
           </div>
         </>
       )}
-      {reading && <Suspense><PdfReader key={reading.id + reading.page} id={reading.id} books={[]} start={reading.page} close={() => open(null)} /></Suspense>}
+      {reading && <Suspense><PdfReader key={reading.id + reading.page} id={reading.id} start={reading.page} close={() => open(null)} /></Suspense>}
     </main>
   );
 }

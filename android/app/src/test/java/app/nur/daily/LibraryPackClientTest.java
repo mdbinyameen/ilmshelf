@@ -13,8 +13,6 @@ public class LibraryPackClientTest {
     }
 
     @Test public void delayedContentUsesItsOwnPack() {
-        assertEquals("quran_pages", LibraryPackClient.packForPath("/quran/ur/1048.webp"));
-        assertEquals("book_library", LibraryPackClient.packForPath("/books/urdu.bin"));
         assertEquals("hybrid_search", LibraryPackClient.packForPath("/hybrid/index.json"));
     }
 }

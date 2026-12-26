@@ -3,7 +3,6 @@ import ReportReading from "./ReportReading.jsx";
 import { setStorage } from "./app-storage.js";
 import VerseStudy, { coloured, ColourKey } from "./VerseStudy";
 import { useSpreadWidth, usePageTurn } from "./page-turn";
-import ScanPage from "./ScanPage.jsx";
 import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
 import React, { useEffect, useState, useRef } from "react";
@@ -29,13 +28,12 @@ import {
 } from "lucide-react";
 import { get, fold } from "./database";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
+import { currentPlace } from "./verse-place.js";
 import { Translation } from "./Learning";
-import links from "./tafsir-links.json";
 import names from "./tools/surah-names.json";
-import page6472 from "./tools/6472.txt?raw";
 import QuranHome from "./QuranHome.jsx";
 import GlassBar from "./GlassBar.jsx";
-import MyPdfs, { FindBooks, FindLink } from "./MyPdfs.jsx";
+import MyPdfs, { FindBooks } from "./MyPdfs.jsx";
 import { PaperBook } from "./PaperReader.jsx";
 import { canReadOnPaper, paperSource } from "./paper-source.js";
 import { Urdu, urduText } from "./Urdu.jsx";
@@ -72,19 +70,6 @@ const passages = {
     ["The day of Badr", 3985, 4001],
     ["The Prophet’s final illness", 4449, 4465],
   ],
-};
-const counterparts = {
-  archive1: "bukhari",
-  archive3: "tirmidhi",
-  archive6: "bukhari",
-  archive7: "muslim",
-  archive8: "muslim",
-  archive9: "abudawud",
-  archive10: "ibnmajah",
-  archive11: "nasai",
-  printed: "ibn",
-  english: "quran",
-  urdu: "quran",
 };
 const verseBook = (b) => ["digital", "quran"].includes(b.kind);
 function Filter({ value, set, placeholder }) {
@@ -144,7 +129,7 @@ function Results({ books, query, open }) {
           >
             <b dir="auto">{hit.title}</b>
             <small dir="auto">
-              {[hit.volume, hit.label, hit.match, hit.scanned && "Scan text"]
+              {[hit.volume, hit.label, hit.match]
                 .filter(Boolean)
                 .join(" · ")}
             </small>
@@ -153,7 +138,7 @@ function Results({ books, query, open }) {
         ))}
         <small role="status">
           {last.results.length ? "Search complete" : "No text matches"}
-          {last.starter && " · Core titles. More titles after the library download."}
+          {last.starter && " · Core titles. More titles after the search download."}
           {!last.semantic && last.results.length === 0 && " · Keyword search"}
         </small>
       </div>
@@ -254,8 +239,8 @@ export default function Books({
   const showAll = shelf === "All books";
   const [books, setBooks] = useState([]),
     [loc, setLoc] = useState(
-      initialPlace && !excludedEditions.includes(initialPlace.id)
-        ? initialPlace
+      currentPlace(initialPlace)
+        ? currentPlace(initialPlace)
         : quranIndex ? { id: "quran", vi: 0 } : null,
     ),
     [query, setQuery] = useState(initialQuery),
@@ -304,9 +289,6 @@ export default function Books({
     return () => ctrl.abort();
   }, [reference, request]);
   const book = books.find((b) => b.id === loc?.id && b.vols?.[loc.vi]);
-  const alternative =
-    book &&
-    books.find((x) => x.original === book.id || x.id === counterparts[book.id]);
   const move = (p) => {
     const { id, vi = 0, at, ayah } = p;
     setLoc({ id, vi, at, ayah, study: p.study });
@@ -449,7 +431,7 @@ export default function Books({
           Opening books…
         </p>
       ) : !book && finding ? (
-        <FindBooks books={books} back={() => { find(false); main.current.scrollTop = 0; }} />
+        <FindBooks back={() => { find(false); main.current.scrollTop = 0; }} />
       ) : !book ? (
         <>
           <h1>IlmShelf Library</h1>
@@ -487,7 +469,7 @@ export default function Books({
                 books
                   .filter(
                     (b) =>
-                      ["ibn", "text-tafheem", "tafheem", "printed"].includes(
+                      ["ibn", "text-tafheem"].includes(
                         b.id,
                       ) || /tafseer|tafsir/i.test(b.title),
                   )
@@ -496,7 +478,7 @@ export default function Books({
                 books
                   .filter(
                     (b) =>
-                      (["numbered", "scan"].includes(b.kind) && b.id !== "text-tafheem") ||
+                      (b.kind === "numbered" && b.id !== "text-tafheem") ||
                       (b.kind === "imported" && !b.collection) ||
                       b.collection === "Hadith studies",
                   )
@@ -534,8 +516,9 @@ export default function Books({
                 <details>
                   <summary>Bookmarks · {pins.length}</summary>
                   {pins.map((p) => {
-                    const b = books.find((x) => x.id === p.id);
-                    return b && row(b, p, descr(b, p));
+                    const to = currentPlace(p);
+                    const b = to && books.find((x) => x.id === to.id);
+                    return b && row(b, to, to.at ? descr(b, to) : b.desc);
                   })}
                 </details>
               )}
@@ -551,7 +534,7 @@ export default function Books({
                 </div>
               )}
               {showAll && <LibraryDownloads manage />}
-              {showAll && <MyPdfs books={books} find={() => { find(true); main.current.scrollTop = 0; }} />}
+              {showAll && <MyPdfs find={() => { find(true); main.current.scrollTop = 0; }} />}
               {showAll && (
                 <div className="shelfGrid">
                   {[
@@ -560,10 +543,6 @@ export default function Books({
                     [
                       "Hadith · Arabic texts",
                       books.filter((b) => (b.original && b.id !== "text-tafheem") || (b.kind === "imported" && !b.collection)),
-                    ],
-                    [
-                      "Original print editions",
-                      books.filter((b) => ["facsimile", "tafsir", "scan"].includes(b.kind)),
                     ],
                     ...[
                       "Islamic history and thought",
@@ -608,25 +587,6 @@ export default function Books({
             </div>
           ) : bookbar}
           {book.kind !== "quran" && <h2>{book.title}</h2>}
-          {alternative && !focused && (
-            <div className="editionNote">
-              <small>
-                Original print edition. Digital text has separate numbering and
-                may use another translation.
-              </small>
-              <button
-                className="start"
-                onClick={() =>
-                  open({
-                    id: alternative.id,
-                    vi: book.id === "tafheem" ? loc.vi : 0,
-                  })
-                }
-              >
-                Read digital edition · {alternative.desc}
-              </button>
-            </div>
-          )}
           {book.original && (
             <small>
               {book.desc} ·{" "}
@@ -983,9 +943,7 @@ function Reader({
         return db.exec(
           kind === "imported"
             ? "SELECT page,text,method FROM readings WHERE page=?"
-            : kind === "tafsir"
-              ? "SELECT page,text,ocr FROM readings WHERE page=?"
-              : "SELECT number,urdu,arabic FROM readings WHERE rowid=?",
+            : "SELECT number,urdu,arabic FROM readings WHERE rowid=?",
           [at],
         )[0].values[0];
       } finally {
@@ -1021,8 +979,7 @@ function Reader({
     isQ ||
     v.lang === "ur" ||
     v.lang === "ar" ||
-    book.id === "urdu" ||
-    (!v.lang && kind === "scan");
+    book.id === "urdu";
   const spread =
     focused && wide && !facing && !verse && book.original !== "tafheem" &&
     document.documentElement.dataset.xr !== "true";
@@ -1068,19 +1025,8 @@ function Reader({
       ? group.first
       : group.first + "–" + group.last
     : ayah;
-  const scan = kind === "tafsir" || kind === "scan";
-  const corrected = book.id === "printed" && at === 6472;
   const photo =
-    kind === "facsimile"
-      ? "/quran/ur/" + at + ".webp"
-      : kind === "tafsir" &&
-          (at === v.first ||
-            data[2] === "Scan only" ||
-            (v.lang === "en" && Object.values(links).includes(at)))
-        ? "/tafsir/scans/" +
-          (v.lang === "ur" ? v.id + (at === 1 ? "" : "-" + at) : at) +
-          ".jpg"
-        : null;
+    kind === "facsimile" ? "/quran/ur/" + at + ".webp" : null;
   const img = photo && (
     <div className="zoom">
       <button onClick={() => setZoom(!zoom)} aria-label="Zoom page">
@@ -1128,7 +1074,6 @@ function Reader({
       </button>
     </div>
   );
-  const details = () => open({ id: "printed", vi: 9, at: 6472 });
   const settings = (
     <>
           {(focused || isQ) && (
@@ -1199,7 +1144,7 @@ function Reader({
               />
               <button>Go</button>
             </form>
-            {kind !== "facsimile" && !scan && (focused || !isQ) && (
+            {kind !== "facsimile" && (focused || !isQ) && (
               <>
                 <button
                   aria-label="Smaller text"
@@ -1406,11 +1351,6 @@ function Reader({
                   Verse groups follow the digital edition. Printed notes and
                   wording may differ.
                 </small>
-                {at === 94 && [5, 6].includes(ayah) && (
-                  <button className="start" onClick={details}>
-                    Printed page 526 · transcription
-                  </button>
-                )}
                 <Translation verse={at + ":" + ayah} urdu />
                 <Paragraphs
                   text={ibnText(group, at, ayah)}
@@ -1454,48 +1394,10 @@ function Reader({
                       ))
                   : !book.original && <small>Urdu unavailable</small>}
               </>
-            ) : scan ? (
-              <>
-                {corrected ? (
-                  <>
-                    <Paragraphs text={page6472} />
-                    {img}
-                  </>
-                ) : (
-                  <>
-                    {v.lang === "en" ? (
-                      img
-                    ) : (
-                      <ScanPage
-                        key={v.id + ":" + at}
-                        volume={v}
-                        title={book.title + ", " + v.name}
-                        page={at}
-                        preview={photo}
-                        books={books}
-                        goTo={goto}
-                        second={facing}
-                      />
-                    )}
-                    {v.lang === "en" && data[1] && (
-                      <details>
-                        <summary>Unverified OCR · may contain errors</summary>
-                        <p
-                          lang={v.lang || "ur"}
-                          dir={v.lang === "en" ? "ltr" : "rtl"}
-                        >
-                          {data[1]}
-                        </p>
-                      </details>
-                    )}
-                  </>
-                )}
-                {v.lang === "en" && <FindLink title={book.title} />}
-              </>
             ) : null}
             <ReportReading
               reference={isQ ? "Quran " + at + ":" + ayah : book.title + " · " + v.id + " · " + at}
-              source={isQ ? "https://quran.com/" + at + "/" + ayah : scan ? undefined : v.url}
+              source={isQ ? "https://quran.com/" + at + "/" + ayah : v.url}
             />
           </div>
         </div>

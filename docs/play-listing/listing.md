@@ -42,11 +42,10 @@ SMART AND PRIVATE
 • Made to work with AI assistants: on phones that support it, your assistant can open an ayah, prayer times, today's reading or Quran Lens.
 
 GOOD TO KNOW
-• The full library arrives in the background after you install. Then it works offline.
+• Every book works offline straight after you install. Full search arrives in the background.
 • Listening may use your phone's speech service, which can send audio to its provider.
 • Prayer counts, Quran Lens, earbuds and glasses features are experimental. Check them before you rely on them.
 • The lessons, stories and chosen readings have not been reviewed by a scholar.
-• Some books were read by software and contain errors.
 
 **Screenshots**
 

@@ -18,12 +18,11 @@ def fetch(url, filename=None):
 
 
 sources = {
-    "archive0": ("0250", "0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown"),
-    "archive2": ("0425", "0405HakimNaysaburi.Mustadrak.Shamela0002266-ara1"),
-    "archive4": ("0750", "0741KhatibTabrizi.MishkatMasabih.Shamela0008360-ara1"),
-    "archive5": ("0250", "0235IbnAbiShayba.Musannaf.JK000786-ara1.completed"),
+    "archive0": ("Musnad Ahmad", "0250", "0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown"),
+    "archive2": ("Al-Mustadrak", "0425", "0405HakimNaysaburi.Mustadrak.Shamela0002266-ara1"),
+    "archive4": ("Mishkat al-Masabih", "0750", "0741KhatibTabrizi.MishkatMasabih.Shamela0008360-ara1"),
+    "archive5": ("Musannaf Ibn Abi Shaybah", "0250", "0235IbnAbiShayba.Musannaf.JK000786-ara1.completed"),
 }
-catalog = json.loads((dest / "catalog.json").read_text())
 editions = []
 
 
@@ -43,7 +42,7 @@ def volume(id, name, chapters, rows):
     return dict(id=id, name=name, count=len(rows), chapters=chapters)
 
 
-for key, (year, code) in sources.items():
+for key, (title, year, code) in sources.items():
     author, work, *_ = code.split(".")
     url = f"https://raw.githubusercontent.com/OpenITI/{year}AH/master/data/{author}/{author}.{work}/{code}"
     s = fetch(url).read_text().split("#META#Header#End#")[1]
@@ -74,12 +73,11 @@ for key, (year, code) in sources.items():
     finish()
     if not chapters or chapters[0][1] > 1:
         chapters.insert(0, ("Opening", 1))
-    b = next(x for x in catalog if x["id"] == key)
     id = "text-" + key
     editions.append(
         dict(
             id=id,
-            title=b["title"],
+            title=title,
             kind="numbered",
             original=key,
             desc="Arabic · OpenITI · digital sections",
@@ -106,12 +104,14 @@ assert len(notes) == 6080
 q = json.load(open("public/quran/verses.json"))
 used = set()
 vols = []
-for vi, v in enumerate(next(b for b in catalog if b["id"] == "tafheem")["vols"], 1):
+names = json.loads(Path("tools/surah-names.json").read_text())
+# The first surah of each volume, and one past the last.
+volumes = [1, 7, 18, 31, 47, 66, 115]
+for vi, (first, end) in enumerate(zip(volumes, volumes[1:]), 1):
     rows = []
     chapters = []
-    for title, page in v["chapters"]:
-        n = int(title.split(".")[0])
-        chapters.append((title, len(rows) + 1))
+    for n in range(first, end):
+        chapters.append((f"{n}. {names[n - 1]}", len(rows) + 1))
         translations = xml(f"chapter-{n}").findall('.//{*}p[@class="translation"]')
         assert len(translations) == len(q[n - 1]), n
         for i, p in enumerate(translations):
@@ -124,7 +124,7 @@ for vi, v in enumerate(next(b for b in catalog if b["id"] == "tafheem")["vols"],
             body = "".join(p.itertext()).strip()
             assert body.startswith(f"{n}:{i + 1}")
             rows.append(("\n\n".join([body, *refs]), q[n - 1][i][0]))
-    vols.append(volume("text-ur" + str(vi), v["name"], chapters, rows))
+    vols.append(volume("text-ur" + str(vi), f"Volume {vi}", chapters, rows))
 print("notes", len(used))
 assert sum(v["count"] for v in vols) == 6236
 editions.insert(

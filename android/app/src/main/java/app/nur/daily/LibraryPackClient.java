@@ -20,7 +20,7 @@ import java.util.Objects;
 
 final class LibraryPackClient extends BridgeWebViewClient {
     static final List<String> PACKS =
-        Collections.unmodifiableList(java.util.Arrays.asList("quran_pages", "book_library", "hybrid_search"));
+        Collections.singletonList("hybrid_search");
     private final AssetPackManager packs;
     private final Uri origin;
 
@@ -32,8 +32,6 @@ final class LibraryPackClient extends BridgeWebViewClient {
 
     static String packForPath(String path) {
         if (path == null) return null;
-        if (path.startsWith("/quran/ur/")) return "quran_pages";
-        if (path.startsWith("/books/") && !path.endsWith(".json")) return "book_library";
         if (path.startsWith("/hybrid/")) return "hybrid_search";
         return null;
     }

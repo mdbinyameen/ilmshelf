@@ -88,7 +88,6 @@ const Welcome = React.lazy(() => import("./Welcome.jsx"));
 const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
 import { initializeXR } from "./xr.js";
 
-import links from "./tafsir-links.json";
 import surahNames from "./tools/surah-names.json";
 const Books = React.lazy(() => import("./Books.jsx"));
 const Hadith = React.lazy(() => import("./Hadith.jsx"));
@@ -1074,7 +1073,7 @@ function App() {
                           <span className="source">{c.source}</span>
                         ))
                       )}
-                      {c.type === 0 && links[c.source.split(" · ")[1]] && (
+                      {c.type === 0 && (
                         <button
                           className="read-tafsir"
                           onClick={() => setVerse(c.source.split(" · ")[1])}

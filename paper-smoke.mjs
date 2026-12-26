@@ -19,9 +19,9 @@ function phone() {
     get: ({ key }) => ({ value: localStorage.getItem(key) }), set: ({ key, value }) => { localStorage.setItem(key, value); return {}; },
     list: () => ({ files }), page: ({ page }) => { window.asked = Math.max(window.asked || 0, page); return { jpeg: picture(page) }; }, cancel: () => ({}),
     read: () => { throw new Error("The PDF could not be read"); }, // these stand-in files have no words
-    add: ({ sizes }) => {
+    add: () => {
       if (window.next.error) throw new Error(window.next.error);
-      const { name, size, pages } = window.next, id = Object.keys(sizes).find((each) => sizes[each] === size) || "my-0123456789ab";
+      const { name, size, pages } = window.next, id = "my-" + String(size).padStart(12, "0");
       files.push({ id, size }); keep();
       return { id, name, size, pages };
     },
@@ -58,9 +58,8 @@ try {
       await button("Close").click();
       await add({ error: "Cancelled" });
       assert.equal(await p.locator(".pdfSheet").count(), 0);
-      // A known printed volume is recognised by its size.
-      await add({ name: "b2.pdf", size: 42952414, pages: 640 });
-      await p.getByRole("heading", { name: /^This is Sahih al-Bukhari/ }).waitFor();
+      await add({ name: "Bukhari_urdu_2.pdf", size: 42952414, pages: 640 });
+      await p.getByRole("heading", { name: "Added to My PDFs" }).waitFor();
       await button("Read now").click();
       await p.locator(".paperSheets img").first().waitFor();
       assert.equal(await p.locator(".paperSheets img").count(), two ? 2 : 1);
@@ -102,15 +101,14 @@ try {
     // Finding a book is a web search for its title, never for a file.
     await button("Find books").click();
     const links = await p.locator(".findBooks a").evaluateAll((all) => all.map(({ href }) => href));
-    assert.ok(links.length > 8);
+    assert.equal(links.length, 2);
     for (const link of links) {
       assert.ok(link.startsWith("https://www.google.com/search?q="));
       assert.doesNotMatch(decodeURIComponent(link), /pdf|free|download|archive\.org/i);
     }
     assert.equal(links.filter((link) => link.includes("Tadabbur")).length, 2);
-    await p.locator(".findBooks .item").nth(2).click();
-    assert.equal(await p.locator(".findBooks .pdfRow .read").count(), native ? 1 : 0);
-    await button("Find books").click();
+    await p.getByLabel("Book name").fill("Riyad as-Salihin");
+    assert.match(await p.locator(".findBook.wide").getAttribute("href"), /Riyad/);
     await p.locator(".pdfBack").click();
 
     // A text book on paper.

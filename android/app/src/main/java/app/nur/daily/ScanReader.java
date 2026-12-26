@@ -68,13 +68,7 @@ public class ScanReader extends Plugin {
                 } catch (IOException | RuntimeException damaged) {
                     throw new IOException("This file could not be read as a PDF");
                 }
-                // A known printed volume goes to its own place. Its exact size tells which one it is.
                 String id = "my-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-                JSObject known = call.getObject("sizes", new JSObject());
-                for (Iterator<String> ids = known.keys(); ids.hasNext();) {
-                    String each = ids.next();
-                    if (each.matches(IDS) && known.optLong(each) == copy.length()) id = each;
-                }
                 long size = copy.length();
                 if (!copy.renameTo(volume(id))) throw new IOException("The PDF could not be saved");
                 call.resolve(new JSObject().put("id", id).put("name", name == null ? "" : name).put("size", size).put("pages", pages));

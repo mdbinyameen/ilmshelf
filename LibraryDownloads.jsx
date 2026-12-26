@@ -4,13 +4,9 @@ import "./library-downloads.css";
 
 const packs = registerPlugin("LibraryPacks");
 
-// Play-only. The core can be used before the book volumes, printed scans and
-// enhanced search index arrive. Capacitor debug builds still ship every file.
-const packNames = {
-  quran_pages: "Printed Quran pages",
-  book_library: "Book volumes",
-  hybrid_search: "Full enhanced search",
-};
+// Play-only. Every book comes with the app. The full search index arrives after
+// installation. Capacitor debug builds still ship every file.
+const packNames = { hybrid_search: "Full search" };
 
 const STALL_MS = 60_000;
 
@@ -119,8 +115,7 @@ export default function LibraryDownloads({ manage = false }) {
     return (
       <section className="downloadPage" aria-label="Library downloads">
         <h3>Library downloads</h3>
-        <p>Quran text, core books and starter search are included with the app.</p>
-        <p>Google Play can deliver additional packs after installation or an update.</p>
+        <p>Every book is included with the app. Google Play adds full search after installation or an update.</p>
         {state?.packs?.map((pack) => {
           const name = packNames[pack.id] || pack.id;
           const working = !pack.installed && !pack.confirm && pack.downloading && !pack.stalled;
@@ -152,7 +147,7 @@ export default function LibraryDownloads({ manage = false }) {
   }
   if (unavailable && !state) return (
     <aside className="libraryDownloads" aria-label="Library download">
-      <small role="status">Can’t check downloads. Retrying automatically. Core books are available offline.</small>
+      <small role="status">Can’t check downloads. Retrying automatically. Every book is available offline.</small>
     </aside>
   );
   if (!state) return null;
@@ -161,8 +156,8 @@ export default function LibraryDownloads({ manage = false }) {
     return (
       <aside className="libraryDownloads" aria-label="Library is ready">
         <div aria-live="polite">
-          <strong>Full library ready offline</strong>
-          <small>Reopen a book or search to use the full library.</small>
+          <strong>Full search ready offline</strong>
+          <small>Search again to use it.</small>
         </div>
         <button onClick={() => setDismissed(true)}>Dismiss</button>
       </aside>
@@ -185,16 +180,16 @@ export default function LibraryDownloads({ manage = false }) {
   const failed = missing.find((pack) => pack.failed || pack.canceled);
   const stalled = missing.some((pack) => pack.stalled);
   const allQueued = missing.length > 0 && missing.every((pack) => pack.queued);
-  const title = state.confirm ? state.waitingForWifi ? "Library download waiting for Wi-Fi"
-    : "Library download needs confirmation" : unavailable ? "Library download status unavailable"
-    : failed ? "Library download incomplete" : stalled ? "Library download hasn’t progressed"
-    : allQueued ? "Library download queued" : state.active ? "Downloading the full library"
-    : "Full library not downloaded";
+  const title = state.confirm ? state.waitingForWifi ? "Search download waiting for Wi-Fi"
+    : "Search download needs confirmation" : unavailable ? "Search download status unavailable"
+    : failed ? "Search download incomplete" : stalled ? "Search download hasn’t progressed"
+    : allQueued ? "Search download queued" : state.active ? "Downloading full search"
+    : "Full search not downloaded";
   const hint = unavailable ? state.statusError || "Can’t update downloads. Retrying automatically."
     : state.waitingForWifi ? "Connect to Wi-Fi, or continue to review Google Play’s download options."
     : failed?.errorHint || (failed?.canceled ? "A download was canceled. You can restart it."
-    : stalled ? "No progress reported for a minute. You can retry without removing downloaded packs."
-    : `Core books are ready to search. Full library download: ${state.ready} of ${state.count} packs ready.`);
+    : stalled ? "No progress reported for a minute. You can retry."
+    : "Every book can be read now. Until this arrives, search covers the main books.");
   return (
     <aside className="libraryDownloads" aria-label="Library download">
       <div aria-live="polite">

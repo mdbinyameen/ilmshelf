@@ -4,22 +4,9 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronRight, Ellipsis, FileP
 import { fold } from "./text-normalization.js";
 import { addPdf, canAddPdf, cancelAdding, describePdf, findBook, megabytes, removePdf, usePdfs } from "./my-pdfs.js";
 import { PaperPdf } from "./PaperReader.jsx";
-import sizes from "./scan-sizes.json";
 import "./my-pdfs.css";
 
-/** The printed volume that a PDF is, if it is one the library knows. */
-export function volumeOf(books, id) {
-  for (const book of books) {
-    const volume = book.vols?.find((each) => each.id === id);
-    if (volume) return { book, volume, title: book.title + (book.vols.length > 1 ? ", " + volume.name : "") };
-  }
-}
-// Under copyright and not in the library. A copy that the reader adds opens in My PDFs.
 const wanted = ["Tadabbur-i-Quran, Amin Ahsan Islahi · Urdu", "Tadabbur-i-Quran, Amin Ahsan Islahi · English"];
-const search = (title) => findBook(/urdu/i.test(title) ? title : title + " Urdu");
-export const FindLink = ({ title, children = "Find this book", ...rest }) => (
-  <a className="findBook" href={search(title)} target="_blank" rel="noreferrer" {...rest}>{children} <ArrowUpRight size={17} /></a>
-);
 
 function Sheet({ label, close, children }) {
   const dialog = useRef(null);
@@ -31,7 +18,7 @@ function Sheet({ label, close, children }) {
 }
 
 /** Asks for a PDF, shows the copy being made, then says where it went. */
-export function AddPdf({ books = [], wanted, title, read, className = "action" }) {
+export function AddPdf({ read }) {
   const [state, set] = useState(null);
   async function add() {
     set({ saving: true });
@@ -42,10 +29,9 @@ export function AddPdf({ books = [], wanted, title, read, className = "action" }
       set({ error: error.message });
     }
   }
-  const known = state?.id && volumeOf(books, state.id)?.title;
   return (
     <>
-      <button className={className} disabled={state?.saving} onClick={add}><FilePlus2 size={19} /> Add my PDF</button>
+      <button className="action" disabled={state?.saving} onClick={add}><FilePlus2 size={19} /> Add my PDF</button>
       {state && (!state.saving || state.done > 0) && (
         <Sheet key={state.saving ? "saving" : "done"} label="Add my PDF" close={() => { if (state.saving) cancelAdding().catch(() => {}); set(null); }}>
           {(close) => state.saving ? (
@@ -61,8 +47,8 @@ export function AddPdf({ books = [], wanted, title, read, className = "action" }
           ) : (
             <div role="status">
               <span className="pdfDone"><Check size={24} /></span>
-              <h2>{known ? "This is " + known : state.id === wanted ? "This is " + title : "Added to My PDFs"}</h2>
-              <p>{wanted && state.id !== wanted ? "It is another printing than the volume on this page, so its page numbers may differ. " : ""}It opens without internet, and it is only on this device. Its words are being added to Smart search.</p>
+              <h2>Added to My PDFs</h2>
+              <p>It opens without internet, and it is only on this device. Its words are being added to Smart search.</p>
               <button className="action" onClick={() => { close(); read(state.id); }}><BookOpen size={19} /> Read now</button>
               <button className="plain" onClick={close}>Later</button>
             </div>
@@ -74,14 +60,15 @@ export function AddPdf({ books = [], wanted, title, read, className = "action" }
 }
 
 /** Opens a PDF by id in the paper reader. */
-export function PdfReader({ id, books, close, start }) {
+export function PdfReader({ id, close, start }) {
   const { details } = usePdfs();
-  const known = volumeOf(books, id), about = details[id] || {};
-  return <PaperPdf id={id} title={known?.title || about.name || "My PDF"} count={about.pages || known?.volume.count || 1}
-    rtl={known ? known.volume.lang !== "en" : Boolean(about.rtl)} start={start || about.page || 1} close={close} />;
+  const about = details[id] || {};
+  // Older versions stored no direction for the Urdu volumes they recognised. Their ids do not start with "my-".
+  return <PaperPdf id={id} title={about.name || "My PDF"} count={about.pages || 1}
+    rtl={about.rtl ?? !id.startsWith("my-")} start={start || about.page || 1} close={close} />;
 }
 
-function Options({ id, title, own, size, about, close }) {
+function Options({ id, title, size, about, close }) {
   const [error, setError] = useState("");
   return (
     <Sheet label={title} close={close}>
@@ -89,7 +76,8 @@ function Options({ id, title, own, size, about, close }) {
         <form onSubmit={(event) => { event.preventDefault(); const name = event.currentTarget.elements.name?.value.trim(); if (name) describePdf(id, { name }); shut(); }}>
           <h2>{title}</h2>
           <p>{[about.pages && about.pages + " pages", megabytes(size)].filter(Boolean).join(", ")}</p>
-          {own && <><label>Name<input name="name" defaultValue={title} maxLength={120} required /></label><button className="action">Save name</button></>}
+          <label>Name<input name="name" defaultValue={title} maxLength={120} required /></label>
+          <button className="action">Save name</button>
           <button type="button" className="plain danger" onClick={async () => {
             if (!window.confirm(`Delete “${title}” from this device? Its bookmarks go too. Your original file is not touched.`)) return;
             try { await removePdf(id); shut(); } catch (failure) { setError(failure.message); }
@@ -105,12 +93,12 @@ function Options({ id, title, own, size, about, close }) {
 const searchable = (about) => !about ? "" : about.failed ? "Words could not be read"
   : about.read < about.pages ? `Reading for Smart search, ${Math.floor(100 * about.read / about.pages)}%`
   : about.withText ? "In Smart search" : "Pictures of pages, not in Smart search";
-export default function MyPdfs({ books, find }) {
+export default function MyPdfs({ find }) {
   const { files, details, texts } = usePdfs();
   const [open, read] = useState(null), [options, choose] = useState(null);
   const list = Object.entries(files || {}).map(([id, size]) => {
-    const known = volumeOf(books, id), about = details[id] || {};
-    return { id, size, about, own: !known, title: known?.title || about.name || "My PDF", pages: about.pages || known?.volume.count };
+    const about = details[id] || {};
+    return { id, size, about, title: about.name || "My PDF", pages: about.pages };
   }).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
   return (
     <section className="myPdfs">
@@ -122,66 +110,37 @@ export default function MyPdfs({ books, find }) {
         </div>
       ))}
       <div className="pdfActions">
-        {canAddPdf() && <AddPdf books={books} read={read} />}
+        {canAddPdf() && <AddPdf read={read} />}
         <button className="plain" onClick={find}><Search size={19} /> Find books</button>
       </div>
       {!canAddPdf() && <small>Add your own PDFs in the Android or iPhone app.</small>}
-      {open && <PdfReader key={open} id={open} books={books} close={() => read(null)} />}
+      {open && <PdfReader key={open} id={open} close={() => read(null)} />}
       {options && <Options {...options} close={() => choose(null)} />}
     </section>
   );
 }
 
-/** Printed editions the library has a place for. Each one is found with an ordinary web search. */
-export function FindBooks({ books, back }) {
-  const { files, details } = usePdfs();
-  const [query, setQuery] = useState(""), [chosen, choose] = useState(null), [open, read] = useState(null);
-  const printed = books.filter(({ vols }) => vols?.some(({ id }) => sizes[id]));
-  const book = printed.find(({ id }) => id === chosen);
-  const added = ({ vols }) => vols.filter(({ id }) => files?.[id]).length;
-  const count = ({ vols }) => vols.length + (vols.length === 1 ? " volume" : " volumes");
-  const matches = printed.filter(({ title }) => fold(title).includes(fold(query)));
-  const goBack = () => (book ? choose(null) : back());
+/** Looks for a book with an ordinary web search. */
+export function FindBooks({ back }) {
+  const [query, setQuery] = useState("");
   useEffect(() => {
-    const close = (event) => { event.preventDefault(); goBack(); };
+    const close = (event) => { event.preventDefault(); back(); };
     window.addEventListener("nibrasReaderBack", close);
     return () => window.removeEventListener("nibrasReaderBack", close);
   });
   return (
     <div className="findBooks">
-      <button className="pdfBack" onClick={goBack}><ArrowLeft size={18} /> {book ? "Find books" : "Books"}</button>
-      <h1>{book ? book.title : "Find books"}</h1>
-      {book ? (
-        <>
-          <p>Urdu, printed edition, {count(book)}. When you have your own copy as a PDF, add it to read it here.</p>
-          <div className="pdfActions">{canAddPdf() && <AddPdf books={books} read={read} />}<FindLink title={book.title} /></div>
-          {book.vols.map(({ id, name, count: pages }) => (
-            <div className="pdfRow" key={id}>
-              <span>{name}<em>{files?.[id] ? "On this device, " + megabytes(files[id]) : (details[id]?.pages || pages) + " pages, not added"}</em></span>
-              {files?.[id] && <button className="read" onClick={() => read(id)}>Read</button>}
-            </div>
-          ))}
-        </>
-      ) : (
-        <>
-          <p>Find opens a Google search in your browser. When you have your own copy as a PDF, add it to read it here.</p>
-          <label className="pdfSearch"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Book name" aria-label="Book name" /></label>
-          {matches.map((each) => (
-            <div className="pdfRow" key={each.id}>
-              <button className="item" onClick={() => choose(each.id)}><span>{each.title}<em>Urdu, {count(each)}{added(each) > 0 && ". " + added(each) + " added"}</em></span><ChevronRight size={17} /></button>
-              <FindLink title={each.title} aria-label={"Find " + each.title}>Find</FindLink>
-            </div>
-          ))}
-          {wanted.filter((title) => fold(title).includes(fold(query))).map((title) => (
-            <div className="pdfRow" key={title}>
-              <span>{title}<em>Your own copy only</em></span>
-              <a className="findBook" href={findBook(title)} target="_blank" rel="noreferrer" aria-label={"Find " + title}>Find <ArrowUpRight size={17} /></a>
-            </div>
-          ))}
-          {query.trim() && <a className="findBook wide" href={findBook(query.trim())} target="_blank" rel="noreferrer">Search Google for “{query.trim()}” <ArrowUpRight size={17} /></a>}
-        </>
-      )}
-      {open && <PdfReader key={open} id={open} books={books} close={() => read(null)} />}
+      <button className="pdfBack" onClick={back}><ArrowLeft size={18} /> Books</button>
+      <h1>Find books</h1>
+      <p>Find opens a Google search in your browser. When you have your own copy as a PDF, add it to My PDFs to read it here.</p>
+      <label className="pdfSearch"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Book name" aria-label="Book name" /></label>
+      {wanted.filter((title) => fold(title).includes(fold(query))).map((title) => (
+        <div className="pdfRow" key={title}>
+          <span>{title}<em>Your own copy only</em></span>
+          <a className="findBook" href={findBook(title)} target="_blank" rel="noreferrer" aria-label={"Find " + title}>Find <ArrowUpRight size={17} /></a>
+        </div>
+      ))}
+      {query.trim() && <a className="findBook wide" href={findBook(query.trim())} target="_blank" rel="noreferrer">Search Google for “{query.trim()}” <ArrowUpRight size={17} /></a>}
     </div>
   );
 }

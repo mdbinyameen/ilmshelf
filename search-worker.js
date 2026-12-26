@@ -78,11 +78,7 @@ self.onmessage = async ({ data: { books, query, request } }) => {
             at,
             ayah,
             label,
-            preview:
-              book.kind === "scan" ||
-              (book.kind === "tafsir" && book.vols[vi].lang === "ur")
-                ? "Open original Urdu page"
-                : excerpt(text, pos),
+            preview: excerpt(text, pos),
           });
       }
       if (book.kind === "quran") {
@@ -111,7 +107,7 @@ self.onmessage = async ({ data: { books, query, request } }) => {
           const db = await volumeDb(book, v);
           try {
             const stmt = db.prepare(
-              ["tafsir", "imported"].includes(book.kind)
+              book.kind === "imported"
                 ? "SELECT page,page,text,null FROM readings"
                 : "SELECT rowid,number,urdu,arabic FROM readings",
             );

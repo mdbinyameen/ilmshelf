@@ -9,10 +9,9 @@
     "postbuild": "node tools/packaged-books.mjs",
     "sync": "npm run build && cap sync",
     "smoke": "npm run build && node smoke.mjs",
-    "library": "python3 tools/download.py && python3 tools/library.py && python3 tools/verify.py && npm run commentary && npm run shelf",
+    "library": "python3 tools/library.py && python3 tools/verify.py && npm run shelf",
     "prebuild": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "predev": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
-    "commentary": "python3 tools/tafsir.py && python3 tools/tafheem.py && sh tools/recover.sh && python3 tools/commentary.py",
     "shelf": "sh tools/shelf.sh",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
   },

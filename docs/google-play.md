@@ -4,11 +4,11 @@ The GitHub releases do not go to Google Play. A Play release needs a signed bund
 
 ## How the Play build differs
 
-The APK on GitHub contains the whole library. The Play version installs a smaller base app, then Google Play downloads three packs.
+The APK on GitHub contains the whole library. The Play version installs a smaller base app, then Google Play downloads the full search index as a pack.
 
 | Works straight after install | Arrives in a pack |
 | --- | --- |
-| Quran text and word study, hadith, tafsir, prayer, quizzes, Smart search and core search | Printed Urdu Quran pages, books and the full book-search index |
+| Every book, word study, prayer, quizzes, Smart search and search in the main books | Search in every book |
 
 **Library downloads**, in **Books**, shows progress and offers a retry. After the download, everything works offline.
 
@@ -33,17 +33,16 @@ Each upload needs a version code that Play has not seen. The upload tool checks 
 
 Pack delivery works only when the app is installed from a Play test track.
 
-- Open the app before the packs arrive. The base features must work.
-- After the download, turn on airplane mode. Open a printed Quran page, a book in the paper reader and a book-search result.
+- Open the app before the pack arrives. Everything except full book search must work.
+- After the download, turn on airplane mode. Open a surah as a book, a book in the paper reader and a book-search result.
 - Add a PDF of your own, read a few pages, ask Smart search about it, then delete it.
 - Restart the app and repeat.
 - Turn off Wi-Fi during a download. The app should wait for Wi-Fi and never use mobile data without your approval in the Play prompt.
-- Retry one failed pack. Installed packs must stay.
+- Retry a failed download.
 - Update from an older version and confirm that bookmarks remain.
 
 ## Before public release
 
-- [ ] Confirm the right to publish every translation, book, scan and dataset in [content sources](content-sources.md).
 - [ ] Add the privacy policy address to Play Console: <https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html>. It is served from the `codex/ilmshelf-privacy-page` branch. Copy [privacy.html](../public/privacy.html) there whenever it changes.
 - [ ] Add the website <https://bmtechstudios.pages.dev> and its support page, `/support.html`.
 - [ ] Set the app to free, with no ads.
@@ -51,7 +50,8 @@ Pack delivery works only when the app is installed from a Play test track.
 - [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
 - [ ] Review the pre-launch report.
 - [ ] Complete the closed test if Google requires one. Personal accounts created after 13 November 2023 need 12 testers who stay opted in for 14 days in a row. Internal testing does not count.
-- [ ] Test the watch app on a real wrist and submit it with its own version code.
+- [ ] Add Wear OS under **Advanced settings > Form factors** in Play Console. The watch app has its own bundle, version code and tracks.
+- [ ] Test the watch app on a real wrist.
 
 ## Declarations
 

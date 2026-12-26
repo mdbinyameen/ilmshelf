@@ -249,9 +249,7 @@ class ScanReader: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
                 return
             }
             guard pdf.isUnlocked else { call.reject("This PDF needs a password. Add a copy without one"); return }
-            // A known printed volume goes to its own place. Its exact size tells which one it is.
-            let known = (call.getObject("sizes") ?? [:]).first { ($0.value as? NSNumber)?.intValue == size }?.key
-            let id = known ?? "my-" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12)
+            let id = "my-" + UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12)
             do {
                 let file = try self.volume(id: id)
                 try? FileManager.default.removeItem(at: file)

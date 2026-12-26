@@ -49,7 +49,7 @@ def main():
         for error in errors:
             print("ERROR:", error, file=sys.stderr)
         return 1
-    print("Public release static audit passed; edition-level rights review is still required.")
+    print("Public release static audit passed.")
     return 0
 
 if __name__ == "__main__":

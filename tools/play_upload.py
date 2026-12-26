@@ -12,6 +12,8 @@ import urllib.error
 import urllib.request
 
 TRACKS = ("internal", "alpha", "beta", "production")
+# Google names internal testing "qa" and gives watches their own tracks. Closed watch tracks have custom names.
+WATCH_TRACKS = {"internal": "wear:qa", "beta": "wear:beta", "production": "wear:production"}
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_ROOT = "https://androidpublisher.googleapis.com/androidpublisher/v3"
@@ -83,9 +85,11 @@ def publish(root, edit_id, track_url, token, track, code):
                 raise
 
 
-def upload(package, bundle, version_code, track, service_account, dry_run=False):
-    if track not in TRACKS:
+def upload(package, bundle, version_code, track, service_account, dry_run=False, watch=False):
+    if track not in (WATCH_TRACKS if watch else TRACKS):
         raise RuntimeError(f"Unsupported Play track: {track}")
+    if watch:
+        track = WATCH_TRACKS[track]
     if not Path(bundle).is_file():
         raise RuntimeError(f"Bundle does not exist: {bundle}")
     if dry_run:
@@ -96,12 +100,18 @@ def upload(package, bundle, version_code, track, service_account, dry_run=False)
     edit = request(root, token, "POST", b"{}", "application/json")
     edit_id = edit["id"]
     existing = request(f"{root}/{edit_id}/tracks", token)
-    existing_codes = {
-        int(code)
-        for track in existing.get("tracks", [])
-        for release in track.get("releases", [])
-        for code in release.get("versionCodes", [])
+    names = [entry["track"] for entry in existing.get("tracks", [])]
+    if track == "internal" and "internal" not in names and "qa" in names:
+        track = "qa"
+    codes = {
+        entry["track"]: {int(code) for release in entry.get("releases", []) for code in release.get("versionCodes", [])}
+        for entry in existing.get("tracks", [])
     }
+    # The phone and the watch are sent one after the other. A second run must not stop at the one that worked.
+    if version_code in codes.get(track, ()):
+        print(f"Play versionCode {version_code} is already on {track}")
+        return
+    existing_codes = set().union(*codes.values())
     if existing_codes and version_code <= max(existing_codes):
         raise RuntimeError(
             f"Play versionCode {version_code} is not newer than existing code {max(existing_codes)}"
@@ -126,8 +136,9 @@ def main():
     parser.add_argument("--track", default="internal", choices=TRACKS)
     parser.add_argument("--service-account", required=True, type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--watch", action="store_true", help="Send the Wear OS bundle to the watch track")
     args = parser.parse_args()
-    upload(args.package, args.bundle, args.version_code, args.track, args.service_account, args.dry_run)
+    upload(args.package, args.bundle, args.version_code, args.track, args.service_account, args.dry_run, args.watch)
 
 
 if __name__ == "__main__":

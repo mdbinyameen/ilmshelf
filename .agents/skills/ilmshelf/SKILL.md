@@ -20,7 +20,7 @@ The user guides are in `README.md`, `watch/README.md` and `docs/`. Do not repeat
 
 - Publish, push to `main`, or upload to Google Play only when the user asks for that release. An earlier request does not cover a later one.
 - Never create, change or print credentials.
-- Never add copyrighted text or scans without permission to republish. See `docs/content-sources.md`.
+- Add only digital editions that may be republished, and record the source in `docs/content-sources.md`.
 - Treat religious content with care. Quote it with its source, do not generate it, and say when no scholar has reviewed it.
 - Say whether a result came from a simulation, an emulator or a real device.
 - Do not print generated libraries or full build logs. Search them.

@@ -648,36 +648,6 @@ footer button[aria-pressed="true"] {
   padding: 10px 0;
   white-space: normal;
 }
-.scanPage {
-  margin: 16px 0;
-  text-align: center;
-}
-.scanTools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--soft);
-  border-radius: 14px;
-  margin: 8px 0;
-}
-.scanTools button {
-  min-width: 48px;
-  min-height: 48px;
-}
-.scanTools button:disabled {
-  opacity: 0.45;
-}
-.scanViewport {
-  overflow: auto;
-  max-height: 65dvh;
-  overscroll-behavior-x: contain;
-  border: 1px solid var(--line);
-}
-.scanViewport img {
-  display: block;
-  max-width: none;
-  height: auto;
-}
 .download {
   padding: 12px 14px;
   border-radius: 12px;

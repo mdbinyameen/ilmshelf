@@ -83,12 +83,12 @@ jobs:
             public/quran
             public/research
             public/tafsir
-          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'excluded-editions.json') }}
 
       - name: Build the offline library
         if: steps.library.outputs.cache-hit != 'true'
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install poppler uv
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install uv
           npm run library
           # Sources are no longer needed and the runner disk is small.
           rm -rf library
@@ -164,12 +164,11 @@ jobs:
             public/quran
             public/research
             public/tafsir
-          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'excluded-editions.json') }}
 
       - name: Build the offline library
         if: steps.library.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy poppler-utils
           pipx install uv
           npm run library
           # Sources are no longer needed and the runner disk is small.
@@ -203,10 +202,12 @@ jobs:
           test -n "$KEYSTORE_B64"
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ILMSHELF_UPLOAD_KEYSTORE"
-          (cd android && ./gradlew --no-daemon -PnibrasPlayDelivery=true :app:verifyPlayBundle)
-          verdict="$(jarsigner -J-Duser.language=en -verify android/app/build/outputs/bundle/release/app-release.aab)"
-          echo "$verdict" | tail -5
-          case "$verdict" in *"unsigned entries"*) exit 1;; *"jar verified."*) ;; *) exit 1;; esac
+          (cd android && ./gradlew --no-daemon -PnibrasPlayDelivery=true :app:verifyPlayBundle :wear:bundleRelease)
+          for bundle in app/build/outputs/bundle/release/app-release.aab wear/build/outputs/bundle/release/wear-release.aab; do
+            verdict="$(jarsigner -J-Duser.language=en -verify "android/$bundle")"
+            echo "$verdict" | tail -5
+            case "$verdict" in *"unsigned entries"*) exit 1;; *"jar verified."*) ;; *) exit 1;; esac
+          done
 
       - name: Send it to Google Play
         env:
@@ -218,6 +219,13 @@ jobs:
           code="$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/app/build.gradle)"
           python3 tools/play_upload.py --package app.nur.daily --bundle android/app/build/outputs/bundle/release/app-release.aab \
             --version-code "$code" --track "$PLAY_TRACK" --service-account "$RUNNER_TEMP/play-service-account.json"
+          if [ "$PLAY_TRACK" = alpha ]; then
+            echo "::notice::The watch app was not sent. Closed watch tracks have their own names in Play Console."
+          else
+            code="$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/wear/build.gradle)"
+            python3 tools/play_upload.py --watch --package app.nur.daily --bundle android/wear/build/outputs/bundle/release/wear-release.aab \
+              --version-code "$code" --track "$PLAY_TRACK" --service-account "$RUNNER_TEMP/play-service-account.json"
+          fi
 
       - name: Remove temporary credentials
         if: always()

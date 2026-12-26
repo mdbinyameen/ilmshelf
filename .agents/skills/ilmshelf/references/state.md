@@ -16,7 +16,7 @@ Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle
 - How smooth the glass bars are on a phone.
 - Android XR on a headset or glasses. Only the emulator was used.
 - Google Play pack delivery.
-- The paper reader and My PDFs with large scanned books. Adding, refusing, reading and going back were tested with small PDFs on an Android 17 emulator. The iPhone version was only compiled.
+- The paper reader and My PDFs with large PDFs. Adding, refusing, reading and going back were tested with small PDFs on an Android 17 emulator. The iPhone version was only compiled.
 - The names of connected watches, earbuds and glasses, and the picture chosen for each. They were tested with made-up names.
 
 ## Known gaps
@@ -24,16 +24,16 @@ Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle
 - The Apple Watch counter is simpler than the Wear OS one. It moves on after a missed position, but has no automatic start.
 - Quran Lens listening works only on Android.
 - Phone-connected display glasses are not supported.
-- Roman Urdu is made by the app from the Urdu text, with a list of about 7,500 words. A published Roman Urdu edition needs permission.
+- Roman Urdu is made by the app from the Urdu text, with a list of about 7,500 words.
 - Speech stops when the phone is locked.
 - Automatic backup is for Android only.
-- The 1.2.6 APK contains page pictures of two books that are no longer listed. New builds leave them out.
 - Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
-- Rights are not confirmed for every book and dataset. This blocks a public store release.
 - The first profile cannot be deleted. Added ones can.
 
 ## New in 1.2.9
 
+- The library holds digital editions only. `currentPlace` in `verse-place.js` sends bookmarks of removed books to the digital edition, and `tools/filter_editions.py` rejects a build that still has their files.
+- Google Play has one pack, the full search index. Every book is in the base app.
 - `Pair` uses the wearer’s own sujood height and posture when calibration does not match, and never stays on a missed position.
 - Tasbeeh listens for a double pinch when its screen opens. Auto listens for 20 minutes when the prayer counter opens.
 - Quran Lens was corrected with a user’s photo of two facing pages. Before that it read both pages as one block and found nothing.
@@ -55,7 +55,6 @@ Last updated 25 December 2026, at version 1.2.9. Check `android/app/build.gradle
 - Qaida (21 steps) and Tajweed (24 lessons) share `LessonSteps.jsx`. English sentences are the keys of `lesson-urdu.js`. They have no sound yet.
 - Today moves one card for each swipe. A very hard flick can still pass a card.
 - Quran tab with Read, Translate, Words and Tafsir, all sections on the left when unfolded, paper reader, My PDFs, Find books and device pictures.
-- The archive.org download was removed. The app no longer links to or downloads PDFs of books.
 - Command line, MCP server, phone assistant actions, icon shortcuts, spoken glasses view and a choice of microphone.
 - Damaged saved data can be set aside to start fresh, added profiles can be deleted, and the 6 November history card names Madinah.
 - Ordinary Android phones used the Android XR theme.

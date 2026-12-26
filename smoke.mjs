@@ -31,10 +31,6 @@ try {
     await page.getByText("Ease after Difficulty", { exact: true }).waitFor();
     await page.locator(".prose [lang=ar]").first().waitFor();
     await page.screenshot({ path: ".tools/reader.png" });
-    await page.getByText(/Printed page 526/).click();
-    await page.locator(".zoom img").evaluate((img) => img.decode());
-    assert.ok((await page.locator(".prose").innerText()).includes("فَإِنَّ"));
-    await page.getByText("Back", { exact: true }).click();
     await page.getByText("Back to ayah 94:5").click();
     await page.getByLabel("Open menu").first().click();
     await page.getByRole("dialog", {name:"IlmShelf menu"}).getByRole("button",{name:"Books",exact:true}).click();
@@ -130,25 +126,17 @@ try {
     await page.getByText("Hadith 13", { exact: true }).waitFor();
     await find("input").fill("رسول");
     await page.getByText(/matches/).waitFor();
-    // Printed volumes are only in Books.
-    assert.equal(await page.getByText("Archive scans").count(), 0);
+    // Books lists digital editions only.
     await page.getByRole("button", { name: "Open menu" }).first().click();
     await page.getByRole("button", { name: "Books", exact: true }).first().click();
-    await page.getByText(/^Original print editions/).click();
-    await page.getByRole("button", { name: /^Sahih al-Bukhari · Urdu/ }).first().click();
-    await page.getByRole("button", { name: /Read from the beginning/ }).click();
-    // Printed pages come from the reader's own PDF. The app only offers a web search for the book.
-    const web = new URL(await page.getByRole("link", { name: "Find this book" }).getAttribute("href"));
-    assert.equal(web.origin + web.pathname, "https://www.google.com/search");
-    assert.match(web.searchParams.get("q"), /Bukhari/);
-    assert.doesNotMatch(web.searchParams.get("q"), /pdf|free|download/i);
+    await page.locator(".shelfGrid").waitFor();
+    assert.equal(await page.getByText(/scans|print editions/i).count(), 0);
     assert.equal(await page.locator('a[href*="archive.org"]').count(), 0);
-    await page.screenshot({ path: ".tools/scan.png" });
-    await page.getByRole("button", { name: "Hadith", exact: true }).first().click();
+    await page.getByRole("navigation").getByRole("button", { name: "Hadith", exact: true }).first().click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();
 
     console.log(
-      "Passed numbered Arabic/Urdu, search, scan selection and page links",
+      "Passed numbered Arabic/Urdu, search and digital editions",
     );
     console.log(
       "Passed calendar, navigation, search, bookmarks, quiz persistence and widths",

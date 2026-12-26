@@ -272,7 +272,7 @@ async function searchIndex(root, books, query, read) {
     return { book: catalog.get(meta.books[b]), vi, at, ayah, part: parts[id] & 3, number: parts[id] >> 2 };
   }), meta);
   const results = picked.map((id, i) => {
-    const [b, vi, at, ayah, label, scanned] = locations[id];
+    const [b, vi, at, ayah, label] = locations[id];
     const book = catalog.get(meta.books[b]);
     const text = texts[i];
     const volume = book.vols[vi];
@@ -288,7 +288,6 @@ async function searchIndex(root, books, query, read) {
       title: book.title,
       label,
       volume: volume.name,
-      scanned,
       match: exactIds.has(id)
         ? "Reference"
         : phrase >= 0

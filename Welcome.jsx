@@ -73,7 +73,7 @@ export default function Welcome({ mode, setMode, done }) {
       <Suspense><Permissions without={["Location"]} /></Suspense>
       <section>
         <h2>Your offline library</h2>
-        <p>The Quran, core books and Smart search are ready now. Any larger packs arrive by themselves. Smart search then uses them too, and you do not need to wait here.</p>
+        <p>The Quran, every book and Smart search are ready now. Full search arrives by itself, and you do not need to wait here.</p>
         <LibraryDownloads />
         <p>Bookmarks, settings and your prayer log stay on this device.</p>
       </section>
