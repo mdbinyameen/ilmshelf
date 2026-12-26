@@ -11,8 +11,12 @@ final class Pair {
     private static final double[] HOLD = {.25, .35, .14, .35, .17, .35, .17, .22, .24};
     private static final String[] PROMPT = {
         QIYAM, "Ruku", "Iʿtidal", "First sujood", "Jalsah", "Second sujood",
-        "Qiyam or Tashahhud", "Qiyam or sujood", "Ruku"
+        null, null, "Ruku" // after the second sujood it depends on the rakat
     };
+    /** Rakats in this prayer, or 0 when it is not known. */
+    int target;
+    /** The wearer opened the counter to pray, so less proof of takbir is needed. */
+    boolean expectingPrayer;
 
     // Accumulate only observed intervals. Long gaps and movement are unattributed.
     final double[] seconds = new double[7];
@@ -25,7 +29,8 @@ final class Pair {
 
     int samples, stableSamples;
     private double baseline = Double.NaN, drop = Double.NaN;
-    private double stableSince = -1, raiseUntil = -1, stillSince = -1;
+    private double stableSince = -1, raiseUntil = -1, stillSince = -1, earSince = -1;
+    private double foldedSeconds, awaySince = -1;
     private double[] stationary;
     boolean takbir;
 
@@ -111,7 +116,7 @@ final class Pair {
             boolean lower = relativeBow && bowAltitude - altitude > .40 * heightDrop(DOWN)
                     && highAltitude - altitude > .8 * heightDrop(DOWN)
                     && dot(v,pendingBow) < .88;
-            if (lower || (!relativeBow && matchesPose(v, DOWN))) {
+            if (lower || (!relativeBow && matchesPose(v, DOWN) && !stayedUp(v, altitude, t))) {
                 if (lower) {
                     poses = new double[][]{highPose, pendingBow, v};
                     learnedDownAltitude = altitude;
@@ -206,12 +211,41 @@ final class Pair {
         if (bowSeen) lastBowAt = t;
     }
 
-    /** Counts a rakat that the order of prayer proves, and marks it for review. */
+    /** Counts a rakat that the order of prayer proves, and marks it for review unless both sujood were felt. */
     private void creditUnit() {
         if (unitCredited) return;
         rakats++;
-        uncertainRakats++;
+        if (unitBowSeen && floorRests >= 3) sujood++;
+        else uncertainRakats++;
         unitCredited = true;
+    }
+
+    // On the thighs a hand can lie almost as it did on the floor. The changes between still moments
+    // then show sujood, sitting and sujood, even when no single position is clear.
+    private int floorRests;
+    private double[] restPose, shiftPose;
+    private double restAltitude, shiftSince = -1;
+    private static final double NEW_REST = Math.cos(Math.toRadians(2.6));
+
+    private void countRests(double[] v, boolean moving, double altitude, double t) {
+        if (phase != 4 && phase != 5) { floorRests = 0; restPose = shiftPose = null; return; }
+        if (v == null || moving || standing(v) || rise(altitude) > .6) { shiftPose = null; return; }
+        if (restPose != null) {
+            boolean same = dot(v, restPose) > NEW_REST
+                    && !(Double.isFinite(restAltitude) && Math.abs(altitude - restAltitude) > .16);
+            if (same) {
+                shiftPose = null;
+                restPose = blend(restPose, v);
+                if (Double.isFinite(altitude)) restAltitude += .03 * (altitude - restAltitude);
+                return;
+            }
+        }
+        if (shiftPose == null || dot(v, shiftPose) < NEW_REST) { shiftPose = v; shiftSince = t; return; }
+        if (t - shiftSince < .4) return;
+        floorRests++;
+        restPose = v;
+        restAltitude = altitude;
+        shiftPose = null;
     }
 
     private static double[] blend(double[] mean, double[] v) {
@@ -253,11 +287,83 @@ final class Pair {
         return !Double.isFinite(drop) || !Double.isFinite(reach) || reach < .5 || drop > .5 * reach;
     }
 
+    // Height of this wearer's own sujood. It is compared within a rakat, so slow pressure drift is harmless.
+    private double floorAltitude = Double.NaN;
+
+    /** How far the wrist is above sujood: 0 on the floor and 1 when standing. NaN without a barometer. */
+    private double rise(double altitude) {
+        double reach = heightDrop(DOWN);
+        return reach > .5 ? (altitude - floorAltitude) / reach : Double.NaN;
+    }
+
+    // Highest wrist in this and the previous ten seconds, so slow pressure drift is harmless.
+    private double peak = Double.NaN, olderPeak = Double.NaN, peakSince = -1;
+    private double likeFloorSince = -1;
+
+    private void trackPeak(double altitude, double t) {
+        if (!Double.isFinite(altitude)) return;
+        if (peakSince < 0 || t - peakSince > 10) {
+            olderPeak = t - peakSince > 20 ? Double.NaN : peak;
+            peak = altitude;
+            peakSince = t;
+        }
+        peak = Math.max(peak, altitude);
+    }
+
+    /** A standing hand can tilt like a hand on the floor. The barometer then shows that the wearer did not go down. */
+    private boolean stayedUp(double[] v, double altitude, double t) {
+        if (!Double.isFinite(altitude) || !Double.isFinite(peak)) return false;
+        double reach = heightDrop(DOWN);
+        double top = Double.isFinite(olderPeak) ? Math.max(peak, olderPeak) : peak;
+        boolean up = top - altitude < .45 * (reach > .5 ? reach : 1);
+        // A barometer that shows nothing must not stop the count for good. Standing after Ruku is short.
+        if (!up || phase != 3 || !matchesPose(v, DOWN)) likeFloorSince = -1;
+        else if (likeFloorSince < 0) likeFloorSince = t;
+        return up && !(likeFloorSince >= 0 && t - likeFloorSince > 8);
+    }
+
+    /** The wrist is back in the sujood of this rakat, whatever the calibration said. */
+    private boolean ownSujood(double[] v, double altitude, double t) {
+        if (downMean == null || seatMean == null || t - seatEntered < FALSE_SEAT || rise(altitude) > .16) return false;
+        double down = dot(v, downMean), seat = dot(v, seatMean);
+        return down > .97 && down > seat + .006;
+    }
+
+    /** Sujood and sitting can feel alike to the wrist, but only sujood can follow Iʿtidal. */
+    private boolean onFloor(double[] v) {
+        double floor = Math.max(dot(v, poses[DOWN]), dot(v, poses[SIT]));
+        double raised = Math.max(dot(v, poses[STAND]), dot(v, poses[BOW]));
+        if (poses.length > ARMS_DOWN) raised = Math.max(raised, dot(v, poses[ARMS_DOWN]));
+        double reach = heightDrop(DOWN);
+        if (reach > .5 && Double.isFinite(drop)) return drop > .65 * reach && floor > .7;
+        return floor > .81 && floor > raised + .03 && !likeOwnBow(v);
+    }
+
     /** Moves on when the wearer has clearly passed a position that was not recognised. */
-    private boolean skipMissedPosition(double[] v, double[] orientation, boolean moving, double t, double elapsed) {
-        if (learnedOpening || Double.isFinite(learnedDownAltitude) || !hasSeat()) return false;
+    private boolean skipMissedPosition(double[] v, double[] orientation, boolean moving, double t, double elapsed,
+                                       double altitude) {
         if (v == null || moving) return false;
-        boolean floorNext = phase == 2 || (bows > 0 && (phase == 8 || phase == 0));
+        // These rely on the wearer's own height and posture, so they also work after a mismatched calibration.
+        if ((phase == 4 || phase == 5) && held(STAND, rise(altitude) > .75, NEXT_RAKAT, elapsed, t)) {
+            if (unitBowSeen || unitSat) creditUnit();
+            confirmQiyam();
+            matchedPose = STAND;
+            advance(8, t);
+            return true;
+        }
+        if (phase == 5 && held(SIT, ownSujood(v, altitude, t), .6, elapsed, t)) {
+            sujood++;
+            if (!unitCredited) rakats++;
+            unitCredited = true;
+            downTilt = v;
+            downOrientation = orientation;
+            matchedPose = DOWN;
+            advance(6, t);
+            return true;
+        }
+        if (learnedOpening || Double.isFinite(learnedDownAltitude) || !hasSeat()) return false;
+        boolean goneDown = !stayedUp(v, altitude, t);
+        boolean floorNext = goneDown && (phase == 2 || (bows > 0 && (phase == 8 || phase == 0)));
         if (floorNext && held(DOWN, matchesPose(v, DOWN) && !likeOwnBow(v) && low(), phase == 2 ? .5 : .8, elapsed, t)) {
             if (phase != 2) startUnit(false, t);
             sujood++;
@@ -267,8 +373,17 @@ final class Pair {
             advance(4, t);
             return true;
         }
-        boolean onFloor = phase == 4 || phase == 5;
-        if (onFloor && held(STAND, standing(v) && (!Double.isFinite(heightDrop(DOWN)) || !low() || !Double.isFinite(drop)),
+        boolean nextFloor = goneDown && phase == 8 && bows > 0 && downMean != null && seatMean != null && backOnFloor(v);
+        if ((goneDown && phase == 3 || nextFloor) && held(BOW, onFloor(v), 2, elapsed, t)) {
+            if (phase == 8) startUnit(false, t);
+            sujood++;
+            downTilt = v;
+            downOrientation = orientation;
+            matchedPose = DOWN;
+            advance(4, t);
+            return true;
+        }
+        if ((phase == 4 || phase == 5) && held(STAND, standing(v) && (!Double.isFinite(heightDrop(DOWN)) || !low() || !Double.isFinite(drop)),
                 NEXT_RAKAT, elapsed, t)) {
             // Standing up from one sujood without a bow can be a sujood of recitation.
             if (unitBowSeen || unitSat) creditUnit();
@@ -347,7 +462,30 @@ final class Pair {
         return Math.max(0, phase - 1);
     }
 
-    String next() { return PROMPT[phase]; }
+    private boolean tashahhudDue() { return rakats > 0 && (rakats == target || rakats % 2 == 0); }
+
+    /** The position the wearer is in. The screen shows it until the next one is recognised. */
+    String now() {
+        double held = previous - lastTransition;
+        switch (phase) {
+            case 2: return "Ruku";
+            case 3: return "Iʿtidal";
+            case 4: return "First sujood";
+            case 5: return "Jalsah";
+            // Sitting can feel like sujood to the wrist, but no sujood is usually this long.
+            case 6: return tashahhudDue() && held > 12 ? "Tashahhud" : "Second sujood";
+            case 7: return tashahhudDue() || (rakats == 3 && target == 0 && held > 4) ? "Tashahhud" : QIYAM;
+            default: return QIYAM;
+        }
+    }
+
+    String next() {
+        if (PROMPT[phase] != null) return PROMPT[phase];
+        if (now().equals("Tashahhud"))
+            return target > 0 ? rakats >= target ? "Salam" : QIYAM : rakats >= 3 ? "Salam" : "Qiyam or Salam";
+        if (tashahhudDue()) return "Tashahhud";
+        return rakats == 3 && target == 0 ? "Qiyam or Tashahhud" : QIYAM;
+    }
 
     static double dot(double[] a, double[] b) {
         return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -493,13 +631,42 @@ final class Pair {
             }
         }
         drop = baseline-altitude;
-        if (armed && bows == 0 && !takbir && v != null) {
+        trackPeak(altitude, t);
+        // A raised hand that did not lead to Qiyam was not takbir, so keep waiting for the real one.
+        if (armed && takbir && bows == 0 && v != null) {
+            if (awaySince < 0 || standing(v)) awaySince = t;
+            else if (t - awaySince > 20) {
+                takbir = false;
+                foldedSeconds = 0;
+                awaySince = -1;
+            }
+        }
+        // Restless hands can look like a bow. Without a real Qiyam before it, takbir still starts the prayer.
+        boolean falseBow = bows == 1 && sujood == 0 && foldedSeconds < 4;
+        if (armed && (bows == 0 || falseBow) && !takbir && v != null) {
             if (stationary == null || moving || dot(stationary,v) < .94) {
-                if (stationary != null && t-stillSince >= (passive ? .65 : 1.2)) raiseUntil=t+3;
+                if (stationary != null && t-stillSince >= (passive ? .65 : 1.2)) raiseUntil=Math.max(raiseUntil, t+3);
                 stationary=v;
                 stillSince=t;
             }
-            if (!moving && t < raiseUntil && t-stillSince > .36 && matchesPose(v,STAND)) takbir=true;
+            // At takbir the fingers point up beside the ears, the opposite of hanging arms.
+            boolean atEar = poses.length > ARMS_DOWN && dot(v, poses[ARMS_DOWN]) < (expectingPrayer ? -.2 : -.5) && !matchesPose(v, STAND);
+            boolean folded = !moving && matchesPose(v, STAND);
+            if (folded && bows == 0) foldedSeconds += Math.min(elapsed, .1);
+            if (!atEar) earSince = -1;
+            else if (earSince < 0) earSince = t;
+            else if (t - earSince >= .15) {
+                raiseUntil = Math.max(raiseUntil, t + 4);
+                if (falseBow) {
+                    bows = 0;
+                    phase = 1;
+                    clearRecovery();
+                    clearEvidence();
+                }
+            }
+            if (folded && t < raiseUntil && t-stillSince > .36 && bows == 0) takbir = true;
+            // Standing still with folded hands is Qiyam, whether or not the raised hands were noticed.
+            if (expectingPrayer && folded && t - stillSince > 5 && bows == 0) takbir = true;
         }
         // Keep a sustained standing pose valid, but reject a later unrelated wrist tilt.
         if (!armed && phase == 1 && bows == 0) {
@@ -544,12 +711,15 @@ final class Pair {
         if (v != null && !moving && t - lastTransition > .5) {
             if (phase == 2 && !standing(v) && dot(v, poses[BOW]) > .81
                     && (bowMean == null || dot(v, bowMean) > .95)) bowMean = blend(bowMean, v);
+            if (phase == 4 && Double.isFinite(altitude)) floorAltitude = Double.isFinite(floorAltitude)
+                    && Math.abs(altitude - floorAltitude) < .3 ? floorAltitude + .05 * (altitude - floorAltitude) : altitude;
             if (phase == 4 || phase == 6) downMean = blend(downMean, v);
             else if ((phase == 5 || phase == 7) && !standing(v) && (phase == 5 || t - lastTransition < 30))
                 seatMean = blend(seatMean, v);
         }
+        countRests(v, moving, altitude, t);
         watchForEnd(v, t);
-        if (skipMissedPosition(v, orientation, moving, t, elapsed)) return;
+        if (skipMissedPosition(v, orientation, moving, t, elapsed, altitude)) return;
         if (recover(v, moving, t)) {
             // Each rakat has one bow, so a later bow closes the rakat before it.
             if (bows == 1 && sujood == 0) bows--; // Hanging arms before Takbir looked like a bow.
@@ -632,6 +802,7 @@ final class Pair {
                 match = dot(v, downTilt) < .979;
             }
         }
+        if (match && found == DOWN && (phase == 3 || phase == 8) && stayedUp(v, altitude, t)) match = false;
         double wrist = similarity(downOrientation, orientation);
         boolean leavingSujood = phase == 4 || phase == 6;
         boolean rotationOnlySit = !learnedOpening && leavingSujood && v != null && !match && wrist < WRIST_EXIT;

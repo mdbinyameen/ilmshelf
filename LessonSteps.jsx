@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import { setStorage } from "./app-storage.js";
@@ -5,6 +6,7 @@ import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { useRomanWords, UrduWords } from "./Urdu.jsx";
 import { lessonUrdu, lessonWords } from "./lesson-urdu.js";
+import { useBack } from "./back.js";
 import "./qaida.css";
 
 const Language = React.createContext("English");
@@ -46,14 +48,19 @@ export function Cells({ cells, wide, signs, forms, sounds }) {
   );
 }
 
+// The open step of each course, so closing an opened ayah returns to it.
+const left = {};
+export const forgetSteps = () => Object.keys(left).forEach((store) => delete left[store]);
 /** A course of numbered steps that remembers which are done. `children` draws the open step. */
 export default function LessonSteps({ steps, store, title, intro, advice, nextLabel, children }) {
   const [done, setDone] = useState(() => readProfilePreference(scoped, store, []));
   const [language, setLanguage] = useState(() => readProfilePreference(scoped, "nur.lessonLanguage", "English"));
-  const [at, open] = useState(null);
+  const [at, open] = useState(left[store] ?? null);
+  left[store] = at;
   const [sounds, show] = useState(true);
   const next = steps.findIndex((_, i) => !done.includes(i));
   const go = (i) => { open(i); document.querySelector("main").scrollTop = 0; };
+  useBack(at === null ? null : () => go(null));
   function choose(id) {
     setLanguage(id);
     setStorage(scoped("nur.lessonLanguage"), JSON.stringify(id)).catch(() => {});
@@ -65,9 +72,9 @@ export default function LessonSteps({ steps, store, title, intro, advice, nextLa
     go(at + 1 < steps.length ? at + 1 : null);
   }
   const picker = (
-    <div className="learningModes" role="group" aria-label="Lesson language">
+    <GlassBar className="glassTabs" role="group" aria-label="Lesson language" chosen={languages.findIndex(([id]) => id === language)}>
       {languages.map(([id, label]) => <button key={id} lang={id === "Urdu" ? "ur" : undefined} aria-label={id === "Urdu" ? "Urdu" : undefined} aria-pressed={language === id} onClick={() => choose(id)}>{label}</button>)}
-    </div>
+    </GlassBar>
   );
   const step = steps[at];
   return (

@@ -8,8 +8,8 @@ import WatchReports from "./WatchReports.jsx";
 import { prayerPlan } from "./watch-sync.js";
 import { prayers } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
-import { Geolocation } from "@capacitor/geolocation";
-import { Motion } from "@capacitor/motion";
+import { currentPlace, placeProblem } from "./location.js";
+import { createNeedle, direction } from "./compass.js";
 import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
   BookOpen,
@@ -21,17 +21,14 @@ import {
   Trash2,
   Navigation,
   MapPin,
-  Minus,
-  Plus,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { quran } from "./library-data";
-import { scoped, active, profiles } from "./profiles";
+import { scoped } from "./profiles";
 import { readPrayers } from "./preferences.js";
 import {
   day,
-  pocketDetector,
   names,
   guide,
   types,
@@ -42,6 +39,7 @@ import {
   validPrayerTime,
   nearest,
 } from "./prayer";
+import GlassBar from "./GlassBar.jsx";
 import DeviceCard, { WatchArt } from "./DeviceArt.jsx";
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
@@ -120,7 +118,6 @@ const short = (d) =>
     : "—";
 const shift = (d, n) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
-const options = (list) => list.map((x) => <option key={x}>{x}</option>);
 export function publishWidget(config) {
   if (!native) return;
   const now = new Date();
@@ -144,7 +141,7 @@ export function publishWidget(config) {
   Native.publish({
     title: "IlmShelf",
     day: today,
-    text: summary(config?.logs?.[today] || []),
+    text: config?.logs?.[today]?.length ? summary(config.logs[today]) : "",
     days: JSON.stringify(days),
   }).catch(() => {});
 }
@@ -161,7 +158,18 @@ function nextPrayer(config, now = new Date()) {
 }
 
 export function WatchPage({ send }) {
-  const config = readPrayers(scoped);
+  const [config, setConfig] = useState(() => readPrayers(scoped));
+  async function changeLogs(change) {
+    const current = readPrayers(scoped), next = { ...current, logs: change(current.logs) };
+    try {
+      await setStorage(scoped("prayers"), JSON.stringify(next));
+    } catch {
+      return false;
+    }
+    setConfig(next);
+    publishWidget(next);
+    return true;
+  }
   const [installMessage, setInstallMessage] = useState("");
   const [watch, setWatch] = useState(null); // null until the phone has answered
   useEffect(() => {
@@ -230,39 +238,25 @@ export function WatchPage({ send }) {
             </button>
           ))}
       </section>
+      <WatchPrayer config={config} change={changeLogs} />
       <WatchSettings config={config} />
       <WatchReports bridge={Native} />
     </main>
   );
 }
 
-function Counter({ save, saveDraft, draft, suggested, today, rows }) {
-  const { selected = "", type = types[0], count = 0 } = draft;
-  const N = (selected) => saveDraft((current) => ({ ...current, selected }));
-  const T = (type) => saveDraft((current) => ({ ...current, type }));
-  const C = (count) => saveDraft((current) => ({
-    ...current, selected: current.selected || name,
-    count: typeof count === "function" ? count(current.count || 0) : count,
-  }));
-  const [running, R] = useState(false),
-    [status, S] = useState(""),
-    [watch, setWatch] = useState(null),
-    [motions, setMotions] = useState({ bows: 0, sujood: 0 });
-  const name = selected || suggested || names[0];
+/** The prayer on the watch now, to save when it ends, and the ones saved today. */
+function WatchPrayer({ config, change }) {
+  const [watch, setWatch] = useState(null);
+  const [error, setError] = useState("");
   useEffect(() => {
-    if (!today || !supportsWatch) return;
+    if (!supportsWatch) return;
     let cancelled = false;
     async function read() {
       try {
         const current = await Native.livePrayer();
         if (cancelled) return;
-        if (current?.active) {
-          R(false);
-          setWatch(current);
-        } else
-          setWatch((old) =>
-            old?.active ? (current?.start === old.start ? current : null) : old,
-          );
+        setWatch((old) => current?.active ? current : old?.active ? (current?.start === old.start ? current : null) : old);
       } catch {
         if (!cancelled) setWatch(null);
       }
@@ -273,213 +267,67 @@ function Counter({ save, saveDraft, draft, suggested, today, rows }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [today]);
-  const token = useRef(0);
-  useEffect(() => {
-    if (!running) return;
-    let cancelled = false,
-      received = false,
-      listener;
-    const detect = pocketDetector();
-    const pause = () => {
-      if (document.hidden) {
-        R(false);
-        S("Paused. Review your count before resuming.");
-      }
-    };
-    document.addEventListener("visibilitychange", pause);
-    if (native) Native.awake({ on: true }).catch(() => {});
-    (native ? Native : Motion)
-      .addListener("accel", (e) => {
-        if (cancelled) return;
-        const a = native ? e : e.accelerationIncludingGravity;
-        if (!Number.isFinite(a?.y)) return;
-        const g = Math.hypot(a.x, a.y, a.z);
-        if (g < 8 || g > 12) return;
-        received = true;
-        const { phase, completed, movement } = detect(a, performance.now());
-        if (movement)
-          setMotions((old) => ({ ...old, [movement]: old[movement] + 1 }));
-        if (completed) C((n) => n + 1);
-        S(
-          [
-            "Stand upright",
-            "Waiting for bow",
-            "Rise from bow",
-            "First sujood",
-            "Sit upright",
-            "Second sujood",
-            "Rise or sit upright",
-          ][phase],
-        );
-      })
-      .then((l) => {
-        listener = l;
-        if (cancelled) return l.remove();
-        if (native) return Native.motion({ on: true });
-      })
-      .catch(() => {
-        if (!cancelled) {
-          R(false);
-          S("Motion sensor unavailable. Count manually.");
-        }
-      });
-    const timer = setTimeout(() => {
-      if (!received) {
-        R(false);
-        S("No motion signal. Use the manual buttons.");
-      }
-    }, 6000);
-    return () => {
-      cancelled = true;
-      if (native) Native.motion({ on: false }).catch(() => {});
-      listener?.remove();
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", pause);
-      if (native) Native.awake({ on: false }).catch(() => {});
-    };
-  }, [running]);
-  useEffect(
-    () => () => {
-      token.current++;
-    },
-    [],
-  );
-  async function start() {
-    const id = ++token.current;
-    try {
-      if (
-        !native &&
-        window.DeviceMotionEvent?.requestPermission &&
-        (await DeviceMotionEvent.requestPermission()) !== "granted"
-      )
-        throw Error();
-      if (token.current === id) {
-        N(name);
-        R(true);
-        S("Stand upright");
-      }
-    } catch {
-      S("Motion permission unavailable. Count manually.");
-    }
+  }, []);
+  const today = day(new Date()), rows = config.logs[today] || [];
+  async function save(logs) {
+    setError("");
+    if (!await change(logs)) setError("Could not save changes. Free up storage and try again.");
+    else return true;
   }
-  if (watch)
-    return (
-      <div className="panel counter">
-        <b>
-          {watch.active ? "Live" : "Review"} · {hasAppleWatch ? "Apple Watch" : "Galaxy Watch"} · {watch.name}
-        </b>
-        <div className="line dial">
-          <strong>{watch.rakats}</strong> rakats
-        </div>
-        <p aria-live="polite">
-          {watch.bows} bows · {watch.sujood} sujood
-        </p>
-        {watch.extraSujood > 0 && <p>Extra sujood · {watch.extraSujood}</p>}
-        {!watch.active && (
-          <>
-            <button
-              disabled={
-                rows.some((r) => r.watchStart === watch.start) || !watch.rakats
-              }
-              onClick={() => {
-                const saved = save({
-                  name: names.includes(watch.prayer) ? watch.prayer : names.includes(watch.name) ? watch.name : name,
-                  type: types.includes(watch.name) ? watch.name : type,
-                  count: watch.rakats,
-                  watchStart: watch.start,
-                });
-                if (saved) setWatch(null);
-              }}
-            >
-              Save {watch.rakats}{" "}
-              {types.includes(watch.name) ? watch.name : type}
-            </button>
-            <button onClick={() => setWatch(null)}>Dismiss</button>
-          </>
-        )}
-      </div>
-    );
+  // A watch prayer belongs to the day it began, even when saved after midnight.
+  const target = watch && day(new Date(watch.start)), saved = watch && (config.logs[target] || []);
+  const type = types.includes(watch?.name) ? watch.name : types[0];
+  function prayerName() {
+    const known = [watch.prayer, watch.name].find((name) => names.includes(name));
+    const { times } = schedule(config, new Date(watch.start));
+    return known || names[times?.every(validPrayerTime) ? times.reduce((latest, time, i) => (time <= watch.start ? i : latest), names.length - 1) : 0];
+  }
   return (
-    <div className="panel counter">
-      <div className="line">
-        <select
-          aria-label="Prayer"
-          disabled={running}
-          value={name}
-          onChange={(e) => N(e.target.value)}
-        >
-          {options(names)}
-        </select>
-        <select
-          aria-label="Rakat type"
-          disabled={running}
-          value={type}
-          onChange={(e) => T(e.target.value)}
-        >
-          {options(types)}
-        </select>
-      </div>
-      {!suggested && today && (
-        <small>
-          Choose a prayer manually when automatic selection is unavailable.
-        </small>
+    <>
+      {watch && (
+        <div className="panel counter">
+          <b>
+            {watch.active ? "Live" : "Review"} · {hasAppleWatch ? "Apple Watch" : "Galaxy Watch"} · {watch.name}
+          </b>
+          <div className="line dial">
+            <strong>{watch.rakats}</strong> rakats
+          </div>
+          <p aria-live="polite">
+            {watch.bows} bows · {watch.sujood} sujood
+          </p>
+          {watch.extraSujood > 0 && <p>Extra sujood · {watch.extraSujood}</p>}
+          {!watch.active && (
+            <>
+              <button
+                disabled={saved.some((row) => row.watchStart === watch.start) || !watch.rakats}
+                onClick={async () => {
+                  const entry = { name: prayerName(), type, count: watch.rakats, watchStart: watch.start };
+                  if (await save((logs) => ({ ...logs, [target]: [...(logs[target] || []), entry] }))) setWatch(null);
+                }}
+              >
+                Save {watch.rakats} {type}
+              </button>
+              <button onClick={() => setWatch(null)}>Dismiss</button>
+            </>
+          )}
+        </div>
       )}
-      {(running || motions.bows > 0) && (
-        <p>
-          {motions.bows} bows · {motions.sujood} sujood
-        </p>
+      {rows.length > 0 && (
+        <div className="panel">
+          <b>Saved today · {summary(rows)}</b>
+          {rows.map((row, i) => (
+            <div key={i} className="line">
+              {row.name} · {row.count} {row.type}
+              <button onClick={() => save((logs) => ({ ...logs, [today]: (logs[today] || []).filter((_, j) => j !== i) }))}>Remove</button>
+            </div>
+          ))}
+        </div>
       )}
-      <p>{guide[names.indexOf(name)]}</p>
-      <div className="line dial">
-        <button
-          disabled={!count}
-          aria-label="Subtract rakat"
-          onClick={() => C(Math.max(0, count - 1))}
-        >
-          <Minus />
-        </button>
-        <strong aria-live="polite">{count}</strong>
-        <button aria-label="Add rakat" onClick={() => C(count + 1)}>
-          <Plus />
-        </button>
-      </div>
-      <p aria-live="polite">{status || "Rakats this session"}</p>
-      <button
-        className={running || !count ? "action" : ""}
-        onClick={() =>
-          running ? (R(false), S("Review the count before saving.")) : start()
-        }
-      >
-        {running ? "Stop motion" : "Auto count · experimental"}
-      </button>
-      <button
-        className={!running && count ? "action" : ""}
-        disabled={running || !count}
-        onClick={() => {
-          if (!save({ name, type, count }, true)) return;
-          setMotions({ bows: 0, sujood: 0 });
-          S("Saved " + count + " " + type);
-        }}
-      >
-        Save {count} {type}
-      </button>
-      {count > 0 && !running && (
-        <button onClick={() => {
-          if (!window.confirm("Discard this unfinished count?")) return;
-          saveDraft(() => null);
-          setMotions({ bows: 0, sujood: 0 });
-          S("");
-        }}>Discard unfinished count</button>
-      )}
-      <small>
-        Keep the app open in a fitted chest pocket. Stand still for one second
-        after starting to calibrate. Each bow followed by two prostrations adds
-        one. Movement can be missed or counted twice. Check before saving.
-      </small>
-    </div>
+      {error && <p role="alert">{error}</p>}
+    </>
   );
 }
+
 export function Calendar({ date, change, logs }) {
   const delta = (n) => {
     const adjacent = shift(start, n > 0 ? 30 : -1);
@@ -608,25 +456,19 @@ function QiblaCompass({ coords, bearing }) {
     let active = true,
       listener,
       timeout,
-      last;
-    function update(angle) {
+      needle = createNeedle(),
+      doubt = 0;
+    function update(angle, weak) {
       if (!active) return;
+      // A missing reading keeps the arrow where it is. Only a silent compass removes it.
+      if (!Number.isFinite(angle)) return;
       clearTimeout(timeout);
-      if (!Number.isFinite(angle)) {
-        last = undefined;
-        setHeading(null);
-        setHint("Hold the phone flat and move away from magnets.");
-        return;
-      }
-      last =
-        last === undefined
-          ? angle
-          : last + 0.35 * (((angle - last + 540) % 360) - 180);
-      last = (last + 360) % 360;
-      setHint("");
-      setHeading(last);
+      setHeading(needle((angle + 360) % 360));
+      doubt = Math.max(0, Math.min(40, doubt + (weak ? 1 : -1)));
+      if (doubt === 0) setHint("");
+      else if (doubt >= 25) setHint("The compass may be off. Move the phone in a figure of eight, away from metal and magnets.");
       timeout = setTimeout(() => {
-        last = undefined;
+        needle = createNeedle();
         setHeading(null);
       }, 3000);
     }
@@ -644,7 +486,7 @@ function QiblaCompass({ coords, bearing }) {
     function visibility() {
       if (document.hidden) {
         clearTimeout(timeout);
-        last = undefined;
+        needle = createNeedle();
         setHeading(null);
       }
       if (hasWear && listener) {
@@ -658,7 +500,7 @@ function QiblaCompass({ coords, bearing }) {
       }
     }
     if (hasWear) {
-      Native.addListener("heading", (data) => update(data.heading))
+      Native.addListener("heading", (data) => update(data.heading, data.weak))
         .then((handle) => {
           if (!active) return handle.remove();
           listener = handle;
@@ -683,6 +525,8 @@ function QiblaCompass({ coords, bearing }) {
     };
   }, [permission, coords[0], coords[1]]);
   const turn = ((bearing - (heading ?? 0) + 540) % 360) - 180;
+  const side = useRef(null);
+  side.current = heading === null ? null : direction(turn, side.current);
   return (
     <div className="panel counter qiblaCompass">
       <div className="qiblaDial">
@@ -703,12 +547,12 @@ function QiblaCompass({ coords, bearing }) {
       <p>
         {heading === null
           ? "Align the top of your phone with true north to use the fixed arrow."
-          : Math.abs(turn) <= 4
+          : side.current === "facing"
             ? "Facing Qibla"
             : "Turn " +
               Math.round(Math.abs(turn)) +
               "° " +
-              (turn > 0 ? "right" : "left")}
+              side.current}
       </p>
       {hint && <small>{hint}</small>}
       {!hasWear && heading !== null && (
@@ -791,8 +635,8 @@ function Nearby({ coords, bearing }) {
     </>
   );
 }
-export default function Prayer({ initial = "Times" }) {
-  const [tab, setTab] = useState(initial),
+export default function Prayer() {
+  const [tab, setTab] = useState("Times"),
     [now, clock] = useState(new Date()),
     [picked, pick] = useState(null),
     [error, E] = useState(""),
@@ -812,9 +656,7 @@ export default function Prayer({ initial = "Times" }) {
   const date = picked || now,
     key = day(date),
     today = day(now),
-    { logs, coords } = config,
-    rows = logs[key] || [],
-    people = profiles();
+    { coords } = config;
   const update = (change, wait = false) => {
     const current = latest.current;
     const next = { ...current, ...(typeof change === "function" ? change(current) : change) };
@@ -834,24 +676,6 @@ export default function Prayer({ initial = "Times" }) {
     set(next);
     return wait ? saved.then(() => true, () => false) : true;
   };
-  const savePrayer = (entry, clearDraft = false) => update((current) => {
-    // A watch prayer belongs to the day it began, even when saved after midnight.
-    const target = entry.watchStart ? day(new Date(entry.watchStart)) : key;
-    const records = current.logs[target] || [];
-    const logs = entry.watchStart && records.some((row) => row.watchStart === entry.watchStart)
-      ? current.logs
-      : { ...current.logs, [target]: [...records, entry] };
-    const drafts = { ...current.drafts };
-    if (clearDraft) delete drafts[key];
-    return { logs, drafts };
-  });
-  const saveDraft = (change) => update((current) => {
-    const drafts = { ...current.drafts };
-    const draft = change(drafts[key] || {});
-    if (draft) drafts[key] = draft;
-    else delete drafts[key];
-    return { drafts };
-  });
   const { times, bearing, sunrise } = schedule(config, date);
   const complete = Boolean(times?.every(validPrayerTime));
   const nextPrayer = key === today && complete ? times.findIndex((time) => time > now) : -1;
@@ -863,31 +687,19 @@ export default function Prayer({ initial = "Times" }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => publishWidget(config), [config, today]);
-  const suggested = complete
-    ? names[
-        times.reduce(
-          (latest, time, i) => (time <= now ? i : latest),
-          names.length - 1,
-        )
-      ]
-    : "";
   async function locate() {
     const request = ++locationRequest.current;
     E("Finding location…");
     try {
-      const { coords: c } = await Geolocation.getCurrentPosition({
-        timeout: 18000,
-      });
+      const coords = await currentPlace();
       if (request !== locationRequest.current) return;
-      if (update({ coords: [c.latitude, c.longitude].map((x) => +x.toFixed(4)) })) E("");
-    } catch {
+      if (update({ coords })) E("");
+    } catch (error) {
       if (request !== locationRequest.current) return;
-      E(
-        "Location unavailable. Enter coordinates below or allow location access.",
-      );
+      E(placeProblem(error) + " You can also enter coordinates below.");
     }
   }
-  const locationPanel = ["Times", "Qibla"].includes(tab) && (
+  const locationPanel = (
           <div className="panel">
             <b>Location · {coords?.join(", ") || "Choose a place"}</b>
             <p>Stored on this device. Update when travelling.</p>
@@ -935,13 +747,13 @@ export default function Prayer({ initial = "Times" }) {
     <main className="prayers prayerPage">
       <div className="prMenu">
         <h1>Prayers</h1>
-        <div className="prtabs">
-          {["Times", "Qibla", "Count"].map((t) => (
+        <GlassBar className="glassTabs" role="group" aria-label="Prayers sections" chosen={tab === "Qibla" ? 1 : 0}>
+          {["Times", "Qibla"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
               {t}
             </button>
           ))}
-        </div>
+        </GlassBar>
       </div>
       <div className="prContent" data-tab={tab}>
         {error && <p>{error}</p>}
@@ -967,36 +779,6 @@ export default function Prayer({ initial = "Times" }) {
             <button aria-label="Next day" onClick={() => pick(shift(date, 1))}>
               <ChevronRight />
             </button>
-          </div>
-        )}
-
-        {tab === "Count" &&
-          (key > today ? (
-            <p>Choose today or a past day to log a prayer.</p>
-          ) : (
-            <Counter
-              key={key}
-              today={key === today}
-              suggested={key === today ? suggested : ""}
-              rows={rows}
-              draft={config.drafts?.[key] || {}}
-              saveDraft={saveDraft}
-              save={savePrayer}
-            />
-          ))}
-        {tab === "Count" && (
-          <div className="panel">
-            <b>{summary(rows)}</b>
-            {rows.map((r, i) => (
-              <div key={i} className="line">
-                {r.name} · {r.count} {r.type}
-                <button onClick={() => update((current) => ({
-                  logs: { ...current.logs, [key]: (current.logs[key] || []).filter((_, j) => j !== i) },
-                }))}>
-                  Remove
-                </button>
-              </div>
-            ))}
           </div>
         )}
 

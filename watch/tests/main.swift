@@ -24,7 +24,7 @@ var pulse = TapPulse(threshold: 0.2, maximum: 2)
 var hits = 0
 for i in 0...150 {
     let value = [40,41,60,80,120].contains(i) ? 0.5 : 0.0
-    if pulse.sample(value, rotation: i == 80 ? 3 : 0, time: Double(i)/50) != nil {
+    if pulse.sample(value, rotation: i == 80 ? 3.6 : 0, time: Double(i)/50) != nil {
         hits += 1
         let started = pulse.doublePinch(Double(i)/50)
         precondition(started == (hits == 2))
@@ -58,5 +58,18 @@ for target in [2, 3, 4] {
     precondition(tracking.bows == target && tracking.sujood == target * 2)
     precondition(tracking.sitting == target + (target == 2 ? 1 : 2))
     precondition(tracking.durations.allSatisfy { $0 > 0 })
+}
+// One position is never recognised in the first rakat, so standing up must still move on.
+for missing in [3, 4] {
+    var tracking = WatchPrayerSequence(poses: watchPoses)
+    for rakat in 0..<2 {
+        for position in [0, 1, 2, 3, 4, 3] where rakat > 0 || position != missing || missing == 3 && tracking.sujood == 0 {
+            for _ in 0..<40 {
+                t += 0.05
+                tracking.sample(watchPoses[position], at: t)
+            }
+        }
+    }
+    precondition(tracking.rakats == 2 && tracking.bows == 2 && tracking.uncertain == 1, "Stuck with \(tracking)")
 }
 print("Five-position watchOS replay passed for 2, 3 and 4 rakats")

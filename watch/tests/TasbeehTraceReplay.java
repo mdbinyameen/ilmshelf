@@ -21,6 +21,7 @@ final class TasbeehTraceReplay {
             TasbeehMotion detector = new TasbeehMotion(profile);
             TasbeehMotion.GestureStart gesture = new TasbeehMotion.GestureStart();
             List<Double> marks = new ArrayList<>(), pulses = new ArrayList<>();
+            TasbeehMotion.Sharp sharp = new TasbeehMotion.Sharp();
             double gyroTime = Double.NEGATIVE_INFINITY, rotation = 0;
             int linear = 0, raw = 0, gyros = 0, starts = 0;
             double firstLinear = 0, lastLinear = 0;
@@ -39,7 +40,8 @@ final class TasbeehTraceReplay {
                     case "l":
                         if (linear++ == 0) firstLinear = time;
                         lastLinear = time;
-                        double acceleration = magnitude(row);
+                        double acceleration = sharp.magnitude(time, Double.parseDouble(row[2]),
+                                Double.parseDouble(row[3]), Double.parseDouble(row[4]));
                         double speed = Math.abs(time - gyroTime) < .12 ? rotation : Double.NaN;
                         if (!Double.isFinite(speed) || speed > TasbeehMotion.MAX_ROTATION
                                 || acceleration > profile.maximum) gesture.reset();

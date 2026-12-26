@@ -1,8 +1,11 @@
 import { UrduChoice } from "./Urdu.jsx";
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { Check, CircleUserRound, Trash2 } from "lucide-react";
+import ProblemReport from "./ProblemReport.jsx";
 import ProfileData from "./ProfileData.jsx";
 import { active, profiles } from "./profiles.js";
+
+const Permissions = lazy(() => import("./Permissions.jsx"));
 
 export default function Profiles({ mode, setMode, glass, setGlass, useProfile, deleteProfile, onRestore }) {
   const [profileName, setProfileName] = useState("");
@@ -85,6 +88,8 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, d
         <p className="urduNote">Frosted is easier to read. Clear shows more of the page behind the top and bottom bars.</p>
       </section>
       <UrduChoice />
+      <Suspense><Permissions /></Suspense>
+      <ProblemReport />
     </main>
   );
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { findTopic, topics } from "./topic-guide.js";
-import { authority, bestQuote, parse, sentences, smartSearch } from "./smart-rank.js";
+import { authority, bestQuote, clarify, parse, sentences, smartSearch } from "./smart-rank.js";
 
 const file = (path) => new URL("./public/" + path, import.meta.url);
 const unpack = (path) => JSON.parse(gunzipSync(readFileSync(file(path))));
@@ -113,4 +113,33 @@ test("a fact is shown with only its own references", { skip: !installed && "libr
   assert.match((await ask("last prophet")).points.at(-1).quote, /last of the Prophets/);
   assert.match((await ask("how many prayers a day")).points[0].quote, /five times/);
   assert.deepEqual((await ask("how many surahs")).points, []);
+});
+
+test("a missed Isha is not taken for the Prophet Isa, and gets a direct answer", { skip: !installed && "library not built" }, async () => {
+  const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
+  const ask = async (query) => (await smartSearch({ query, read, meaning })).answer;
+  for (const query of ["i missed my isa salah now it is passed midnight can i do it ?", "can I pray isha after midnight"]) {
+    const { fact, points } = await ask(query);
+    assert.match(fact, /still pray it now/, query);
+    assert.deepEqual(points.map((point) => point.source), ["Quran · 4:103", "Sahih Muslim · 1385", "Sahih Muslim · 1569"], query);
+  }
+  for (const query of ["I overslept fajr", "missed prayer", "meri isha ki namaz reh gayi"]) assert.match((await ask(query)).fact, /as soon as you remember/, query);
+  assert.match((await ask("who was isa")).fact, /prophet/);
+  assert.match((await ask("Should I pray isha before midnight")).fact, /^One hadith/);
+  assert.equal(clarify("miracles in prophet isa time"), "miracles in prophet isa time");
+  assert.equal(clarify("what did the prophet say about isa prayer"), "what did the prophet say about isha prayer");
+  assert.doesNotMatch((await ask("did isa pray")).fact, /midnight|remember/);
+});
+
+test("questions about modern life get sources that fit, or no answer", { skip: !installed && "library not built" }, async () => {
+  const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
+  const ask = async (query) => (await smartSearch({ query, read, meaning })).answer;
+  const sources = async (query) => (await ask(query)).points.map((point) => point.source);
+  for (const query of ["is smoking haram", "is vaping allowed", "can I smoke cigarettes", "can I smoke", "smoke haram"]) assert.deepEqual(await sources(query), ["Quran · 2:195", "Quran · 4:29", "Sunan Ibn Majah · 2340"], query);
+  for (const query of ["can women work", "can a woman have a job", "is my wife allowed to work outside home"]) assert.deepEqual(await sources(query), ["Quran · 4:32", "Quran · 28:23", "Sahih al-Bukhari · 5224"], query);
+  for (const query of ["can I keep a dog", "is dog allowed at home"]) assert.deepEqual(await sources(query), ["Quran · 5:4", "Sahih al-Bukhari · 2322", "Sahih al-Bukhari · 172"], query);
+  assert.deepEqual(await sources("tattoo allowed"), ["Sahih al-Bukhari · 5347"]);
+  // The word is in the library, but nothing there says whether it is allowed.
+  assert.equal((await ask("is smoke allowed in the room")).fact, "");
+  for (const query of ["smoke", "smoke in the quran"]) assert.match((await sources(query)).join(), /44:10/, query);
 });

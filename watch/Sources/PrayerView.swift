@@ -20,7 +20,7 @@ struct PrayerView: View {
                     counter(title: [session.prayer, session.kind].compactMap { $0 }.joined(separator: " · "),
                             count: sequence.rakats, progress: sequence.progress,
                             counts: [sequence.qiyam, sequence.bows, sequence.sujood, sequence.sitting],
-                            cue: sequence.cue)
+                            now: sequence.now, next: sequence.cue)
                     Button("Stop session", systemImage: "stop.fill") { session.stop() }
                 } else {
                     TimelineView(.periodic(from: .now, by: 30)) { clock in
@@ -141,7 +141,7 @@ struct PrayerView: View {
         }.frame(maxWidth: .infinity, minHeight: 44)
     }
 
-    private func counter(title: String, count: Int, progress: Int, counts: [Int], cue: String) -> some View {
+    private func counter(title: String, count: Int, progress: Int, counts: [Int], now: String, next: String) -> some View {
         let segments = session.target == 0 ? 6 : session.target
         let filled = session.target == 0 ? progress : count
         return ZStack {
@@ -151,24 +151,25 @@ struct PrayerView: View {
                 Text(session.target == 0 ? "\(count)" : "\(count) / \(session.target)")
                     .font(WatchStyle.serif(33)).monospacedDigit()
                 Text("Rakats").font(.caption2).foregroundStyle(WatchStyle.muted)
-                PositionCounts(counts: counts, cue: cue)
-                Text(cue).font(.caption2).foregroundStyle(WatchStyle.accent)
+                PositionCounts(counts: counts, now: now)
+                Text(now).font(WatchStyle.sans(13)).foregroundStyle(WatchStyle.accent)
+                if next != now { Text("Next: \(next)").font(.caption2).foregroundStyle(WatchStyle.muted) }
             }.padding(.horizontal, 10)
-        }.frame(height: 152)
+        }.frame(height: 166)
     }
 }
 
 private struct PositionCounts: View {
     let counts: [Int]
-    var cue = ""
+    var now = ""
     private let labels = ["Qiyam", "Ruku", "Sujood", "Sitting"]
     private let icons = ["figure.stand", "figure.flexibility", "figure.cooldown", "figure.mind.and.body"]
     var body: some View {
         HStack(spacing: 2) {
             ForEach(labels.indices, id: \.self) { i in
                 let label = labels[i]
-                let active = cue == label || (label == "Sujood" && cue.contains("sujood")) ||
-                    (label == "Sitting" && cue == "Jalsah")
+                let active = now == label || (label == "Sujood" && now.contains("sujood")) ||
+                    (label == "Sitting" && ["Jalsah", "Tashahhud"].contains(now))
                 VStack(spacing: 1) {
                     Image(systemName: icons[i])
                     Text("\(counts[i])").monospacedDigit()

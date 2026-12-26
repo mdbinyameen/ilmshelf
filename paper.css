@@ -22,6 +22,9 @@
 .paperFlow { height: 100%; column-fill: auto; font-family: "Literata Variable", serif; font-weight: 500; hyphens: auto; }
 .paperFlow p { margin: 0; color: inherit; font-size: 1em; line-height: inherit; text-indent: 1.4em; orphans: 2; widows: 2; overflow-wrap: anywhere; }
 .paperFlow p[lang="ar"] { margin-block: 0.45em; font: 400 1.42em/1.95 Amiri, serif; text-align: center; text-indent: 0; hyphens: none; }
+.paperFlow > span { font: 400 1.5em/2.05 Amiri, serif; hyphens: none; }
+.paperFlow:has(> span) { text-align: justify; }
+.paperFlow:has(> span) h2 { text-align: center; }
 .paperFlow p[lang="ur"] { margin-block: 0.3em; font: 400 1.12em/2.05 Amiri, serif; text-align: start; text-indent: 0; hyphens: none; }
 .paperFlow h2 { margin: 0; padding: 1em 0 0.5em; font: 600 1.18em/1.3 "Literata Variable", serif; color: inherit; break-after: avoid; hyphens: none; }
 .paperFlow > :first-child { padding-block-start: 0; margin-block-start: 0; }

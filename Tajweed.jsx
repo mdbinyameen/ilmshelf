@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import React, { useMemo, useState } from "react";
 import LessonSteps, { T } from "./LessonSteps.jsx";
 import { afterMim, afterNun, alphabet, questions, tajweed } from "./tajweed.js";
@@ -26,10 +27,10 @@ function Finder() {
   const [name, how, tone] = (mim ? afterMim : afterNun)(letter);
   return (
     <>
-      <div className="learningModes" role="group" aria-label="Letter with a sukun">
+      <GlassBar className="glassTabs" role="group" aria-label="Letter with a sukun" chosen={mim ? 1 : 0}>
         <button aria-pressed={!mim} onClick={() => setMim(false)}><T>Nun or tanwin</T></button>
         <button aria-pressed={mim} onClick={() => setMim(true)}><T>Mim</T></button>
-      </div>
+      </GlassBar>
       <div className="ruleFound" aria-live="polite">
         <span lang="ar" dir="rtl">{mim ? "مۡ" : "نۡ"} + {letter}</span>
         <b className="ruleName"><T data-rule={tone || "said"}>{name}</T></b>

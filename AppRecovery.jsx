@@ -1,4 +1,5 @@
 import React from "react";
+import { noteProblem } from "./problem-log.js";
 
 export function Recovery({ home, reset }) {
   const [failed, setFailed] = React.useState(false);
@@ -32,6 +33,10 @@ export default class AppRecovery extends React.Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    noteProblem("Screen", error);
   }
 
   render() {

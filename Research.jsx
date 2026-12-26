@@ -27,9 +27,9 @@ export default function Research({
     [choice, filter] = useState(initial),
     [offset, page] = useState(0),
     [retry, again] = useState(0);
-  const heading = useRef(null);
+  const heading = useRef(null), box = useRef(null);
   useEffect(() => {
-    if (focusHeading) heading.current?.focus();
+    if (focusHeading) (query ? heading : box).current?.focus();
   }, [focusHeading]);
   const worker = useRef(),
     serial = useRef(0);
@@ -90,6 +90,7 @@ export default function Research({
       <label className="search">
         <Search size={18} />
         <input
+          ref={box}
           dir="auto"
           type="search"
           aria-label="Search the library"

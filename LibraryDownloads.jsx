@@ -115,9 +115,10 @@ export default function LibraryDownloads({ manage = false }) {
   };
 
   if (manage) {
+    if (!Capacitor.isPluginAvailable("LibraryPacks")) return null;
     return (
-      <main className="library downloadPage">
-        <h1>Library downloads</h1>
+      <section className="downloadPage" aria-label="Library downloads">
+        <h3>Library downloads</h3>
         <p>Quran text, core books and starter search are included with the app.</p>
         <p>Google Play can deliver additional packs after installation or an update.</p>
         {state?.packs?.map((pack) => {
@@ -146,7 +147,7 @@ export default function LibraryDownloads({ manage = false }) {
         {unavailable ? (
           <p role="status">Can’t update download status. {state?.statusError || "Retrying automatically."}</p>
         ) : !state && <p role="status">Checking downloads…</p>}
-      </main>
+      </section>
     );
   }
   if (unavailable && !state) return (

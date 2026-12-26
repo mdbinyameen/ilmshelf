@@ -1,5 +1,6 @@
 package app.nur.daily;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -7,6 +8,7 @@ import android.hardware.display.DisplayManager;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -17,9 +19,10 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
 
-/** Tells Quran Lens which earbuds and external display are connected. Needs no permission. */
-@CapacitorPlugin(name = "LensDevices")
+/** Tells Quran Lens which earbuds and external display are connected, which needs no permission, and asks for the camera. */
+@CapacitorPlugin(name = "LensDevices", permissions = @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }))
 public class LensDevices extends Plugin {
     private AudioManager audio;
     private DisplayManager displays;
@@ -80,9 +83,14 @@ public class LensDevices extends Plugin {
     @PluginMethod public void status(PluginCall call) { call.resolve(state()); }
 
     @PluginMethod public void openSettings(PluginCall call) {
-        String action = "display".equals(call.getString("screen")) ? Settings.ACTION_CAST_SETTINGS : Settings.ACTION_BLUETOOTH_SETTINGS;
+        Intent intent = switch (call.getString("screen", "")) {
+            case "app" -> new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+            case "location" -> new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            case "display" -> new Intent(Settings.ACTION_CAST_SETTINGS);
+            default -> new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+        };
         try {
-            getActivity().startActivity(new Intent(action));
+            getActivity().startActivity(intent);
             call.resolve();
         } catch (ActivityNotFoundException missing) {
             call.reject("Open this screen from your phone’s Settings.", missing);

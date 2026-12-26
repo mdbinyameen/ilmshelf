@@ -4,7 +4,9 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(android.os.Bundle state) {
+        ProblemReport.watchForCrashes(getApplicationContext());
         registerPlugin(PrayerBridge.class);
+        registerPlugin(ProblemReport.class);
         registerPlugin(ScanReader.class);
         registerPlugin(XRBridge.class);
         registerPlugin(QuranVoice.class);

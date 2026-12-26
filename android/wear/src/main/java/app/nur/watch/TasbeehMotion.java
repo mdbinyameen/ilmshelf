@@ -5,11 +5,37 @@ import java.util.Arrays;
 /** Counts short acceleration impulses while the counting wrist is steady. */
 final class TasbeehMotion {
     static final int PRACTICE_TAPS = 10;
-    static final double MAX_ROTATION = 1.7;
+    static final int SAMPLE_MICROS = 10_000;
+    static final double MAX_ROTATION = 3.2;
     private static final double MAX_PULSE_SECONDS = .16;
     private static final double COOLDOWN_SECONDS = .24;
     private static final double MAX_SAMPLE_GAP = .10;
     private static final double STARTUP_SECONDS = .55;
+    // A tap must stand out from how much the hand is shaking at the moment.
+    private static final double ABOVE_SHAKING = 3;
+
+    /** Keeps the sharp part of a tap and removes slow arm movement such as walking. */
+    static final class Sharp {
+        private static final double SMOOTH_SECONDS = .03;
+        private final double[][] slow = new double[2][3];
+        private double previous = Double.NaN;
+
+        double magnitude(double time, double x, double y, double z) {
+            double elapsed = time - previous;
+            boolean restart = !(elapsed > 0 && elapsed < MAX_SAMPLE_GAP);
+            previous = time;
+            double share = 1 - Math.exp(-elapsed / SMOOTH_SECONDS), sum = 0;
+            double[] value = {x, y, z};
+            for (int axis = 0; axis < 3; axis++) {
+                for (double[] stage : slow) {
+                    stage[axis] = restart ? value[axis] : stage[axis] + share * (value[axis] - stage[axis]);
+                    value[axis] -= stage[axis];
+                }
+                sum += value[axis] * value[axis];
+            }
+            return Math.sqrt(sum);
+        }
+    }
 
     static final class Profile {
         final double threshold, maximum;
@@ -61,7 +87,7 @@ final class TasbeehMotion {
                     return;
                 }
                 detector = new TasbeehMotion(new Profile(practiceThreshold, 8));
-            detector.startedAt = start;
+                detector.startedAt = start;
             }
             double peak = detector.sample(time, acceleration, rotation);
             if (peak > 0) peaks[taps++] = peak;
@@ -77,12 +103,12 @@ final class TasbeehMotion {
             Arrays.sort(sorted);
             double median = (sorted[4] + sorted[5]) / 2;
             double floor = Math.max(practiceThreshold, Math.min(.65 * median, .85 * sorted[0]));
-            return new Profile(floor, 2.2 * sorted[8]);
+            return new Profile(floor, 3 * sorted[8]);
         }
     }
 
     static final class GestureStart {
-        private static final double DOUBLE_TAP_WINDOW = .8;
+        private static final double DOUBLE_TAP_WINDOW = 1;
         private double firstTap = Double.NEGATIVE_INFINITY;
 
         boolean tap(double time) {
@@ -102,6 +128,7 @@ final class TasbeehMotion {
     private double blockedUntil = Double.NEGATIVE_INFINITY;
     private double pulseAt = Double.NaN, pulsePeak;
     private boolean ready;
+    private double shaking;
 
     TasbeehMotion(Profile profile) {
         this.profile = profile;
@@ -121,13 +148,17 @@ final class TasbeehMotion {
             pulseAt = Double.NaN;
             ready = false;
         }
+        double elapsed = Math.min(time - lastSample, MAX_SAMPLE_GAP);
         lastSample = time;
+        // Taps are short, so they barely raise this average.
+        shaking += elapsed / .8 * (Math.min(acceleration, profile.threshold) - shaking);
         if (!Double.isFinite(rotation) || rotation > MAX_ROTATION || acceleration > profile.maximum) {
             suppressThrough(time + COOLDOWN_SECONDS);
             return 0;
         }
         if (time - startedAt < STARTUP_SECONDS || time < blockedUntil) return 0;
-        if (acceleration < profile.threshold * .55) {
+        double threshold = Math.max(profile.threshold, ABOVE_SHAKING * shaking);
+        if (acceleration < threshold * .55) {
             double peak = !Double.isNaN(pulseAt) && time - pulseAt <= MAX_PULSE_SECONDS ? pulsePeak : 0;
             pulseAt = Double.NaN;
             ready = true;
@@ -141,7 +172,7 @@ final class TasbeehMotion {
             } else {
                 pulsePeak = Math.max(pulsePeak, acceleration);
             }
-        } else if (ready && acceleration >= profile.threshold) {
+        } else if (ready && acceleration >= threshold) {
             pulseAt = time;
             pulsePeak = acceleration;
             ready = false;

@@ -10,7 +10,7 @@ The APK on GitHub contains the whole library. The Play version installs a smalle
 | --- | --- |
 | Quran text and word study, hadith, tafsir, prayer, quizzes, Smart search and core search | Printed Urdu Quran pages, books and the full book-search index |
 
-**Library downloads** in the app shows progress and offers a retry. After the download, everything works offline.
+**Library downloads**, in **Books**, shows progress and offers a retry. After the download, everything works offline.
 
 ## Build and check the bundle
 
@@ -65,6 +65,7 @@ Compare these with the final build before you submit.
 | Photos | Quran Lens reads them on the device and does not keep them |
 | Files | The user can pick PDFs to read. IlmShelf keeps a copy inside the app and does not upload it. On Android the user can also pick one file for automatic backup. IlmShelf can open only the files that were picked. The backup is encrypted with the user’s passphrase, and holds prayer history, which Play may treat as religious information |
 | Connected devices | The Watch and Quran Lens pages show the name of a connected watch, headset or glasses. It is not stored or sent |
+| Problem reports | Sent only when the user reads the report and chooses an app to send it with. It holds the device model, errors, counts and, if ticked, the wrist movements of the last prayer. The address is bmtechstudios@gmail.com |
 | Physical activity | Used by the watch for prayer counting. It does not read heart rate, body sensors or Health Connect |
 | Exact alarms and notifications | Used for prayer times and counters |
 | `health` and `specialUse` foreground services | Prayer and Tasbeeh counting on the watch. Google asks for a video that shows how to start and stop each one |

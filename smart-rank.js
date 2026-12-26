@@ -108,6 +108,11 @@ const ignored = new Set(
 
 export const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
 
+/** "Isa" written next to a prayer word is the night prayer, unless a title shows it is the Prophet Isa. */
+export const clarify = (query) => query
+  .replace(/(?<!\b(?:prophet|nabi|hazrat|hazrath|jesus|sayyiduna|paighambar)\s+)\b(?:isa|esa|ishaa|esha)(?='?\s+(?:ki\s+)?(?:salah|salat|salaah|namaz|prayers?|time)\b)/gi, "isha")
+  .replace(/\b((?:pray|prayed|praying|miss|missed|offer|offered|delay|delayed)\s+(?:my\s+|the\s+)?)(?:isa|esa)\b/gi, "$1isha");
+
 /** Word forms of a plain English word. The index stores exact words. */
 function forms(word) {
   if (!/^[a-z]{3,}$/.test(word)) return [word];
@@ -210,6 +215,7 @@ export function bestQuote(body, groups, language, similarity) {
  * `meaning` is optional, so search still works when the model is not installed.
  */
 export async function smartSearch({ query, read, meaning, offset = 0, size = 12, current = () => true }) {
+  query = clarify(query);
   const groups = parse(query);
   const language = languageOf(query);
   const bounds = await read("bounds");
@@ -319,7 +325,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
     if (rows.length) results.push({ key: kind, total: Math.max(strong, Math.min(ranked.length, offset + rows.length)), rows });
   }
   results.sort((a, b) => kinds.indexOf(a.key) - kinds.indexOf(b.key));
-  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query)), events: known.events }, terms: groups.map((g) => g.word) };
+  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query), asksRuling(query)), events: known.events }, terms: groups.map((g) => g.word) };
 }
 
 const factTopic = ({ title, text, refs }) => ({
@@ -358,8 +364,11 @@ const explains = (source, refs) => {
   });
 };
 
+const asksRuling = (query) => /\b(?:halal|halala|haram|haraam|allowed|permissible|permitted|forbidden|prohibited|jaiz|makruh|sin)\b|حلال|حرام|جائز|يجوز/i.test(query);
+const givesRuling = /forb[ia]d|prohibit|unlawful|lawful|permi(?:t|ss)|allow|curse|\bsins?\b|sinful|disliked|حرام|حلال|حرم|جائز|لعن|لعنت|منع|گناہ/i;
+
 /** The answer quotes the library or states a listed fact. It never writes a ruling of its own. */
-function compose(results, groups, topic, language, factOnly) {
+function compose(results, groups, topic, language, factOnly, ruling) {
   // A passage that only shares a word does not say who, when, where or how many.
   if (factOnly && !topic) return { fact: "", points: [], confident: false };
   const pick = (kind, most) => {
@@ -369,6 +378,8 @@ function compose(results, groups, topic, language, factOnly) {
     // Checked references answer alone. Otherwise a quotation must contain the question's own words.
     if (topic && kind !== "Tafsir" && topic[kind.toLowerCase()].length) rows = rows.filter((row) => row.key);
     else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.75));
+    // Sharing a word with a passage does not say whether something is allowed.
+    if (ruling) rows = rows.filter((row) => row.key || givesRuling.test(row.preview));
     // Headings, fragments and other languages do not answer anything on their own.
     if (kind !== "Quran") rows = rows.filter((row) => row.key || languageOf(row.preview) === language && row.preview.length >= 60 && /^[\p{L}"“'‘]/u.test(row.preview) && /[.!?۔؟…]["”’')]*$/u.test(row.preview));
     if (topic && kind === "Tafsir") rows = rows.filter((row) => explains(row.source, topic.quran));

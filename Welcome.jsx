@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Geolocation } from "@capacitor/geolocation";
+import React, { lazy, Suspense, useState } from "react";
+import { currentPlace, placeProblem } from "./location.js";
 import { MapPin } from "lucide-react";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import { writeStorage } from "./app-storage.js";
@@ -7,6 +7,8 @@ import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { chooseUrdu } from "./Urdu.jsx";
 import "./welcome.css";
+
+const Permissions = lazy(() => import("./Permissions.jsx"));
 
 // What each answer sets: the Quran's languages, a book's language, and the lessons.
 const reading = {
@@ -33,11 +35,11 @@ export default function Welcome({ mode, setMode, done }) {
   async function locate() {
     setPlace("Finding location…");
     try {
-      const { coords } = await Geolocation.getCurrentPosition({ timeout: 18000 });
-      await save({ prayers: { ...readPrayers(scoped), coords: [coords.latitude, coords.longitude].map((x) => +x.toFixed(4)) } });
+      const coords = await currentPlace();
+      await save({ prayers: { ...readPrayers(scoped), coords } });
       setPlace("Location saved on this device");
-    } catch {
-      setPlace("Location unavailable. You can set it later in Prayers.");
+    } catch (error) {
+      setPlace(placeProblem(error) + " You can also set it later in Prayers.");
     }
   }
   return (
@@ -68,6 +70,7 @@ export default function Welcome({ mode, setMode, done }) {
         <button className="welcomePlace" onClick={locate}><MapPin size={19} /> Use my location</button>
         <p role="status">{place || "They are worked out on this device."}</p>
       </section>
+      <Suspense><Permissions without={["Location"]} /></Suspense>
       <section>
         <h2>Your offline library</h2>
         <p>The Quran, core books and Smart search are ready now. Any larger packs arrive by themselves. Smart search then uses them too, and you do not need to wait here.</p>

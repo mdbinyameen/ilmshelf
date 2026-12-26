@@ -68,11 +68,13 @@ final class WornMicrophone {
         reader = pipe[0];
         Thread thread = new Thread(() -> {
             byte[] sound = new byte[size];
+            Loudness loudness = new Loudness();
             try (var out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
                 record.startRecording();
                 while (recording == Thread.currentThread()) {
                     int count = record.read(sound, 0, sound.length);
                     if (count < 0) break;
+                    loudness.raise(sound, count);
                     out.write(sound, 0, count);
                 }
             } catch (IOException | IllegalStateException ended) {

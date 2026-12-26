@@ -13,7 +13,7 @@ import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
 import { stopAutoBackup, watchAutoBackup } from "./auto-backup.js";
 import { watchOpenRequests } from "./open-request.js";
 import { paintSystemBars } from "./system-bars.js";
-import { duaBooks, duaCount, duaFeed } from "./duas.js";
+import { duaBooks, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
@@ -22,8 +22,10 @@ import { readProfilePreference, readPrayers } from "./preferences.js";
 import Profiles from "./Profiles.jsx";
 import { Urdu } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
+import { CrashNotice } from "./ProblemReport.jsx";
+import { watchProblems } from "./problem-log.js";
 import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
@@ -51,7 +53,6 @@ import {
   Search,
 } from "lucide-react";
 import { Share } from "@capacitor/share";
-import { Capacitor } from "@capacitor/core";
 import "@fontsource-variable/figtree";
 import "@fontsource-variable/literata";
 import "@fontsource/amiri/arabic-400.css";
@@ -127,6 +128,7 @@ function useLocal(key, initial) {
   return [v, set];
 }
 import { hijriDate } from "./hijri.js";
+const duaSources = [["quran", "Quran"], ["", "All hadith"], ...Object.entries(duaBooks).map(([book, [name]]) => [book, name])];
 const tabs = [
   [8, "Quran", BookOpen],
   [3, "Hadith", BookMarked],
@@ -147,8 +149,8 @@ function App() {
   const rail = useSpreadWidth() && document.documentElement.dataset.xr !== "true";
   const sections = !rail ? tabs : [
     [0, "Today", House], ...tabs,
-    ...menuPages.map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
-    ...(supportsWatch ? [[9, "Watch", Watch]] : []), ["profiles", "Profiles", CircleUserRound],
+    ...menuPages(supportsWatch).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
+    ["profiles", "Profiles", CircleUserRound],
   ];
   const [mode, setMode] = useLocal("appearance", "System");
   const [savedGlass, setGlass] = useLocal("nur.glass", "Frosted");
@@ -156,6 +158,7 @@ function App() {
   useEffect(() => { document.documentElement.dataset.glass = glass; }, [glass]);
   const [welcome, setWelcome] = useState(isNewInstall);
   const [awayFromTop, setAwayFromTop] = useState(false);
+  const feedPlace = useRef(null);
   const [limit, extend] = useState(10);
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
@@ -329,7 +332,7 @@ function App() {
             .filter((card) => !chosen.length || chosen.includes(card.type)),
           ...endless(selected, limit, { verses, hadith, study: studyPool, duas: extras[0], hadithDuas }, chosen),
         ].filter((card, i, all) => i < 5 || !all.slice(0, 5).some(({ id }) => id === card.id));
-  const feedKey = iso(selected) + open?.id + mood + chosen.join(",");
+  const feedKey = iso(selected) + open?.id + mood;
   useEffect(
     () => setAwayFromTop(false),
     [feedKey, page, profilePage, research, verse, readingPlace],
@@ -346,6 +349,7 @@ function App() {
   function grow(e) {
     const el = e.currentTarget;
     setAwayFromTop(el.scrollTop > 100);
+    if (onHome) feedPlace.current = { key: feedKey, top: el.scrollTop };
     if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 4)
       extend((n) => n + 10);
   }
@@ -432,7 +436,9 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   const [stories, storyView] = useState("prophets");
+  const [learnFrom, setLearnFrom] = useState(0);
   function navigate(i) {
+    feedPlace.current = null;
     study(false);
     setSubmittedSearch("");
     setBookQuery("");
@@ -476,6 +482,7 @@ function App() {
   function openDrawerPage(destination) {
     drawer.current.close();
     if (destination === 13) storyView("prophets");
+    setLearnFrom(0);
     navigate(destination === "profiles" ? 0 : destination);
     if (destination === "profiles") profilesOpen(true);
   }
@@ -489,6 +496,17 @@ function App() {
   };
   useEffect(() => watchOpenRequests((place) => goTo.current(place)), []);
   const onHome = !page && !open && !verse && !readingPlace && !research && !profilePage;
+  // Replacing the cards would let the browser jump to the top before it finds the new first card.
+  const keepTop = useRef(null);
+  useLayoutEffect(() => {
+    if (keepTop.current !== null && deck.current) deck.current.scrollTop = keepTop.current;
+    keepTop.current = null;
+  }, [chosen.join()]);
+  // Closing a search or an ayah returns to the same card.
+  useLayoutEffect(() => {
+    const place = feedPlace.current;
+    if (onHome && deck.current && place?.key === feedKey) deck.current.scrollTop = place.top;
+  }, [onHome, feedKey]);
   const underSky = onHome && !wide && !awayFromTop;
   useEffect(() => {
     const paint = () => { if (!document.hidden) paintSystemBars({ sky: underSky, home: onHome }); };
@@ -603,6 +621,7 @@ function App() {
     extend(10);
     setMood(null);
     choose(topics);
+    keepTop.current = deck.current.scrollTop;
     requestAnimationFrame(() => go(0));
   };
   const topicBar = (
@@ -655,7 +674,7 @@ function App() {
             </div>
             {!wide && (
               <button className="todayShortcutsButton" aria-label="Search"
-                onClick={() => { go(); document.querySelector(".homeSearch input")?.focus({ preventScroll: true }); }}>
+                onClick={() => { setSubmittedSearch(""); study("all"); }}>
                 <Search size={20} />
               </button>
             )}
@@ -699,7 +718,7 @@ function App() {
           </button>
         </div>
       )}
-      {page !== 10 && <LibraryDownloads />}
+      {page === 4 && !verse && !readingPlace && <LibraryDownloads />}
       <AppRecovery key={JSON.stringify([page, profilePage, research, verse, readingPlace?.id, open?.id])} home={() => navigate(0)}>
       {profilePage ? (
         <Profiles {...{ mode, setMode, glass, setGlass }} useProfile={switchProfile} deleteProfile={deleteProfile} onRestore={returnToProfiles} />
@@ -709,7 +728,7 @@ function App() {
           initial="All"
           focusHeading={research === "all"}
           query={submittedSearch}
-          back={page === 1 ? "Explore" : null}
+          back={page === 1 ? "Explore" : "Back"}
           quranRows={quranRows}
           studyPool={studyPool}
           cards={[...all, ...extras.flat()]}
@@ -725,32 +744,19 @@ function App() {
           <QuranFinder request={lens} back={() => { openLens(null); navigate(0); }} openVerse={setVerse} openStore={openStore} />
         </React.Suspense>
       ) : page === 11 && !verse ? (
-        <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
+        <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => { setLearning("course"); navigate(learnFrom); }} />
       ) : page === 13 && !verse ? (
         <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
-      ) : page === 10 ? (
-        <LibraryDownloads manage />
       ) : page === 9 ? (
         <WatchPage send={sendReading} />
       ) : page === 6 ? (
         <main className="prayers duasPage">
           <h1>Duas</h1>
-          <div className="filters">
-            {[
-              ["quran", "Quran", extras[0].length],
-              ["", "All hadith", Object.keys(duaBooks).reduce((sum, book) => sum + duaCount(book), 0)],
-              ...Object.entries(duaBooks).map(([book, [name]]) => [book, name, duaCount(book)]),
-            ].map(([key, name, count]) => (
-              <button
-                key={key}
-                aria-pressed={duaSource === key}
-                className={duaSource === key ? "active" : ""}
-                onClick={() => showDuas(key)}
-              >
-                {name}{count > 0 && " · " + count}
-              </button>
+          <GlassBar className="glassTabs" role="group" aria-label="Dua collections" chosen={duaSources.findIndex(([key]) => key === duaSource)}>
+            {duaSources.map(([key, name]) => (
+              <button key={key} aria-pressed={duaSource === key} onClick={() => showDuas(key)}>{name}</button>
             ))}
-          </div>
+          </GlassBar>
           <div className="duaGrid">
             {duaSource === "quran" ? <Duas /> : <HadithDuas book={duaSource} openHadith={(place) => { navigate(3); setHadithPlace(place); }} />}
           </div>
@@ -771,7 +777,7 @@ function App() {
         >
           <Books
             openStories={(view) => { storyView(view); navigate(13); }}
-            openLearning={(mode) => { setReadingPlace(null); setVerse(null); navigate(11); setLearning(mode); }}
+            openLearning={(mode) => { setReadingPlace(null); setVerse(null); navigate(11); setLearning(mode); setLearnFrom(8); }}
             reference={verse}
             initialPlace={readingPlace}
             initialQuery={bookQuery}
@@ -820,18 +826,17 @@ function App() {
               placeholder="Search cards"
             />
           </label>
-          <div className="filters">
+          <GlassBar className="glassTabs many" role="group" aria-label="Kind of card" chosen={filter + 1}>
             {["All", ...types].map((t, i) => (
               <button
                 key={t}
                 aria-pressed={filter === i - 1}
-                className={filter === i - 1 ? "active" : ""}
                 onClick={() => setFilter(i - 1)}
               >
                 {t}
               </button>
             ))}
-          </div>
+          </GlassBar>
           {shownAyahs.length > 0 && (
             <div className="savedAyahs">
               <h2>Bookmarked ayahs</h2>
@@ -1147,7 +1152,6 @@ function App() {
         drawer={drawer}
         readerName={readerName}
         hasWear={supportsWatch}
-        downloads={Capacitor.isPluginAvailable("LibraryPacks")}
         openDrawerPage={openDrawerPage}
       />
       <CalendarSheet
@@ -1167,7 +1171,7 @@ function App() {
             key={label}
             aria-label={name}
             title={name}
-            className={rail && [4, supportsWatch ? 9 : "profiles"].includes(destination) ? "newGroup" : undefined}
+            className={rail && [4, "profiles"].includes(destination) ? "newGroup" : undefined}
             aria-current={(profilePage ? "profiles" : onHome ? 0 : currentTab) === destination ? "page" : undefined}
             onClick={() => rail ? openDrawerPage(destination) : navigate(destination)}
           >
@@ -1177,10 +1181,12 @@ function App() {
         ))}
         {rail && <button aria-haspopup="dialog" onClick={() => drawer.current.showModal()}><Menu size={22} />More</button>}
       </GlassBar>
+      <CrashNotice open={() => openDrawerPage("profiles")} />
       <div className="appToast" role="status">{notice}</div>
     </>
   );
 }
+watchProblems();
 initializeXR().catch(() => {});
 const root = createRoot(document.getElementById("root"));
 initializeStorage().then(() => {

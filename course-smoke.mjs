@@ -75,6 +75,13 @@ try {
   // Tajweed: the finder names a rule, the language is kept, and practice reaches a result.
   await p.getByRole("button", { name: "Tajweed", exact: true }).click();
   assert.equal(await p.locator(".courseList li").count(), 24);
+  // The phone's Back button closes the lesson first, not the whole page.
+  const goBack = () => p.evaluate(() => window.dispatchEvent(new Event("nibrasBack", { cancelable: true })));
+  await p.locator(".courseList button").first().click();
+  await p.locator(".courseLesson").waitFor();
+  await goBack();
+  await p.locator(".courseList").waitFor();
+  assert.equal(await p.locator(".courseLesson").count(), 0);
   await p.locator(".courseList button", { hasText: "Find the rule" }).click();
   await p.locator(".finder button", { hasText: "ل" }).click();
   await p.locator(".ruleFound", { hasText: "Idgham without ghunnah" }).waitFor();
@@ -99,8 +106,11 @@ try {
 
   const ayah = p.locator(".lessonArabic");
   await p.getByRole("button", { name: "Memorisation", exact: true }).click();
-  await p.locator(".lessonActions select").nth(0).selectOption("111");
-  await p.locator(".lessonActions select").nth(1).selectOption("1");
+  await click("Choose surah and ayah");
+  await p.getByLabel("Search surah").fill("ikhlas");
+  await p.locator(".ayahPickerSurahs button").first().click();
+  await click("Ayah 2");
+  await p.locator(".ayahPill b").filter({ hasText: "Al-Ikhlas" }).waitFor();
   const complete = await ayah.innerText();
   await click("Hide every other word");
   await click("Hide the full ayah");

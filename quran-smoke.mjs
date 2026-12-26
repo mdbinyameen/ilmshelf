@@ -213,6 +213,23 @@ try {
       );
       assert.match(await label.textContent(), /1:1$/);
     }
+    // Tajweed only colours the ayah. Grammar belongs to Words. Tafsir can show both languages.
+    await tajweed(p).tap();
+    for (const tab of ["Read", "Translate", "Tafsir"]) {
+      await button(tab).tap();
+      await verse.locator(".surahArabic [data-rule]").first().waitFor();
+      assert.equal(await p.locator(".studyWord, .wordRow").count(), 0, tab);
+    }
+    const tafsirs = p.getByRole("group", { name: "Tafsir language" });
+    const shownTafsirs = () => p.locator(".ayahTafsir").count();
+    assert.equal(await shownTafsirs(), 1);
+    await tafsirs.getByRole("button", { name: "Urdu" }).tap();
+    await p.locator(".ayahTafsir").nth(1).waitFor();
+    await tafsirs.getByRole("button", { name: "Urdu" }).tap();
+    assert.equal(await shownTafsirs(), 1);
+    await tafsirs.getByRole("button", { name: "English" }).tap();
+    assert.equal(await shownTafsirs(), 1);
+    await tajweed(p).tap();
     await button("Words & grammar").tap();
     await verse.getByText("ساتھ نام").waitFor();
     await verse.locator(".irab summary").tap();

@@ -56,6 +56,7 @@ public class Plan extends BroadcastReceiver {
     }
 
     static final long LISTEN_WINDOW_MS = 45 * 60_000L;
+    private static final long OPENED_WINDOW_MS = 20 * 60_000L;
     private static final long LONGEST_WINDOW_MS = 4 * 60 * 60_000L;
 
     /** Listens until the prayer time ends, because most people do not pray at its first minute. */
@@ -109,15 +110,24 @@ public class Plan extends BroadcastReceiver {
         SharedPreferences prefs = store(context);
         if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
         JSONObject prayer = openWindow(context, System.currentTimeMillis());
-        if (prayer != null) arm(context, prayer.optString("name"), prayer.optLong("at"), prayer.optLong("until"));
+        if (prayer != null) arm(context, prayer.optString("name"), prayer.optLong("at"), prayer.optLong("until"), false);
     }
 
-    private static void arm(Context context, String name, long at, long until) {
+    /** Opening the counter means a prayer is near, so wait for takbir even if this prayer was already listened for. */
+    static void listenNow(Context context) {
+        SharedPreferences prefs = store(context);
+        if (!prefs.getBoolean("auto", false) || !allowed(context) || Session.running || Counter.manual) return;
+        JSONObject prayer = currentPrayer(context);
+        long now = System.currentTimeMillis();
+        arm(context, prayer == null ? "Prayer" : prayer.optString("name"), now, now + OPENED_WINDOW_MS, true);
+    }
+
+    private static void arm(Context context, String name, long at, long until, boolean opened) {
         SharedPreferences prefs = store(context);
         if (!Session.calibrated(prefs) || at == prefs.getLong("lastArmedAt", 0)) return;
         try {
             context.startForegroundService(new Intent(context, Session.class)
-                    .putExtra("name", name).putExtra("scheduledAt", at).putExtra("until", until));
+                    .putExtra("name", name).putExtra("scheduledAt", at).putExtra("until", until).putExtra("opened", opened));
         } catch (IllegalStateException | SecurityException denied) {
             store(context).edit().putString("last", "Auto-start blocked · check watch permissions").apply();
         }
@@ -153,7 +163,7 @@ public class Plan extends BroadcastReceiver {
             long at = intent.getLongExtra("at", 0);
             long age = System.currentTimeMillis() - at;
             if (age >= 0 && "Test".equals(intent.getStringExtra("name"))) {
-                if (age < LISTEN_WINDOW_MS) arm(c, "Test", at, at + LISTEN_WINDOW_MS);
+                if (age < LISTEN_WINDOW_MS) arm(c, "Test", at, at + LISTEN_WINDOW_MS, false);
             } else if (age >= 0) armCurrent(c);
         } else if (!START.equals(intent.getAction())) {
             armCurrent(c);

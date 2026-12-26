@@ -73,7 +73,7 @@ final class Session: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegat
                     self.count += 1
                     WKInterfaceDevice.current().play(.click)
                 }
-                if self.sequence?.cue != tracker.cue { self.message = tracker.cue }
+                if self.sequence?.now != tracker.now { self.message = tracker.now }
                 self.sequence = tracker
                 if Date.now.timeIntervalSince(self.lastLive) >= 2 { self.publish(active: true) }
             }
@@ -126,7 +126,7 @@ final class Session: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegat
                 rakats: sequence.rakats, bows: sequence.bows, sujood: sequence.sujood,
                 qiyam: sequence.qiyam, sitting: sequence.sitting,
                 uncertainRakats: sequence.uncertain + (sequence.incomplete ? 1 : 0),
-                interrupted: interrupted, positions: sequence.durations)
+                interrupted: interrupted, positions: sequence.durations, steps: sequence.steps)
             last = report
             data?.save(report)
             publish(active: false)

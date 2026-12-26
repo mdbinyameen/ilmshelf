@@ -13,7 +13,8 @@ The code layout is in `docs/development.md`. These are the points that are easy 
 
 ## Look and settings
 
-- Dark mode is navy and gold on every page. Use the colour variables in `style.css` and `home.css`. `--green` is the action colour, and is gold in dark mode.
+- Dark mode is navy and gold on every page. Use the colour variables in `style.css` and `home.css`. `--green` is the action colour, and is gold in dark mode. Text on `--solid` uses `--on-solid`.
+- Every row of tabs is a `GlassBar` with the class `glassTabs`. Do not style a new one.
 - Today moves one card for each swipe (`home.css`, scroll snap). Every new kind of block in `.deck` needs a snap point.
 - Keep one row of topics at the top of Today and one row of sections at the bottom. From 580 px wide, all sections move to a rail on the left, and the bottom row goes. The user removed extra icon rows because they were confusing.
 - Ayahs have no box or coloured background. A short gold line closes them.
@@ -40,7 +41,7 @@ Pages of the reader's own PDFs come from `pdf-search.js` and stay in their own s
 
 ## Quran Lens
 
-The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
+The code is in `features/quran-ai/` and `QuranVoice.java`. Photos are read on the device. A picture always shows many ayahs: `layout.js` finds each page and removes frames and lines, and each page is read by itself. Test changes with a real photo of an open mushaf, not only with drawn lines. Listening uses the phone's speech service, which may send audio to its provider. Keep that statement in `public/privacy.html` correct. `WornMicrophone.java` feeds the speech service from glasses or earbuds on Android 13 and later.
 
 ## Phone assistant
 

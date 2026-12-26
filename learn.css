@@ -95,8 +95,6 @@ html[data-theme="Dark"] :is(.storyPath li, .story) { --tone: #373f74; --tone-dee
 }
 @media (min-width: 760px) { .storyChapter { flex-basis: 74%; } .courseOptions { grid-template-columns: 1fr 1fr; } }
 .storiesLink { width: 100%; min-height: 56px; margin: 8px 0 16px; border-radius: 16px; font-weight: 600; color: var(--paper); background: var(--green); }
-#root .learningModes { display: flex; gap: 8px; margin: 14px -24px 20px; padding: 2px 24px; overflow-x: auto; scrollbar-width: none; }
-#root .learningModes button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; }
 .courseLesson > button:first-child, .story > button:first-child { justify-content: flex-start; min-height: 44px; }
 .storyPath button { box-sizing: border-box; }
 #root .research .digest.answer { display: block; text-align: start; }
@@ -113,8 +111,6 @@ html[data-theme="Dark"] :is(.storyPath li, .story) { --tone: #373f74; --tone-dee
 #root .pageSurface .surahAyah.verseStudy { padding: 10px 4px 0; border: 0; background: none; }
 .pageSurface .surahAyah.verseStudy::after { content: ""; display: block; width: 44px; height: 1px; margin: 26px auto 14px; background: var(--gold); opacity: .7; }
 .hadithDuas summary { display: block; }
-.duasPage .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-#root .duasPage .filters button { flex: none; width: auto; min-height: 44px; padding-inline: 14px; white-space: nowrap; }
 
 /* Full tellings under each story */
 #root .storySources { margin: 22px 0; text-align: start; }

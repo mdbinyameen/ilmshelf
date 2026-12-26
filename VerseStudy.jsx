@@ -442,12 +442,22 @@ export function coloured(spans) {
   );
 }
 
+/** The names of the Tajweed rules used in an ayah, in their colours. */
+export function ColourKey({ segments }) {
+  return (
+    <div className="ruleKey">
+      {[...new Set(segments.map(([rule]) => rule).filter(Boolean))].map((rule) => (
+        <span key={rule} data-rule={tone(rule)}>{rules[rule]}</span>
+      ))}
+    </div>
+  );
+}
+
 function WordStudy({
   words,
   surah,
   ayah,
   segments,
-  list, // every word below the ayah, or only the chosen one
   tajweed: taj,
   english,
   urdu: showUrdu,
@@ -468,8 +478,8 @@ function WordStudy({
   }
   useEffect(() => {
     if (selected === null || notes === null) return;
-    selectedRow.current?.scrollIntoView({ block: list ? "start" : "center" });
-  }, [selected, notes, list]);
+    selectedRow.current?.scrollIntoView({ block: "start" });
+  }, [selected, notes]);
   useEffect(() => {
     let active = true;
     loadNotes().then(
@@ -503,19 +513,11 @@ function WordStudy({
       </p>
       {taj &&
         (groups ? (
-          <div className="ruleKey">
-            {[...new Set(segments.map(([rule]) => rule).filter(Boolean))].map(
-              (rule) => (
-                <span key={rule} data-rule={tone(rule)}>
-                  {rules[rule]}
-                </span>
-              ),
-            )}
-          </div>
+          <ColourKey segments={segments} />
         ) : (
           <small>Colour annotations unavailable for this ayah.</small>
         ))}
-      {list && <DependencyTree {...{ words, surah, ayah, selected, select }} />}
+      <DependencyTree {...{ words, surah, ayah, selected, select }} />
       <div className="wordStudy">
         <small>
           {notes === false
@@ -525,7 +527,6 @@ function WordStudy({
               : "Opening Urdu meanings…"}
         </small>
         {words.map(([word, meaning, tags, analysis], i) => {
-          if (!list && i !== selected) return null;
           const [urdu, root, features, form] =
             notes?.[surah - 1]?.[ayah - 1]?.[i] || [];
           const expanded = selected === i;
@@ -610,7 +611,6 @@ export default function VerseStudy({
   arabic,
   onVerse,
   initialWord,
-  words: list,
   tajweed,
   english,
   urdu,
@@ -641,7 +641,7 @@ export default function VerseStudy({
         ) : (
           <>
             <WordStudy
-              {...{ words, surah, ayah, segments, list, tajweed, english, urdu, initialWord, onVerse }}
+              {...{ words, surah, ayah, segments, tajweed, english, urdu, initialWord, onVerse }}
             />
             <small>
               Word meanings and Tajweed · Quranic Arabic Corpus ·{" "}

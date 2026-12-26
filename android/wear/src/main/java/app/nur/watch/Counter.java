@@ -48,7 +48,7 @@ public class Counter extends Activity  {
     private ScrollView scroll;
     private int count, type, bows, sujood;
     private long lastSample;
-    private boolean active, liveShown;
+    private boolean active, liveShown, opened = true;
     private Calibration calibration;
     private final Runnable watchdog = new Runnable() {
         public void run() {
@@ -261,7 +261,7 @@ public class Counter extends Activity  {
         sessionHeading.setTextColor(NibrasTile.BRASS);
         sessionHeading.setMaxLines(1);
         sessionHeading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        sessionCount = text(content, screen < 205 ? 40 : 46);
+        sessionCount = text(content, screen < 205 ? 36 : 40);
         sessionCount.setTypeface(getResources().getFont(R.font.literata));
         sessionCount.setIncludeFontPadding(false);
         sujoodDots = text(content, 15);
@@ -334,6 +334,7 @@ public class Counter extends Activity  {
                 .setTitle("Prayer help")
                 .setMessage("Calibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
                         + "Start in Qiyam. Rakats are counted from your movements. Review any marked uncertain.\n\n"
+                        + "With Auto on, raise your hands for takbir and counting starts. Two pulses confirm it. Opening this screen also makes the watch listen for 20 minutes.\n\n"
                         + "Auto listens through each synced prayer time, or 45 min when the battery is low. It stops soon after your prayer. The 12-hour mode uses more battery.")
                 .setPositiveButton("Done", null).show();
     }
@@ -371,8 +372,11 @@ public class Counter extends Activity  {
             else startCalibration();
         } else if (prefs.getBoolean("auto",false)) {
             if (!prefs.getBoolean("askedMotion",false)) permissionReady();
+            // First, because it needs less proof than listening that nobody asked for.
+            if (opened) Plan.listenNow(this);
             Plan.armCurrent(this);
         }
+        opened = false;
         Reports.sync(this);
         Wearable.getDataClient(this).getDataItems().addOnSuccessListener(items -> {
             try { for(DataItem item:items) Sync.read(this,item); }
@@ -397,6 +401,7 @@ public class Counter extends Activity  {
         trial.setText(pending ? "Cancel test" : "Test in 1 min");
         String blocker = Plan.autoBlocker(this);
         nextTime.setText(blocker != null && !"Off".equals(blocker) ? blocker : upcoming);
+        if (enabled && blocker != null && !active) status.setText("Auto needs: " + blocker);
         auto.setText(enabled ? "Disable auto" : "Enable auto");
         boolean running = Session.running;
         allDay.setVisibility(running || active ? View.GONE : View.VISIBLE);
@@ -437,11 +442,18 @@ public class Counter extends Activity  {
         String phase = prefs.getString("sessionPhase", "");
         int extra = prefs.getInt("sessionExtra",0);
         int uncertain = prefs.getInt("sessionUncertain",0);
-        String cue = armed ? ("Ruku".equals(phase) ? "Waiting for Ruku" : phase) : phase;
+        String next = prefs.getString("sessionNext", "");
+        String after = next.isEmpty() || next.equals(phase) ? "" : "Next: " + next;
+        String cue = armed && "Ruku".equals(next) ? "Raise your hands for takbir" : phase;
         String warning = extra > 0 ? "+" + extra + " Sujood" : "";
         if (uncertain > 0) warning += (warning.isEmpty() ? "" : " · ") + uncertain + " uncertain";
-        sessionPhase.setText(warning.isEmpty() ? cue : warning);
-        showNextPosition(running ? phase : "");
+        String below = !warning.isEmpty() ? warning : armed || !running ? "" : after;
+        android.text.SpannableString shown = new android.text.SpannableString(
+                !running && !warning.isEmpty() ? warning : below.isEmpty() ? cue : cue + "\n" + below);
+        int second = shown.toString().indexOf('\n');
+        if (second > 0) shown.setSpan(new android.text.style.RelativeSizeSpan(.8f), second, shown.length(), 0);
+        sessionPhase.setText(shown);
+        showPosition(running ? phase : "");
         prayerTools.setVisibility(running || active ? View.GONE : View.VISIBLE);
         if (running && settingsDialog.isShowing()) settingsDialog.dismiss();
         String result = prefs.getString("last", "");
@@ -464,11 +476,11 @@ public class Counter extends Activity  {
     private static int positionIcon(String phase) {
         if (phase.contains("Ruku")) return R.drawable.ic_bow;
         if (phase.contains("ujood")) return R.drawable.ic_sujood;
-        if (phase.startsWith("Jalsah")) return R.drawable.ic_sitting;
+        if (phase.startsWith("Jalsah") || phase.startsWith("Tashahhud")) return R.drawable.ic_sitting;
         return R.drawable.ic_qiyam;
     }
 
-    private void showNextPosition(String phase) {
+    private void showPosition(String phase) {
         android.graphics.drawable.Drawable icon = phase.isEmpty() ? null : getDrawable(positionIcon(phase)).mutate();
         if (icon != null) {
             icon.setBounds(0, 0, dp(26), dp(26));
@@ -525,7 +537,6 @@ public class Counter extends Activity  {
         metric.setContentDescription(count < 0 ? name + " unavailable" : count + " detected " + name);
     }
 
-    private android.app.AlertDialog prayerPicker;
     private Intent pendingSession;
     private boolean permissionReady() {
         if (checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION)
@@ -720,39 +731,10 @@ public class Counter extends Activity  {
                     .putExtra("manual", true).putExtra(Session.TRACE_EXTRA, true));
             return;
         }
-        if (prayerPicker != null && prayerPicker.isShowing()) return;
+        // Counting starts at once. The time of day gives the prayer, and its type is chosen in Settings.
         JSONObject current = Plan.currentPrayer(this);
-        String currentName = current == null ? "" : current.optString("name");
-        java.util.ArrayList<String> choices = new java.util.ArrayList<>(java.util.Arrays.asList(Reports.PRAYERS));
-        if (choices.remove(currentName)) choices.add(0, currentName);
-        choices.add("Other prayer");
-        String[] labels = choices.toArray(new String[0]);
-        if (currentName.equals(labels[0])) labels[0] += " · now";
-        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Choose prayer")
-                .setItems(labels, (dialog, selected) -> {
-                    Intent session = new Intent(this, Session.class)
-                            .putExtra("name", KINDS[type]).putExtra("manual", true);
-                    String choice = choices.get(selected);
-                    int suggested = 0;
-                    if (!"Other prayer".equals(choice)) {
-                        session.putExtra("prayer", choice);
-                        if (type == 0) suggested = "Fajr".equals(choice) ? 2 : "Maghrib".equals(choice) ? 3 : 4;
-                    }
-                    chooseRakatTarget(session, suggested);
-                }).setNegativeButton("Cancel", null).show();
-    }
-
-    private void chooseRakatTarget(Intent session, int suggested) {
-        java.util.ArrayList<Integer> targets = new java.util.ArrayList<>(java.util.Arrays.asList(1, 2, 3, 4, 0));
-        if (suggested > 0) {
-            targets.remove(Integer.valueOf(suggested));
-            targets.add(0, suggested);
-        }
-        String[] labels = targets.stream().map(target -> target == 0 ? "Open count"
-                : target + (target == 1 ? " rakat" : " rakats")).toArray(String[]::new);
-        prayerPicker = new android.app.AlertDialog.Builder(this).setTitle("Rakat target")
-                .setItems(labels, (dialog, selected) ->
-                        launchSession(session.putExtra(Session.RAKAT_TARGET, targets.get(selected).intValue())))
-                .setNegativeButton("Cancel", null).show();
+        Intent session = new Intent(this, Session.class).putExtra("name", KINDS[type]).putExtra("manual", true);
+        if (current != null) session.putExtra("prayer", current.optString("name"));
+        launchSession(session);
     }
 }

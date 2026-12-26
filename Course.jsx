@@ -5,6 +5,7 @@ import { lessons, planEnd, schedule, shows } from "./course.js";
 import { unpack } from "./library-data.js";
 import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
+import { useBack } from "./back.js";
 import names from "./tools/surah-names.json" with { type: "json" };
 
 const KEY = "quran.course";
@@ -108,6 +109,7 @@ function Verse({ reference, note, rule, openVerse }) {
 
 function Lesson({ lesson, course, update, openVerse, close, next }) {
   const [step, go] = useState("learn");
+  useBack(step === "quiz" ? () => go("learn") : close);
   const record = (word) => (right) => update((old) => ({ cards: { ...old.cards, [word]: schedule(old.cards[word], right) } }));
   const items = useMemo(() => step === "quiz" ? [
     ...lesson.words.map((word) => wordQuestion(word, record(word[0]))),

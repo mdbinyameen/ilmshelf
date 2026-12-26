@@ -102,6 +102,9 @@ Pull requests run three workflows:
 | Tafsir, hadith and books | `Books.jsx`, `Hadith.jsx`, `page-turn.js` |
 | Duas | `duas.js`, `dua-list.json`, `Learning.jsx` |
 | Urdu and Roman Urdu | `Urdu.jsx`, `urdu-roman.js`, `public/roman-words.json` |
+| Problem reports | `ProblemReport.jsx`, `problem-log.js`, `ProblemReport.java`, `Diagnostics.java` on the watch |
+| Permissions and location | `Permissions.jsx`, `location.js`, `compass.js`, `LensDevices.java` |
+| Back button | `back.js` |
 | Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js` |
 | Your own PDFs | `MyPdfs.jsx`, `my-pdfs.js`, `pdf-text.js`, `pdf-store.js`, `pdf-search.js` |
 | Command line and MCP server | `agent/`, `.claude-plugin/`, `packaged-file.js` |
@@ -109,7 +112,7 @@ Pull requests run three workflows:
 | Book search | `hybrid-search.js`, `hybrid-format.js`, `hybrid-ranking.js`, `passage-text.js`, `search-worker.js` |
 | Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
 | Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
-| Quran Lens | `features/quran-ai/`, `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
+| Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran, and `recite.js` follows a recitation in Memorisation), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
 | Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
 | Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
 | Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |

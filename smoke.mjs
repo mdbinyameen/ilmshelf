@@ -130,12 +130,13 @@ try {
     await page.getByText("Hadith 13", { exact: true }).waitFor();
     await find("input").fill("رسول");
     await page.getByText(/matches/).waitFor();
-    await page.getByText("Archive scans").click();
-    await page
-      .locator("select")
-      .selectOption({ label: "1 Sahih Bukhari Urdu Vol 1" });
-    await find("input").fill("125");
-    await page.getByText("PDF page 125", { exact: true }).waitFor();
+    // Printed volumes are only in Books.
+    assert.equal(await page.getByText("Archive scans").count(), 0);
+    await page.getByRole("button", { name: "Open menu" }).first().click();
+    await page.getByRole("button", { name: "Books", exact: true }).first().click();
+    await page.getByText(/^Original print editions/).click();
+    await page.getByRole("button", { name: /^Sahih al-Bukhari · Urdu/ }).first().click();
+    await page.getByRole("button", { name: /Read from the beginning/ }).click();
     // Printed pages come from the reader's own PDF. The app only offers a web search for the book.
     const web = new URL(await page.getByRole("link", { name: "Find this book" }).getAttribute("href"));
     assert.equal(web.origin + web.pathname, "https://www.google.com/search");
@@ -143,7 +144,7 @@ try {
     assert.doesNotMatch(web.searchParams.get("q"), /pdf|free|download/i);
     assert.equal(await page.locator('a[href*="archive.org"]').count(), 0);
     await page.screenshot({ path: ".tools/scan.png" });
-    await page.getByText("Numbered texts").click();
+    await page.getByRole("button", { name: "Hadith", exact: true }).first().click();
     await page.getByText("Hadith 1", { exact: true }).waitFor();
 
     console.log(

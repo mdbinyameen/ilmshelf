@@ -152,6 +152,25 @@ try {
     await p.locator(".paperPage").press("Enter");
     await button("Close book").click();
     await p.locator(".paperReader").waitFor({ state: "detached" });
+    // The tafsir beside an ayah opens as a book, and closing it returns to that ayah.
+    await button("Quran").click();
+    await p.locator(".surahRow").first().click();
+    await button("Tafsir").click();
+    await button("Read as a book").click();
+    await p.locator(".paperFlow p").first().waitFor();
+    await button("Close book").click();
+    await p.locator(".paperReader").waitFor({ state: "detached" });
+    await p.locator(".ayahTafsir").first().waitFor();
+    // A surah opens as a book in Arabic, and the reader returns to the ayah of the last page.
+    await button("Back").click();
+    await p.locator(".surahRow").nth(66).click();
+    await button("Surah as a book").click();
+    await p.locator(".paperFlow > span").nth(29).waitFor();
+    await p.keyboard.press("ArrowLeft");
+    await p.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector(".paperFlow")).transform).m41 > 0);
+    await p.locator(".paperPage").press("Enter");
+    await button("Close book").click();
+    await p.locator(".paperReader").waitFor({ state: "detached" });
     console.log("Paper reader and PDF checks passed", width, native ? "phone" : "web");
     await p.close();
   }
