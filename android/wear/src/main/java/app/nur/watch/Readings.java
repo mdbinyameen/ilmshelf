@@ -18,8 +18,7 @@ public class Readings extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         ScrollView scroll = new ScrollView(this);
-        boolean ayah = "Ayah".equals(getIntent().getStringExtra(EXTRA_SECTION));
-        scroll.setBackgroundColor(ayah ? NibrasTile.OLIVE : NibrasTile.INK);
+        Sky.behind(scroll, Sky.READ);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout panel = new LinearLayout(this);
@@ -46,7 +45,7 @@ public class Readings extends Activity {
                 all.setAllCaps(false);
                 all.setTextColor(NibrasTile.CREAM);
                 all.setTypeface(getResources().getFont(R.font.figtree));
-                all.setBackgroundTintList(android.content.res.ColorStateList.valueOf(NibrasTile.TRACK));
+                Sky.roundButton(all);
                 all.setOnClickListener(view -> startActivity(new Intent(this, Readings.class)));
                 panel.addView(all, new LinearLayout.LayoutParams(-1, dp(48)));
                 return;

@@ -42,7 +42,7 @@ const synonyms = [
   "repent repents repentance repented tawbah tawba توبہ توبة",
   "dua duas supplication supplications supplicate invocation invocations دعا دعاء",
   "mosque masjid mosques مسجد",
-  "friday jumuah jummah جمعہ الجمعة",
+  "friday jumuah jummah jumma jumah juma jumua جمعہ الجمعة",
   "women woman female عورت خواتین نساء",
   "menstruation menses menstrual menstruating periods حیض",
   "parents parent والدین والدين الوالدين",
@@ -115,6 +115,9 @@ export const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [
 /** "Isa" written next to a prayer word is the night prayer, unless a title shows it is the Prophet Isa. */
 export const clarify = (query) => query
   .replace(/(?<!\b(?:prophet|nabi|hazrat|hazrath|jesus|sayyiduna|paighambar)\s+)\b(?:isa|esa|ishaa|esha)(?='?\s+(?:ki\s+)?(?:salah|salat|salaah|namaz|prayers?|time)\b)/gi, "isha")
+  // Marks inside a word and a stray space would split these into parts that mean nothing.
+  .replace(/\b(rak|jumu)[’'‘`ʿ]+(?=a)/gi, "$1")
+  .replace(/\b(?:rka|rak|raka) ?t(s?)\b/gi, "rakat$1")
   .replace(/\b((?:pray|prayed|praying|miss|missed|offer|offered|delay|delayed)\s+(?:my\s+|the\s+)?)(?:isa|esa)\b/gi, "$1isha");
 
 /** Word forms of a plain English word. The index stores exact words. */

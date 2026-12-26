@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { readStorage, writeStorage } from "./app-storage.js";
-import { backupName, keepKey, packBackup } from "./backup-encryption.js";
+import { autoBackupName, keepKey, packBackup } from "./backup-encryption.js";
 import { profileBackup } from "./preferences.js";
 import { active, profiles } from "./profiles.js";
 
@@ -66,7 +66,7 @@ async function moveKey({ key: old, ...kept }) {
 
 export async function startAutoBackup(passphrase) {
   const { salt, key: secret } = await keepKey(passphrase);
-  const { uri, name } = await Native.create({ name: backupName });
+  const { uri, name } = await Native.create({ name: autoBackupName });
   try {
     await Native.keepKey({ salt, key: secret });
     await keep({ salt, uri, name });

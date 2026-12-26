@@ -660,7 +660,7 @@ function App() {
   );
   if (welcome) return (
     <React.Suspense fallback={null}>
-      <Welcome mode={mode} setMode={setMode} done={() => { setStorage("nur.setup", "1").catch(() => {}); setWelcome(false); }} />
+      <Welcome mode={mode} setMode={setMode} onRestore={() => location.reload()} done={() => { setStorage("nur.setup", "1").catch(() => {}); setWelcome(false); }} />
     </React.Suspense>
   );
   return (

@@ -119,7 +119,7 @@ Pull requests run three workflows:
 | Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran and the ayah under the mark, and `recite.js` follows a recitation in Memorisation), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
 | Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
 | Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
-| Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |
+| Backup | `ProfileData.jsx`, `RestoreBackup.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |
 | Watch sync | `watch-sync.js`, `WatchReports.jsx`, `PrayerBridge.java` |
 | Android XR | `XRSpatialHost.kt`, `XRBridge.java`, `xr.js`, `xr.css` |
 | Wear OS | `android/wear/src/main/java/app/nur/watch/` |

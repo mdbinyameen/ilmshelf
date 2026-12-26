@@ -90,7 +90,7 @@ try {
   assert.equal(await kept(), null);
   await p.evaluate(() => { window.cancelled = false; });
   await on.click();
-  await p.getByText(/^On\. Saving to ilmshelf-backup\.ilmshelf\. Last saved/).waitFor();
+  await p.getByText(/^On\. Saving to ilmshelf-auto-backup\.ilmshelf\. Last saved/).waitFor();
   assert.ok(!JSON.stringify(await kept()).includes(passphrase));
   assert.equal((await kept()).key, undefined, "The key is only in Android's key store");
   const open = async () => JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase)).profiles[0].records;
@@ -112,7 +112,7 @@ try {
   await p.waitForFunction(() => window.stored("nur.autoBackup").failed === false);
   await p.evaluate(() => { window.full = true; });
   await tap("Back up now");
-  await p.getByText(/^Could not save to ilmshelf-backup\.ilmshelf/).waitFor();
+  await p.getByText(/^Could not save to ilmshelf-auto-backup\.ilmshelf/).waitFor();
   await p.evaluate(() => { window.full = false; });
   await leave();
   await p.waitForFunction(() => window.files.length === 3 && window.stored("nur.autoBackup").failed === false);
@@ -143,7 +143,8 @@ try {
   await p.getByRole("button", { name: "Delete this profile", exact: true }).waitFor();
   await tap("Back up now");
   await p.waitForFunction(() => window.files.length > 0);
-  const both = JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase));
+  const saved = await p.evaluate(() => window.files.at(-1));
+  const both = JSON.parse(await decryptBackup(JSON.parse(saved), passphrase));
   assert.deepEqual(both.profiles.map(({ name }) => name), ["Me", "Zaynab"]);
   assert.equal(both.active, both.profiles[1].id);
   p.once("dialog", (dialog) => dialog.accept());
@@ -189,6 +190,22 @@ try {
   await broken.getByRole("button", { name: "Start reading" }).click();
   await broken.getByRole("main", { name: "Today’s readings" }).waitFor();
   assert.equal(await broken.evaluate(() => JSON.parse(sessionStorage.getItem("device"))["ilmshelf.state.v1.damaged"]), '{"profiles":');
+
+  // A new install can start from a backup, on the setup page.
+  const fresh = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  fresh.setDefaultTimeout(8000);
+  await fresh.addInitScript(android);
+  await fresh.addInitScript(() => localStorage.removeItem("nur.setup"));
+  await fresh.goto(url);
+  await fresh.getByText("Used IlmShelf before? Restore a backup").click();
+  await fresh.getByLabel("Backup file").setInputFiles({ name: "ilmshelf-backup.ilmshelf", mimeType: "application/octet-stream", buffer: Buffer.from(saved) });
+  await fresh.getByLabel("Passphrase of this backup").fill(passphrase);
+  if (process.env.SHOTS) await fresh.screenshot({ path: process.env.SHOTS + "/restore.png" });
+  fresh.once("dialog", (dialog) => dialog.accept());
+  await fresh.getByRole("button", { name: "Unlock and restore" }).click();
+  await fresh.getByRole("main", { name: "Today’s readings" }).waitFor();
+  assert.equal((await fresh.evaluate(() => window.stored("profiles"))).default, "Me");
+  assert.equal(await fresh.getByRole("button", { name: "Start reading" }).count(), 0);
   console.log("Backup, profile and recovery checks passed");
 } finally {
   await browser.close();

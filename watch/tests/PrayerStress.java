@@ -202,7 +202,73 @@ final class PrayerStress {
         }
     }
 
+    /** From the second rakat the folded hands lie differently from calibration. Standing up must still be noticed. */
+    private static void foldedDifferently() {
+        for (double degrees : new double[]{30, 45, 60}) {
+            int right = 0, stuck = 0, prayers = 0;
+            for (int seed = 0; prayers < 400; seed++) {
+                PrayerStress prayer = new PrayerStress(seed * 19L + 7, false, 5);
+                if (!prayer.pressure) continue;
+                prayers++;
+                for (int i = 1; i <= 4; i++) {
+                    if (i == 2) prayer.habit[Pair.STAND] = prayer.turned(POSES[Pair.STAND], degrees);
+                    prayer.hold(Pair.STAND, prayer.between(8, 25));
+                    if (!prayer.pair.now().equals(Pair.QIYAM)) stuck++;
+                    prayer.hold(Pair.BOW, prayer.between(2, 6));
+                    prayer.hold(Pair.ARMS_DOWN, prayer.between(.5, 3));
+                    prayer.sujood(prayer.between(2, 7));
+                    prayer.hold(Pair.SIT, prayer.between(1, 4));
+                    prayer.sujood(prayer.between(2, 7));
+                    if (i == 2) prayer.tashahhud(25);
+                    if (i == 4) prayer.tashahhud(40);
+                }
+                prayer.pair.finish();
+                if (prayer.pair.rakats == 4) right++;
+            }
+            System.out.printf("Hands folded %.0f° differently from the second rakat: %.0f%% rakats right, %d of %d stands missed%n", degrees, right / 4., stuck, prayers * 4);
+            assert right > 340 && stuck < 240 : "Stuck after the second sujood";
+        }
+    }
+
+    private double[] turned(double[] v, double degrees) {
+        double[] r = unit(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+        double d = Pair.dot(v, r), a = Math.toRadians(degrees);
+        r = unit(r[0] - d * v[0], r[1] - d * v[1], r[2] - d * v[2]);
+        return unit(Math.cos(a) * v[0] + Math.sin(a) * r[0], Math.cos(a) * v[1] + Math.sin(a) * r[1], Math.cos(a) * v[2] + Math.sin(a) * r[2]);
+    }
+
+    /** The optional alert must stay quiet in a complete prayer and speak when a position is left out. */
+    private static void missedAlert() {
+        for (boolean likeFloor : new boolean[]{false, true}) {
+            int runs = 1000, falseAlarms = 0, sujood = 0, ruku = 0;
+            for (int seed = 0; seed < runs; seed++) for (int left = 0; left < 3; left++) {
+                PrayerStress prayer = new PrayerStress(seed * 23L + 11, false, 5);
+                if (likeFloor) prayer.habit[Pair.SIT] = prayer.near(prayer.habit[Pair.DOWN], 6);
+                for (int i = 1; i <= 2; i++) {
+                    prayer.hold(Pair.STAND, prayer.between(8, 20));
+                    if (left != 2 || i == 1) prayer.hold(Pair.BOW, prayer.between(1.5, 6));
+                    if (left != 2 || i == 1) prayer.hold(Pair.ARMS_DOWN, prayer.between(.5, 3));
+                    prayer.sujood(prayer.between(2, 7));
+                    if (left != 1 || i == 2) {
+                        prayer.hold(Pair.SIT, prayer.between(1, 4));
+                        prayer.sujood(prayer.between(2, 7));
+                    }
+                }
+                prayer.tashahhud(30);
+                String missed = prayer.pair.missedPosition;
+                if (left == 0 && !missed.isEmpty()) falseAlarms++;
+                if (left == 1 && missed.equals("Sujood")) sujood++;
+                if (left == 2 && missed.equals("Ruku")) ruku++;
+            }
+            System.out.printf("Missed position alert, sitting %s: %.1f%% false alarms, %.0f%% of left-out sujood, %.0f%% of left-out ruku%n",
+                    likeFloor ? "like sujood" : "clear", falseAlarms * 100. / runs, sujood * 100. / runs, ruku * 100. / runs);
+            assert likeFloor || falseAlarms < .03 * runs && sujood > .85 * runs && ruku > .9 * runs : "Missed position alert is unreliable";
+        }
+    }
+
     public static void main(String[] args) {
+        missedAlert();
+        foldedDifferently();
         standingLikeSujood();
         sameHand();
         easyTakbir();
@@ -211,7 +277,7 @@ final class PrayerStress {
         int early = 0;
         for (boolean armed : new boolean[]{false, true})
             for (int rakats = 2; rakats <= 4; rakats++) {
-                int right = 0, extra = 0, over = 0, silent = 0, ended = 0;
+                int right = 0, extra = 0, over = 0, silent = 0, ended = 0, positions = 0;
                 boolean auto = armed;
                 int length = rakats;
                 PrayerStress[] results = java.util.stream.IntStream.range(0, runs).parallel().mapToObj(seed -> {
@@ -221,6 +287,7 @@ final class PrayerStress {
                 }).toArray(PrayerStress[]::new);
                 for (PrayerStress prayer : results) {
                     Pair p = prayer.pair;
+                    if (p.rakats == rakats && java.util.Arrays.equals(p.entered, new int[]{rakats, rakats, rakats, rakats, rakats, rakats, rakats})) positions++;
                     if (p.ended && !prayer.endedEarly) ended++;
                     if (prayer.endedEarly) early++;
                     int counted = p.rakats;
@@ -230,8 +297,8 @@ final class PrayerStress {
                     if (p.extraSujood > 0) extra++;
                 }
                 lowest = Math.min(lowest, right / (double) runs);
-                System.out.printf("%s %d rakats: %.1f%% exact, %.1f%% too many, %.1f%% false extra sujood, %.1f%% wrong with no warning, %.1f%% end noticed%n",
-                        armed ? "auto  " : "manual", rakats, 100.0*right/runs, 100.0*over/runs, 100.0*extra/runs, 100.0*silent/runs, 100.0*ended/runs);
+                System.out.printf("%s %d rakats: %.1f%% exact, %.1f%% too many, %.1f%% false extra sujood, %.1f%% wrong with no warning, %.1f%% end noticed, %.1f%% every position counted%n",
+                        armed ? "auto  " : "manual", rakats, 100.0*right/runs, 100.0*over/runs, 100.0*extra/runs, 100.0*silent/runs, 100.0*ended/runs, 100.0*positions/runs);
             }
         System.out.println("Ended too early: " + early);
         // The hand often lies differently in sujood than it did in calibration. The count must not stay in the first rakat.

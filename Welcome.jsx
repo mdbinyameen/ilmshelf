@@ -6,6 +6,7 @@ import { writeStorage } from "./app-storage.js";
 import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { chooseUrdu } from "./Urdu.jsx";
+import RestoreBackup from "./RestoreBackup.jsx";
 import "./welcome.css";
 
 const Permissions = lazy(() => import("./Permissions.jsx"));
@@ -23,7 +24,7 @@ const save = (values) => writeStorage(Object.fromEntries(
 )).catch(() => {}); // app-storage.js reports a failed save
 
 /** Shown once after a new install. Every answer is optional and can be changed later. */
-export default function Welcome({ mode, setMode, done }) {
+export default function Welcome({ mode, setMode, done, onRestore }) {
   const [language, setLanguage] = useState("Both");
   const [place, setPlace] = useState("");
   function choose(id) {
@@ -48,6 +49,13 @@ export default function Welcome({ mode, setMode, done }) {
         <h1>Assalamu alaikum</h1>
         <p>Set up IlmShelf. You can change all of this later.</p>
       </header>
+      <section>
+        <details className="welcomeRestore">
+          <summary>Used IlmShelf before? Restore a backup</summary>
+          <p>Choose your backup file, then enter its passphrase. It brings back your profiles, bookmarks, prayer log and settings.</p>
+          <RestoreBackup onRestore={onRestore} />
+        </details>
+      </section>
       <section>
         <h2 id="welcome-language">I want to read in</h2>
         <div className="welcomeLanguages" role="group" aria-labelledby="welcome-language">

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Capacitor } from "@capacitor/core";
-import { decryptBackup, encryptBackup } from "./backup-encryption.js";
+import { decryptBackup, encryptBackup, unlockBackup } from "./backup-encryption.js";
 import { upcomingPrayerReminders } from "./prayer-reminders.js";
 
 test("encrypted backups restore Unicode and require the original passphrase", async () => {
@@ -13,6 +13,11 @@ test("encrypted backups restore Unicode and require the original passphrase", as
   assert.doesNotMatch(encrypted, /Fajr|الفاتحة/);
   assert.equal(await decryptBackup(JSON.parse(encrypted), passphrase), text);
   await assert.rejects(decryptBackup(JSON.parse(encrypted), "different passphrase"));
+  // A phone keyboard adds a capital or a space, now or when the backup was made.
+  for (const typed of ["Quiet morning reading", "quiet morning reading ", " Quiet morning reading "])
+    assert.equal(await unlockBackup(JSON.parse(encrypted), typed), text);
+  assert.equal(await unlockBackup(JSON.parse(await encryptBackup(text, "Quiet morning reading ")), passphrase), text);
+  await assert.rejects(unlockBackup(JSON.parse(encrypted), "quiet morning readings"));
 });
 
 test("prayer reminders use future valid times and fit into the phone notification limit", () => {

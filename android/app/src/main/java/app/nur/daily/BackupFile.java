@@ -25,7 +25,7 @@ import javax.crypto.spec.SecretKeySpec;
 @CapacitorPlugin(name="BackupFile")
 public class BackupFile extends Plugin {
     private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-    private static final String FILE = "ilmshelf-backup.ilmshelf";
+    private static final String FILE = "ilmshelf-auto-backup.ilmshelf";
     private static final ExecutorService files = Executors.newSingleThreadExecutor();
 
     private ContentResolver resolver() { return getContext().getContentResolver(); }

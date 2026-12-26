@@ -22,6 +22,8 @@ final class Pair {
     final double[] seconds = new double[7];
     private static final int[] POSITION = {-1,0,1,2,3,4,5,6,0};
     private final double[] lastConfirmed = new double[7];
+    /** How often each of these positions was entered. */
+    final int[] entered = new int[7];
 
     void restoreAtLastMovement() {
         System.arraycopy(lastConfirmed,0,seconds,0,seconds.length);
@@ -204,7 +206,17 @@ final class Pair {
     private boolean unitBowSeen, unitSat, unitCredited;
     private int skipKind = -1;
 
+    /** Ruku or Sujood, when the order of prayer shows that the last one was not seen. */
+    String missedPosition = "";
+    int missedPositions;
+
+    private void missed(String position) {
+        missedPosition = position;
+        missedPositions++;
+    }
+
     private void startUnit(boolean bowSeen, double t) {
+        if (!bowSeen) missed("Ruku");
         unitBowSeen = bowSeen;
         unitSat = unitCredited = false;
         longSitSince = -1;
@@ -215,8 +227,15 @@ final class Pair {
     private void creditUnit() {
         if (unitCredited) return;
         rakats++;
-        if (unitBowSeen && floorRests >= 3) sujood++;
-        else uncertainRakats++;
+        if (unitBowSeen && floorRests >= 3) {
+            sujood++;
+            entered[5]++;
+            entered[6]++;
+        }
+        else {
+            uncertainRakats++;
+            if (unitBowSeen) missed("Sujood");
+        }
         unitCredited = true;
     }
 
@@ -352,6 +371,7 @@ final class Pair {
     private boolean skipMissedPosition(double[] v, double[] orientation, boolean moving, double t, double elapsed,
                                        double altitude) {
         if (v == null || moving) return false;
+        if (phase == 7 && !learnedOpening && hasSeat() && leftSecondSujood(v, altitude, elapsed, t)) return true;
         // These rely on the wearer's own height and posture, so they also work after a mismatched calibration.
         if ((phase == 4 || phase == 5) && held(STAND, rise(altitude) > .75, NEXT_RAKAT, elapsed, t)) {
             if (unitBowSeen || unitSat) creditUnit();
@@ -359,6 +379,12 @@ final class Pair {
             matchedPose = STAND;
             advance(8, t);
             return true;
+        }
+        // As low as the last sujood, although standing after Ruku was not recognised.
+        boolean floorAgain = !learnedOpening && bows > 0 && (phase == 2 || phase == 3 || phase == 8 && backOnFloor(v));
+        if (floorAgain && held(DOWN, rise(altitude) < .16 && !stayedUp(v, altitude, t), phase == 8 ? 1.2 : .6, elapsed, t)) {
+            if (phase == 8) startUnit(false, t);
+            return reachFloor(v, orientation, t);
         }
         if (phase == 5 && held(SIT, ownSujood(v, altitude, t), .6, elapsed, t)) {
             sujood++;
@@ -397,6 +423,34 @@ final class Pair {
             if (t - longSitSince >= FINAL_SIT) creditUnit();
         } else if (phase != 5 || matchesPose(v, DOWN)) longSitSince = -1;
         return false;
+    }
+
+    /** Folded hands can lie differently in a later rakat, so standing up must not depend on the calibrated Qiyam alone. */
+    private boolean leftSecondSujood(double[] v, double altitude, double elapsed, double t) {
+        double up = rise(altitude);
+        boolean likeSeat = matchesPose(v, SIT) || matchesPose(v, DOWN) || seatMean != null && dot(v, seatMean) > .85
+                || downMean != null && dot(v, downMean) > .85;
+        // Without a barometer, only a rakat that no Tashahhud follows shows that this is not the last sitting.
+        boolean mustStand = !Double.isFinite(up) && !tashahhudDue() && (rakats != 3 || target > 3);
+        boolean bowing = !Double.isFinite(up) && !likeSeat && (matchesPose(v, BOW) || likeOwnBow(v)) && !standing(v)
+                && (poses.length <= ARMS_DOWN || dot(v, poses[ARMS_DOWN]) < dot(v, poses[BOW]));
+        if (held(BOW, bowing, 1, elapsed, t)) {
+            confirmQiyam();
+            confirmBow();
+            startUnit(true, t);
+            matchedPose = BOW;
+            advance(2, t);
+            return true;
+        }
+        if (bowing) return false;
+        // Arms hanging after a last sitting are the end of the prayer, which watchForEnd looks for.
+        boolean hanging = tashahhudDue() && poses.length > ARMS_DOWN && dot(v, poses[ARMS_DOWN]) > .88;
+        boolean stood = Double.isFinite(up) ? up > .75 && !hanging : mustStand && !likeSeat;
+        if (!held(STAND, stood, Double.isFinite(up) ? NEXT_RAKAT : 3, elapsed, t)) return false;
+        confirmQiyam();
+        matchedPose = STAND;
+        advance(8, t);
+        return true;
     }
 
     private void advance(int next, double t) {
@@ -473,7 +527,8 @@ final class Pair {
             case 5: return "Jalsah";
             // Sitting can feel like sujood to the wrist, but no sujood is usually this long.
             case 6: return tashahhudDue() && held > 12 ? "Tashahhud" : "Second sujood";
-            case 7: return tashahhudDue() || (rakats == 3 && target == 0 && held > 4) ? "Tashahhud" : QIYAM;
+            // Qiyam is shown when the wearer stands, not as soon as the hand leaves the floor.
+            case 7: return tashahhudDue() || (rakats == 3 && target == 0 && held > 4) ? "Tashahhud" : "Second sujood";
             default: return QIYAM;
         }
     }
@@ -608,6 +663,18 @@ final class Pair {
     }
 
     void sample(double[] v, double[] orientation, boolean moving, double t, double altitude, boolean passive) {
+        int before = phase, floor = sujood;
+        step(v, orientation, moving, t, altitude, passive);
+        if (phase != before) {
+            // One step back without a new sujood takes back a sitting that was only a sliding hand.
+            if (phase == before - 1 && sujood == floor) entered[POSITION[before]]--;
+            else if (POSITION[phase] > 0) entered[POSITION[phase]]++;
+        }
+        // Standing up after the prayer is not one of its Qiyam.
+        entered[0] = Math.min(qiyam, Math.max(bows, rakats));
+    }
+
+    private void step(double[] v, double[] orientation, boolean moving, double t, double altitude, boolean passive) {
         matchedPose = -1;
         if (t <= previous) return;
         double elapsed = t - previous;
@@ -710,10 +777,15 @@ final class Pair {
         if (v != null && !moving && t - lastTransition > .5) {
             if (phase == 2 && !standing(v) && dot(v, poses[BOW]) > .81
                     && (bowMean == null || dot(v, bowMean) > .95)) bowMean = blend(bowMean, v);
-            if (phase == 4 && Double.isFinite(altitude)) floorAltitude = Double.isFinite(floorAltitude)
-                    && Math.abs(altitude - floorAltitude) < .3 ? floorAltitude + .05 * (altitude - floorAltitude) : altitude;
+            if (phase == 4 && Double.isFinite(altitude)) {
+                double above = altitude - floorAltitude;
+                // It follows the hand down at once and up only slowly, or rising to sit would lift the floor.
+                if (!Double.isFinite(floorAltitude) || Math.abs(above) >= .3 && t - lastTransition < 1) floorAltitude = altitude;
+                else floorAltitude += (above < 0 ? .05 : .002) * above;
+            }
             if (phase == 4 || phase == 6) downMean = blend(downMean, v);
-            else if ((phase == 5 || phase == 7) && !standing(v) && (phase == 5 || t - lastTransition < 30))
+            else if ((phase == 5 || phase == 7 && (seatMean == null || rise(altitude) < .6 || dot(v, seatMean) > .9))
+                    && !standing(v) && !(rise(altitude) > .6) && (phase == 5 || t - lastTransition < 30))
                 seatMean = blend(seatMean, v);
         }
         countRests(v, moving, altitude, t);
@@ -812,7 +884,7 @@ final class Pair {
             match = (learned && dot(v,seatedTilt) < .985) || leftSeat || dot(v, seatedTilt) < TILT_EXIT
                     || (wristOnlyExit && wrist >= WRIST_RETURN);
         }
-        if (match && phase == 7 && found == DOWN && hasSeat() && !learnedOpening) match = backOnFloor(v);
+        if (match && phase == 7 && found == DOWN && hasSeat() && !learnedOpening) match = backOnFloor(v) && !(rise(altitude) > .6);
         // A brief interruption freezes the window. It contributes zero dwell time.
         if (moving || (!match && !rotationOnlySit)) {
             matchedPrevious = false;

@@ -7,7 +7,7 @@ import android.os.Build;
 import org.json.*;
 
 public class Plan extends BroadcastReceiver {
-    static final String START = "app.nur.watch.START";
+    static final String START = "app.nur.watch.START", FACE = "app.nur.watch.FACE";
     static SharedPreferences store(Context c) {
         return c.getSharedPreferences("Counter",Context.MODE_PRIVATE);
     }
@@ -152,6 +152,10 @@ public class Plan extends BroadcastReceiver {
         }
     }
     @Override public void onReceive(Context c,Intent intent) {
+        if (FACE.equals(intent.getAction())) {
+            PrayerComplication.refresh(c);
+            return;
+        }
         if ("keepTasbeeh".equals(intent.getAction())) {
             c.getSystemService(NotificationManager.class).cancel(42);
             return;

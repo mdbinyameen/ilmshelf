@@ -53,6 +53,7 @@ try {
             name: "Asr",
             start: Date.now() - 600000,
             seconds: 150,
+            times: [2, 2, 2, 2, 2, 2, 2],
             positions: [60, 12, 10, 15, 12, 15, 14],
             samples: 7500,
             stableSamples: 6900,
@@ -68,6 +69,13 @@ try {
     };
   }, apple);
   await p.goto("http://127.0.0.1:4188");
+  if (!apple) {
+    // A problem report has the newest counts, also when the Watch page was not opened first.
+    await p.getByLabel("Open menu").first().click();
+    await p.locator(".homeDrawer").getByRole("button", { name: /profile/i }).first().click();
+    await p.locator(".problemReport pre", { hasText: "rakats 2, bows 2, sujood 4" }).waitFor({ state: "attached" });
+    await p.reload();
+  }
   for (const name of ["Ayah", "Hadith"]) {
     const card = p.getByRole("article", { name, exact: true }).first();
     await card.getByLabel("Send to watch", { exact: true }).click();
@@ -134,6 +142,7 @@ try {
   assert.equal(await p.locator(".reportDay[open] > summary b").innerText(), await p.evaluate(() => new Date(Date.now() - 600000).toDateString() === new Date().toDateString()) ? "Today" : "Yesterday");
   await p.locator(".report summary").first().click();
   await p.getByText("Ruku · bowing").waitFor();
+  await p.getByText("2× · 12s").first().waitFor();
   const report = p.getByText("2 rakats · 2 Ruku · 4 sujood");
   await report.waitFor();
   await p.getByRole("button", { name: "Refresh reports" }).click();

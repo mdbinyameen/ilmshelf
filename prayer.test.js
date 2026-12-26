@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moonNow, moonShape } from "./moon.js";
+import { moonNow, moonShape, moonTurns } from "./moon.js";
 import { skyLine } from "./heart.js";
 import { daySky, extraPrayers, nearest, schedule, summary } from "./prayer.js";
 test("sorted mosques, London bearing and times", () => {
@@ -60,8 +60,13 @@ test("watch plan sends active and future times and labels with a configurable de
         && y.startsAt === x.startsAt && y.endsAt === x.endsAt),
     ),
   );
-  assert.deepEqual(Object.keys(base[0]).sort(), ["at", "endsAt", "name", "startsAt"]);
+  assert.deepEqual(Object.keys(base[0]).sort(), ["at", "endsAt", "moon", "name", "startsAt"]);
   assert.deepEqual(prayerPlan({}, now), []);
+  // Every moonrise and moonset ahead is in the plan once, also one before the next prayer.
+  const moon = base.flatMap((row) => row.moon.map(([at, rise]) => ({ rise: Boolean(rise), time: new Date(at) })));
+  const ahead = moon.filter(({ time }) => time > now), expected = moonTurns(now, base.at(-1).startsAt, config.coords);
+  assert.equal(ahead.length, expected.length);
+  assert.ok(ahead.every(({ rise, time }, i) => rise === expected[i].rise && Math.abs(time - expected[i].time) < 2000));
 });
 
 test("watch plan carries Asr through Maghrib and ends Fajr at sunrise", () => {
@@ -70,7 +75,9 @@ test("watch plan carries Asr through Maghrib and ends Fajr at sunrise", () => {
   const { times, sunrise } = schedule(config, day);
   const [, , asr, maghrib] = times;
   const synced = prayerPlan(config, new Date(+maghrib - 1), 10);
-  assert.deepEqual(synced.find((row) => row.startsAt === +asr), {
+  const { moon, ...row } = synced.find((each) => each.startsAt === +asr);
+  assert.ok(Array.isArray(moon));
+  assert.deepEqual(row, {
     name: "Asr", startsAt: +asr, at: +asr + 600000, endsAt: +maghrib,
   });
   const watchPrayerAt = (plan, at) =>
@@ -129,5 +136,11 @@ test("the moon rises, sets and fills as the US Naval Observatory publishes for L
   }
   assert.ok(at("2026-12-26T19:30:00Z").across < 0.1 && at("2026-12-26T09:50:00Z").across > 0.9);
   assert.equal(moonNow(new Date(), null).up, undefined);
+  // The moon comes up later every day, so a month has one moonrise and one moonset fewer than days, or two.
+  const start = Date.UTC(2026, 11, 1), turns = moonTurns(start, start + 30 * 86400000, [51.51, -0.12]);
+  assert.ok(turns.every(({ rise }, i) => !i || rise !== turns[i - 1].rise));
+  const rises = turns.filter(({ rise }) => rise).map(({ time }) => +time);
+  assert.ok(rises.length === 28 || rises.length === 29, String(rises.length));
+  assert.ok(rises.every((time, i) => !i || time - rises[i - 1] > 24 * 3600000));
   assert.deepEqual([0.1, 0.9].map((part) => moonShape(part).waning), [false, true]);
 });

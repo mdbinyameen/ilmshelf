@@ -95,6 +95,32 @@ test("counting questions get their fact, and other questions do not", () => {
     assert.equal(fact(query), "", query);
 });
 
+test("rakat questions get their number, in many spellings and only for the prayer asked about", { skip: !installed && "library not built" }, async () => {
+  const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
+  const ask = async (query) => (await smartSearch({ query: await repair(query, read), read, meaning })).answer;
+  for (const [expected, sources, ...queries] of [
+    [/^The Friday prayer is 2 .*Witr is an odd number/, /Nasa’i · 1420/, "how many rakat for jumma or witr", "how many rka t for jumma or witr"],
+    [/^The Friday prayer is 2 .*Dhuhr instead/, /Nasa’i · 1420/, "how many rakat for jumma", "jumma rakats", "how many rak'ahs in jumu'ah", "jumma ki namaz kitni rakat hai", "جمعہ کی کتنی رکعتیں ہیں"],
+    [/^Witr is an odd number/, /Dawud · 1422/, "how many rakath in witr", "witr mein kitni rakat hain", "وتر کی کتنی رکعت ہے", "كم عدد ركعات الوتر"],
+    [/Isha 4 rakats\. The Friday prayer .*Witr is an odd/, /Dawud · 1422/, "how many rakats in isha and witr"],
+    [/^Each Eid prayer is 2/, /Bukhari · 964/i, "how many rakats in eid prayer"],
+    [/no fixed number/, /Bukhari · 990/, "how many rakats in tahajjud"],
+    [/12 Sunnah rakats/, /Tirmidhi · 415/, "how many sunnah rakats in fajr"],
+    [/has no rakats/, /Bukhari · 1334/, "how many rakats for janazah"],
+    [/shortened to 2/, /Bukhari · 350/, "isha rakats", "how many rakats when travelling"],
+    [/after midday/, /Bukhari · 904/, "when is jumma prayer"],
+    [/duty for men/, /Dawud · 1067/, "is jumma obligatory for women"],
+    [/pray the 4 rakats of Dhuhr/, /Majah · 1123/, "I missed jumma"],
+    [/schools differ/, /Nasa’i · 1676/, "is witr obligatory", "is witr wajib or sunnah"],
+  ]) for (const query of queries) {
+    const { fact, points } = await ask(query);
+    assert.match(fact, expected, query);
+    assert.match(points.map(({ source }) => source).join(), sources, query);
+  }
+  for (const query of ["i forgot how many rakats i prayed", "how many rakat did i miss", "what to recite in witr", "can I skip jumma for work"])
+    assert.doesNotMatch((await ask(query)).fact || "", /rakats|midday/, query);
+});
+
 test("a question about mortgages quotes the sources on interest and nothing about pawning", { skip: !installed && "library not built" }, async () => {
   const meaning = { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 };
   const sources = ["Quran · 2:275", "Quran · 2:278", "Quran · 3:130", "Sahih Muslim · 4093"];
