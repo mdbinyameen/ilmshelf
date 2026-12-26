@@ -17,6 +17,11 @@ test("badly read lines of a printed page still give their place", { skip }, () =
     assert.ok(page.includes(found.verse.surah + ":" + found.verse.ayah), page[0]);
   }
 });
+test("a short ayah at the top of a page is listed", { skip }, () => {
+  // Read from a photo of the first page of Juz 30.
+  const found = match("جر يتسا لون عن لني\nالعظيرة الزى هم فيه\nمختلقون لا سيعلبون\nثم لا سيعلبون الم نجعل\nاه مهدا الجبال\nاليل لباما وجعذنا النهار");
+  assert.deepEqual([found.sure, found.verses[0].surah, found.verses[0].ayah, found.verses.at(-1).surah], [true, 78, 1, 78]);
+});
 test("one stray line from far away does not stretch the page", { skip }, () => {
   const text = (surah, ayah) => verses.find((verse) => verse.surah === surah && verse.ayah === ayah).arabic;
   const found = match([text(77, 20), ...[8, 9, 10, 11, 12, 13, 14, 15].map((ayah) => text(78, ayah))].join("\n"));

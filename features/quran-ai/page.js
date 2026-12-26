@@ -65,6 +65,17 @@ export function createPageMatcher(verses) {
     return best + letter;
   };
 
+  /** Where a line really starts. `fits` only knows it to within two steps, which is longer than a short ayah. */
+  const exact = (line, start) => {
+    let best = start, most = -1;
+    for (let at = Math.max(0, start - 2); at <= start + STEP * 2; at++) {
+      let same = 0;
+      for (let i = 0; i + 3 <= line.length; i++) if (all.slice(Math.max(0, at + i - 2), at + i + 5).includes(line.slice(i, i + 3))) same++;
+      if (same > most) { most = same; best = at; }
+    }
+    return best;
+  };
+
   const readOne = (text, spots) => {
     const lines = String(text ?? "").split("\n").map(skeleton).map((line, row, { length }) => ({ line, spot: spots?.[row], row: spots?.[row]?.down ?? (row + 0.5) / length }))
       .filter(({ line }) => line.length >= 8 && !isBasmala(line));
@@ -89,7 +100,8 @@ export function createPageMatcher(verses) {
     const rival = regions.find(({ at }) => Math.abs(at - best.at) > REACH * 2)?.score ?? 0;
     // How many letters of each ayah were read, counted most near the middle of the picture.
     const seen = new Map();
-    for (const { start, line, row } of best.used) {
+    for (const { start: near, line, row } of best.used) {
+      const start = exact(line, near);
       for (let i = 0; i + 3 <= line.length; i++) {
         // Noise beside a line must not count for the ayah next to it.
         if (!all.slice(Math.max(0, start + i - STEP), start + i + STEP + 3).includes(line.slice(i, i + 3))) continue;
