@@ -26,4 +26,5 @@ test("the same letters out of order are nowhere in the Quran", { skip }, () => {
   for (const [page, text] of readings)
     assert.equal(match(text.split("\n").map((line) => [...line].sort().join("")).join("\n")).sure, false, page[0]);
   assert.equal(match("").likely, false);
+  for (const nothing of [[], [""], ["", ""]]) assert.deepEqual([match(nothing).likely, match(nothing).verses], [false, []]);
 });

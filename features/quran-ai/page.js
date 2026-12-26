@@ -118,7 +118,9 @@ export function createPageMatcher(verses) {
 
   /** Takes the text of a picture, or a list with the text of each page in it. */
   return (text) => {
-    const pages = [].concat(text).map(readOne).sort((a, b) => b.score - a.score);
+    const texts = [].concat(text);
+    // A picture without any writing gives an empty list.
+    const pages = (texts.length ? texts : [""]).map(readOne).sort((a, b) => b.score - a.score);
     const [best] = pages, main = verses.indexOf(best.verse);
     // Facing pages are close together in the Quran. A weaker match far away is a mistake.
     const sure = pages.filter((page) => page.sure && (page.score >= 90 || Math.abs(verses.indexOf(page.verse) - main) <= 60));
