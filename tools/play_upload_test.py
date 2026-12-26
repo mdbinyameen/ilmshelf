@@ -21,6 +21,30 @@ class PlayUploadTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Unsupported Play track"):
             play_upload.upload("app.nur.daily", Path("missing.aab"), 48, "canary", Path("missing.json"), True)
 
+    def test_watch_has_its_own_track_and_a_second_run_is_harmless(self):
+        tracks = {"tracks": [{"track": "qa", "releases": [{"versionCodes": ["61"]}]}, {"track": "wear:qa"}]}
+        sent = []
+
+        def fake(url, token, method="GET", body=None, content_type=None):
+            sent.append((method, url))
+            if url.endswith("/tracks"):
+                return tracks
+            return {"id": "1", "versionCode": 62}
+
+        originals = play_upload.request, play_upload.access_token
+        play_upload.request, play_upload.access_token = fake, lambda path: "t"
+        try:
+            with tempfile.NamedTemporaryFile() as bundle, contextlib.redirect_stdout(io.StringIO()) as output:
+                play_upload.upload("app.nur.daily", bundle.name, 61, "internal", "none")
+                self.assertIn("already on qa", output.getvalue())
+                self.assertFalse(any(method == "PUT" for method, _ in sent))
+                play_upload.upload("app.nur.daily", bundle.name, 62, "internal", "none", watch=True)
+            self.assertIn(("PUT", play_upload.API_ROOT + "/applications/app.nur.daily/edits/1/tracks/wear%3Aqa"), sent)
+        finally:
+            play_upload.request, play_upload.access_token = originals
+        with self.assertRaisesRegex(RuntimeError, "Unsupported"):
+            play_upload.upload("app.nur.daily", "x", 62, "alpha", "none", watch=True)
+
     def test_unreviewed_app_falls_back_to_a_draft_release(self):
         sent = []
 

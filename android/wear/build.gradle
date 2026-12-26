@@ -1,4 +1,12 @@
 apply plugin: 'com.android.application'
+// The same upload key as the phone app. Google Play accepts both under one listing.
+def upload = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].collect {
+    providers.environmentVariable('ILMSHELF_UPLOAD_' + it).orNull
+}
+def signPlay = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true' && upload.any { it }
+if (signPlay && !upload.every { it }) {
+    throw new GradleException('Set all four ILMSHELF_UPLOAD_* variables to sign the watch bundle.')
+}
 android {
     namespace = "app.nur.watch"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,7 +17,20 @@ android {
         versionCode 62
         versionName "1.2.9"
     }
+    if (signPlay) {
+        signingConfigs {
+            playUpload {
+                storeFile file(upload[0])
+                storePassword upload[1]
+                keyAlias upload[2]
+                keyPassword upload[3]
+            }
+        }
+    }
     buildTypes {
+        release {
+            if (signPlay) signingConfig signingConfigs.playUpload
+        }
         debug {
             versionNameSuffix "-watch-home"
         }

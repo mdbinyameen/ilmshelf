@@ -28,7 +28,7 @@ git switch main && git pull --ff-only
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.
 
-**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to the Play closed test (`alpha` track). After a release from a Mac, turn on only **play_upload** and choose the `alpha` track. It builds the same version with the upload key on Linux and sends it to Play, and leaves the GitHub release alone. There is no dry run for the Play job.
+**From GitHub Actions.** Merging does this for you. To run it by hand, start **Release IlmShelf** on `main`. With both boxes off it only builds and checks. Turn on **publish** to release on GitHub, and **play_upload** to also send the bundle to the Play closed test (`alpha` track). After a release from a Mac, turn on only **play_upload** and choose the `alpha` track. It builds the same version with the upload key on Linux and sends it to Play, and leaves the GitHub release alone. There is no dry run for the Play job. One phone bundle serves phones, glasses and Android XR headsets. The `internal` and `production` tracks also get the watch app, on Google's own watch track. That needs **Wear OS** added once in Play Console, under **Advanced settings > Form factors**.
 
 `./tools/release.sh --check` tests and builds locally without changing versions. The script stops if the tag already exists.
 

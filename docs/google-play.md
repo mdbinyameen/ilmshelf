@@ -50,7 +50,8 @@ Pack delivery works only when the app is installed from a Play test track.
 - [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
 - [ ] Review the pre-launch report.
 - [ ] Complete the closed test if Google requires one. Personal accounts created after 13 November 2023 need 12 testers who stay opted in for 14 days in a row. Internal testing does not count.
-- [ ] Test the watch app on a real wrist and submit it with its own version code.
+- [ ] Add Wear OS under **Advanced settings > Form factors** in Play Console. The watch app has its own bundle, version code and tracks.
+- [ ] Test the watch app on a real wrist.
 
 ## Declarations
 
