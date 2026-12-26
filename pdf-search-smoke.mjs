@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0, strictPort: true } });
 const url = "http://127.0.0.1:" + server.httpServer.address().port;
 const browser = await chromium.launch();
+// The same font everywhere, because each system font stores Urdu letters in a PDF in its own way.
+const font = readFileSync("node_modules/@fontsource/amiri/files/amiri-arabic-400-normal.woff2", "base64");
 
 async function print(html) {
   const page = await browser.newPage();
-  await page.setContent(`<style>p{break-after:page;font:20px serif}</style>${html}`);
+  await page.setContent(`<style>@font-face{font-family:Amiri;src:url(data:font/woff2;base64,${font})}p{break-after:page;font:20px serif}</style>${html}`);
+  await page.evaluate(() => document.fonts.ready);
   const pdf = await page.pdf({ format: "A5" });
   await page.close();
   return pdf.toString("base64");
@@ -42,11 +46,11 @@ function phone(stored) {
 try {
   const [english, urdu, scan] = await Promise.all([
     print("<p>Contents of this little book.</p>" + "<p>An ordinary page about pruning roses in the spring season.</p>".repeat(25) + "<p>The teacher Zubaydan advised: keep saffron bulbs dry through the summer months, and plant them in autumn.</p>"),
-    print('<p dir="rtl" style="font-family:Geeza Pro,Noto Naskh Arabic,DejaVu Sans">زعفران کی کاشت کشمیر میں خزاں کے موسم میں کی جاتی ہے۔</p>'),
+    print('<p dir="rtl" style="font-family:Amiri">زعفران کی کاشت کشمیر میں خزاں کے موسم میں کی جاتی ہے۔</p>'),
     print('<div style="width:200px;height:200px;background:#555"></div>'),
   ]);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(9000);
   page.on("pageerror", (error) => { throw error; });
   await page.addInitScript(phone, { "my-000000000001": english, "my-000000000002": urdu, "my-000000000003": scan });
   const button = (name) => page.getByRole("button", { name, exact: true }).first();
