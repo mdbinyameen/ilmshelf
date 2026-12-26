@@ -15,6 +15,7 @@ test("questions find their topic in several languages", () => {
   assert.equal(topicOf("Can I shorten my prayers while travelling?"), "Shortening prayer on a journey");
   assert.equal(topicOf("سفر میں نماز قصر"), "Shortening prayer on a journey");
   assert.equal(topicOf("sabr"), "Patience");
+  assert.notEqual(topicOf("can I pray isha together with my family"), "Combining two prayers");
   assert.equal(topicOf("quantum physics"), undefined);
 });
 
@@ -160,6 +161,9 @@ test("everyday questions point at the passage that answers them", { skip: !insta
     ["what breaks wudu", "Sahih al-Bukhari · 135", /Hadath/], ["can i pray without wudu", "Sahih al-Bukhari · 135", /not accepted/],
     ["can women pray during periods", "Sahih al-Bukhari · 331", /Give up the prayer/], ["how to pray janazah", "Sahih al-Bukhari · 1333", /four Takbirs/],
     ["what to say when someone dies", "Quran · 2:156", /We belong/],
+    ["can i pray dhuhr and asr together", "Sahih al-Bukhari · 1107", /together on journeys/], ["can i pray dhuhr and asr together", "Sahih Muslim · 1629", /without being in a state of fear/],
+    ["can I combine two prayers", "Quran · 4:103", /specific times/], ["combining prayers while travelling", "Sahih al-Bukhari · 1107", /together/],
+    ["jam zuhr asr", "Sahih al-Bukhari · 1107", /together/], ["maghrib aur isha ek sath", "Sahih al-Bukhari · 1107", /together/],
   ]) {
     const { answer } = await smartSearch({ query, read, meaning: { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 } });
     assert.match(answer.points.find((point) => point.source === source)?.quote || "", words, query);

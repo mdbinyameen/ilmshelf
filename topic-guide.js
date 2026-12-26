@@ -8,6 +8,10 @@ import { fold } from "./text-normalization.js";
  * Checked by: topic-guide.test.js reads every reference from the packaged library.
  */
 const lines = `
+Combining two prayers|combine/combining/combined/join/joining/jam/جمع/together/sath/saath/ساتھ/اکٹھی,dhuhr/zuhr/zuhur/zohar/duhr/ظہر,asr/عصر|4:103|specific times|bukhari:1107~together on journeys muslim:1629~without being in
+Combining two prayers|combine/combining/combined/join/joining/jam/جمع/together/sath/saath/ساتھ/اکٹھی,maghrib/مغرب,isha/عشاء|4:103|specific times|bukhari:1107~together on journeys muslim:1629~without being in
+Combining two prayers|combine/combining/combined/join/joining/jam/جمع,pray,travel/shorten|4:103|specific times|bukhari:1107~together on journeys muslim:1629~without being in
+Combining two prayers|combine/combining/combined/join/joining/jam/جمع,pray|4:103|specific times|bukhari:1107~together on journeys muslim:1629~without being in
 Shortening prayer on a journey|pray,travel/shorten|4:101|shorten|bukhari:1090
 What breaks the fast|fast,break|2:187|eat and drink|bukhari:1933
 Fasting when sick or travelling|fast,sick/travel/skip/elderly/pregnant|2:184 2:185|sick;ill|
