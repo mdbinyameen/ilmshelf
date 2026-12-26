@@ -895,3 +895,5 @@ html[data-theme="Dark"] {
 .problemReport pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; font-size: 12px; }
 .crashNotice { position: fixed; z-index: 30; inset: auto 12px calc(96px + env(safe-area-inset-bottom)); max-width: 460px; margin: auto; padding: 12px 16px; border-radius: 16px; background: var(--field); color: var(--ink); box-shadow: 0 8px 28px #0004; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .crashNotice p { flex: 1 1 100%; margin: 0; }
+.sendQuestion { margin: 12px 0; }
+.sendQuestion a { display: block; padding: 12px 0; }

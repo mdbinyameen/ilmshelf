@@ -2,6 +2,7 @@ import { fold } from "./text-normalization.js";
 import { expandRomanUrdu } from "./hybrid-ranking.js";
 import { findTopic, topics } from "./topic-guide.js";
 import { findKnowledge, wantsFact } from "./knowledge.js";
+import { romanToUrdu } from "./roman-query.js";
 
 const synonyms = [
   "pray praying prayed prays prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
@@ -101,10 +102,13 @@ const synonyms = [
 ].map((line) => line.split(" ").map(fold));
 
 const ignored = new Set(
-  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what which where why while should there at must please tell explain regarding islam islamic muslim muslims fatwas fatwa issue issues ruling rulings allowed allowable permissible permitted forbidden haram halal would could may need want know says say said give given according evidence sources hadith ayah tafseer tafsir quran answer question correct way any all someone person one who whom his her he she they their our your been being was were will then after before into get got also make made much many perform performs happen happens receive treat being someone mean meaning others story کیوں کب کہاں کتنے کتنی کتنا ہوتا ہوتی کرنا کرنے کریں چاہیے طریقہ جائز حرام حلال لماذا متى كيف اين till until time times kab tak ka ki ke ko hai hain ho hota hoti hote kaise kya kyun kyu parh parhna parhein padh padhna sakte sakta sakti karna karte karein mein main se par aur agar ta te waqt best good important importance virtue virtues reward rewards سب کیسے پڑھیں کیا ہے ہیں میں کے کو کی کا پر سے اور اگر تو مجھے بارے لئے لیے کون حکم هل ما في من على عن حكم هو هي"
+  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what which where why while should there at must please tell explain regarding islam islamic muslim muslims fatwas fatwa issue issues ruling rulings allowed allowable permissible permitted forbidden haram halal would could may need want know says say said give given according evidence sources hadith ayah tafseer tafsir quran answer question correct way any all someone person one who whom his her he she they their our your been being was were will then after before into get got also make made much many perform performs happen happens receive treat being someone mean meaning others story کیوں کب کہاں کتنے کتنی کتنا ہوتا ہوتی کرنا کرنے کریں چاہیے طریقہ جائز حرام حلال لماذا متى كيف اين till until time times kab tak ka ki ke ko hai hain ho hota hoti hote kaise kya kyun kyu parh parhna parhein padh padhna sakte sakta sakti karna karte karein mein main se par aur agar ta te waqt best good important importance virtue virtues reward rewards سب کیسے پڑھیں کیا ہے ہیں میں کے کو کی کا پر سے اور اگر تو مجھے بارے لئے لیے کون حکم هل ما في من على عن حكم هو هي کا کی کے کو سے میں پر ہے ہیں ہو ہوتا ہوتی ہوتے ہونا کیا کیسے کب کون کس کتنا کتنی کتنے کیوں اور نے یہ وہ جو تو بھی ہی نہیں کرنا کرنے کرنی کرے کریں کر کرتے سکتا سکتی سکتے جاتا جاتی جاتے جا چاہیے چاہئے لیے لئے والا والے والی دینا لینا اسلام"
     .split(" ")
     .map(fold),
 );
+
+// Words that fit any subject say little about which one is asked.
+const general = new Set("right rights rule rules ruling importance important virtue virtues reward benefits meaning huqooq حقوق حق حکم احکام فضیلت اہمیت ثواب طریقہ مطلب".split(" ").map(fold));
 
 export const tokens = (text) => fold(text).match(/[a-z0-9\u0621-\u06ff]+/g) || [];
 
@@ -147,8 +151,14 @@ function slip(a, b) {
   return a.slice(i + (a.length >= b.length)) === b.slice(i + (b.length >= a.length)) ? 2 : 0;
 }
 
-/** Repairs an English or Roman Urdu word that the library never uses, when one known word is a single slip away. */
+/** Puts Roman Urdu in Urdu letters, and repairs a word that the library never uses, when one known word is a single slip away. */
 export async function repair(query, read) {
+  const uses = async (word) => {
+    const entries = await read(bucketOf(fold(word)));
+    return Object.hasOwn(entries, fold(word)) ? entries[fold(word)].length : 0;
+  };
+  const urdu = await romanToUrdu(query, uses).catch(() => "");
+  if (urdu) return urdu;
   let fixed = query;
   for (const word of new Set(query.toLowerCase().match(/[a-z]{4,}/g) || [])) {
     if (ignored.has(word) || vocabulary.includes(word) || expandRomanUrdu(word) !== word) continue;
@@ -256,6 +266,8 @@ export function bestQuote(body, groups, language, similarity) {
 export async function smartSearch({ query, read, meaning, offset = 0, size = 12, current = () => true }) {
   const asked = query;
   query = clarify(await repair(query, read));
+  // The topics know many Roman Urdu words too.
+  const both = query === asked ? query : asked + " " + query;
   const groups = parse(query);
   const language = languageOf(query);
   const bounds = await read("bounds");
@@ -274,7 +286,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
         ids.set(id, Math.max(ids.get(id) || 0, word === group.word ? 1 : 0.8));
       }
     }
-    group.weight = Math.log(60000 / (1 + ids.size)) + 0.5;
+    group.weight = (Math.log(60000 / (1 + ids.size)) + 0.5) * (general.has(group.word) ? 0.3 : 1);
     // A word the library never uses means the question is probably not covered.
     totalWeight += group.weight;
     for (const [id, value] of ids) scores.set(id, (scores.get(id) || 0) + value * group.weight);
@@ -291,12 +303,14 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
       if (id !== undefined) semantic.set(id, place.score);
     }
   }
-  const known = findKnowledge(query);
-  const guide = findTopic(groups, query);
+  const known = findKnowledge(asked === query || languageOf(query) === languageOf(asked) ? query : both);
+  const guide = findTopic(groups, both);
   const topic = !guide?.fact && known.entry ? factTopic(known.entry) : guide;
   // A topic that covers only part of the question is a hint, not the answer.
-  const matched = topic ? groups.filter((g) => topic.match.some((words) => words.some((w) => g.words.has(w) || g.word === w))).length : 0;
-  const sure = Boolean(topic?.fact) || matched > groups.length / 2 || Boolean(topic?.alone) && matched * 2 === groups.length;
+  const inTopic = topic ? groups.filter((g) => topic.match.some((words) => words.some((w) => g.words.has(w) || g.word === w))) : [];
+  const matched = inTopic.length;
+  // "Prayer for rain" is not answered by what is said about prayer. The rarer a word, the more it matters.
+  const sure = Boolean(topic?.fact) || matched > 0 && inTopic.reduce((sum, g) => sum + g.weight, 0) >= (topic.match.length > 1 ? 0.5 : 0.7) * totalWeight;
   const key = new Map();
   const phrases = new Map();
   for (const [i, ref] of (topic?.quran || []).entries()) {
@@ -417,7 +431,7 @@ function compose(results, groups, topic, language, factOnly, ruling) {
     // A topic with checked references is answered by those alone.
     else if (topic && kind !== "Tafsir" && topic.quran.length + topic.hadith.length) rows = rows.filter((row) => row.key);
     // Checked references answer alone. Otherwise a quotation must contain the question's own words.
-    else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.75));
+    else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.85));
     // Sharing a word with a passage does not say whether something is allowed.
     if (ruling) rows = rows.filter((row) => row.key || givesRuling.test(row.preview));
     // Headings, fragments and other languages do not answer anything on their own.
@@ -435,5 +449,5 @@ function compose(results, groups, topic, language, factOnly, ruling) {
   };
   const points = [...pick("Quran", 3), ...pick("Hadith", 3), ...pick("Tafsir", 1)];
   const covered = Math.max(0, ...points.map((point) => point.coverage));
-  return { fact: topic?.fact || "", points, confident: Boolean(topic?.fact) || points.some((point) => point.key) || points.length > 0 && (groups.length < 2 ? covered === 1 : covered >= 0.75) };
+  return { fact: topic?.fact || "", points, confident: Boolean(topic?.fact) || points.some((point) => point.key) || points.length > 0 && (groups.length < 2 ? covered === 1 : covered >= 0.85) };
 }

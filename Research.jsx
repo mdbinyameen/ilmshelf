@@ -1,4 +1,5 @@
 import { Urdu } from "./Urdu.jsx";
+import { publicForm, support } from "./ProblemReport.jsx";
 import { Parallel } from "./Learning";
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { ArrowLeft, BookOpen, Search } from "lucide-react";
@@ -17,6 +18,18 @@ const PdfReader = lazy(() => import("./MyPdfs.jsx").then((module) => ({ default:
 let engine;
 const start = () => (engine ??= new Worker(new URL("./research-worker.js", import.meta.url), { type: "module" }));
 const stop = () => { engine?.terminate(); engine = undefined; };
+/** A question that found no good answer helps to improve the search. Nothing is sent by itself. */
+function SendQuestion({ question }) {
+  return (
+    <details className="sendQuestion">
+      <summary>Not the answer you need? Send this question</summary>
+      <p>It helps us improve the search. You see the message before it is sent. We do not give rulings.</p>
+      <a href={"mailto:" + support + "?" + new URLSearchParams({ subject: "IlmShelf question", body: question }).toString().replace(/\+/g, "%20")}>Send privately by email</a>
+      <a href={publicForm("question", question)} target="_blank" rel="noreferrer">Post on GitHub, where anyone can read it</a>
+    </details>
+  );
+}
+
 export default function Research({
   exit,
   initial = "All",
@@ -146,12 +159,12 @@ export default function Research({
           Unable to search · Retry
         </button>
       ) : !rows.length && !mine.length && !data.answer?.fact && !data.answer?.events?.length ? (
-        <p role="status">No matches. Try fewer keywords or a different language.</p>
+        <><p role="status">No matches. Try fewer keywords or a different language.</p><SendQuestion question={q} /></>
       ) : (
         <>
           {data.searched && <p role="status">Searched for <b>{data.searched}</b></p>}
-          {choice === "All" && <PrayerTimesNow query={data.searched || q} />}
-          {data.answer && choice === "All" && (data.answer.fact || data.answer.points.length > 0 || data.answer.events?.length > 0 || mine.length > 0 || !askedPrayers(data.searched || q)) && (
+          {choice === "All" && <PrayerTimesNow query={askedPrayers(q) ? q : data.searched || q} />}
+          {data.answer && choice === "All" && (data.answer.fact || data.answer.points.length > 0 || data.answer.events?.length > 0 || mine.length > 0 || !(askedPrayers(q) || askedPrayers(data.searched || q))) && (
             <section className="digest answer" aria-live="polite" aria-busy={Boolean(data.refining)}>
               <h2>{data.answer.fact || data.answer.points.length ? data.topic || "What the sources say" : mine.length ? "Found in your books" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
               {data.answer.fact && <p className="answerFact">{data.answer.fact}</p>}
@@ -187,6 +200,7 @@ export default function Research({
               </small>}
             </section>
           )}
+          {!data.refining && !offset && choice === "All" && <SendQuestion question={q} />}
           <div className="sources">
             {mine.length > 0 && (
               <div>

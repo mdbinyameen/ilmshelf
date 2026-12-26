@@ -6,11 +6,11 @@ import { readPreference } from "./preferences.js";
 import { readProblems, reportText } from "./problem-log.js";
 
 const Native = registerPlugin("ProblemReport");
-const support = "bmtechstudios@gmail.com";
+export const support = "bmtechstudios@gmail.com";
 const android = () => Capacitor.getPlatform() === "android";
 
 /** A GitHub form with the reader's words filled in. The full report stays out of it, because the page is public. */
-const publicForm = (kind, what, device) => "https://github.com/mdbinyameen/ilmshelf/issues/new?" +
+export const publicForm = (kind, what, device) => "https://github.com/mdbinyameen/ilmshelf/issues/new?" +
   new URLSearchParams({ template: kind + ".yml", what, ...(kind === "bug" && device && { device }) });
 
 /** Lets the reader look at a report and choose where to send it. Nothing is sent by itself. */
