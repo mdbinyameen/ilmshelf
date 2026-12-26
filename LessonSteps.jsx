@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
 import { setStorage } from "./app-storage.js";
@@ -71,9 +72,9 @@ export default function LessonSteps({ steps, store, title, intro, advice, nextLa
     go(at + 1 < steps.length ? at + 1 : null);
   }
   const picker = (
-    <div className="learningModes" role="group" aria-label="Lesson language">
+    <GlassBar className="glassTabs" role="group" aria-label="Lesson language" chosen={languages.findIndex(([id]) => id === language)}>
       {languages.map(([id, label]) => <button key={id} lang={id === "Urdu" ? "ur" : undefined} aria-label={id === "Urdu" ? "Urdu" : undefined} aria-pressed={language === id} onClick={() => choose(id)}>{label}</button>)}
-    </div>
+    </GlassBar>
   );
   const step = steps[at];
   return (

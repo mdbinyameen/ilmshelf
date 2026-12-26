@@ -206,10 +206,10 @@
 }
 .bookTopics button[aria-pressed="true"] {
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
 }
 .bookTopics button[aria-pressed="true"] svg {
-  color: #ffe4ac;
+  color: inherit;
 }
 @media (width < 360px) {
   .bookTopics {
@@ -285,7 +285,7 @@
 }
 .studyTabs button[aria-pressed="true"] {
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
 }
 .wordRow {
   display: flex;

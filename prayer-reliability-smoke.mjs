@@ -23,13 +23,12 @@ try {
     phone.getByRole("button", { name, exact: true }).click();
   const clickMain = (name) =>
     phone.getByRole("navigation", { name: "Main sections" }).getByRole("button", { name, exact: true }).click();
+  await phone.evaluate(() => localStorage.setItem("prayers", JSON.stringify({ logs: { "2026-12-20": [{ name: "Fajr", type: "Fard", count: 2 }, { name: "Dhuhr", type: "Sunnah", count: 2 }] } })));
+  await phone.reload();
   await clickMain("Prayers");
   await click("Use current location");
   await phone.getByText("Finding location…").waitFor();
-  await click("Count");
-  await phone.getByLabel("Prayer", { exact: true }).selectOption("Fajr");
-  await click("Add rakat");
-  await click("Save 1 Fard");
+  await phone.waitForFunction(() => window.finishLocation);
   await phone.evaluate(() =>
     window.finishLocation({ coords: { latitude: 51.51, longitude: -0.12 } }),
   );
@@ -42,26 +41,9 @@ try {
         Object.values(JSON.parse(localStorage.getItem("prayers")).logs).flat()
           .length,
     ),
-    1,
+    2,
   );
 
-  await phone.getByLabel("Prayer", { exact: true }).selectOption("Dhuhr");
-  await phone.getByLabel("Rakat type").selectOption("Sunnah");
-  await click("Add rakat");
-  await click("Times");
-  await click("Count");
-  assert.equal(await phone.locator(".dial strong").first().innerText(), "1");
-  await phone.reload();
-  await clickMain("Prayers");
-  await click("Count");
-  assert.equal(await phone.locator(".dial strong").first().innerText(), "1");
-  assert.equal(
-    await phone.getByLabel("Prayer", { exact: true }).inputValue(),
-    "Dhuhr",
-  );
-  assert.equal(await phone.getByLabel("Rakat type").inputValue(), "Sunnah");
-  await click("Save 1 Sunnah");
-  assert.equal(await phone.locator(".dial strong").first().innerText(), "0");
   await click("Open menu");
   await click("Profiles");
   const passphrase = "IlmShelf test passphrase";
@@ -134,7 +116,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Prayer records survive location updates, drafts survive reload, polar dates render safely.",
+    "Prayer records survive location updates and backups, polar dates render safely.",
   );
 } finally {
   await browser?.close();

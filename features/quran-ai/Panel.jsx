@@ -10,6 +10,7 @@ import { coverSystemBars } from "../../system-bars.js";
 import { canSeeDevices, openDeviceSettings, useAwake, useDevices } from "./devices.js";
 import { GlassesSettings, GlassesView, MicChoice } from "./Glasses.jsx";
 import DeviceCard, { AudioArt } from "../../DeviceArt.jsx";
+import GlassBar from "../../GlassBar.jsx";
 import LiveCamera from "./LiveCamera.jsx";
 import { readLensSettings, saveLensSettings } from "./settings.js";
 import { looks } from "./picture.js";
@@ -324,11 +325,11 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     if (prefs.current.mayPlay) playNow(item);
   };
   const languages = (
-    <div className="lensPill" role="group" aria-label="Translation language">
+    <GlassBar className="glassTabs short" role="group" aria-label="Translation language" chosen={language === "Urdu" ? 1 : 0}>
       {["English", "Urdu"].map((name) => (
         <button key={name} aria-pressed={language === name} onClick={() => change({ language: name })}>{name}</button>
       ))}
-    </div>
+    </GlassBar>
   );
   const silentNote = !mayPlay && <small>No earbuds are connected, so the translation is only shown. To hear it, connect them or turn off “Only when earbuds are connected”.</small>;
   const choices = candidates.map((item) => (
@@ -370,11 +371,11 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     <main className="library quranFinder">
       <button onClick={back}>Back</button>
       <h1>Quran Lens</h1>
-      <div className="lensTabs" role="group" aria-label="Quran Lens sections">
+      <GlassBar className="glassTabs withIcons" role="group" aria-label="Quran Lens sections" chosen={["find", "earbuds", "glasses"].indexOf(tab)}>
         {[["find", "Find a verse", ScanSearch], ["earbuds", "Earbuds", Headphones], ["glasses", "Glasses", GlassesIcon]].map(([key, label, Icon]) => (
           <button key={key} aria-pressed={tab === key} onClick={() => showTab(key)}><Icon size={22} />{label}</button>
         ))}
-      </div>
+      </GlassBar>
       {tab === "earbuds" && (
         <div className="lensSettings">
           {languages}

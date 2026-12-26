@@ -7,7 +7,7 @@
 .pdfActions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
 .pdfActions > * { flex: 1 1 150px; }
 :is(#root, .pdfSheet) :is(.pdfActions > *, .action, .plain, .findBook) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 16px; border-radius: 14px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--soft); }
-:is(#root, .pdfSheet) :is(.pdfActions > .action, .action) { color: #fff; background: var(--solid); }
+:is(#root, .pdfSheet) :is(.pdfActions > .action, .action) { color: var(--on-solid); background: var(--solid); }
 #root .pdfRow .findBook { flex: none; min-height: 46px; padding: 0 14px; }
 #root .findBook.wide { margin-block: 18px; }
 #root .pdfBack { min-height: 40px; }

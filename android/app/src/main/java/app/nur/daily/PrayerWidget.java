@@ -12,7 +12,7 @@ public class PrayerWidget extends AppWidgetProvider {
     static void refresh(Context c) {
         var p = c.getSharedPreferences("prayer", Context.MODE_PRIVATE);
         String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        String text = today.equals(p.getString("day","")) ? p.getString("text","") : "No rakats logged";
+        String text = today.equals(p.getString("day","")) ? p.getString("text","") : "";
         String hijri = today, ayah = "Open IlmShelf for today’s reading", hadith = "";
         try {
             var day = new org.json.JSONObject(p.getString("days","{}")).optJSONObject(today);

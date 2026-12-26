@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import { useBack } from "./back.js";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
@@ -172,11 +173,11 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
     <main className="library stories" ref={main}>
       <button onClick={back}><ArrowLeft size={16} /> Back</button>
       <h1>{{ prophets: "Stories of the prophets", seerah: "Life of the Prophet ﷺ", sahabah: "Stories of the Sahabah" }[view]}</h1>
-      <div className="filters">
+      <GlassBar className="glassTabs" role="group" aria-label="Stories" chosen={["prophets", "seerah", "sahabah"].indexOf(view)}>
         {[["prophets", "Prophets"], ["seerah", "Seerah"], ["sahabah", "Sahabah"]].map(([id, label]) => (
-          <button key={id} aria-pressed={view === id} className={view === id ? "active" : ""} onClick={() => show(id)}>{label}</button>
+          <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{label}</button>
         ))}
-      </div>
+      </GlassBar>
       <p>{{
         prophets: "The 25 prophets named in the Quran, in their traditional order. Each has a short telling, then every main Quran passage and related hadith in full.",
         seerah: "Early years are estimates and differ between sources. Each event links to a related verse and to hadith from Sahih al-Bukhari.",

@@ -331,22 +331,6 @@ nav button[aria-current] svg {
   width: 100%;
   outline: none;
 }
-.filters {
-  display: flex;
-  gap: 2px;
-  justify-content: space-between;
-  overflow: auto;
-}
-.filters button {
-  font-size: 14px;
-  padding: 0 4px;
-  color: var(--muted);
-}
-.filters .active {
-  color: var(--green);
-  box-shadow: inset 0 -2px;
-  font-weight: 600;
-}
 .item {
   width: 100%;
   text-align: left;
@@ -380,11 +364,6 @@ nav button[aria-current] svg {
   line-height: 1.6;
 }
 .quranLearning { padding-bottom: 28px; }
-.learningModes { display: grid; gap: 8px; margin: 16px 0 24px; }
-.learningModes button { justify-content: flex-start; text-align: left; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
-.learningModes button[aria-pressed="true"] { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
-.learningModes span, .learningModes b, .learningModes small { display: block; }
-.learningModes small { margin-top: 3px; }
 .lessonCard { padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); }
 .lessonMeta { display: flex; align-items: center; gap: 7px; color: var(--green); font-weight: 600; }
 :is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="length"] {
@@ -571,6 +550,7 @@ nav button[aria-current] svg {
   --field: #fffef9;
   --border: #c9d8ce;
   --solid: #105748;
+  --on-solid: #fff;
   --copy: #394f4a;
 }
 p {
@@ -628,12 +608,8 @@ footer button[aria-pressed="true"] {
 }
 .read-tafsir,
 .source,
-.filters button,
 .paging button {
   min-height: 44px;
-}
-.filters button {
-  min-width: 44px;
 }
 .search,
 .modes,
@@ -643,7 +619,7 @@ footer button[aria-pressed="true"] {
 }
 .modes button[aria-pressed="true"],
 .download {
-  color: white;
+  color: var(--on-solid);
   background: var(--solid);
 }
 .placeholder::after {
@@ -721,7 +697,8 @@ html[data-theme="Dark"] {
   --soft: #2b2f4e;
   --field: #1d2139;
   --border: #474d72;
-  --solid: #51489a;
+  --solid: #f8c46c;
+  --on-solid: #2a1c05;
   --copy: #d8d5ea;
   background: #0b0d1a;
   .choices button {
@@ -863,7 +840,7 @@ html[data-theme="Dark"] {
 }
 .themes button[aria-pressed="true"] {
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
 }
 @media (max-width: 360px) {
   .date svg {

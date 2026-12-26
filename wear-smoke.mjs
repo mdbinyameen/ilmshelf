@@ -72,8 +72,10 @@ try {
     const card = p.getByRole("article", { name, exact: true }).first();
     await card.getByLabel("Send to watch", { exact: true }).click();
   }
-  await p.getByRole("navigation").getByText("Prayers").click();
-  await p.getByRole("button", { name: "Count", exact: true }).click();
+  await p.getByLabel("Open menu").first().click();
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/menu.png" });
+  assert.deepEqual((await p.locator(".homeDrawer > button.onRail").allInnerTexts()).map((text) => text.trim()).slice(3, 5), ["Quran Lens", "Watch"]);
+  await p.getByRole("button", { name: "Watch", exact: true }).click();
   await p.evaluate(
     () =>
       (window.live = {
@@ -88,8 +90,14 @@ try {
   await p.getByText("1 bows · 0 sujood").waitFor();
   await p.evaluate(() => (window.live = { ...window.live, sujood: 1 }));
   await p.getByText("1 bows · 1 sujood").waitFor();
-  await p.getByLabel("Open menu").first().click();
-  await p.getByRole("button", { name: "Watch", exact: true }).click();
+  await p.evaluate(() => (window.live = { ...window.live, start: Date.now(), rakats: 4 }));
+  await p.locator(".dial strong").filter({ hasText: "4" }).waitFor();
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/watch.png" });
+  await p.evaluate(() => (window.live = { ...window.live, active: false }));
+  await p.getByRole("button", { name: "Save 4 Fard" }).click();
+  await p.getByText("Saved today · 4 Fard").waitFor();
+  await p.getByRole("button", { name: "Remove", exact: true }).click();
+  await p.getByText("Saved today", { exact: false }).waitFor({ state: "detached" });
   if (apple) {
     await p.getByRole("heading", { name: "Install IlmShelf on Apple Watch" }).waitFor();
     await p.getByText("IlmShelf is installed on your paired Apple Watch.").waitFor();

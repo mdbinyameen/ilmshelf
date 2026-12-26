@@ -4,7 +4,7 @@ import WidgetKit
 struct Record: TimelineEntry {
     let date: Date
     var title = "IlmShelf"
-    var text = "No rakats logged"
+    var text = ""
     var ayah = "Open IlmShelf to refresh"
     var hadith = ""
 }

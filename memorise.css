@@ -17,13 +17,13 @@
 .ayahPickerSurahs button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding-inline: 10px; text-align: start; }
 .ayahPickerSurahs button[aria-current] { background: var(--soft); }
 .ayahPickerSurahs i { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 600; color: var(--green); background: var(--soft); }
-.ayahPickerSurahs button[aria-current] i { color: #fff; background: var(--solid); }
+.ayahPickerSurahs button[aria-current] i { color: var(--on-solid); background: var(--solid); }
 .ayahPickerSurahs b { flex: 1; font-size: 16px; }
 .ayahPickerSurahs small { margin: 0; color: var(--muted); }
 .ayahPicker h2 { margin: 0; padding: 14px 20px 8px; border-block-start: 1px solid var(--line); font-size: 18px; }
 .ayahPickerNumbers { flex: none; max-height: 34%; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; padding: 2px 16px calc(var(--bottom, 0px) + 16px); overscroll-behavior: contain; }
 .ayahPickerNumbers button { font-size: 15px; font-weight: 600; background: var(--soft); }
-.ayahPickerNumbers button[aria-pressed="true"] { color: #fff; background: var(--solid); }
+.ayahPickerNumbers button[aria-pressed="true"] { color: var(--on-solid); background: var(--solid); }
 .reciting .hiddenWord { border-radius: 9px; color: transparent; background: color-mix(in srgb, var(--ink) 11%, transparent); -webkit-user-select: none; user-select: none; }
 .reciting .missedWord { text-decoration: underline 2px var(--gold); text-underline-offset: 0.42em; }
 .reciting small { color: var(--gold); }

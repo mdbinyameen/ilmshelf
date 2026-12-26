@@ -56,9 +56,6 @@
     20px "Literata Variable",
     serif;
 }
-#root .prtabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .prContent,
 .prMenu {
   min-width: 0;
@@ -67,7 +64,7 @@
   width: 100%;
   text-align: left;
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
   padding: 16px;
   border-radius: 16px;
   gap: 14px;
@@ -192,9 +189,6 @@
   #root .brand img {
     width: 23px;
   }
-  #root .prtabs button {
-    font-size: 12px;
-  }
 }
 @media (min-width: 540px) {
   #root {
@@ -296,9 +290,6 @@
     position: sticky;
     top: var(--head);
   }
-  #root .prtabs {
-    grid-template-columns: 1fr 1fr;
-  }
   .library:not(.books, .hadith, .research) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -387,9 +378,6 @@
       env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)
     );
   }
-}
-#root .library .filters {
-  min-height: 48px;
 }
 #root .library.research > .search {
   min-height: 48px;
@@ -517,17 +505,12 @@
   background: var(--soft);
   margin-bottom: 12px;
 }
-.drawerProfile span,
-.drawerWatch span {
+.drawerProfile span {
   flex: 1;
   min-width: 0;
   padding: 14px 0;
 }
-.drawerWatch span {
-  padding-block: 8px;
-}
-.drawerProfile small,
-.drawerWatch small {
+.drawerProfile small {
   display: block;
   margin: 2px 0 0;
   overflow-wrap: anywhere;
@@ -795,7 +778,7 @@
 }
 .initial {
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
   border-radius: 50%;
   width: 38px;
   height: 38px;
@@ -832,7 +815,7 @@ html[data-theme="Dark"] .deleteProfile {
 }
 .profileActions button:first-child {
   background: var(--solid);
-  color: white;
+  color: var(--on-solid);
 }
 .profileActions button:disabled {
   opacity: 0.55;
@@ -857,13 +840,10 @@ html[data-theme="Dark"] .deleteProfile {
   color: var(--gold);
 }
 #root .hijriPanel .month button[aria-pressed="true"] {
-  color: white;
+  color: var(--on-solid);
 }
 #root .hijriPanel .month button[aria-pressed="true"] small {
-  color: #ffe19c;
-}
-#root .prayerPage .prtabs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: inherit;
 }
 .prayerPage .prContent > * {
   min-width: 0;
@@ -901,9 +881,6 @@ html[data-theme="Dark"] .deleteProfile {
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-  }
-  .prayerPage .prtabs {
-    width: min(65%, 480px);
   }
   .prayerPage .prContent {
     display: grid;

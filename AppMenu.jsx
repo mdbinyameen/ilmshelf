@@ -1,15 +1,17 @@
 import React from "react";
 import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
 
-export const pages = [
+const all = [
   // The last name is the short one for the rail.
   ["Books", 4, LibraryBig, "Books"],
   ["Prophets, Seerah & Sahabah", 13, Route, "Stories"],
   ["Quran Lens", 12, ScanSearch, "Lens"],
+  ["Watch", 9, Watch, "Watch"],
   ["Learn Quran Arabic", 11, GraduationCap, "Learn"],
   ["Explore", 1, Compass, "Explore"],
   ["Saved", 2, Bookmark, "Saved"],
 ];
+export const pages = (hasWatch) => all.filter(([, page]) => page !== 9 || hasWatch);
 
 export default function AppMenu({ drawer, readerName, hasWear, openDrawerPage }) {
   return (
@@ -46,19 +48,12 @@ export default function AppMenu({ drawer, readerName, hasWear, openDrawerPage })
         </span>
         <ChevronRight size={17} />
       </button>
-      {pages.map(([label, page, Icon]) => (
+      {pages(hasWear).map(([label, page, Icon]) => (
         <button className="onRail" key={page} onClick={() => openDrawerPage(page)}>
           <Icon /> {label}
         </button>
       ))}
       <hr />
-      {hasWear && (
-        <button className="drawerWatch onRail" aria-label="Watch" onClick={() => openDrawerPage(9)}>
-          <Watch size={19} />
-          <span>Watch<small>Send readings and prayer times, see prayer reports, install</small></span>
-          <ChevronRight size={17} />
-        </button>
-      )}
       <button onClick={() => window.location.assign("./privacy.html")}>
         <Shield /> Privacy policy
       </button>

@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import React, { useState } from "react";
 import { Bookmark, BookOpen, ChevronRight, GraduationCap, LayoutGrid, List } from "lucide-react";
 import names from "./tools/surah-names.json";
@@ -44,13 +45,13 @@ export default function QuranHome({ rows, last, pins, open, openLearning, query,
       </button>
       {search}
       {jump}
-      <div className="quranTabs" role="group" aria-label="Browse the Quran">
+      <GlassBar className="glassTabs withIcons" role="group" aria-label="Browse the Quran" chosen={["Surah", "Juz (Para)", "Learn", "Saved"].indexOf(view)}>
         {[["Surah", List], ["Juz (Para)", LayoutGrid], ["Learn", GraduationCap], ["Saved", Bookmark]].map(([label, Icon]) => (
           <button key={label} aria-pressed={view === label} onClick={() => { show(label); setQuery(""); }}>
             <Icon size={20} /> {label}
           </button>
         ))}
-      </div>
+      </GlassBar>
       {view === "Surah" ? (
         <div className="surahGrid">
           {surahs.map(([name, i]) => (

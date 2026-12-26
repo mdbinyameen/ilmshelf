@@ -13,7 +13,7 @@ import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
 import { stopAutoBackup, watchAutoBackup } from "./auto-backup.js";
 import { watchOpenRequests } from "./open-request.js";
 import { paintSystemBars } from "./system-bars.js";
-import { duaBooks, duaCount, duaFeed } from "./duas.js";
+import { duaBooks, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
@@ -128,6 +128,7 @@ function useLocal(key, initial) {
   return [v, set];
 }
 import { hijriDate } from "./hijri.js";
+const duaSources = [["quran", "Quran"], ["", "All hadith"], ...Object.entries(duaBooks).map(([book, [name]]) => [book, name])];
 const tabs = [
   [8, "Quran", BookOpen],
   [3, "Hadith", BookMarked],
@@ -148,8 +149,8 @@ function App() {
   const rail = useSpreadWidth() && document.documentElement.dataset.xr !== "true";
   const sections = !rail ? tabs : [
     [0, "Today", House], ...tabs,
-    ...menuPages.map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
-    ...(supportsWatch ? [[9, "Watch", Watch]] : []), ["profiles", "Profiles", CircleUserRound],
+    ...menuPages(supportsWatch).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
+    ["profiles", "Profiles", CircleUserRound],
   ];
   const [mode, setMode] = useLocal("appearance", "System");
   const [savedGlass, setGlass] = useLocal("nur.glass", "Frosted");
@@ -751,22 +752,11 @@ function App() {
       ) : page === 6 ? (
         <main className="prayers duasPage">
           <h1>Duas</h1>
-          <div className="filters">
-            {[
-              ["quran", "Quran", extras[0].length],
-              ["", "All hadith", Object.keys(duaBooks).reduce((sum, book) => sum + duaCount(book), 0)],
-              ...Object.entries(duaBooks).map(([book, [name]]) => [book, name, duaCount(book)]),
-            ].map(([key, name, count]) => (
-              <button
-                key={key}
-                aria-pressed={duaSource === key}
-                className={duaSource === key ? "active" : ""}
-                onClick={() => showDuas(key)}
-              >
-                {name}{count > 0 && " · " + count}
-              </button>
+          <GlassBar className="glassTabs" role="group" aria-label="Dua collections" chosen={duaSources.findIndex(([key]) => key === duaSource)}>
+            {duaSources.map(([key, name]) => (
+              <button key={key} aria-pressed={duaSource === key} onClick={() => showDuas(key)}>{name}</button>
             ))}
-          </div>
+          </GlassBar>
           <div className="duaGrid">
             {duaSource === "quran" ? <Duas /> : <HadithDuas book={duaSource} openHadith={(place) => { navigate(3); setHadithPlace(place); }} />}
           </div>
@@ -836,18 +826,17 @@ function App() {
               placeholder="Search cards"
             />
           </label>
-          <div className="filters">
+          <GlassBar className="glassTabs many" role="group" aria-label="Kind of card" chosen={filter + 1}>
             {["All", ...types].map((t, i) => (
               <button
                 key={t}
                 aria-pressed={filter === i - 1}
-                className={filter === i - 1 ? "active" : ""}
                 onClick={() => setFilter(i - 1)}
               >
                 {t}
               </button>
             ))}
-          </div>
+          </GlassBar>
           {shownAyahs.length > 0 && (
             <div className="savedAyahs">
               <h2>Bookmarked ayahs</h2>
@@ -1182,7 +1171,7 @@ function App() {
             key={label}
             aria-label={name}
             title={name}
-            className={rail && [4, supportsWatch ? 9 : "profiles"].includes(destination) ? "newGroup" : undefined}
+            className={rail && [4, "profiles"].includes(destination) ? "newGroup" : undefined}
             aria-current={(profilePage ? "profiles" : onHome ? 0 : currentTab) === destination ? "page" : undefined}
             onClick={() => rail ? openDrawerPage(destination) : navigate(destination)}
           >

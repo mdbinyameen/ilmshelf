@@ -17,41 +17,6 @@ try {
     return root.getByRole("button", { name, exact: true }).click();
   };
   await click("Prayers");
-  await click("Count");
-  // The replay supplies synthetic sensor samples and a simulated permission grant.
-  await p.evaluate(() =>
-    Object.defineProperty(DeviceMotionEvent, "requestPermission", {
-      value: async () => "granted",
-    }),
-  );
-  await click("Auto count · experimental");
-  await p.evaluate(async () => {
-    for (const upright of [true, false, true, false, true, false, true]) {
-      for (let i = 0; i < 20; i++) {
-        await new Promise((r) => setTimeout(r, 50));
-        const event = new Event("devicemotion");
-        Object.defineProperty(event, "accelerationIncludingGravity", {
-          value: upright ? { x: 9.81, y: 0, z: 0 } : { x: 0, y: 0, z: 9.81 },
-        });
-        window.dispatchEvent(event);
-      }
-    }
-  });
-  assert.equal(await p.locator(".dial strong").first().innerText(), "1");
-  await click("Stop motion");
-  await click("Subtract rakat");
-  console.log("Passed simulated pocket motion through the UI");
-
-  await p.getByLabel("Prayer", { exact: true }).selectOption("Dhuhr");
-  for (let i = 0; i < 4; i++) await click("Add rakat");
-  await click("Save 4 Fard");
-  await p.getByLabel("Rakat type").selectOption("Sunnah");
-  for (let i = 0; i < 2; i++) await click("Add rakat");
-  await click("Save 2 Sunnah");
-  const totals = p.getByText("4 Fard · 2 Sunnah", { exact: true });
-  await totals.waitFor();
-  await p.screenshot({ path: ".tools/prayer.png" });
-  await click("Times");
   await p.getByLabel("Latitude", { exact: true }).fill("51.51");
   await p.getByLabel("Longitude").fill("-0.12");
   await click("Use coordinates");
@@ -107,11 +72,9 @@ try {
   assert.ok((await p.locator(".month button").count()) >= 29);
   await click("Close");
   await click("Prayers");
-  await click("Count");
-  assert.deepEqual(await p.locator(".prtabs button").allTextContents(), [
+  assert.deepEqual(await p.locator(".prMenu .glassTabs button").allTextContents(), [
     "Times",
     "Qibla",
-    "Count",
   ]);
   await click("Open menu");
   await click("Profiles");
@@ -122,8 +85,7 @@ try {
     .filter({ hasText: "Second" })
     .waitFor();
   await click("Prayers");
-  await click("Count");
-  await p.getByText("No rakats logged").waitFor();
+  await p.getByText("Location · Choose a place").waitFor();
   await click("Open menu");
   await click("Profiles");
   await p.locator(".people button").filter({ hasText: "Me" }).click();
@@ -132,10 +94,9 @@ try {
     .filter({ hasText: "Me" })
     .waitFor();
   await click("Prayers");
-  await click("Count");
-  await totals.waitFor();
+  await p.getByText("Location · 51.51, -0.12").waitFor();
   console.log(
-    "Passed counter, location, calendar, duas, mock mosques, profile isolation and switching",
+    "Passed location, calendar, duas, mock mosques, profile isolation and switching",
   );
 } finally {
   await b.close();

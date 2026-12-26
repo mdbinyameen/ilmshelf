@@ -42,7 +42,7 @@ try {
   await p.locator(".finderVerse h2").filter({ hasText: "112:1" }).waitFor();
 
   await button("Duas").click();
-  const books = p.locator(".duasPage .filters button");
+  const books = p.locator(".duasPage .glassTabs button");
   assert.equal(await books.count(), 8);
   for (const name of ["Muslim", "Abu Dawud", "Tirmidhi", "Nasai", "Ibn Majah"]) {
     await books.filter({ hasText: name }).click();

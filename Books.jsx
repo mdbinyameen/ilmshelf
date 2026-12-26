@@ -821,11 +821,11 @@ function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsi
         </GlassBar>
         <button className="tajweedSwitch" role="switch" aria-checked={options.includes("tajweed")} onClick={() => toggle("tajweed")}>Tajweed <i aria-hidden="true" /></button>
       </div>
-      <div className="quranModes" role="group" aria-label="Reading, translation, words or tafsir">
+      <GlassBar className="glassTabs quranModes" role="group" aria-label="Reading, translation, words or tafsir" chosen={Object.keys(quranTabs).indexOf(tab)}>
         {Object.keys(quranTabs).map((name) => (
           <button key={name} aria-label={name === "Words" ? "Words & grammar" : name} aria-pressed={tab === name} onClick={() => setOptions(showTab(options, name))}>{name}</button>
         ))}
-      </div>
+      </GlassBar>
       {tab !== "Read" && (
         <div className="languageOptions" role="group" aria-label={tab === "Tafsir" ? "Tafsir language" : "Languages"}>
           {(tab === "Tafsir" ? tafsirs.map(({ id }) => [id, id === "ibn" ? "English" : "Urdu", chosenTafsirs.some((tafsir) => tafsir.id === id), () => toggleTafsir(id)])

@@ -9,7 +9,7 @@
 .welcome section p { text-align: start; margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .welcomeLanguages { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .welcomeLanguages button { min-height: 56px; border: 1px solid var(--border); border-radius: 16px; font-size: 16px; color: var(--ink); background: var(--field); }
-.welcomeLanguages button[aria-pressed="true"] { color: #fff; background: var(--solid); border-color: var(--solid); }
+.welcomeLanguages button[aria-pressed="true"] { color: var(--on-solid); background: var(--solid); border-color: var(--solid); }
 .welcome .themes button { min-height: 48px; }
 .welcomePlace { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; font-size: 16px; color: var(--ink); background: var(--soft); }
 .welcome .libraryDownloads { text-align: start; margin-top: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); }

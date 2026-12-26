@@ -95,7 +95,7 @@ try {
     .click();
   await p.locator(".typeset").first().waitFor();
   await click("Duas");
-  await click("Bukhari · 106");
+  await click("Bukhari");
   const reports = p.locator(".hadithDuas details");
   await reports.first().waitFor();
   assert.equal(await reports.count(), 40);

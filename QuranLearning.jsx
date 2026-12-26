@@ -1,3 +1,4 @@
+import GlassBar from "./GlassBar.jsx";
 import { modes } from "./learning-modes.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Mic, RotateCcw, Search, Square, X } from "lucide-react";
@@ -218,5 +219,5 @@ export default function QuranLearning({ rows = [], openVerse, back, start = "cou
   const leave = back && (() => { left = {}; back(); });
   useBack(leave, 0);
   const [course, update] = useCourse();
-  return <main className="library quranLearning"><button onClick={leave}>Back</button><h1>Learn Quran Arabic</h1><div className="learningModes">{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => { forgetSteps(); setMode(id); }}>{title}</button>)}</div>{mode !== "course" && <p className="courseNote">{modes.find(([id]) => id === mode)[2]}</p>}{mode === "course" && <Course course={course} update={update} openVerse={openVerse} />}{mode === "practice" && <CourseReview course={course} update={update} />}{mode === "beginner" && <Qaida rows={rows} openVerse={openVerse} />}{mode === "tajweed" && <Tajweed openVerse={openVerse} />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
+  return <main className="library quranLearning"><button onClick={leave}>Back</button><h1>Learn Quran Arabic</h1><GlassBar className="glassTabs learningModes" role="group" aria-label="Ways to learn" chosen={modes.findIndex(([id]) => id === mode)}>{modes.map(([id, title, desc]) => <button key={id} aria-pressed={mode === id} onClick={() => { forgetSteps(); setMode(id); }}>{title}</button>)}</GlassBar>{mode !== "course" && <p className="courseNote">{modes.find(([id]) => id === mode)[2]}</p>}{mode === "course" && <Course course={course} update={update} openVerse={openVerse} />}{mode === "practice" && <CourseReview course={course} update={update} />}{mode === "beginner" && <Qaida rows={rows} openVerse={openVerse} />}{mode === "tajweed" && <Tajweed openVerse={openVerse} />}{mode === "words" && <CommonWords rows={rows} openVerse={openVerse} />}{mode === "review" && <Review openVerse={openVerse} />}{mode === "memorise" && <Memorise rows={rows} />}</main>;
 }

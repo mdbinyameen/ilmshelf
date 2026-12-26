@@ -4,9 +4,6 @@
 .quranContinue span { flex: none; font-size: 14px; }
 .quranContinue b { display: block; font-size: 19px; }
 #root .quranContinue .quranContinueArabic { margin-left: auto; font: 26px/1.6 Amiri, serif; }
-.quranTabs { display: flex; gap: 6px; margin-block: 14px 4px; }
-.quranTabs button { flex: 1 1 0; min-width: 0; min-height: 56px; flex-direction: column; gap: 4px; padding-inline: 0; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.quranTabs button[aria-pressed="true"] { color: var(--ink); background: var(--soft); }
 .surahGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); column-gap: 28px; }
 #root .books .surahRow { gap: 14px; min-height: 64px; padding: 8px 0; }
 #root .surahRow .surahNumber { flex: 0 0 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--soft); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -35,10 +32,7 @@
 .tajweedSwitch i { position: relative; width: 46px; height: 27px; border-radius: 20px; background: color-mix(in srgb, var(--muted) 45%, var(--paper)); transition: background 0.18s; }
 .tajweedSwitch i::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: transform 0.18s; }
 .tajweedSwitch[aria-checked="true"] i { background: var(--solid); }
-.tajweedSwitch[aria-checked="true"] i::after { transform: translateX(19px); }
-.quranModes { display: flex; }
-#root .quranModes button { flex: 1 1 0; min-width: 0; padding: 0; border-block-end: 3px solid transparent; font-size: 15px; font-weight: 600; color: var(--muted); }
-#root .quranModes button[aria-pressed="true"] { color: var(--green); border-color: var(--green); }
+.tajweedSwitch[aria-checked="true"] i::after { background: var(--on-solid); transform: translateX(19px); }
 /* The languages float over the page, so the words pass behind the glass. */
 .quranToolbar.withLanguages { margin-block-end: 66px; }
 .languageOptions { position: absolute; inset: 100% 0 auto; display: flex; justify-content: center; gap: 10px; padding-block-start: 12px; pointer-events: none; }
