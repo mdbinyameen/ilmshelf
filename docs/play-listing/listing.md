@@ -53,7 +53,7 @@ GOOD TO KNOW
 
 | Play Console section | Files |
 | --- | --- |
-| Phone | `phone-1-today.jpg` to `phone-8-stories.jpg` |
+| Phone | `phone-1-today.jpg` to `phone-8-names.jpg` |
 | 7-inch and 10-inch tablet | `tablet-1-today.jpg` to `tablet-4-tajweed.jpg` |
 | Wear OS | `watch-1-now.png` to `watch-5-ayah.png` |
 
