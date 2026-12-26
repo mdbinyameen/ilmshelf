@@ -28,7 +28,7 @@ targets:
       properties:
         CFBundleDisplayName: IlmShelf
         CFBundleShortVersionString: "2.0.0"
-        CFBundleVersion: "42"
+        CFBundleVersion: "43"
         WKApplication: true
         WKCompanionAppBundleIdentifier: app.nur.daily
         WKRunsIndependentlyOfCompanionApp: true
@@ -55,6 +55,6 @@ targets:
       properties:
         CFBundleDisplayName: IlmShelf
         CFBundleShortVersionString: "2.0.0"
-        CFBundleVersion: "42"
+        CFBundleVersion: "43"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

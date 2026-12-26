@@ -1,4 +1,3 @@
-import CoreMotion
 import Capacitor
 import WidgetKit
 import UIKit
@@ -16,7 +15,7 @@ class PrayerController: CAPBridgeViewController {
 class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
     let identifier = "PrayerBridge"
     let jsName = "PrayerBridge"
-    let pluginMethods = ["publish","awake","motion","sendWatch","watchReports","livePrayer","appleWatchStatus","openRequest"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods = ["publish","awake","sendWatch","watchReports","livePrayer","appleWatchStatus","openRequest"].compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private static var wanted = ""
     private static weak var running: PrayerBridge?
@@ -67,26 +66,6 @@ class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
                           "installed": connected && session.isWatchAppInstalled])
         }
     }
-
-    private let sensors = CMMotionManager()
-
-    @objc func motion(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            self.sensors.stopAccelerometerUpdates()
-            guard call.getBool("on") == true else { call.resolve(); return }
-            guard self.sensors.isAccelerometerAvailable else {
-                call.reject("Accelerometer unavailable")
-                return
-            }
-            self.sensors.accelerometerUpdateInterval = 0.05
-            self.sensors.startAccelerometerUpdates(to: .main) { [weak self] sample, error in
-                guard let a = sample?.acceleration else { return }
-                self?.notifyListeners("accel", data: ["x": a.x * 9.80665, "y": a.y * 9.80665, "z": a.z * 9.80665])
-            }
-            call.resolve()
-        }
-    }
-    deinit { sensors.stopAccelerometerUpdates() }
 
     @objc func publish(_ call: CAPPluginCall) {
         guard let store = UserDefaults(suiteName: "group.app.nur.daily") else {

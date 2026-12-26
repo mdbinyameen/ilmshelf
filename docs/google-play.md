@@ -1,6 +1,6 @@
 # Google Play
 
-The APKs on GitHub are not the Google Play build. A Play release needs a signed bundle (AAB) and an upload, which the release workflow does after a merge. See [Releasing](releasing.md) for the commands and secrets.
+The APKs on GitHub are not the Google Play build. A Play release needs a signed bundle (AAB) and an upload, which the release workflow does when you start it. See [Releasing](releasing.md) for the commands and secrets.
 
 ## How the Play build differs
 

@@ -18,7 +18,7 @@ function Sheet({ label, close, children }) {
 }
 
 /** Asks for a PDF, shows the copy being made, then says where it went. */
-export function AddPdf({ read }) {
+function AddPdf({ read }) {
   const [state, set] = useState(null);
   async function add() {
     set({ saving: true });

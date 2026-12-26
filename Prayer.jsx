@@ -608,7 +608,7 @@ function QiblaCompass({ coords, bearing }) {
 }
 
 /** The compass over the page. Its sensor runs only while the sheet is open. */
-export function QiblaSheet({ close }) {
+function QiblaSheet({ close }) {
   const sheet = useRef();
   const config = readPrayers(scoped);
   useEffect(() => { sheet.current.showModal(); }, []);

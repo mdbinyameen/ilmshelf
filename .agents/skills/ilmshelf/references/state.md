@@ -1,6 +1,6 @@
 # State
 
-Last updated 26 December 2026, at version 2.0.0. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 26 December 2026, at version 2.0.1. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -57,8 +57,8 @@ Last updated 26 December 2026, at version 2.0.0. Check `android/app/build.gradle
 
 ## Release
 
-- 1.2.10 is on GitHub, published from a Mac, and on the Google Play internal test for phone and watch. 2.0.0 is prepared and not released.
-- Merging any pull request into `main` publishes a GitHub release and uploads to the Play closed test (`alpha` track). See `docs/releasing.md`. That run has never finished, because each one was cancelled in favour of a Mac release.
+- 2.0.0 is on GitHub, and on the Google Play internal test for phone and watch. A closed test is drafted in Play Console and not sent for review. 2.0.1 is prepared.
+- Merging does not publish. See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - Not confirmed: the right to publish Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.
 - Planned after 2.0.0: move the code files out of the repository root in a pull request of its own.

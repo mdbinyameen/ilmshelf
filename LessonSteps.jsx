@@ -31,7 +31,7 @@ export function T({ as: Tag = "span", children, values = [], ...rest }) {
 }
 
 /** Boxes to read aloud. Without the sounds shown, a tap reveals one. */
-export function Cells({ cells, wide, signs, forms, sounds }) {
+function Cells({ cells, wide, signs, forms, sounds }) {
   const [open, reveal] = useState(null);
   return (
     <div className={"qaidaCells" + (wide ? " wide" : "") + (signs ? " signs" : "") + (forms ? " forms" : "")} dir="rtl">

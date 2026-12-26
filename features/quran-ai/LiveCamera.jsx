@@ -9,7 +9,7 @@ const guide = { left: 0.02, top: 0.12, width: 0.96, height: 0.5 };
 const whole = { left: 0, top: 0, width: 1, height: 1 };
 
 /** The part of the camera picture under the guide. The video fills the screen, so its sides may be cut off. */
-export function guideArea(video, view, part = guide) {
+function guideArea(video, view, part = guide) {
   const scale = Math.max(view.width / video.width, view.height / video.height);
   const hidden = { x: (video.width - view.width / scale) / 2, y: (video.height - view.height / scale) / 2 };
   return {

@@ -2,7 +2,7 @@
 // books that were removed from the catalog. They must never ship.
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 
-export function removeUnlistedBooks(folder) {
+function removeUnlistedBooks(folder) {
   if (!existsSync(folder)) return [];
   const listed = ["catalog.json", "editions.json"].map((name) => {
     try { return readFileSync(folder + "/" + name, "utf8"); } catch { return ""; }

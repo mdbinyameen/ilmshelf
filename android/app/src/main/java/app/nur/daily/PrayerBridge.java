@@ -17,7 +17,7 @@ import org.json.JSONException;
 import com.google.android.gms.wearable.Wearable;
 
 @CapacitorPlugin(name="PrayerBridge")
-public class PrayerBridge extends Plugin implements SensorEventListener {
+public class PrayerBridge extends Plugin {
     private static String wanted;
     private static PrayerBridge running;
 
@@ -140,34 +140,9 @@ public class PrayerBridge extends Plugin implements SensorEventListener {
         });
     }
 
-    private SensorManager sensors;
-    private void stopMotion() {
-        if (sensors != null) sensors.unregisterListener(this);
-    }
-    @PluginMethod public void motion(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            stopMotion();
-            if (!call.getBoolean("on", false)) { call.resolve(); return; }
-            sensors = getContext().getSystemService(SensorManager.class);
-            Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            if (sensor == null || !sensors.registerListener(this, sensor, 50000)) {
-                call.reject("Accelerometer unavailable");
-                return;
-            }
-            call.resolve();
-        });
-    }
-    @Override public void onSensorChanged(SensorEvent event) {
-        JSObject sample = new JSObject();
-        sample.put("x", (double)event.values[0]);
-        sample.put("y", (double)event.values[1]);
-        sample.put("z", (double)event.values[2]);
-        notifyListeners("accel", sample);
-    }
-    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-    @Override protected void handleOnPause() { stopMotion(); stopCompass(); }
+    @Override protected void handleOnPause() { stopCompass(); }
     @Override protected void handleOnDestroy() {
-        if (running == this) running = null; stopMotion(); stopCompass(); }
+        if (running == this) running = null; stopCompass(); }
 
     @PluginMethod public void livePrayer(PluginCall call) {
         call.resolve(LivePrayer.read(getContext()));

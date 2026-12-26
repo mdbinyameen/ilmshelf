@@ -12,7 +12,7 @@
    ```
 
 3. Run the browser checks for the screens you changed. The [development guide](docs/development.md#tests) lists them.
-4. Open a pull request. Merging starts a public GitHub release and an upload to the Google Play closed test, so merge only what is ready.
+4. Open a pull request. The checks must pass before it can be merged. Merging does not publish anything.
 
 ## Corrections to texts
 

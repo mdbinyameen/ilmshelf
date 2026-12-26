@@ -60,7 +60,7 @@ For iPhone, run `npx cap open ios` and choose the **App** scheme. It includes th
 | `python3 -m unittest discover -s tools -p '*_test.py'` | Release and library tools | No |
 | `python3 tools/public_release_audit.py` | Permissions, privacy text and leaked secrets | No |
 
-Browser checks use Playwright. Install it once with `npx playwright install chromium`. Build the app, then run the ones you need with `node`:
+Browser checks use Playwright. Install it once with `npx playwright install chromium`. Build the app, then run them all with `npm run test:pages`, or the ones you need with `node`:
 
 | File | Covers |
 | --- | --- |
@@ -77,7 +77,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
 | `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |
 | `library-downloads-smoke.mjs` | Play download screen |
-| `play-search-smoke.mjs` | Search with Play packs. Stage the Play assets first |
+| `play-search-smoke.mjs` | Search with Play packs. Run `python3 tools/play_assets.py stage` first |
 
 `AssistantServiceTest.kt` calls the Android assistant actions on a connected device with Android 16 or later: `./gradlew :app:connectedDebugAndroidTest`. On the first Android 17 emulator image, every call timed out, including those to Google's own apps. The Canary image works.
 
@@ -89,9 +89,9 @@ Watch replay commands are in the [watch guide](../watch/README.md#test-the-count
 
 Pull requests run three workflows:
 
-- `ci.yml` runs the checks that need no library, the watch replay and an Android compile.
+- `ci.yml` has two jobs. `core` runs the checks that need no library, the watch replay and an Android compile. `content` builds or restores the library, then runs every test and every page check.
 - `main-policy.yml` confirms the change came through a pull request.
-- `codeql.yml` scans Swift, Java, JavaScript, Python and the workflows. GitHub's default CodeQL setup must stay off, because it blocks this one.
+- `codeql.yml` scans Java, Kotlin, JavaScript, Python and the workflows. It does not scan Swift. GitHub's default CodeQL setup must stay off, because it blocks this one.
 
 ## Code layout
 

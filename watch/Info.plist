@@ -30,7 +30,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>42</string>
+	<string>43</string>
 	<key>NSMotionUsageDescription</key>
 	<string>IlmShelf uses wrist motion to estimate rakats and count Tasbeeh taps during a session.</string>
 	<key>UIAppFonts</key>
