@@ -13,7 +13,7 @@
     "prebuild": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "predev": "node tools/prepare.mjs && node tools/ocr-assets.mjs",
     "shelf": "sh tools/shelf.sh",
-    "test:pages": "python3 tools/play_assets.py stage && ls *smoke.mjs | xargs -n 1 -P 3 node",
+    "test:pages": "cap copy android && python3 tools/play_assets.py stage && ls *smoke.mjs | xargs -n 1 -P 3 node",
     "test:core": "ILMSHELF_CORE_TESTS=1 node --test"
   },
   "bin": {
