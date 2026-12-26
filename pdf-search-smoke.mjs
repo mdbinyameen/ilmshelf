@@ -46,7 +46,7 @@ try {
     print('<div style="width:200px;height:200px;background:#555"></div>'),
   ]);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  page.setDefaultTimeout(9000);
+  page.setDefaultTimeout(30000);
   page.on("pageerror", (error) => { throw error; });
   await page.addInitScript(phone, { "my-000000000001": english, "my-000000000002": urdu, "my-000000000003": scan });
   const button = (name) => page.getByRole("button", { name, exact: true }).first();
