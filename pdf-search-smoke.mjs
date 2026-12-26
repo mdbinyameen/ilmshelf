@@ -121,7 +121,8 @@ try {
   page.once("dialog", (dialog) => dialog.accept());
   await button("Delete this profile").click();
   await page.waitForFunction(() => !localStorage.getItem("ilmshelf.state.v1").includes("ali"));
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("test.files"))), ["my-000000000001", "my-000000000002"]);
+  // Deleting a profile reloads the app, so wait for the files instead of reading them once.
+  await page.waitForFunction(() => localStorage.getItem("test.files") === '["my-000000000001","my-000000000002"]');
 
   await shelf();
   page.once("dialog", (dialog) => dialog.accept());
