@@ -1,0 +1,34 @@
+name: Offline library
+description: Restores the generated library, or builds and saves it
+runs:
+  using: composite
+  steps:
+    - id: library
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          public/books
+          public/hadith
+          public/hybrid
+          public/quran
+          public/research
+          public/tafsir
+        key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'excluded-editions.json') }}
+    - if: steps.library.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        command -v uv || pipx install uv || HOMEBREW_NO_AUTO_UPDATE=1 brew install uv
+        npm run library
+        # Sources are no longer needed and the runner disk is small.
+        rm -rf library
+    - if: steps.library.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          public/books
+          public/hadith
+          public/hybrid
+          public/quran
+          public/research
+          public/tafsir
+        key: ${{ steps.library.outputs.cache-primary-key }}

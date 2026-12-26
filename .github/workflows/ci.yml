@@ -60,7 +60,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - uses: ./.github/actions/library
+      - uses: ./.github/actions/offline-library
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
