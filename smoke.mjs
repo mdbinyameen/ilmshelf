@@ -78,6 +78,17 @@ try {
     await page.locator(".sectionBar").getByText("Today").click();
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");
+    // Hijri and Gregorian dates never share a colour.
+    for (const theme of ["Light", "Dark"]) {
+      const [hijri, gregorian] = await page.evaluate((theme) => {
+        const root = document.documentElement, before = root.dataset.theme;
+        root.dataset.theme = theme;
+        const colours = [".dateKey b", ".dateKey span"].map((name) => getComputedStyle(document.querySelector(name)).color);
+        root.dataset.theme = before;
+        return colours;
+      }, theme);
+      assert.notEqual(hijri, gregorian, theme);
+    }
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await find(".choices button").click();
     await find(".correct").waitFor();

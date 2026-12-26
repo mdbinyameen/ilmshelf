@@ -787,6 +787,11 @@ html[data-theme="Dark"] .deleteProfile {
 #root .prayers .dates small {
   color: var(--gold);
 }
+/* Green and gold are the same colour in the dark theme, but the two dates must differ. */
+html[data-theme="Dark"] .dateKey b,
+html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"]) {
+  color: #8fd3bb;
+}
 #root .hijriPanel .month button[aria-pressed="true"] {
   color: var(--on-solid);
 }
