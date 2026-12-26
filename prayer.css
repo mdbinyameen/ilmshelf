@@ -137,16 +137,12 @@
   margin: 0;
   text-align: start;
 }
-.watchReports article {
-  min-height: auto;
-  display: block;
-  background: transparent;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
 .extraPrayers summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; }
 .extraPrayers summary span { font-variant-numeric: tabular-nums; color: var(--green); font-weight: 600; }
 .extraPrayers summary span { margin-inline-start: auto; }
 .extraPrayers summary svg { flex: none; color: var(--muted); }
 .extraPrayers [open] summary svg { transform: rotate(90deg); }
 .extraPrayers details + details { border-block-start: 1px solid var(--line); }
+.dawnTimes { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-block: 4px 8px; }
+#root .dawnTimes small { display: grid; margin: 0; line-height: 1.4; }
+.dawnTimes b { white-space: nowrap; color: var(--green); font-variant-numeric: tabular-nums; }

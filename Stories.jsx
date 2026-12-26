@@ -2,6 +2,7 @@ import GlassBar from "./GlassBar.jsx";
 import { useBack } from "./back.js";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import NamesOfAllah, { Name } from "./NamesOfAllah.jsx";
 import { prophets, seerah } from "./prophets.js";
 import { closeQuote } from "./duas.js";
 import { unpack } from "./library-data.js";
@@ -85,7 +86,7 @@ function Companion({ person, close, go }) {
     <div className="story" style={{ "--turn": person.number * 12 }}>
       <button onClick={close}><ArrowLeft size={16} /> All companions</button>
       <div className="storyHead">
-        <span className="storyName" lang="ar" dir="rtl">{person.arabic}</span>
+        <span className="storyName" lang="ar" dir="rtl">{person.arabic} <small>{person.honour}</small></span>
         <h1>{person.name}</h1>
         <p>{person.about}</p>
       </div>
@@ -107,7 +108,7 @@ function Story({ prophet, rows, openVerse, close, go }) {
     <div className="story" style={{ "--turn": prophet.number * 14 }}>
       <button onClick={close}><ArrowLeft size={16} /> All prophets</button>
       <div className="storyHead">
-        <span className="storyName" lang="ar" dir="rtl">{prophet.arabic}</span>
+        <span className="storyName" lang="ar" dir="rtl">{prophet.arabic} <small>{prophet.name === "Muhammad" ? "ﷺ" : "عليه السلام"}</small></span>
         <h1>{prophet.name}</h1>
         <p>{prophet.english !== prophet.name && prophet.english + " · "}{prophet.about}</p>
       </div>
@@ -146,7 +147,10 @@ function Story({ prophet, rows, openVerse, close, go }) {
 
 // Where the reader was, so closing an opened verse returns to it.
 let left = {};
-export default function Stories({ rows = [], openVerse, back, initial = "prophets" }) {
+/** Opens the list again instead of the last story. */
+export const startStories = () => { left = {}; };
+
+export default function Stories({ rows = [], openVerse, openHadith, back, initial = "prophets" }) {
   const [view, show] = useState(left.initial === initial ? left.view : initial);
   const [open, choose] = useState(left.initial === initial ? left.open : null);
   const place = useRef(left.initial === initial ? left.place : 0);
@@ -164,7 +168,9 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
   useBack(open === null ? null : () => choose(null));
   if (open !== null) return (
     <main className="library stories" ref={main}>
-      {view === "sahabah"
+      {view === "names"
+        ? <Name key={open} index={open} {...{ rows, openVerse, openHadith }} close={() => choose(null)} go={select} />
+        : view === "sahabah"
         ? <Companion key={open} person={companions[open]} close={() => choose(null)} go={select} />
         : <Story key={open} prophet={prophets[open]} rows={rows} openVerse={openVerse} close={() => choose(null)} go={select} />}
     </main>
@@ -172,24 +178,25 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
   return (
     <main className="library stories" ref={main}>
       <button onClick={back}><ArrowLeft size={16} /> Back</button>
-      <h1>{{ prophets: "Stories of the prophets", seerah: "Life of the Prophet ﷺ", sahabah: "Stories of the Sahabah" }[view]}</h1>
-      <GlassBar className="glassTabs" role="group" aria-label="Stories" chosen={["prophets", "seerah", "sahabah"].indexOf(view)}>
-        {[["prophets", "Prophets"], ["seerah", "Seerah"], ["sahabah", "Sahabah"]].map(([id, label]) => (
+      <h1>{{ names: "Names of Allah", prophets: "Stories of the prophets", seerah: "Life of the Prophet ﷺ", sahabah: "Stories of the Sahabah" }[view]}</h1>
+      <GlassBar className="glassTabs" role="group" aria-label="Stories" chosen={["names", "prophets", "seerah", "sahabah"].indexOf(view)}>
+        {[["names", "Names"], ["prophets", "Prophets"], ["seerah", "Seerah"], ["sahabah", "Sahabah"]].map(([id, label]) => (
           <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{label}</button>
         ))}
       </GlassBar>
       <p>{{
+        names: "The Prophet ﷺ said that Allah has ninety-nine names, and whoever counts them will enter Paradise (Tirmidhi 3506, sahih). This list is from Tirmidhi 3507, which scholars grade weak, so other lists differ. Tap a name for its ayah, tafsir and hadith.",
         prophets: "The 25 prophets named in the Quran, in their traditional order. Each has a short telling, then every main Quran passage and related hadith in full.",
         seerah: "Early years are estimates and differ between sources. Each event links to a related verse and to hadith from Sahih al-Bukhari.",
         sahabah: "The companions in the exact words of Sahih al-Bukhari, mostly from its chapters on their merits.",
       }[view]}</p>
-      {view === "sahabah" ? (
+      {view === "names" ? <NamesOfAllah choose={select} /> : view === "sahabah" ? (
         <ol className="storyPath">
           {companions.map((person, i) => (
             <li key={person.id} style={{ "--turn": person.number * 12 }}>
               <button onClick={() => select(i)}>
                 <span className="storyNumber">{person.number}</span>
-                <span className="storyName" lang="ar" dir="rtl">{person.arabic}</span>
+                <span className="storyName" lang="ar" dir="rtl">{person.arabic} <small>{person.honour}</small></span>
                 <b>{person.name}</b>
                 <span>{person.about}</span>
                 <small>{person.reports.length} hadith</small>
@@ -203,7 +210,7 @@ export default function Stories({ rows = [], openVerse, back, initial = "prophet
             <li key={prophet.id} style={{ "--turn": prophet.number * 14 }}>
               <button onClick={() => select(i)}>
                 <span className="storyNumber">{prophet.number}</span>
-                <span className="storyName" lang="ar" dir="rtl">{prophet.arabic}</span>
+                <span className="storyName" lang="ar" dir="rtl">{prophet.arabic} <small>{prophet.name === "Muhammad" ? "ﷺ" : "عليه السلام"}</small></span>
                 <b>{prophet.name}{prophet.english !== prophet.name && !/link/i.test(prophet.english) && <small> {prophet.english}</small>}</b>
                 <span>{prophet.about}</span>
                 <small><MapPin size={13} /> {prophet.people}</small>

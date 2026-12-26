@@ -31,12 +31,28 @@ export async function listen({ onText, onState, mic = "phone" }) {
   return async () => { release(); await Native.stopListening(); };
 }
 
+/** The voices for a language on this device, named by region, such as "United Kingdom 2". They work offline. */
+export async function voiceChoices(language) {
+  const locale = locales[language];
+  if (!native()) return (globalThis.speechSynthesis?.getVoices() ?? [])
+    .filter((v) => v.localService && v.lang.toLowerCase().startsWith(locale)).map((v) => ({ id: v.name, label: v.name }));
+  const { voices } = await Native.voices({ language: locale }), regions = new Intl.DisplayNames(["en"], { type: "region" }), seen = {};
+  return voices.map(({ name, region }) => ({ id: name, place: region ? regions.of(region) : language }))
+    .sort((a, b) => a.place.localeCompare(b.place) || a.id.localeCompare(b.id))
+    .map(({ id, place }) => ({ id, label: `${place} ${seen[place] = (seen[place] ?? 0) + 1}` }));
+}
+
+/** Opens the phone's text-to-speech settings, where more voices can be installed. */
+export const canAddVoices = native;
+export const openVoiceSettings = () => Native.voiceSettings();
+
 // The system plays this through connected earbuds, headphones or the speaker.
-export async function speak(text, language, rate = 1) {
+export async function speak(text, language, rate = 1, chosen = "") {
   const locale = locales[language];
   if (!locale || !text?.trim()) throw new Error("No translation to play.");
-  if (native()) return Native.speak({ text, language: locale, rate });
-  const voice = globalThis.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith(locale));
+  if (native()) return Native.speak({ text, language: locale, rate, voice: chosen });
+  const voices = (globalThis.speechSynthesis?.getVoices() ?? []).filter((v) => v.lang.toLowerCase().startsWith(locale));
+  const voice = voices.find((v) => v.name === chosen) ?? voices[0];
   if (!voice) throw new Error(`This device has no ${language} voice installed.`);
   speechSynthesis.cancel();
   return new Promise((resolve, reject) => {

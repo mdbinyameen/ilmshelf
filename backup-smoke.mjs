@@ -90,10 +90,10 @@ try {
   assert.equal(await kept(), null);
   await p.evaluate(() => { window.cancelled = false; });
   await on.click();
-  await p.getByText(/^On\. Saving to ilmshelf-backup\.json\. Last saved/).waitFor();
+  await p.getByText(/^On\. Saving to ilmshelf-backup\.ilmshelf\. Last saved/).waitFor();
   assert.ok(!JSON.stringify(await kept()).includes(passphrase));
   assert.equal((await kept()).key, undefined, "The key is only in Android's key store");
-  const open = async () => JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase)).records;
+  const open = async () => JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase)).profiles[0].records;
   assert.equal((await open())["nur.glass"], undefined);
   // Leaving the app saves only when something changed.
   const leave = () => p.evaluate(() => {
@@ -112,7 +112,7 @@ try {
   await p.waitForFunction(() => window.stored("nur.autoBackup").failed === false);
   await p.evaluate(() => { window.full = true; });
   await tap("Back up now");
-  await p.getByText(/^Could not save to ilmshelf-backup\.json/).waitFor();
+  await p.getByText(/^Could not save to ilmshelf-backup\.ilmshelf/).waitFor();
   await p.evaluate(() => { window.full = false; });
   await leave();
   await p.waitForFunction(() => window.files.length === 3 && window.stored("nur.autoBackup").failed === false);
@@ -137,6 +137,18 @@ try {
   await p.getByText(/^On\. Saving to/).waitFor();
   assert.equal((await kept()).key, undefined);
   assert.equal((await open())["nur.glass"], "Clear");
+  // The same file also holds a second profile, and stays when that profile goes.
+  await p.getByLabel("Profile name").fill("Zaynab");
+  await tap("Add profile");
+  await p.getByRole("button", { name: "Delete this profile", exact: true }).waitFor();
+  await tap("Back up now");
+  await p.waitForFunction(() => window.files.length > 0);
+  const both = JSON.parse(await decryptBackup(JSON.parse(await p.evaluate(() => window.files.at(-1))), passphrase));
+  assert.deepEqual(both.profiles.map(({ name }) => name), ["Me", "Zaynab"]);
+  assert.equal(both.active, both.profiles[1].id);
+  p.once("dialog", (dialog) => dialog.accept());
+  await tap("Delete this profile");
+  await p.getByText(/^On\. Saving to/).waitFor();
   await tap("Turn off");
   await on.waitFor();
   assert.equal(await kept(), null);

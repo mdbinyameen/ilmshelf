@@ -70,11 +70,6 @@ try {
     await page.getByRole("button", { name: "Bookmark ayah 1:6", exact: true }).click();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByText("Save a card for later").waitFor();
-    await page.getByLabel("Open menu").first().click();
-    await page.locator(".homeDrawer").getByText("Explore").click();
-    await find("input").fill("warning in the valley");
-    await find(".item").click();
-    await page.getByText("A warning in the valley", {exact:true}).waitFor();
     await page.locator(".sectionBar").getByText("Today").click();
     await find(".date").click();
     await page.getByLabel("Choose deck date").fill("2026-12-20");

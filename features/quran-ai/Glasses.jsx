@@ -98,7 +98,7 @@ export function GlassesSettings({ settings, change, devices, verse, openView, op
               <option value="glass">Clear glass</option><option value="solid">Solid, easier to read</option>
             </select>
           </label>
-          <small>{xr ? "Saved on these glasses." : "This is saved on this device. Set it again in IlmShelf on the glasses."} Not yet tested on real XR glasses.</small>
+          <small>{xr ? "Saved on these glasses." : "This is saved on this device. Set it again in IlmShelf on the glasses."} The glasses view is a beta.</small>
         </>
       )}
       <p role="status">{message}</p>

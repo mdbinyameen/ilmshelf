@@ -31,6 +31,8 @@
 .liveCamera, .glassesView { --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); position: fixed; inset: 0; z-index: 30; color: #fff; background: #000; }
 .liveCamera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cameraGuide { position: absolute; border: 2px solid #ffe9b0; border-radius: 16px; box-shadow: 0 0 0 100vmax #0007; }
+/* The ayah under this mark is the one that is shown. */
+.cameraGuide i { position: absolute; inset: 50% auto auto 50%; width: 26px; height: 26px; margin: -13px; border: 2px solid #ffe9b0; border-radius: 50%; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0006; }
 .cameraTop { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: calc(var(--top) + 8px) 10px 8px; }
 .cameraTop span { flex: 1; font-size: 15px; line-height: 1.35; }
 #root :is(.liveCamera, .glassesView) button { min-width: 48px; min-height: 48px; padding-inline: 12px; gap: 8px; border-radius: 24px; color: #fff; background: #ffffff2e; }
@@ -65,3 +67,5 @@
 .cameraStrip { flex: none; align-self: center; width: min(70vw, 460px); margin-block: 14px 84px; }
 .cameraStrip video { display: block; width: 100%; aspect-ratio: 3.4; object-fit: cover; border: 1px solid #ffffff80; border-radius: 10px; }
 .lensLive { margin-block: 8px 18px; padding: 4px 16px 14px; border: 1px solid var(--border); border-radius: 16px; }
+.lensSettings label:has(small) { flex-wrap: wrap; padding-block: 8px; }
+.lensSettings label > small { flex-basis: 100%; }

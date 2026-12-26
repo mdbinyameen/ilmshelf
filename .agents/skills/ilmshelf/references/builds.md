@@ -4,6 +4,7 @@ Follow `docs/development.md` to build and `docs/releasing.md` to release. These 
 
 ## Before a release
 
+- Merging a pull request into `main` publishes. Merge only when the user asks for that release, and cancel the automatic run if they want a release from the Mac.
 - Look at open pull requests and running workflows. Old branches can publish by themselves.
 - Run the library tests, all browser checks, the watch replays and both Android builds.
 - Run `python3 tools/public_release_audit.py`.

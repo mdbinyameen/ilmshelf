@@ -1,3 +1,4 @@
+import { quranMarks } from "./quran-marks.js";
 import GlassBar from "./GlassBar.jsx";
 import React, { useState } from "react";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
@@ -24,7 +25,7 @@ export function T({ as: Tag = "span", children, values = [], ...rest }) {
   const parts = urdu.replace(/%(\d)/g, (_, n) => inserted[n - 1]).split(/\{([^}]*)\}/);
   return (
     <Tag {...rest} lang={roman ? "ur-Latn" : "ur"} dir={roman ? "ltr" : "rtl"}>
-      {parts.map((part, i) => (i % 2 ? <bdi key={i} lang="ar" className="lessonLetters">{part}</bdi> : roman ? <UrduWords key={i} text={part} words={words} joined={i > 0} /> : part))}
+      {parts.map((part, i) => (i % 2 ? <bdi key={i} lang="ar" className="lessonLetters">{quranMarks(part)}</bdi> : roman ? <UrduWords key={i} text={part} words={words} joined={i > 0} /> : part))}
     </Tag>
   );
 }
@@ -35,11 +36,11 @@ export function Cells({ cells, wide, signs, forms, sounds }) {
   return (
     <div className={"qaidaCells" + (wide ? " wide" : "") + (signs ? " signs" : "") + (forms ? " forms" : "")} dir="rtl">
       {cells.map(({ ar, say, note, more }, i) => {
-        if (!say && !note) return <div key={i}><span lang="ar">{ar}</span></div>;
+        if (!say && !note) return <div key={i}><span lang="ar">{quranMarks(ar)}</span></div>;
         const shown = sounds || open === i;
         return (
           <button key={i} aria-expanded={shown} aria-label={shown ? undefined : "Show how to read " + ar} onClick={() => reveal(open === i ? null : i)}>
-            <span lang="ar">{ar}</span>
+            <span lang="ar">{quranMarks(ar)}</span>
             <small dir="ltr" lang="en">{shown ? <>{say}{note && <T as="em">{note}</T>}{more && open === i && <T as="em">{more}</T>}</> : "·"}</small>
           </button>
         );
@@ -71,11 +72,12 @@ export default function LessonSteps({ steps, store, title, intro, advice, nextLa
     setStorage(scoped(store), JSON.stringify(list)).catch(() => {});
     go(at + 1 < steps.length ? at + 1 : null);
   }
-  const picker = (
+  const picker = (<>
     <GlassBar className="glassTabs" role="group" aria-label="Lesson language" chosen={languages.findIndex(([id]) => id === language)}>
       {languages.map(([id, label]) => <button key={id} lang={id === "Urdu" ? "ur" : undefined} aria-label={id === "Urdu" ? "Urdu" : undefined} aria-pressed={language === id} onClick={() => choose(id)}>{label}</button>)}
     </GlassBar>
-  );
+    {language === "Roman" && <p className="urduNote">The app writes Roman Urdu from the Urdu itself, so some names and rare words may be spelled wrongly.</p>}
+  </>);
   const step = steps[at];
   return (
     <Language.Provider value={language}>

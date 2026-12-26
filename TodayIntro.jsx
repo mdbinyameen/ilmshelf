@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, ChevronRight, MapPin, Search } from "lucide-react";
-import { dayArc, names, schedule, validPrayerTime } from "./prayer.js";
+import { daySky, names, schedule, validPrayerTime } from "./prayer.js";
 import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
-import { skyLines } from "./heart.js";
+import { skyLine } from "./heart.js";
 import Moon from "./Moon.jsx";
-import { moonNow } from "./moon.js";
+import { moonNow, moonTurns } from "./moon.js";
 import { QiblaButton } from "./Prayer.jsx";
 
 const skies = ["dawn", "summit", "path", "qibla", "moonless"];
@@ -30,34 +30,39 @@ export function prayerNow(config, now) {
   const current = index < 0 ? 4 : index - 1;
   const sky = current === -1 ? 4 : current === 0 && now > today.sunrise ? 1 : current;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-  const at = index < 0 ? schedule(config, tomorrow).times?.[0] : today.times[index];
-  return { sky, sunrise: today.sunrise, bearing: today.bearing, times: today.times, next: Math.max(0, index), at };
+  const nextFajr = schedule(config, tomorrow).times[0];
+  const at = index < 0 ? nextFajr : today.times[index];
+  return { sky, sunrise: today.sunrise, bearing: today.bearing, times: today.times, next: Math.max(0, index), at, nextFajr };
 }
 
 // A new moon is lost beside the sun.
 const shown = ({ part }) => part > 0.03 && part < 0.97;
 
-/** The sky from Fajr to Isha above the times. It is lit around the present hour, and dark from Isha to Fajr. */
-function DayStrip({ times, sunrise, now, moon, south }) {
-  const { rise, day, now: [x, height] } = dayArc(times, sunrise, now);
+// The horizon, and how far the sun rises above it and sinks below it, in pixels from the top of the strip.
+const horizon = 84, y = (height) => horizon + 1 - height * (height > 0 ? 52 : 26);
+
+/** The horizon as the line of the day: the day above it, the night below it, a dot for each prayer and the current stretch lit. */
+function DayStrip({ stretch, sun: [x, height], path, at, current, moon, turns, south }) {
+  const place = { left: x + "%", top: y(height) + "px" };
+  // The moon keeps the time of day like the sun, so by day and at dusk it stands beside it.
+  const bright = moon.up && shown(moon);
   return (
-    <div className={"dayStrip" + (now < times[0] || now >= times[4] ? " night" : "")} aria-hidden="true" style={{ "--rise": rise + "%", "--now": x + "%" }}>
+    <div className={"dayStrip" + (height < 0 ? " night" : "")} aria-hidden="true" style={{ "--horizon": horizon + "px" }}>
       <div>
-        {moon.up && shown(moon) && (
-          <Moon className={day ? "moon pale" : "moon"} part={moon.part} south={south}
-            style={{ left: 4 + moon.across * 92 + "%", top: 88 - Math.sin(Math.PI * moon.across) * 44 + "px" }} />
-        )}
-        {day && <i className="sun" style={{ left: x + "%", top: 96 - height * 50 + "px" }} />}
+        <svg className="path">{path.slice(1).map(([a, h], i) => <line key={i} x1={path[i][0] + "%"} y1={y(path[i][1])} x2={a + "%"} y2={y(h)} />)}</svg>
+        {current >= 0 && stretch.map(([from, to]) => <i key={from} className="stretch" style={{ left: from + "%", width: to - from + "%" }} />)}
+        {names.map((name, i) => <i key={name} className={"start" + (i === current ? " now" : "")} style={{ left: 10 + i * 20 + "%" }} />)}
+        <i className="rise" />
+        {turns.map(({ rise, time }) => <i key={+time} className={rise ? "turn" : "turn set"} style={{ left: at(time) + "%" }} />)}
+        {current !== 4 ? <i className={height >= 0 ? "sun" : "sun down"} style={place} /> : !bright && <i className="dark" style={place} />}
+        {bright && <Moon className={height >= 0 ? "moon pale" : "moon"} part={moon.part} south={south}
+          style={current === 4 ? place : { left: `calc(${x}% - 34px)`, top: y(height >= 0 ? Math.max(0.3, Math.sin(Math.PI * moon.across) * 0.85) : height) + "px" }} />}
       </div>
-      <svg viewBox="0 0 100 92" preserveAspectRatio="none">
-        <path d="M0 14C6 8 11 7 17 12S29 21 37 15 50 4 59 10 72 22 80 15 93 7 100 12V92H0Z" opacity=".35" />
-        <path d="M0 21C9 15 16 17 25 22S42 26 52 20 68 14 78 20 92 25 100 19V92H0Z" opacity=".5" />
-      </svg>
     </div>
   );
 }
 
-export function Sky({ readerName, search, openPrayers, lastReading, continueReading, children }) {
+export function Sky({ readerName, search, openPrayers, lastReading, continueReading, addName, children }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const update = () => setNow(new Date());
@@ -70,24 +75,35 @@ export function Sky({ readerName, search, openPrayers, lastReading, continueRead
   }, []);
   const config = readPrayers(scoped);
   const prayer = prayerNow(config, now);
+  const day = prayer.at && daySky(prayer.times, prayer.sunrise, prayer.nextFajr, now);
   const south = config.coords?.[0] < 0;
   const moonHere = moonNow(now, config.coords);
-  // Without a place only the shape is known, so the moon stays.
-  const moon = prayer.sky === 4 && moonHere.up !== false && shown(moonHere) && <Moon className="skyMoon" part={moonHere.part} south={south} />;
-  const greeting = <>Assalamu alaikum{readerName && readerName !== "Me" && <>, <bdi>{readerName}</bdi></>}</>;
+  const turns = day ? moonTurns(day.began, +day.began + 86400000, config.coords) : [];
+  // Without a place there is no line of the day, so the moon stands beside the greeting.
+  const moon = !prayer.at && prayer.sky === 4 && shown(moonHere) && <Moon className="skyMoon" part={moonHere.part} south={south} />;
+  const named = readerName && readerName !== "Me";
+  const greeting = <>Assalamu alaikum{named && <>, <bdi>{readerName}</bdi></>}</>;
+  const askName = !named && <button className="skyName" onClick={addName}>Add your name</button>;
+  const line = skyLine(prayer.sky, now);
+  const place = typeof config.place === "string" && config.place.trim();
+  const until = day?.current >= 0 && `${names[day.current]} ends at ${clock(day.ends[day.current])}`;
   return (
     <div className={"sky " + skies[prayer.sky]} style={{ "--sky": `url(/scenes/${skies[prayer.sky]}.webp)` }}>
       <div className="skyWords">
         {prayer.at ? (
           <>
-            <div className="skyGreeting">{greeting}</div>
-            <div className="skyLine">{skyLines[prayer.sky]}</div>
-            <div className="skyNow"><h1>{names[prayer.next]} is in {wait(prayer.at - now)}</h1>{moon}</div>
+            <div className="skyGreeting">{greeting}{askName}</div>
+            <div className="skyLine">{line}</div>
+            <div className="skyNow"><h1>{names[prayer.next]} is in {wait(prayer.at - now)}</h1></div>
+            {(until || place) && <div className="skyUntil">{until}{until && place && " · "}{place && <bdi>{place}</bdi>}</div>}
+            {turns.length > 0 && <div className="skyMoonTimes">{turns.map(({ rise, time }) => (
+              <span key={+time}><i className={rise ? "turn" : "turn set"} aria-hidden="true" />{rise ? "Moonrise " : "Moonset "}{time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+            ))}</div>}
           </>
         ) : (
           <>
             <div className="skyNow"><h1>{greeting}</h1>{moon}</div>
-            <div className="skyLine">{skyLines[prayer.sky]}</div>
+            <div className="skyLine">{line}{askName}</div>
           </>
         )}
         {children}
@@ -95,10 +111,10 @@ export function Sky({ readerName, search, openPrayers, lastReading, continueRead
       <div className="skyGround">
         {prayer.at ? (
           <button className="skyTimes" onClick={openPrayers} aria-label="Open prayers">
-            <DayStrip times={prayer.times} sunrise={prayer.sunrise} now={now} moon={moonHere} south={south} />
+            <DayStrip {...day} moon={moonHere} turns={turns} south={south} />
             {names.map((name, i) => (
-              <span key={name} className={i === prayer.next ? "next" : ""}>
-                {name}<b>{clock(i === 0 && prayer.at > prayer.times[4] ? prayer.at : prayer.times[i])}</b>
+              <span key={name} className={i === day.current ? "now" : undefined}>
+                {name}<b>{clock(prayer.times[i])}</b>
               </span>
             ))}
           </button>

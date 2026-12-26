@@ -3,6 +3,7 @@ import { entries } from "./knowledge.js";
 import { prophets } from "./prophets.js";
 import { closeQuote } from "./duas.js";
 import { moodPicks } from "./heart.js";
+import { AYAH_NEEDS_CONTEXT } from "./quran-study.js";
 
 // Books of Sahih al-Bukhari on faith, illness, manners, supplication and softening the heart.
 const HADITH = [[8, 58], [5640, 5677], [5971, 6226], [6304, 6411], [6412, 6593]];
@@ -27,10 +28,10 @@ export function hadithCards(book) {
 
 const quranRef = (refs) => refs.find(({ place }) => /^\d/.test(place))?.place;
 export const factCards = entries
-  .filter((entry) => !/ was a prophet\. /.test(entry.text))
+  .filter((entry) => !/ was a prophet\b/.test(entry.text))
   .map(({ title, text, refs }, i) => {
     const ref = quranRef(refs);
-    return { id: "know-" + i, type: 2, title, text, ref, source: ref ? "Quran " + ref : "IlmShelf summary", url: ref ? "https://quran.com/" + ref.replace(":", "/") : "" };
+    return { id: "know-" + i, type: 2, title, text, ref, source: ref ? "Related ayah: Quran " + ref : "IlmShelf summary", url: ref ? "https://quran.com/" + ref.replace(":", "/") : "" };
   });
 export const storyCards = prophets.flatMap((prophet) => prophet.chapters.map((chapter, i) => ({
   id: "story-" + prophet.id + "-" + i, type: 2, story: true, title: chapter.title, person: prophet.name,
@@ -61,7 +62,7 @@ export function endless(date, length, { verses = [], hadith = [], study, duas = 
   const key = [day, verses.length, hadith.length, Boolean(study), duas.length, hadithDuas.length].join();
   if (cache.key !== key) {
     const pools = {
-      ayah: verses.filter(({ text }) => text.length >= 40 && text.length <= 280),
+      ayah: verses.filter(({ text }) => text.length >= 40 && text.length <= 280 && !AYAH_NEEDS_CONTEXT.test(text)),
       hadith: hadith.length ? hadith : groups[1],
       story: storyCards,
       fact: [...factCards, ...(study?.facts || groups[2])],

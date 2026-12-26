@@ -67,7 +67,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `smoke.mjs` | Main screens |
 | `layout-smoke.mjs` | Narrow, wide and folding layouts |
 | `quran-smoke.mjs` | Quran reader and word study |
-| `paper-smoke.mjs` | Paper reader, My PDFs and Find books, with a simulated Android phone |
+| `paper-smoke.mjs` | Paper reader, Bring your own books and Find books, with a simulated Android phone |
 | `pdf-search-smoke.mjs` | Reading the words of PDFs and finding them in Smart search |
 | `course-smoke.mjs` | Arabic course and timelines |
 | `learning-smoke.mjs` | Hadith, duas and book browsing |
@@ -99,22 +99,24 @@ Pull requests run three workflows:
 | --- | --- |
 | Navigation | `main.jsx`, `AppMenu.jsx`, `GlassBar.jsx`, `glass.css`, `system-bars.js` |
 | Today | `TodayIntro.jsx`, `home.css`, `feed.js`, `endless-feed.js`, `content.js`, `knowledge.js`, `scenes.js` |
+| Sky, sun and moon on Today | `TodayIntro.jsx`, `Moon.jsx`, `moon.js`, `daySky` in `prayer.js` |
 | Feelings on Today | `Heart.jsx`, `heart.js` |
-| Quran reader | `QuranHome.jsx`, `QuranText.jsx`, `QuranScroll.jsx`, `QuranBook.jsx`, `VerseStudy.jsx`, `quran.css` |
+| Quran reader | `QuranHome.jsx`, `QuranText.jsx`, `quran-marks.js`, `QuranScroll.jsx`, `QuranBook.jsx`, `VerseStudy.jsx`, `quran.css` |
 | Tafsir, hadith and books | `Books.jsx`, `Hadith.jsx`, `page-turn.js` |
 | Duas | `duas.js`, `dua-list.json`, `Learning.jsx` |
 | Urdu and Roman Urdu | `Urdu.jsx`, `urdu-roman.js`, `public/roman-words.json` |
 | Problem reports | `ProblemReport.jsx`, `problem-log.js`, `ProblemReport.java`, `Diagnostics.java` on the watch |
 | Permissions and location | `Permissions.jsx`, `location.js`, `compass.js`, `LensDevices.java` |
 | Back button | `back.js` |
-| Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js` |
+| Smart search | `Research.jsx`, `research-worker.js`, `smart-rank.js`, `topic-guide.js`, `prayer-question.js`, `PrayerTimesNow.jsx` |
 | Your own PDFs | `MyPdfs.jsx`, `my-pdfs.js`, `pdf-text.js`, `pdf-store.js`, `pdf-search.js` |
+| Corrections to source texts | `tools/text-corrections.json`, `tools/corrections.py` |
 | Command line and MCP server | `agent/`, `.claude-plugin/`, `packaged-file.js` |
 | Phone assistant actions | `BaseAssistantService.kt`, `OpenActivity.java`, `shortcuts.xml`, `AssistantIntents.swift`, `open-request.js` |
 | Book search | `hybrid-search.js`, `hybrid-format.js`, `hybrid-ranking.js`, `passage-text.js`, `search-worker.js` |
 | Arabic course | `Course.jsx`, `course.js`, `QuranLearning.jsx` |
 | Prophets, seerah and companions | `Stories.jsx`, `prophets.js`, `story-sources.js` |
-| Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran, and `recite.js` follows a recitation in Memorisation), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
+| Quran Lens | `features/quran-ai/` (`picture.js` cleans dark pictures, `layout.js` finds the pages in it, `page.js` finds their place in the Quran and the ayah under the mark, and `recite.js` follows a recitation in Memorisation), `QuranVoice.java`, `WornMicrophone.java`, `LensDevices.java` |
 | Prayer | `Prayer.jsx`, `prayer.js`, `prayer-reminders.js` |
 | Profiles and storage | `profiles.js`, `preferences.js`, `app-storage.js` |
 | Backup | `ProfileData.jsx`, `auto-backup.js`, `backup-encryption.js`, `BackupFile.java` |

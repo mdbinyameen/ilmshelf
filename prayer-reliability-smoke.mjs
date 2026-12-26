@@ -43,6 +43,15 @@ try {
     ),
     2,
   );
+  // A place gets its name from the reader. It shows on Today and stays out of backups.
+  await phone.getByLabel("Name of this place").fill("Test Town");
+  await phone.getByLabel("Name of this place").press("Tab");
+  await phone.waitForFunction(() => JSON.parse(localStorage.getItem("prayers")).place === "Test Town");
+  await click("Today");
+  await phone.locator(".skyUntil").getByText("Test Town").waitFor();
+  assert.equal(await phone.locator(".skyTimes b").count(), 5);
+  await click("Add your name");
+  await phone.getByLabel("Profile name").waitFor();
 
   await click("Open menu");
   await click("Profiles");
@@ -56,7 +65,7 @@ try {
   assert.doesNotMatch(text, /"Fajr"/);
   const decoded = await decryptBackup(JSON.parse(text), passphrase);
   assert.match(decoded, /"Fajr"/);
-  assert.doesNotMatch(decoded, /"coords"/);
+  assert.doesNotMatch(decoded, /"coords"|Test Town/);
   await phone.evaluate(() => localStorage.removeItem("prayers"));
   await click("Restore backup");
   await phone.getByLabel("Or paste your backup").fill(text);

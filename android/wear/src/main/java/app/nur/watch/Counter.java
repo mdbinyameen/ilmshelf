@@ -329,10 +329,23 @@ public class Counter extends Activity  {
         prayersLogged.setContentDescription(count + " of " + logged.length + " prayers logged on watch");
     }
 
+    private static final String BETA = "The rakat counter is a beta. It can miss a rakat or count one too many. Do not rely on it for your prayer.";
+
+    /** Says once that the counter can be wrong, before it is set up or starts by itself. */
+    private boolean warned(Runnable next) {
+        if (prefs.getBoolean("betaKnown", false)) return true;
+        new android.app.AlertDialog.Builder(this).setTitle("Beta").setMessage(BETA)
+                .setPositiveButton("I understand", (dialog, which) -> {
+                    prefs.edit().putBoolean("betaKnown", true).apply();
+                    next.run();
+                }).show();
+        return false;
+    }
+
     private void showHelp() {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Prayer help")
-                .setMessage("Calibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
+                .setMessage(BETA + "\n\nCalibrate on your prayer wrist. Change position at each vibration. Two pulses mean ready.\n\n"
                         + "Start in Qiyam. Rakats are counted from your movements. Review any marked uncertain.\n\n"
                         + "With Auto on, raise your hands for takbir and counting starts. Two pulses confirm it. Opening this screen also makes the watch listen for 20 minutes.\n\n"
                         + "Auto listens through each synced prayer time, or 45 min when the battery is low. It stops soon after your prayer. The 12-hour mode uses more battery.")
@@ -426,7 +439,7 @@ public class Counter extends Activity  {
         boolean armed = snapshot.armed;
         String prayer = prefs.getString("sessionPrayer", "");
         String sessionLabel = prayer.isEmpty() || prayer.equals(title) ? title : prayer + " · " + title;
-        sessionHeading.setText(running ? sessionLabel.replace(" · Fard", "") + " · rakats" : "Last · " + sessionLabel);
+        sessionHeading.setText(running ? sessionLabel.replace(" · Fard", "") + " · est. rakats" : "Last · " + sessionLabel);
         int detected = prefs.getInt("sessionRakats", 0);
         int target = prefs.getInt(Session.RAKAT_TARGET, 0);
         if (target > 0) {
@@ -566,6 +579,7 @@ public class Counter extends Activity  {
             refresh();
             return;
         }
+        if(!warned(this::toggle)) return;
         if(!calibrated()){nextTime.setText("Calibrate first");return;}
         if (!permissionReady()) return;
         if(Plan.next(this)==null){nextTime.setText("Send times from phone");return;}
@@ -621,7 +635,7 @@ public class Counter extends Activity  {
     }
 
     private void startCalibration() {
-        if(Session.running) return;
+        if(Session.running || !warned(this::startCalibration)) return;
         motion = new MotionInput(manager, this::sample);
         if (!motion.start()) {
             if (settingsDialog.isShowing()) nextTime.setText("Sensor unavailable");

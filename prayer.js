@@ -110,23 +110,41 @@ export function nearest(coords, items) {
     .slice(0, 10);
 }
 
+// Where the middle of the night, Fajr, sunrise, Dhuhr, Asr, Maghrib, Isha and the next middle of the night stand, from 0 to 100.
+const marks = [0, 10, 20, 30, 50, 70, 90, 100];
 /**
- * The day as a strip: each prayer in the middle of its fifth, a smooth curve from the real sunrise to sunset.
- * x runs from 0 to 100. Height is 0 on the horizon and 1 at the top.
+ * The 24 hours from the middle of one night to the next: where the sun is, whose time it is and when each prayer ends.
+ * The sun is [x, height]. Height is 0 on the horizon, 1 at the top and below 0 when the sun is down.
  */
-export function dayArc(times, sunrise, now) {
-  const rise = +sunrise, set = +times[3];
-  const x = (time) => {
-    if (time <= +times[0]) return 4;
-    if (time >= +times[4]) return 96;
-    const i = times.findIndex((next) => next > time) - 1;
-    return 10 + 20 * (i + (time - times[i]) / (times[i + 1] - times[i]));
-  };
-  const place = (time) => [x(time), time > rise && time < set ? (1 - Math.cos(2 * Math.PI * (time - rise) / (set - rise))) / 2 : 0];
+export function daySky(times, sunrise, nextFajr, now) {
+  const length = 86400000, start = (+times[4] - length + +times[0]) / 2;
+  const moments = [start, times[0], sunrise, ...times.slice(1), start + length].map(Number);
+  // The sun rises at 20, is highest at Dhuhr, sets at 70 and is lowest between Isha and Fajr.
+  const height = (x) => x < 20 || x > 70 ? -Math.sin((Math.PI * ((x + 30) % 100)) / 50)
+    : x < 30 ? Math.sin((Math.PI * (x - 20)) / 20) : Math.cos((Math.PI * (x - 30)) / 80);
+  // A smooth way across (monotone cubic), so the sun's path has no corners where the times change pace.
+  const span = moments.slice(1).map((moment, i) => moment - moments[i]), last = span.length - 1;
+  const pace = span.map((length, i) => (marks[i + 1] - marks[i]) / length);
+  const turn = marks.map((_, i) => i && i <= last ? 2 / (1 / pace[i - 1] + 1 / pace[i]) : pace[Math.min(i, last)]);
+  const across = (i, t) => marks[i] * (2 * t ** 3 - 3 * t ** 2 + 1) + marks[i + 1] * (3 * t ** 2 - 2 * t ** 3)
+    + span[i] * (turn[i] * (t ** 3 - 2 * t ** 2 + t) + turn[i + 1] * (t ** 3 - t ** 2));
+  const stretchOf = (time) => Math.max(0, moments.findLastIndex((moment, i) => i <= last && moment <= time));
+  const place = (time) => across(stretchOf(time), Math.min(1, (time - moments[stretchOf(time)]) / span[stretchOf(time)]));
+  // The date changes at midnight, a little before or after the middle of the night.
+  const shift = now < start ? length : now >= start + length ? -length : 0;
+  const at = stretchOf(+now + shift), x = place(+now + shift);
   return {
-    rise: x(rise),
-    day: +now >= rise && +now < set,
-    now: place(+now),
+    sun: [x, height(x)],
+    // The 24 hours that are drawn: when they began, and where another moment of them stands.
+    began: new Date(start - shift),
+    at: (moment) => place(+moment + shift),
+    // The whole way of the sun, to draw it.
+    path: Array.from({ length: 51 }, (_, i) => [i * 2, height(i * 2)]),
+    // The parts of the line that belong to the current prayer. Isha has both ends.
+    stretch: at === 0 || at === last ? [[90, 100], [0, 10]] : [[marks[at], marks[at + 1]]],
+    // The prayer whose time it is. There is none between sunrise and Dhuhr.
+    current: [4, 0, -1, 1, 2, 3, 4][at],
+    ends: [sunrise, times[2], times[3], times[4], now < times[0] ? times[0] : nextFajr],
   };
 }
 

@@ -21,7 +21,7 @@ sources = {
     "archive0": ("Musnad Ahmad", "0250", "0241IbnHanbal.Musnad.Shamela0025794-ara1.mARkdown"),
     "archive2": ("Al-Mustadrak", "0425", "0405HakimNaysaburi.Mustadrak.Shamela0002266-ara1"),
     "archive4": ("Mishkat al-Masabih", "0750", "0741KhatibTabrizi.MishkatMasabih.Shamela0008360-ara1"),
-    "archive5": ("Musannaf Ibn Abi Shaybah", "0250", "0235IbnAbiShayba.Musannaf.JK000786-ara1.completed"),
+    "archive5": ("Musannaf Ibn Abi Shaybah", "0250", "0235IbnAbiShayba.Musannaf.Shamela0009944-ara1"),
 }
 editions = []
 
@@ -46,7 +46,7 @@ for key, (title, year, code) in sources.items():
     author, work, *_ = code.split(".")
     url = f"https://raw.githubusercontent.com/OpenITI/{year}AH/master/data/{author}/{author}.{work}/{code}"
     s = fetch(url).read_text().split("#META#Header#End#")[1]
-    s = re.sub(r"PageV\d+P\d+|ms\d{4,}|@(?:TAG|[A-Z]+)\d*", "", s)
+    s = re.sub(r"PageV\d+P\d+|ms\d{4,}|@(?:TAG|[A-Z]+)\d*|</?[a-z]+[^<>]*>", "", s)
     rows = []
     chapters = []
     current = []
@@ -58,16 +58,16 @@ for key, (title, year, code) in sources.items():
 
     for line in s.replace("\n~~", " ").splitlines():
         text = re.sub(r"^[#| $]+", "", line).strip()
-        if not text:
+        if not text or re.fullmatch(r"\[ص: \d+\]", text):
             continue
-        heading = line.startswith("### | ") and (
-            key in ("archive0", "archive5")
-            or text.startswith(("كتاب ", "مقدمة ", "باب "))
+        # This Musannaf marks books with $, and topics and single reports with |.
+        heading = bool(re.match(r"### \$ \d+ - كتاب ", line)) if key == "archive5" else line.startswith("### | ") and (
+            key == "archive0" or text.startswith(("كتاب ", "مقدمة ", "باب "))
         )
         if heading:
             finish()
             chapters.append((text[:130], len(rows) + 1))
-        elif sum(map(len, current)) > 1800 and not current[-1].endswith("-"):
+        elif sum(map(len, current)) > 1800 and not current[-1].endswith("-") and (key != "archive5" or line.startswith("###")):
             finish()
         current.append(text)
     finish()

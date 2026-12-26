@@ -1,7 +1,9 @@
 import { useUrdu } from "./Urdu.jsx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import names from "./tools/surah-names.json";
+import { foldLeaf } from "./page-turn";
 import { AyahBar, SurahText, useTajweed } from "./QuranText.jsx";
 
 /** A surah as facing pages, which turn right to left. CSS columns fit the text to the screen. */
@@ -13,7 +15,7 @@ export default function QuranBook({ rows, basmala, at, ayah, options, size, gest
   const [picked, pick] = useState(null);
   // The ayah that a link, search result or bookmark opened, until the page turns.
   const [opened, setOpened] = useState(ayah > 1 ? ayah : null);
-  const colours = useTajweed(at, options.includes("tajweed"));
+  const colours = useTajweed(at, options.includes("tajweed"), rows);
   const shown = useRef(ayah);
 
   const pageOf = (element, step) => {
@@ -45,13 +47,51 @@ export default function QuranBook({ rows, basmala, at, ayah, options, size, gest
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, []);
 
-  const turning = useRef(false);
   useLayoutEffect(() => {
-    frame.current.scrollTo({ left: -layout.page * (layout.step || 0), behavior: turning.current ? "smooth" : "instant" });
-    turning.current = false;
+    frame.current.scrollTo({ left: -layout.page * (layout.step || 0), behavior: "instant" });
   }, [layout.page, layout.pages, layout.step]);
 
+  const stage = useRef(null), fold = useRef(null);
+  // A copy of one spread. Only the text near it is copied, because a long surah is slow to lay out again.
+  const copy = (page) => {
+    const { step } = layout, box = flow.current.getBoundingClientRect();
+    const twin = frame.current.cloneNode(false), text = flow.current.cloneNode(false);
+    const passages = [...flow.current.querySelectorAll(".passage")], whole = passages.length > 1;
+    const parts = whole ? passages : [...passages[0].querySelectorAll(".bookAyah")];
+    const on = parts.map((part) => pageOf(part, step));
+    const from = Math.max(0, on.findLastIndex((at) => at < page));
+    // One part more than the page needs, so that its last line stays justified.
+    const last = on.findLastIndex((at) => at <= page) + 2;
+    const start = parts[from].getClientRects()[0], line = parts[0].parentElement;
+    let into = text, column = 0;
+    if (from) {
+      column = Math.floor((box.right - start.right + 2) / (step / 2));
+      const space = document.createElement("div");
+      const above = whole ? 0 : parts[0].getClientRects()[0].top - line.getClientRects()[0].top;
+      space.style.height = start.top - box.top - above + "px";
+      text.append(space);
+    } else text.append(flow.current.firstChild.cloneNode(true));
+    if (!whole) {
+      into = line.cloneNode(false);
+      const passage = passages[0].cloneNode(false);
+      passage.append(into);
+      text.append(passage);
+      if (from) {
+        const indent = document.createElement("span");
+        indent.style.cssText = `display:inline-block;width:${Math.max(0, box.right - column * (step / 2) - start.right - 0.1)}px`;
+        into.append(indent);
+      }
+    }
+    parts.slice(from, last).forEach((part) => into.append(part.cloneNode(true)));
+    text.querySelectorAll("[data-ayah]").forEach((ayah) => ayah.removeAttribute("data-ayah"));
+    text.style.transform = `translateX(${(page - column / 2) * step}px)`;
+    twin.append(text);
+    twin.inert = true;
+    twin.className += " bookCopy";
+    return twin;
+  };
   const turn = (delta) => {
+    fold.current?.clear();
     pick(null);
     setOpened(null);
     const page = layout.page + delta;
@@ -60,8 +100,9 @@ export default function QuranBook({ rows, basmala, at, ayah, options, size, gest
     const starts = [...flow.current.querySelectorAll("[data-ayah]")].map((element) => [Number(element.dataset.ayah), pageOf(element, layout.step)]);
     const first = starts.find(([, on]) => on === page) || starts.findLast(([, on]) => on < page);
     shown.current = first[0];
-    turning.current = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setLayout((old) => ({ ...old, page }));
+    const old = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : copy(layout.page);
+    flushSync(() => setLayout((now) => ({ ...now, page })));
+    if (old) fold.current = foldLeaf(stage.current, -delta, frame.current.getBoundingClientRect().width, () => old.cloneNode(true), () => copy(page));
     if (first[1] === page) goTo(first[0]);
   };
   useEffect(() => {
@@ -77,12 +118,14 @@ export default function QuranBook({ rows, basmala, at, ayah, options, size, gest
   });
   return (
     <div className="quranBook verseStudy">
+      <div className="bookStage" ref={stage}>
       <div className="bookFrame" dir="rtl" ref={frame} {...gestures(turn, true, { edgeTaps: false })}>
         <div className="bookFlow" ref={flow} style={{ "--scale": size, height: layout.height || undefined }}>
           <SurahText {...{ rows, basmala, at, options, colours, picked, opened, pick }} />
         </div>
         {/* Keeps a full spread to scroll to when the last page is a right-hand one. */}
         <i className="bookEnd" style={{ width: layout.pages * (layout.step || 0) }} />
+      </div>
       </div>
       {picked ? (
         <AyahBar {...{ at, picked, ...actions }} close={() => pick(null)} />

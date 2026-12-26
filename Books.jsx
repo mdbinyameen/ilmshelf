@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Search,
   BookOpen,
-  BookOpenText,
   Bookmark,
   Share2,
   ArrowLeft,
@@ -34,7 +33,7 @@ import names from "./tools/surah-names.json";
 import QuranHome from "./QuranHome.jsx";
 import GlassBar from "./GlassBar.jsx";
 import MyPdfs, { FindBooks } from "./MyPdfs.jsx";
-import { PaperBook } from "./PaperReader.jsx";
+import { BookButton, PaperBook } from "./PaperReader.jsx";
 import { canReadOnPaper, paperSource } from "./paper-source.js";
 import { Urdu, urduText } from "./Urdu.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
@@ -51,26 +50,8 @@ const collections = [
   ["Stories of the Sahaba", UsersRound],
   ["Seerat un Nabi", Feather],
 ];
-// The offline Bukhari edition has subentries. Store the entry position
-// alongside the printed number for the reader and its citation.
-const passages = {
-  "Stories of the Sahaba": [
-    ["Abu Bakr in the cave", 3653, 3667],
-    ["Ali receives the banner at Khaybar", 3701, 3715],
-    ["A new brother in Madinah", 3780, 3795],
-    ["The family who shared their supper", 3798, 3813],
-    ["Ka‘b ibn Malik tells the truth", 4418, 4434],
-    ["Zayd gathers the Quran", 4986, 5004],
-    ["Fatimah and Ali learn a remembrance before sleep", 5361, 5382],
-  ],
-  "Seerat un Nabi": [
-    ["The first revelation and Khadijah’s comfort", 3, 3],
-    ["Leaving Makkah for Madinah", 3905, 3920],
-    ["Suraqah follows the travellers", 3906, 3921],
-    ["The day of Badr", 3985, 4001],
-    ["The Prophet’s final illness", 4449, 4465],
-  ],
-};
+// These open the Stories page itself.
+const storyViews = { "Stories of the Prophets": "prophets", "Stories of the Sahaba": "sahabah", "Seerat un Nabi": "seerah" };
 const verseBook = (b) => ["digital", "quran"].includes(b.kind);
 function Filter({ value, set, placeholder }) {
   return (
@@ -338,6 +319,13 @@ export default function Books({
   const tafsirBooks = books.filter((candidate) => ["ibn", "text-tafheem"].includes(candidate.id));
   // "both", or the id of one of them.
   const selectedTafsirs = tafsirId === "both" ? tafsirBooks : tafsirBooks.filter(({ id }) => id === tafsirId).concat(tafsirBooks).slice(0, 1);
+  const openPaper = () => {
+    const tab = quranReading && quranTab(quranOptions), [edition] = selectedTafsirs;
+    if (tab === "Tafsir" && edition) {
+      const start = versePlace(edition, loc.at, loc.ayah || 1);
+      setPaper({ title: edition.title, source: paperSource(edition, start.vi), start });
+    } else setPaper({ source: paperSource(book, loc.vi, tab === "Translate" ? quranOptions : []), start: loc, last: loc });
+  };
   const bookbar = book && (
     <div className="bookbar">
       <button onClick={goBack} aria-label={quranReading ? "Back" : undefined}>
@@ -353,7 +341,7 @@ export default function Books({
         <>
           <button aria-label="Index" title="Index" onClick={() => open({ id: book.id, vi: loc.vi })}>
             {quranReading ? <List size={22} /> : <LibraryBig size={18} />}
-            {!quranReading && "Index"}
+            {!quranReading && <span>Index</span>}
           </button>
           <button
             aria-label={full ? "Exit full page" : "Full page"}
@@ -362,14 +350,9 @@ export default function Books({
             onClick={() => setFullPage(!full)}
           >
             {full ? <Minimize size={18} /> : <Maximize size={18} />}
-            {!quranReading && (full ? "Exit full page" : "Full page")}
+            {!quranReading && <span>{full ? "Exit full page" : "Full page"}</span>}
           </button>
-          {canReadOnPaper(book) && (!quranReading || ["Read", "Translate"].includes(quranTab(quranOptions))) && (
-            <button aria-label={quranReading ? "Surah as a book" : "Read on paper"} title={quranReading ? "Surah as a book" : "Read on paper"}
-              onClick={() => setPaper({ source: paperSource(book, loc.vi, quranTab(quranOptions) === "Translate" ? quranOptions : []), start: loc, last: loc })}>
-              <BookOpenText size={20} />
-            </button>
-          )}
+          {canReadOnPaper(book) && <BookButton onClick={openPaper} />}
           {!quranReading && (
             <button
               aria-label="Bookmark reading"
@@ -457,7 +440,7 @@ export default function Books({
                   <button
                     key={title}
                     aria-pressed={title === shelf}
-                    onClick={() => selectShelf(title)}
+                    onClick={() => storyViews[title] ? openStories(storyViews[title]) : selectShelf(title)}
                   >
                     <Icon size={22} />
                     {title}
@@ -482,27 +465,6 @@ export default function Books({
                       b.collection === "Hadith studies",
                   )
                   .map((b) => row(b, { id: b.id }, b.desc))}
-              {shelf === "Seerat un Nabi" &&
-                books
-                  .filter(
-                    (b) =>
-                      b.collection === "Prophetic history" &&
-                      /timeline/i.test(b.title),
-                  )
-                  .map((b) => row(b, { id: b.id }, b.desc))}
-              {passages[shelf]?.map(([title, number, at]) =>
-                row(
-                  { title },
-                  { id: "bukhari", vi: 0, at },
-                  "Sahih al-Bukhari · " + number,
-                ),
-              )}
-              {shelf === "Seerat un Nabi" && (
-                <button className="storiesLink" onClick={() => openStories("seerah")}>Open the seerah timeline</button>
-              )}
-              {shelf === "Stories of the Sahaba" && (
-                <button className="storiesLink" onClick={() => openStories("sahabah")}>Open the stories of 29 companions</button>
-              )}
               {showAll && last && (
                 <>
                   <h3>Continue reading</h3>
@@ -520,17 +482,6 @@ export default function Books({
                     return b && row(b, to, to.at ? descr(b, to) : b.desc);
                   })}
                 </details>
-              )}
-              {(showAll || shelf === "Stories of the Prophets") && (
-                <div className="prophetShelf">
-                  {showAll && books.some((b) => b.collection === "Prophetic history") && <h3>Prophetic history</h3>}
-                  {books
-                    .filter((b) => b.collection === "Prophetic history")
-                    .map((b) => row(b, { id: b.id }, b.desc))}
-                  {!showAll && (
-                    <button className="storiesLink" onClick={() => openStories("prophets")}>Open the stories of the 25 prophets</button>
-                  )}
-                </div>
               )}
               {showAll && <LibraryDownloads manage />}
               {showAll && <MyPdfs find={() => { find(true); main.current.scrollTop = 0; }} />}
@@ -624,7 +575,6 @@ export default function Books({
                 quranOptions,
                 setQuranOptions,
                 selectedTafsirs,
-                readAsBook: (edition, start) => setPaper({ title: edition.title, source: paperSource(edition, start.vi), start }),
                 isMarked,
                 toggleBookmark,
                 sendCard,
@@ -821,7 +771,7 @@ function Paragraphs({ text }) {
 const ibnText = (group, at, ayah) =>
   at === 94 && [5, 6].includes(ayah) ? group.text.slice(group.text.indexOf("Ease after Difficulty")) : group.text;
 /** The commentary on one ayah, read inside the Quran. */
-function AyahTafsir({ edition, at, ayah, readAsBook }) {
+function AyahTafsir({ edition, at, ayah }) {
   const [found, set] = useState(null);
   useEffect(() => {
     if (!edition) return;
@@ -848,7 +798,6 @@ function AyahTafsir({ edition, at, ayah, readAsBook }) {
   return (
     <section className="ayahTafsir">
       <h3>{edition.title}</h3>
-      {readAsBook && <button className="readOnPaper" onClick={() => readAsBook(edition, versePlace(edition, at, ayah))}><BookOpenText size={18} /> Read as a book</button>}
       {!found ? <p>Opening…</p> : found.failed ? <p>This tafsir could not be opened.</p> : (
         <>
           {found.last > found.first && <small>On ayahs {found.first}–{found.last}</small>}
@@ -863,7 +812,7 @@ function AyahTafsir({ edition, at, ayah, readAsBook }) {
 function QuranContent({ data, at, ayah, book, loc, tab, tajweed, quranOptions, open }) {
   const [arabic, english, urdu] = data[ayah - 1];
   const words = tab === "Words";
-  const colours = useTajweed(at, tajweed && !words)?.[ayah - 1]?.[0];
+  const colours = useTajweed(at, tajweed && !words, data)?.[ayah - 1]?.[0];
   return (
     <div className="surahAyah verseStudy">
       {words ? (
@@ -902,7 +851,6 @@ function Reader({
   quranOptions,
   setQuranOptions,
   selectedTafsirs,
-  readAsBook,
   isMarked,
   toggleBookmark,
   sendCard,
@@ -1273,7 +1221,7 @@ function Reader({
                   </button>
                 </div>
                 <QuranContent data={data} at={at} ayah={ayah} book={book} loc={loc} {...{ tab, tajweed, quranOptions, open }} />
-                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} readAsBook={readAsBook} />)}
+                {tab === "Tafsir" && selectedTafsirs.map((edition) => <AyahTafsir key={edition.id} edition={edition} at={at} ayah={ayah} />)}
               </>
             ) : isD ? (
               <>
@@ -1299,6 +1247,10 @@ function Reader({
                       {text}
                     </p>
                   ))}
+                {!book.original && !data[2] && <small>No separate Arabic in this edition. It may be printed with the hadith before or after.</small>}
+                {/لم\s+تتم\s*دراسته/.test(data[2]) && (
+                  <small>“لم تتم دراسته” means that the editor of this edition did not grade the hadith.</small>
+                )}
                 {!book.original && <Translation book={v.id} number={data[0]} />}
                 {book.original === "tafheem" && (
                   <Translation verse={data[1].split(/\s/)[0]} />
@@ -1331,7 +1283,7 @@ function Reader({
             move={move}
             facing
             displaySettings={{ size, lang }}
-            {...{ quranOptions, setQuranOptions, selectedTafsirs, readAsBook, isMarked, toggleBookmark, sendCard }}
+            {...{ quranOptions, setQuranOptions, selectedTafsirs, isMarked, toggleBookmark, sendCard }}
           />
         )}
       </div>

@@ -23,9 +23,9 @@ export const prayers = [
   [3, 194, "The promised reward"],
   [4, 75, "Relief from oppression"],
   [5, 83, "Faith"],
-  [5, 114, "Sustenance"],
+  [5, 114, "Isa asks for the table"],
   [7, 23, "Forgiveness"],
-  [7, 47, "Protection from wrongdoing"],
+  [7, 47, "Said in the Hereafter, on seeing the Fire"],
   [7, 89, "A just decision"],
   [7, 126, "Patience"],
   [7, 151, "Mercy for siblings"],
@@ -65,10 +65,10 @@ export const prayers = [
   [28, 24, "Provision"],
   [29, 30, "Help against corruption"],
   [37, 100, "Righteous children"],
-  [38, 35, "Seeking forgiveness"],
+  [38, 35, "Sulayman asks for pardon and a kingdom"],
   [40, 7, "Angels praying for believers"],
-  [40, 8, "Reunion in Paradise"],
-  [40, 9, "Protection from evil"],
+  [40, 8, "Angels ask for reunion in Paradise"],
+  [40, 9, "Angels ask for protection from evil"],
   [46, 15, "Gratitude and family"],
   [59, 10, "Love for believers"],
   [60, 4, "Reliance"],
@@ -100,7 +100,7 @@ export const loadDuas = (books) => Promise.all(books.map((book) =>
     .catch((error) => { delete english[book]; throw error; })))).then((lists) => lists.flat());
 
 const originals = {};
-export function Originals({ book, number }) {
+export function Originals({ book, number, urdu = true }) {
   const [text, set] = useState(null);
   useEffect(() => {
     let active = true;
@@ -113,7 +113,7 @@ export function Originals({ book, number }) {
   return (
     <>
       {text[0] ? <p dir="rtl" lang="ar">{text[0]}</p> : <small>The Arabic is not available for this report.</small>}
-      {text[1] && <Urdu>{text[1]}</Urdu>}
+      {urdu && text[1] && <Urdu>{text[1]}</Urdu>}
     </>
   );
 }
@@ -140,7 +140,7 @@ export function HadithDuas({ book, openHadith }) {
       {!found ? <p>These duas could not be loaded.</p>
         : !reports.length ? <p>Opening the duas…</p>
         : !found.length ? <p>No dua matches that.</p>
-        : <small>{found.length} reports. Narrations graded weak are left out.</small>}
+        : <small>{found.length} reports. Each shows who graded it, also where they differ. Those that al-Albani or most of them graded weak are left out.</small>}
       {found?.slice(0, limit).map((report) => (
         <details key={report.id} className="panel" onToggle={(e) => e.currentTarget.open && open(report.id)}>
           <summary><b>{report.source} · {report.grade}</b>{report.text.replace(/^[^:]{0,90}:\s*/, "").slice(0, 110)}…</summary>

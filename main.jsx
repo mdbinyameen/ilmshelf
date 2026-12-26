@@ -10,7 +10,7 @@ import { feed, anniversaries, verseCards, todayMix, fullAyah } from "./feed.js";
 import { Heart, Moods, Pause } from "./Heart.jsx";
 import { endless, moodFeed, factCards, hadithCards, storyCards } from "./endless-feed.js";
 import { duaCards, HadithDuas, loadDuas, Answer } from "./Learning";
-import { stopAutoBackup, watchAutoBackup } from "./auto-backup.js";
+import { keepAutoBackup, watchAutoBackup } from "./auto-backup.js";
 import { watchOpenRequests } from "./open-request.js";
 import { paintSystemBars } from "./system-bars.js";
 import { duaBooks, duaFeed } from "./duas.js";
@@ -79,7 +79,7 @@ import Prayer, {
 import Research from "./Research.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import QuranLearning from "./QuranLearning.jsx";
-import Stories from "./Stories.jsx";
+import Stories, { startStories } from "./Stories.jsx";
 import GlassBar from "./GlassBar.jsx";
 import "./learn.css";
 
@@ -167,6 +167,7 @@ function App() {
   const [sharingImage, setSharingImage] = useState(false);
   const [storedTopics, choose] = useLocal("feedTopics", []);
   const [mood, setMood] = useState(null);
+  const [read, setRead] = useState({ cards: [] }); // cards up to the one on screen when the topics changed
   const chosen = mood ? [] : storedTopics.filter((t) => t >= 0 && t < 6);
   const readerName = profiles()[active];
   const [profilePage, profilesOpen] = useState(
@@ -200,7 +201,7 @@ function App() {
     const id = active, { [id]: name, ...others } = profiles();
     if (id === "default" || !window.confirm(`Delete “${name}”? Its PDFs, bookmarks, reading position, prayer history, learning progress and settings will be erased from this device. This cannot be undone.`)) return;
     try {
-      await stopAutoBackup();
+      await keepAutoBackup();
       await (await import("./my-pdfs.js")).removeAllPdfs();
       const erased = Object.fromEntries(profileRecords(id).map((key) => [key, null]));
       await writeStorage({ ...erased, profiles: JSON.stringify(others), activeProfile: "default" });
@@ -321,16 +322,18 @@ function App() {
     return () => document.removeEventListener("visibilitychange", send);
   }, [now, translations, studyPool]);
   const selected = date || now,
+    readCards = read.date === iso(selected) ? read.cards : [],
     moodCards = mood ? moodFeed(mood, { verses, hadith, duas: extras[0], hadithDuas }) : [],
     cards = open
       ? [open]
       : mood
       ? [...moodCards, ...endless(selected, Math.max(0, limit - moodCards.length), { verses, hadith, study: studyPool, duas: extras[0], hadithDuas })]
-      : [
+      : [...readCards, ...[
           ...todayMix(feed(selected, 5, verses, studyPool), selected, extras[0])
             .filter((card) => !chosen.length || chosen.includes(card.type)),
           ...endless(selected, limit, { verses, hadith, study: studyPool, duas: extras[0], hadithDuas }, chosen),
-        ].filter((card, i, all) => i < 5 || !all.slice(0, 5).some(({ id }) => id === card.id));
+        ].filter((card, i, all) => i < 5 || !all.slice(0, 5).some(({ id }) => id === card.id))
+          .filter((card) => card.review || !readCards.some(({ id }) => id === card.id))];
   const feedKey = iso(selected) + open?.id + mood;
   useEffect(
     () => setAwayFromTop(false),
@@ -348,6 +351,8 @@ function App() {
   function grow(e) {
     const el = e.currentTarget;
     setAwayFromTop(el.scrollTop > 100);
+    // Back at the top, the feed starts with the chosen topics.
+    if (onHome && el.scrollTop <= 0 && read.cards.length) setRead({ cards: [] });
     if (onHome) feedPlace.current = { key: feedKey, top: el.scrollTop };
     if (!open && el.scrollHeight - el.scrollTop < el.clientHeight * 4)
       extend((n) => n + 10);
@@ -357,7 +362,7 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setNotice(""), 1900);
   }
-  function go(i) {
+  function go(i, instant) {
     const scroller = deck.current;
     const start = scroller?.firstElementChild;
     const target =
@@ -365,7 +370,7 @@ function App() {
     if (!start || !target) return;
     scroller.scrollTo({
       top: i === undefined ? 0 : target.offsetTop - (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      behavior: instant || matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
     });
@@ -413,20 +418,17 @@ function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  const list = (
-    page === 2
-      ? saved
-          .map(
-            (id) =>
-              [...all, ...extras.flat()].find((c) => c.id === id) ||
-              verses.find((c) => c.id === id) ||
-              studyPool?.quizzes.find((c) => c.id === id) ||
-              studyPool?.facts.find((c) => c.id === id) ||
-              [...hadith, ...hadithDuas, ...factCards, ...storyCards].find((c) => c.id === id),
-          )
-          .filter(Boolean)
-      : [...all, ...extras.flat()]
-  ).filter(
+  const list = saved
+    .map(
+      (id) =>
+        [...all, ...extras.flat()].find((c) => c.id === id) ||
+        verses.find((c) => c.id === id) ||
+        studyPool?.quizzes.find((c) => c.id === id) ||
+        studyPool?.facts.find((c) => c.id === id) ||
+        [...hadith, ...hadithDuas, ...factCards, ...storyCards].find((c) => c.id === id),
+    )
+    .filter(Boolean)
+    .filter(
     (c) =>
       (filter === -1 || filter === c.type) &&
       [summary(c), c.text, c.source, c.ar]
@@ -435,6 +437,7 @@ function App() {
         .includes(query.trim().toLowerCase()),
   );
   const [stories, storyView] = useState("prophets");
+  const [storiesFrom, setStoriesFrom] = useState(0);
   const [learnFrom, setLearnFrom] = useState(0);
   function navigate(i) {
     feedPlace.current = null;
@@ -454,6 +457,7 @@ function App() {
     if (!i) setDate(null);
     if (!page && !i) go();
   }
+  const openHadith = (place) => { navigate(3); setHadithPlace(place); };
   useEffect(() => {
     function back(event) {
       const dialog = document.querySelector("dialog[open]");
@@ -470,17 +474,17 @@ function App() {
         setReadingPlace(null);
       } else if (open) setOpen(null);
       else if (research) study(false);
-      else if (page || profilePage) navigate(0);
+      else if (page || profilePage) navigate(page === 13 ? storiesFrom : 0);
       else if (deck.current?.scrollTop > 0) go();
       else return;
       event.preventDefault();
     }
     window.addEventListener("nibrasBack", back);
     return () => window.removeEventListener("nibrasBack", back);
-  }, [page, profilePage, research, verse, readingPlace, open]);
+  }, [page, profilePage, research, verse, readingPlace, open, storiesFrom]);
   function openDrawerPage(destination) {
     drawer.current.close();
-    if (destination === 13) storyView("prophets");
+    if (destination === 13) { storyView("names"); setStoriesFrom(0); }
     setLearnFrom(0);
     navigate(destination === "profiles" ? 0 : destination);
     if (destination === "profiles") profilesOpen(true);
@@ -619,6 +623,7 @@ function App() {
       readerName={readerName}
       search={(question) => { setSubmittedSearch(question); study("all"); }}
       openPrayers={() => navigate(5)}
+      addName={() => profilesOpen(true)}
       lastReading={lastReading && !excludedEditions.includes(lastReading.id) && readingLabel(lastReading)}
       continueReading={() => setReadingPlace(lastReading)}
     >
@@ -626,11 +631,16 @@ function App() {
     </Sky>
   );
   const showTopics = (topics) => {
+    // The card on screen stays where it is, and the chosen topics follow it.
+    const scroller = deck.current, line = scroller.getBoundingClientRect().top + scroller.clientHeight / 2;
+    const count = [...scroller.querySelectorAll(":scope > article")].filter((card) => card.getBoundingClientRect().top < line).length;
+    setRead({ date: iso(selected), cards: mood ? cards.slice(Math.max(0, count - 1), count).map((card) => ({ ...card, plain: true })) : cards.slice(0, count) });
     extend(10);
     setMood(null);
     choose(topics);
-    keepTop.current = deck.current.scrollTop;
-    requestAnimationFrame(() => go(0));
+    keepTop.current = scroller.scrollTop;
+    // Leaving a feeling builds a new list, which starts with that card.
+    if (mood) requestAnimationFrame(() => go(0, true));
   };
   const topicBar = (
     <GlassBar className={"feedTopics" + (chosen.length < 2 ? " oneTopic" : "")} role="group" aria-label="Feed topics"
@@ -736,7 +746,6 @@ function App() {
           initial="All"
           focusHeading={research === "all"}
           query={submittedSearch}
-          back={page === 1 ? "Explore" : "Back"}
           quranRows={quranRows}
           studyPool={studyPool}
           cards={[...all, ...extras.flat()]}
@@ -754,7 +763,7 @@ function App() {
       ) : page === 11 && !verse ? (
         <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => { setLearning("course"); navigate(learnFrom); }} />
       ) : page === 13 && !verse ? (
-        <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => navigate(0)} />
+        <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} openHadith={openHadith} back={() => navigate(storiesFrom)} />
       ) : page === 9 ? (
         <WatchPage send={sendReading} />
       ) : page === 6 ? (
@@ -766,7 +775,7 @@ function App() {
             ))}
           </GlassBar>
           <div className="duaGrid">
-            {duaSource === "quran" ? <Duas /> : <HadithDuas book={duaSource} openHadith={(place) => { navigate(3); setHadithPlace(place); }} />}
+            {duaSource === "quran" ? <Duas /> : <HadithDuas book={duaSource} openHadith={openHadith} />}
           </div>
         </main>
       ) : page === 5 && !verse ? (
@@ -784,7 +793,7 @@ function App() {
           }
         >
           <Books
-            openStories={(view) => { storyView(view); navigate(13); }}
+            openStories={(view) => { startStories(); storyView(view); setStoriesFrom(4); navigate(13); }}
             openLearning={(mode) => { setReadingPlace(null); setVerse(null); navigate(11); setLearning(mode); setLearnFrom(8); }}
             reference={verse}
             initialPlace={readingPlace}
@@ -813,17 +822,7 @@ function App() {
         </React.Suspense>
       ) : page && !open ? (
         <main className="library">
-          <h1>{page === 1 ? "Explore" : "Saved"}</h1>
-          {page === 1 && (
-            <button className="studyEntry" onClick={() => study(true)}>
-              <Search />
-              <span>
-                Search the library
-                <small>Quran, Hadith and Tafsir</small>
-              </span>
-              <ChevronRight />
-            </button>
-          )}
+          <h1>Saved</h1>
           <label className="search">
             <Search size={18} />
             <input
@@ -885,11 +884,11 @@ function App() {
             <div className="empty">
               <Bookmark />
               <h2>
-                {page === 2 && !saved.length && !savedAyahs.length
+                {!saved.length && !savedAyahs.length
                   ? "Save a card for later"
                   : "No matching cards"}
               </h2>
-              {page === 2 && !saved.length && !savedAyahs.length
+              {!saved.length && !savedAyahs.length
                 ? "Bookmark a card or an ayah to keep it here."
                 : "Try another search or category."}
             </div>
@@ -972,7 +971,7 @@ function App() {
                             ? "Review · " + types[c.type]
                             : c.story
                               ? "Story of " + c.person
-                            : open || mood || (i >= 5 && c.type !== 3)
+                            : open || mood || c.plain || (i >= 5 && c.type !== 3)
                               ? types[c.type]
                               : c.fallback
                                 ? "From Islamic history"

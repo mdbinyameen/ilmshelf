@@ -28,3 +28,22 @@ test("the same letters out of order are nowhere in the Quran", { skip }, () => {
   assert.equal(match("").likely, false);
   for (const nothing of [[], [""], ["", ""]]) assert.deepEqual([match(nothing).likely, match(nothing).verses], [false, []]);
 });
+test("the ayah under the mark is chosen, not the longer one beside it", { skip }, () => {
+  const text = (surah, ayah) => verses.find((verse) => verse.surah === surah && verse.ayah === ayah).arabic;
+  // Short and long ayahs, one to a line. The mark is at 0.5.
+  const lines = [2, 3, 4, 5, 6, 7].map((ayah) => text(1, ayah));
+  const pointAt = (row, along = 0.5) => match([lines.join("\n")], [lines.map((_, i) => ({ down: 0.5 + (i - row) * 0.09, along }))]);
+  for (const row of [1, 2, 3, 4]) {
+    const { aimed, verse } = pointAt(row);
+    assert.deepEqual([aimed, verse.surah, verse.ayah], [true, 1, row + 2]);
+  }
+  // Two ayahs on one line: the part of the line under the mark decides.
+  const both = [text(78, 6) + " " + text(78, 7), text(78, 8) + " " + text(78, 9), text(78, 10) + " " + text(78, 11)];
+  const at = (along) => match([both.join("\n")], [both.map((_, i) => ({ down: 0.4 + i * 0.1, along }))]).verse.ayah;
+  assert.deepEqual([at(0.15), at(0.85)], [8, 9]);
+  assert.equal(match([lines.join("\n")]).aimed, false);
+  // The line under the mark was not read. The next line is not taken for it, but lines on both sides show what it holds.
+  const without = (kept) => match([kept.map((i) => lines[i]).join("\n")], [kept.map((i) => ({ down: 0.5 + (i - 2) * 0.09, along: 0.5 }))]);
+  assert.equal(without([3, 4, 5]).aimed, false);
+  assert.deepEqual([without([0, 1, 3, 4, 5]).aimed, without([0, 1, 3, 4, 5]).verse.ayah], [true, 4]);
+});

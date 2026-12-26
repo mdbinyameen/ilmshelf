@@ -95,7 +95,8 @@ try {
   assert.equal(await p.locator('p[lang="ur-Latn"]').count(), 0);
   // Whole stories: every Quran passage and hadith opens in place.
   await p.getByRole("button", { name: "Open menu" }).first().click();
-  await button("Prophets, Seerah & Sahabah").click();
+  await button("Names of Allah, Prophets & Sahabah").click();
+  await button("Prophets").click();
   assert.equal(await p.locator(".storyPath li").count(), 25);
   await p.locator(".storyPath button").nth(5).click();
   const sources = p.locator(".storySources details");
@@ -129,7 +130,7 @@ try {
     window.Capacitor = {
       PluginHeaders: [
         ...["Preferences", "PrayerBridge"].map((name) => ({ name, methods: [method("addListener", "callback"), method("removeListener", "callback"), ...["get", "set", "openRequest", "publish", "systemBars"].map((each) => method(each))] })),
-        { name: "QuranVoice", methods: [...shared, ...["support", "listen", "stopListening", "speak", "silence"].map((name) => method(name))] },
+        { name: "QuranVoice", methods: [...shared, ...["support", "listen", "stopListening", "speak", "silence", "voices", "voiceSettings"].map((name) => method(name))] },
         { name: "LensDevices", methods: [...shared, method("status"), method("openSettings")] },
       ],
       nativeCallback(plugin, name, options, callback) {
@@ -141,7 +142,10 @@ try {
         if (name === "status") return Promise.resolve({ earbuds: "Test buds", display: "" });
         if (name === "listen") { window.hearing = true; window.mic = options.mic; }
         if (name === "stopListening") window.hearing = false;
+        if (name === "voices") return Promise.resolve({ voices: options.language === "en" ? [["en-in-x-ena-local", "IN"], ["en-gb-x-gbb-local", "GB"], ["en-gb-x-gba-local", "GB"]].map(([name, region]) => ({ name, region })) : [] });
+        if (name === "voiceSettings") window.voiceSettings = true;
         if (name === "speak") {
+          window.voice = options.voice;
           window.spoken.push(options.text);
           return new Promise((done) => { window.finishSpeaking = done; });
         }
@@ -156,6 +160,14 @@ try {
   await tap("Open menu");
   await tap("Quran Lens");
   await tap("Earbuds");
+  // The reader chooses among the voices on the phone, by region.
+  const voices = phone.getByLabel("English voice");
+  await voices.locator("option", { hasText: "India 1" }).waitFor({ state: "attached" });
+  assert.deepEqual(await voices.locator("option").allInnerTexts(), ["Automatic", "India 1", "United Kingdom 1", "United Kingdom 2"]);
+  await voices.selectOption({ label: "India 1" });
+  await tap("Add voices for your region");
+  assert.equal(await phone.evaluate(() => window.voiceSettings), true);
+  if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/voices.png", fullPage: true });
   await tap("Start live translation");
   await phone.waitForFunction(() => window.hearing);
   const heading = (name) => phone.locator(".lensLive h2").filter({ hasText: name }).waitFor();
@@ -169,11 +181,17 @@ try {
   await phone.evaluate(() => window.hear("قل هو الله احد الله الصمد لم يلد ولم يولد"));
   await heading("112:3");
   if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/live.png" });
-  // The first translation is not cut off. The newest verse follows it.
+  // The first translation is not cut off. The others follow it in turn, and none is left out.
   assert.equal(await phone.evaluate(() => window.spoken.length), 1);
+  assert.equal(await phone.evaluate(() => window.voice), "en-in-x-ena-local");
   await phone.evaluate(() => window.finishSpeaking());
   await phone.waitForFunction(() => window.spoken.length === 2);
-  assert.match(await phone.evaluate(() => window.spoken[1]), /beg/i);
+  await phone.evaluate(() => window.finishSpeaking());
+  await phone.waitForFunction(() => window.spoken.length === 3);
+  assert.deepEqual(await phone.evaluate(async () => {
+    const rows = await (await fetch("/quran/verses.json")).json();
+    return window.spoken.map((text) => rows[111].findIndex((row) => row[1].replace(/\s*\[\d+\]/g, "").slice(0, 12) === text.slice(0, 12)) + 1);
+  }), [1, 2, 3]);
   // An ayah that only the looser check at the end of a phrase finds still leads to the next one.
   await tap("Stop live translation");
   await phone.evaluate(() => window.finishSpeaking());
@@ -246,6 +264,21 @@ try {
   await student.getByLabel("Search surah").fill("112");
   await student.locator(".ayahPickerSurahs button").first().click();
   await press("Ayah 1");
+  // Tajweed, translation and grammar can be shown, but never give away hidden words.
+  await press("Tajweed colours");
+  await student.locator(".lessonArabic [data-rule]").first().waitFor();
+  await press("Translation");
+  await student.locator(".memoriseMeaning").getByText("Say", { exact: false }).first().waitFor();
+  await press("Words & grammar");
+  await student.locator(".wordRow").first().click();
+  await student.locator(".wordDetails").waitFor();
+  if (process.env.SHOTS) await student.screenshot({ path: process.env.SHOTS + "/grammar.png", fullPage: true });
+  await press("Hide every other word");
+  assert.equal(await student.locator(".verseStudy, .lessonArabic [data-rule]").count(), 0);
+  await press("Hide the full ayah");
+  await press("Reveal ayah");
+  await press("Words & grammar");
+  if (process.env.SHOTS) await student.screenshot({ path: process.env.SHOTS + "/helps.png" });
   await press("Reveal by reciting");
   const hidden = (count) => student.waitForFunction((left) => document.querySelectorAll(".hiddenWord").length === left, count);
   await hidden(4);
@@ -255,6 +288,15 @@ try {
   await hidden(2);
   await student.evaluate(() => window.hear("قل هو الله احد الله", true));
   await hidden(1);
+  // A wrong phrase is pointed out, and the second one in a row shows the next word.
+  const told = (text) => student.getByRole("status").filter({ hasText: text }).waitFor();
+  await student.evaluate(() => window.hear("ذهبت الى السوق", true));
+  await told("This does not match the next words. Try again.");
+  if (process.env.SHOTS) await student.screenshot({ path: process.env.SHOTS + "/wrong.png" });
+  await hidden(1);
+  await student.evaluate(() => window.hear("ذهبت الى البيت", true));
+  await told("here is the next word");
+  await student.locator(".missedWord").waitFor();
   if (process.env.SHOTS) await student.screenshot({ path: process.env.SHOTS + "/recite.png" });
   await press("Stop");
   await student.waitForFunction(() => !window.hearing);

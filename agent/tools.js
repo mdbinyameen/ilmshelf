@@ -2,7 +2,8 @@
 import { books, calculationMethods, hadith, kinds, prayerTimes, quran, search, tafsir } from "./library.js";
 
 const text = (description, more) => ({ type: "string", description, ...more });
-const quote = ({ source, grade, quote: words }) => `- ${source}${grade ? ` [${grade}]` : ""}: ${words}`;
+const translators = "Arabic and translations from QuranEnc.com: Rowwad English v1.0.22 and Muhammad Junagarhi Urdu v1.1.3";
+const quote = ({ source, grade, quote: words }) => `- ${source}${/^Quran /.test(source) ? " (QuranEnc.com)" : ""}${grade ? ` [${grade}]` : ""}: ${words}`;
 const place = text("Surah and ayah, such as 2:255");
 
 export const tools = {
@@ -11,10 +12,10 @@ export const tools = {
     description: "Answer a question about Islam with short quotations from the Quran, hadith and Ibn Kathir's tafsir. Works in English, Urdu, Roman Urdu and Arabic. It quotes and never writes a ruling.",
     properties: { query: text("The question or words to look for"), kind: text("Search only one kind of source", { enum: kinds }), limit: { type: "integer", minimum: 1, maximum: 12, description: "Closest passages to list for each kind. Default 5" } },
     required: ["query"], words: "query", run: search,
-    show({ topic, sure, fact, answers, closest, events }) {
+    show({ topic, sure, fact, answers, closest, events, searched }) {
       const found = sure && (fact || answers.length);
       return [
-        found ? topic && "# " + topic : "No passage in the library answers this directly.", fact && fact + "\n(Short fact written for IlmShelf. The sources below support it.)",
+        searched && "Searched for: " + searched, found ? topic && "# " + topic : "No passage in the library answers this directly.", fact && fact + "\n(Short fact written for IlmShelf. The sources below support it.)",
         answers.length && (sure ? "Quoted answers:\n" : "Partly related passages:\n") + answers.map(quote).join("\n"),
         events.length && "Dated events:\n" + events.map((e) => `- ${e.when}: ${[e.title, e.text].filter(Boolean).join(". ")} (${e.source})`).join("\n"),
         closest.length && "Closest passages, which may not answer the question:\n" + closest.map(quote).join("\n"),
@@ -26,7 +27,7 @@ export const tools = {
     description: "Read ayahs in Arabic with the Rowwad English and Junagarhi Urdu translations. At most 50 ayahs at a time.",
     properties: { place: text("An ayah, a range or a surah: 2:255, 2:255-257 or 112") },
     required: ["place"], words: "place", run: quran,
-    show: (ayahs) => ayahs.map((a) => `Quran ${a.place}\n${a.arabic}\n${a.english}\n${a.urdu}`).join("\n\n"),
+    show: (ayahs) => ayahs.map((a) => `Quran ${a.place}\n${a.arabic}\n${a.english}\n${a.urdu}`).join("\n\n") + "\n\n" + translators + ".",
   },
   hadith: {
     title: "Read a hadith",

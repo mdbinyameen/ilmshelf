@@ -1,5 +1,6 @@
 import { digital, unpack, volumeDb } from "./library-data.js";
 import { get } from "./packaged-file.js";
+import { quranMarks } from "./quran-marks.js";
 
 // The same spaces that Python's str.split() uses, because the index counted words that way.
 const SPACES = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;
@@ -11,7 +12,7 @@ async function pageReader(book, vi) {
   if (book.kind === "quran") {
     verses ??= get("/quran/verses.json").then((r) => r.json()).catch((error) => { verses = undefined; throw error; });
     const chapters = await verses;
-    return { text: ({ at, ayah, part }) => chapters[at - 1][ayah - 1][part] };
+    return { text: ({ at, ayah, part }) => part ? chapters[at - 1][ayah - 1][part] : quranMarks(chapters[at - 1][ayah - 1][0]) };
   }
   if (book.kind === "digital") {
     const chapters = new Map();

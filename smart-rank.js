@@ -1,6 +1,6 @@
 import { fold } from "./text-normalization.js";
 import { expandRomanUrdu } from "./hybrid-ranking.js";
-import { findTopic } from "./topic-guide.js";
+import { findTopic, topics } from "./topic-guide.js";
 import { findKnowledge, wantsFact } from "./knowledge.js";
 
 const synonyms = [
@@ -101,7 +101,7 @@ const synonyms = [
 ].map((line) => line.split(" ").map(fold));
 
 const ignored = new Set(
-  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what which where why while should there at must please tell explain regarding islam islamic muslim muslims fatwas fatwa issue issues ruling rulings allowed allowable permissible permitted forbidden haram halal would could may need want know says say said give given according evidence sources hadith ayah tafseer tafsir quran answer question correct way any all someone person one who whom his her he she they their our your been being was were will then after before into get got also make made much many perform performs happen happens receive treat being someone mean meaning others story کیوں کب کہاں کتنے کتنی کتنا ہوتا ہوتی کرنا کرنے کریں چاہیے طریقہ جائز حرام حلال لماذا متى كيف اين best good important importance virtue virtues reward rewards سب کیسے پڑھیں کیا ہے ہیں میں کے کو کی کا پر سے اور اگر تو مجھے بارے لئے لیے کون حکم هل ما في من على عن حكم هو هي"
+  "a an the of on in as or for by to can is am are do does did i me my we you and with that it be this during from when if have has how about what which where why while should there at must please tell explain regarding islam islamic muslim muslims fatwas fatwa issue issues ruling rulings allowed allowable permissible permitted forbidden haram halal would could may need want know says say said give given according evidence sources hadith ayah tafseer tafsir quran answer question correct way any all someone person one who whom his her he she they their our your been being was were will then after before into get got also make made much many perform performs happen happens receive treat being someone mean meaning others story کیوں کب کہاں کتنے کتنی کتنا ہوتا ہوتی کرنا کرنے کریں چاہیے طریقہ جائز حرام حلال لماذا متى كيف اين till until time times kab tak ka ki ke ko hai hain ho hota hoti hote kaise kya kyun kyu parh parhna parhein padh padhna sakte sakta sakti karna karte karein mein main se par aur agar ta te waqt best good important importance virtue virtues reward rewards سب کیسے پڑھیں کیا ہے ہیں میں کے کو کی کا پر سے اور اگر تو مجھے بارے لئے لیے کون حکم هل ما في من على عن حكم هو هي"
     .split(" ")
     .map(fold),
 );
@@ -135,21 +135,63 @@ export function parse(query) {
   return groups;
 }
 
+const bucketOf = (word) => "i" + [...word].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 128, 0);
+const vocabulary = [...new Set([...synonyms.flat(), ...topics.flatMap((topic) => topic.match.flat().map(fold))])].filter((word) => /^[a-z]{4,}$/.test(word));
+
+/** 1 when two neighbouring letters are swapped, 2 for one letter wrong, missing or extra, otherwise 0. */
+function slip(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return 0;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length === b.length && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)) return 1;
+  return a.slice(i + (a.length >= b.length)) === b.slice(i + (b.length >= a.length)) ? 2 : 0;
+}
+
+/** Repairs an English or Roman Urdu word that the library never uses, when one known word is a single slip away. */
+export async function repair(query, read) {
+  let fixed = query;
+  for (const word of new Set(query.toLowerCase().match(/[a-z]{4,}/g) || [])) {
+    if (ignored.has(word) || vocabulary.includes(word) || expandRomanUrdu(word) !== word) continue;
+    let used = false;
+    for (const form of [word, word.replace(/(?:ing|ed|es|s)$/, "")]) used ||= Object.hasOwn(await read(bucketOf(form)), form);
+    if (used) continue;
+    const near = vocabulary.map((known) => [slip(word, known), known]).filter(([kind, known]) => (kind === 1 || kind && word.length > 4) && known[0] === word[0] && !word.startsWith(known));
+    const best = near.filter(([kind]) => kind === Math.min(...near.map(([k]) => k))).map(([, known]) => known);
+    // Several candidates are fine only when they are forms of the same word.
+    const same = best.length > 1 && (synonyms.some((list) => best.every((known) => list.includes(known))) || best.every((known) => known.startsWith(best[0].slice(0, -1))));
+    if (best.length === 1 || same) fixed = fixed.replace(new RegExp(`\\b${word}\\b`, "gi"), best[0]);
+  }
+  return fixed;
+}
+
 export function languageOf(text) {
   if (!/[\u0600-\u06ff]/.test(text)) return "en";
   return /[ٹڈڑںےہگچپ]/.test(text) ? "ur" : "ar";
 }
 
-/** How far scholars accept the narration, from the gradings stored with it. */
+// In this data the gradings under these names repeat those of al-Albani in 95 to 97 of 100 hadith, so they are not a second opinion.
+const copies = new Set(["Muhammad Muhyi Al-Din Abdul Hamid", "Abu Ghuddah", "Muhammad Fouad Abd al-Baqi", "Ahmad Muhammad Shakir"]);
+
+/** What each scholar graded the narration, by name, and how much it counts. */
 export function authority(source, info = "") {
   if (/^Sahih (?:al-Bukhari|Muslim)/.test(source)) return { grade: "Sahih", weight: 1 };
-  const grades = info.split(" · ").map((line) => line.split(" — ")[1]).filter(Boolean);
-  if (!grades.length) return { grade: "", weight: 0.35 };
-  const weak = grades.filter((g) => /da.?if|weak|munkar|mawdu|maudu|fabricat|shadh/i.test(g)).length;
-  const sahih = grades.filter((g) => /sahih/i.test(g)).length;
-  if (weak * 2 >= grades.length) return { grade: "Daif (weak)", weight: -0.8 };
-  if (sahih * 2 >= grades.length) return { grade: weak ? "Sahih, disputed" : "Sahih", weight: weak ? 0.6 : 0.85 };
-  return { grade: weak ? "Hasan, disputed" : "Hasan", weight: weak ? 0.4 : 0.65 };
+  const graders = info.split(" · ").map((line) => line.split(" — ")).filter(([name, grade]) => grade && grade !== "-" && !copies.has(name));
+  if (!graders.length) return { grade: "", weight: 0.35 };
+  const grades = graders.map(([, grade]) => grade);
+  const named = graders.map(([name, grade]) => name + ": " + grade.replace(/\bM(?:u|au)quf\b/, "Mawquf (a companion’s words)").replace(/\bMaqtu\b/, "Maqtu (a later Muslim’s words)")).join(" · ");
+  const weak = grades.filter((g) => /da.?if|weak|munkar|mawdu|maudu|fabricat|shadh|ضعيف|موضوع|منكر|باطل|واه/i.test(g)).length;
+  const sahih = grades.filter((g) => /sahih|صحيح|متفق/i.test(g)).length;
+  if (weak * 2 >= grades.length) return { grade: "Graded weak · " + named, weight: -0.8, weak };
+  if (sahih * 2 >= grades.length) return { grade: named, weight: weak ? 0.6 : 0.85, weak };
+  return { grade: named, weight: weak ? 0.4 : 0.65, weak };
+}
+
+/** Mishkat prints its editor's grade before each hadith, and one passage holds several hadith. */
+export function mishkatGrade(source, body, quote) {
+  if (!source.startsWith("Mishkat")) return "";
+  const before = body.slice(0, Math.max(0, body.indexOf(quote.slice(0, 40))));
+  const label = [...before.matchAll(/\[\d+\]\s*\(([^)]{2,40})\)/g)].at(-1)?.[1].replace(/\s+/g, " ");
+  return label ? "Mishkat edition — " + label : "";
 }
 
 /** The sentence of a checked reference that states the topic. */
@@ -212,7 +254,8 @@ export function bestQuote(body, groups, language, similarity) {
 
 /** Finds passages in the packaged library. Without `meaning` it matches words only. */
 export async function smartSearch({ query, read, meaning, offset = 0, size = 12, current = () => true }) {
-  query = clarify(query);
+  const asked = query;
+  query = clarify(await repair(query, read));
   const groups = parse(query);
   const language = languageOf(query);
   const bounds = await read("bounds");
@@ -222,8 +265,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
   for (const group of groups) {
     const ids = new Map();
     for (const word of group.words) {
-      const bucket = [...word].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 128, 0);
-      const entries = await read("i" + bucket);
+      const entries = await read(bucketOf(word));
       if (!current()) return null;
       if (!Object.hasOwn(entries, word)) continue;
       let id = 0;
@@ -307,7 +349,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
         const exact = whole ? null : keyQuote(body, kind === "Quran" ? topic.phrases : phrases.get(id), language);
         if (exact) quote = { ...quote, text: exact };
       }
-      const trusted = kind === "Hadith" ? authority(source, info) : { grade: "", weight: 0.5 };
+      const trusted = kind === "Hadith" ? authority(source, mishkatGrade(source, body, quote.text) || info) : { grade: "", weight: 0.5 };
       const readable = languageOf(quote.text) === language ? 0.25 : -0.35;
       ranked.push({
         id, source, title, body, info, url, preview: quote.text, grade: trusted.grade,
@@ -322,7 +364,7 @@ export async function smartSearch({ query, read, meaning, offset = 0, size = 12,
     if (rows.length) results.push({ key: kind, total: Math.max(strong, Math.min(ranked.length, offset + rows.length)), rows });
   }
   results.sort((a, b) => kinds.indexOf(a.key) - kinds.indexOf(b.key));
-  return { results, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query), asksRuling(query)), events: known.events }, terms: groups.map((g) => g.word) };
+  return { results, searched: query === clarify(asked) ? "" : query, topic: topic?.title, answer: offset ? null : { ...compose(results, groups, sure && (topic.fact || !wantsFact(query) || matched === groups.length) ? topic : null, language, wantsFact(query), asksRuling(query)), events: known.events }, terms: groups.map((g) => g.word) };
 }
 
 const factTopic = ({ title, text, refs }) => ({
@@ -372,8 +414,9 @@ function compose(results, groups, topic, language, factOnly, ruling) {
     let rows = results.find((group) => group.key === kind)?.rows || [];
     const top = rows[0]?.rank ?? 0;
     if (topic?.fact) rows = rows.filter((row) => row.key);
+    // A topic with checked references is answered by those alone.
+    else if (topic && kind !== "Tafsir" && topic.quran.length + topic.hadith.length) rows = rows.filter((row) => row.key);
     // Checked references answer alone. Otherwise a quotation must contain the question's own words.
-    if (topic && kind !== "Tafsir" && topic[kind.toLowerCase()].length) rows = rows.filter((row) => row.key);
     else rows = rows.filter((row) => row.coverage >= (groups.length < 2 ? 1 : 0.75));
     // Sharing a word with a passage does not say whether something is allowed.
     if (ruling) rows = rows.filter((row) => row.key || givesRuling.test(row.preview));

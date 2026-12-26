@@ -2,7 +2,7 @@
 
 The watch apps count rakats and Tasbeeh from wrist movement and show daily readings. Movement is processed on the watch. The paired phone sends prayer times and readings, and the watch sends back finished prayer reports.
 
-All counts are estimates. Correct them when they are wrong.
+The rakat counter is a beta. It can miss a rakat or count one too many, so do not rely on it for your prayer. All counts are estimates. Correct them when they are wrong.
 
 ## Wear OS
 
@@ -12,7 +12,7 @@ You need Wear OS 3 or later. The app was designed with the Galaxy Watch 7 in min
 
 1. Install `IlmShelf-Android.apk` on the phone and `IlmShelf-WearOS.apk` on the watch, from the same release.
 2. On the watch, open **IlmShelf** and tap **Set up**. Allow physical activity.
-3. Tap **Calibrate**. Wear the watch on the wrist you use for prayer. At each vibration, move to the position shown: Qiyam, Ruku, Iʿtidal, Sujood, then sitting. Two pulses mean it is ready. If it asks you to retry, hold each position still.
+3. Tap **Calibrate** and read the note about the beta. Wear the watch on the wrist you use for prayer. At each vibration, move to the position shown: Qiyam, Ruku, Iʿtidal, Sujood, then sitting. Two pulses mean it is ready. If it asks you to retry, hold each position still.
 
 Calibrate again after changing wrist or updating from a version before 1.2.6.
 

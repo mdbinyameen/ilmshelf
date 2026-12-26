@@ -19,6 +19,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -33,6 +34,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** Hears Arabic recitation, only between listen() and stopListening() with the app open, and speaks translations. */
 @CapacitorPlugin(name = "QuranVoice", permissions = @Permission(
@@ -94,12 +97,26 @@ public class QuranVoice extends Plugin {
     private TextToSpeech speech;
     private boolean speechReady;
     private PluginCall speaking;
+    private final List<Consumer<Boolean>> waiting = new ArrayList<>();
+    /** Some speech services stop answering without an error. These two never wait for them for ever. */
+    private final Runnable voiceSilent = () -> {
+        if (speech != null) speech.shutdown();
+        speech = null;
+        speechReady = false;
+        answerWaiting(false);
+        finishSpeaking("The phone’s voice stopped answering.");
+    };
+    private final Runnable listenerSilent = () -> {
+        if (!wanted || muted) return;
+        note("no answer from the service");
+        serviceFailed();
+    };
     private String utterance;
 
     /** Earbuds were taken out or disconnected: never carry on through the speaker. */
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (speech != null) speech.stop();
+            stopVoice();
             finishSpeaking(null);
         }
     };
@@ -216,6 +233,8 @@ public class QuranVoice extends Plugin {
             }
         }
         recognizer.startListening(intent);
+        main.removeCallbacks(listenerSilent);
+        main.postDelayed(listenerSilent, 8000);
     }
 
     private SpeechChoices.Choice now() { return choices.get(choice); }
@@ -271,6 +290,7 @@ public class QuranVoice extends Plugin {
     /** Sends the words so far, and once more when the phrase has ended. */
     private boolean heard(Bundle results, boolean finished) {
         ArrayList<String> texts = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        main.removeCallbacks(listenerSilent);
         if (!wanted || texts == null || texts.isEmpty() || texts.get(0).isEmpty()) return false;
         // Some services answer in another language when they have no Arabic.
         if (texts.stream().noneMatch(text -> text.codePoints().anyMatch(letter -> letter >= 0x621 && letter <= 0x64A))) return false;
@@ -287,8 +307,22 @@ public class QuranVoice extends Plugin {
         return true;
     }
 
+    private void serviceFailed() {
+        // A service that never heard Arabic here may refuse this app, so one failure is enough unless it is the default.
+        if (++failures >= (works || now().service == null ? MAX_FAILURES : 1)) {
+            if (tryNext()) return;
+            choice = 0;
+            endListening("Listening stopped. The speech service is not responding.");
+            return;
+        }
+        if (recognizer != null) recognizer.destroy();
+        recognizer = null;
+        restart(600L * failures);
+    }
+
     private class Listener implements RecognitionListener {
         @Override public void onResults(Bundle results) {
+            main.removeCallbacks(listenerSilent);
             failures = 0;
             if (!wanted) return;
             if (heard(results, true)) restart(250);
@@ -299,6 +333,7 @@ public class QuranVoice extends Plugin {
         }
 
         @Override public void onError(int error) {
+            main.removeCallbacks(listenerSilent);
             if (!wanted) return;
             note("error " + error + (soundCame ? " after sound" : ", no sound"));
             switch (error) {
@@ -320,20 +355,11 @@ public class QuranVoice extends Plugin {
                     if (!tryNext()) arabicMissing();
                     return;
                 default:
-                    // A service other than the default may refuse this app, so one failure is enough there.
-                    if (++failures >= (now().service == null ? MAX_FAILURES : 1)) {
-                        if (tryNext()) return;
-                        choice = 0;
-                        endListening("Listening stopped. The speech service is not responding.");
-                        return;
-                    }
-                    recognizer.destroy();
-                    recognizer = null;
-                    restart(600L * failures);
+                    serviceFailed();
             }
         }
 
-        @Override public void onReadyForSpeech(Bundle params) {}
+        @Override public void onReadyForSpeech(Bundle params) { main.removeCallbacks(listenerSilent); }
         @Override public void onBeginningOfSpeech() { soundCame = true; }
         @Override public void onRmsChanged(float rms) {}
         @Override public void onBufferReceived(byte[] buffer) {}
@@ -360,32 +386,95 @@ public class QuranVoice extends Plugin {
             muted = true;
             main.removeCallbacks(starter);
             if (worn != null) worn.pause();
-            if (recognizer != null) recognizer.cancel();
-            if (speech != null && speechReady) {
-                // The earbuds need a moment to change from microphone to music sound.
-                main.postDelayed(() -> { if (speaking == call) play(text, language, rate); }, waits ? 400 : 0);
-                return;
-            }
-            if (speech != null) speech.shutdown();
-            speech = new TextToSpeech(getContext(), status -> main.post(() -> {
-                speechReady = status == TextToSpeech.SUCCESS;
+            main.removeCallbacks(listenerSilent);
+            // Some services do not start again after a cancelled phrase, so a new one is made afterwards.
+            if (recognizer != null) recognizer.destroy();
+            recognizer = null;
+            String chosen = call.getString("voice", "");
+            // The earbuds need a moment to change from microphone to music sound.
+            main.postDelayed(() -> {
                 if (speaking != call) return;
-                if (speechReady) play(text, language, rate);
-                else finishSpeaking("Text-to-speech is not available on this phone.");
-            }));
+                main.postDelayed(voiceSilent, 10000 + (long) (text.length() * 150 / rate));
+                withSpeech(ready -> {
+                    if (speaking != call) return;
+                    if (ready) play(text, language, chosen, rate);
+                    else finishSpeaking("Text-to-speech is not available on this phone.");
+                });
+            }, waits ? 400 : 0);
         });
     }
 
-    private void play(String text, String language, float rate) {
-        int available = speech.setLanguage(language.equals("ur") ? new Locale("ur", "PK") : Locale.UK);
+    private AudioAttributes sound() {
+        return new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .setUsage(worn != null && worn.likeCall() ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA).build();
+    }
+
+    private void stopVoice() {
+        if (speech != null) speech.stop();
+    }
+
+    /** Runs with true once the phone's voice is ready, or with false when there is none. */
+    private void withSpeech(Consumer<Boolean> then) {
+        if (speech != null && speechReady) {
+            then.accept(true);
+            return;
+        }
+        waiting.add(then);
+        if (speech != null) return;
+        speech = new TextToSpeech(getContext(), status -> main.post(() -> {
+            speechReady = status == TextToSpeech.SUCCESS;
+            if (!speechReady) speech = null;
+            answerWaiting(speechReady);
+        }));
+    }
+
+    private void answerWaiting(boolean ready) {
+        List<Consumer<Boolean>> all = new ArrayList<>(waiting);
+        waiting.clear();
+        for (Consumer<Boolean> then : all) then.accept(ready);
+    }
+
+    /** The voices of a language that are on this phone and work without internet. */
+    @PluginMethod
+    public void voices(PluginCall call) {
+        String language = call.getString("language", "en");
+        main.post(() -> withSpeech(ready -> {
+            JSArray found = new JSArray();
+            Set<Voice> all = ready ? speech.getVoices() : null;
+            if (all != null) for (Voice voice : all) {
+                // Google also lists each region once without a speaker, such as en-GB-language.
+                if (!voice.getLocale().getLanguage().equals(language) || voice.isNetworkConnectionRequired() || voice.getName().endsWith("-language")
+                    || voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                found.put(new JSObject().put("name", voice.getName()).put("region", voice.getLocale().getCountry()));
+            }
+            call.resolve(new JSObject().put("voices", found));
+        }));
+    }
+
+    @PluginMethod
+    public void voiceSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException missing) {
+            call.reject("Open your phone’s settings and search for “text-to-speech”.");
+        }
+    }
+
+    private void play(String text, String language, String chosen, float rate) {
+        // Without a choice, English follows the region of the phone.
+        Locale phone = Locale.getDefault();
+        int available = speech.setLanguage(language.equals("ur") ? new Locale("ur", "PK") : phone.getLanguage().equals("en") ? phone : Locale.UK);
+        if (available < TextToSpeech.LANG_AVAILABLE && language.equals("en")) available = speech.setLanguage(Locale.UK);
         if (available < TextToSpeech.LANG_AVAILABLE) {
             finishSpeaking("Install the " + (language.equals("ur") ? "Urdu" : "English")
                 + " voice in your phone’s text-to-speech settings.");
             return;
         }
+        Set<Voice> all = chosen.isEmpty() ? null : speech.getVoices();
+        if (all != null) for (Voice voice : all) if (voice.getName().equals(chosen)) speech.setVoice(voice);
         speech.setSpeechRate(rate);
-        speech.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .setUsage(worn != null && worn.likeCall() ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA).build());
+        speech.setAudioAttributes(sound());
         String id = Long.toString(System.nanoTime());
         utterance = id;
         speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -417,6 +506,7 @@ public class QuranVoice extends Plugin {
         PluginCall call = speaking;
         speaking = null;
         utterance = null;
+        main.removeCallbacks(voiceSilent);
         if (call == null) return;
         if (!choices.isEmpty()) {
             AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
@@ -435,7 +525,7 @@ public class QuranVoice extends Plugin {
     @PluginMethod
     public void silence(PluginCall call) {
         main.post(() -> {
-            if (speech != null) speech.stop();
+            stopVoice();
             finishSpeaking(null);
             call.resolve();
         });
@@ -446,7 +536,7 @@ public class QuranVoice extends Plugin {
         super.handleOnPause();
         // The permission dialog also pauses the app, before listening begins.
         endListening("Listening stopped because the app was left.");
-        if (speech != null) speech.stop();
+        stopVoice();
         finishSpeaking(null);
     }
 

@@ -1,6 +1,6 @@
 # Google Play
 
-The GitHub releases do not go to Google Play. A Play release needs a signed bundle (AAB) and an upload. See [Releasing](releasing.md) for the commands and secrets.
+The APKs on GitHub are not the Google Play build. A Play release needs a signed bundle (AAB) and an upload, which the release workflow does after a merge. See [Releasing](releasing.md) for the commands and secrets.
 
 ## How the Play build differs
 
@@ -46,8 +46,10 @@ Pack delivery works only when the app is installed from a Play test track.
 - [ ] Add the privacy policy address to Play Console: <https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html>. It is served from the `codex/ilmshelf-privacy-page` branch. Copy [privacy.html](../public/privacy.html) there whenever it changes.
 - [ ] Add the website <https://bmtechstudios.pages.dev> and its support page, `/support.html`.
 - [ ] Set the app to free, with no ads.
-- [ ] Complete Data safety, App access, Content rating and Target audience.
+- [ ] In App access, choose that no login is needed, and tell the reviewer that every book works at once while full book search downloads in the background.
+- [ ] Complete Data safety, Content rating and Target audience.
 - [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
+- [ ] Keep proof of the right to publish each translation and tafsir in [content sources](content-sources.md). Not yet confirmed: Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.
 - [ ] Review the pre-launch report.
 - [ ] Complete the closed test if Google requires one. Personal accounts created after 13 November 2023 need 12 testers who stay opted in for 14 days in a row. Internal testing does not count.
 - [ ] Add Wear OS under **Advanced settings > Form factors** in Play Console. The watch app has its own bundle, version code and tracks.

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moonNow, moonShape } from "./moon.js";
-import { dayArc, extraPrayers, nearest, schedule, summary } from "./prayer.js";
+import { moonNow, moonShape, moonTurns } from "./moon.js";
+import { skyLine } from "./heart.js";
+import { daySky, extraPrayers, nearest, schedule, summary } from "./prayer.js";
 test("sorted mosques, London bearing and times", () => {
   const coords = [51.51, -0.12];
   const { bearing, times } = schedule({ coords }, new Date(2026, 11, 10));
@@ -81,13 +82,26 @@ test("watch plan carries Asr through Maghrib and ends Fajr at sunrise", () => {
   assert.equal(watchPrayerAt(prayerPlan(config, day), +sunrise), undefined);
 });
 
-test("the sky strip follows the real sunrise and sunset", () => {
-  const at = (hour, minute = 0) => new Date(2026, 5, 1, hour, minute);
-  const times = [at(3), at(13), at(17), at(21), at(23)], arc = (now) => dayArc(times, at(5), now);
-  assert.deepEqual([at(5), at(13), at(17)].map((now) => arc(now).now.map((n) => Math.round(n * 100) / 100)), [[14, 0], [30, 1], [50, 0.5]]);
-  assert.deepEqual([at(4), at(5), at(20, 59), at(21)].map((now) => arc(now).day), [false, true, true, false]);
-  assert.deepEqual([at(1), at(15), at(23, 30)].map((now) => arc(now).now[0]), [4, 40, 96]);
-  assert.equal(arc(at(13)).rise, 14);
+test("the sky follows the real sunrise and sunset, and each prayer has its end", () => {
+  const at = (hour, minute = 0, date = 1) => new Date(2026, 5, date, hour, minute);
+  const times = [at(3), at(13), at(17), at(21), at(23)], sky = (now) => daySky(times, at(5), at(3, 0, 2), now);
+  const sun = (now) => sky(now).sun.map((n) => Math.round(n * 100) / 100);
+  assert.deepEqual([at(5), at(13), at(21)].map(sun), [[20, 0], [30, 1], [70, 0]]);
+  for (const now of [at(3), at(4), at(22), at(23, 30), at(1)]) assert.ok(sun(now)[1] < 0, String(now));
+  assert.deepEqual([at(4), at(9), at(13), at(17), at(21), at(23, 30), at(1)].map((now) => sky(now).current), [0, -1, 1, 2, 3, 4, 4]);
+  assert.deepEqual(sky(at(4)).ends, [at(5), at(17), at(21), at(23), at(3, 0, 2)]);
+  assert.deepEqual([at(4), at(18), at(1)].map((now) => sky(now).stretch), [[[10, 20]], [[50, 70]], [[90, 100], [0, 10]]]);
+  // The drawn way is above the line by day and below it by night.
+  for (const [x, height] of sky(at(13)).path) assert.ok(x > 20.5 && x < 69.5 ? height > 0 : x < 19.5 || x > 70.5 ? height < 0 : true, x + " " + height);
+  // The sun only ever moves forward, also where a short stretch meets a long one.
+  const way = Array.from({ length: 24 * 12 }, (_, i) => sky(new Date(+at(1) + i * 300000)).sun[0]);
+  assert.ok(way.every((x, i) => !i || x > way[i - 1]) && way[0] === 0 && way.at(-1) < 100);
+});
+
+test("the line under the greeting changes every day, and with the time of day", () => {
+  const week = Array.from({ length: 7 }, (_, i) => new Date(2026, 11, 26 + i, 12));
+  for (const part of [0, 1, 2, 3, 4]) assert.ok(week.every((day, i) => !i || skyLine(part, day) !== skyLine(part, week[i - 1])));
+  assert.match(skyLine(1, new Date(2027, 0, 1, 12)), /Friday/);
 });
 
 test("voluntary prayers follow the night and the morning sun", () => {
@@ -115,5 +129,11 @@ test("the moon rises, sets and fills as the US Naval Observatory publishes for L
   }
   assert.ok(at("2026-12-26T19:30:00Z").across < 0.1 && at("2026-12-26T09:50:00Z").across > 0.9);
   assert.equal(moonNow(new Date(), null).up, undefined);
+  // The moon comes up later every day, so a month has one moonrise and one moonset fewer than days, or two.
+  const start = Date.UTC(2026, 11, 1), turns = moonTurns(start, start + 30 * 86400000, [51.51, -0.12]);
+  assert.ok(turns.every(({ rise }, i) => !i || rise !== turns[i - 1].rise));
+  const rises = turns.filter(({ rise }) => rise).map(({ time }) => +time);
+  assert.ok(rises.length === 28 || rises.length === 29, String(rises.length));
+  assert.ok(rises.every((time, i) => !i || time - rises[i - 1] > 24 * 3600000));
   assert.deepEqual([0.1, 0.9].map((part) => moonShape(part).waning), [false, true]);
 });

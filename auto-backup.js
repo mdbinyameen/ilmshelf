@@ -1,8 +1,8 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { readStorage, setStorage } from "./app-storage.js";
-import { keepKey, packBackup } from "./backup-encryption.js";
+import { readStorage, writeStorage } from "./app-storage.js";
+import { backupName, keepKey, packBackup } from "./backup-encryption.js";
 import { profileBackup } from "./preferences.js";
-import { scoped } from "./profiles.js";
+import { active, profiles } from "./profiles.js";
 
 // Keeps one encrypted file up to date. The reader picks it once with Android's own
 // file picker, which can offer Google Drive, so IlmShelf needs no account or login.
@@ -10,15 +10,17 @@ const Native = registerPlugin("BackupFile");
 const key = "nur.autoBackup";
 export const supportsAutoBackup = () => Capacitor.getPlatform() === "android";
 
+// One file holds every profile. Up to 1.2.10 each profile had its own, so one of those may still be in use.
+const slot = () => [key, ...Object.keys(profiles()).map((id) => id + "." + key)].find((name) => readStorage(name)) || key;
 export function autoBackup() {
   try {
-    const kept = JSON.parse(readStorage(scoped(key)));
+    const kept = JSON.parse(readStorage(slot()));
     return typeof kept?.uri === "string" && typeof kept.salt === "string" ? kept : null;
   } catch {
     return null;
   }
 }
-const keep = (value) => setStorage(scoped(key), value && JSON.stringify(value));
+const keep = (value) => writeStorage({ [slot()]: null, [key]: value && JSON.stringify(value) });
 
 async function digest(text) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -35,7 +37,7 @@ async function save(always) {
   if (!kept || !supportsAutoBackup()) return kept;
   if (kept.key) kept = await moveKey(kept);
   if (!kept || kept.key) return kept;
-  const text = profileBackup(scoped);
+  const text = profileBackup(profiles(), active);
   const mark = await digest(text);
   if (!always && !kept.failed && kept.mark === mark) return kept;
   let next;
@@ -64,7 +66,7 @@ async function moveKey({ key: old, ...kept }) {
 
 export async function startAutoBackup(passphrase) {
   const { salt, key: secret } = await keepKey(passphrase);
-  const { uri, name } = await Native.create({ name: "ilmshelf-backup.json" });
+  const { uri, name } = await Native.create({ name: backupName });
   try {
     await Native.keepKey({ salt, key: secret });
     await keep({ salt, uri, name });
@@ -79,6 +81,12 @@ export async function stopAutoBackup() {
   await keep(null);
   if (kept) await Native.forget({ uri: kept.uri, salt: kept.salt }).catch(() => {});
 }
+
+/** Before a profile is deleted, so that the backup does not go with it. */
+export const keepAutoBackup = async () => {
+  const kept = autoBackup();
+  if (kept) await keep(kept);
+};
 
 /** Saves soon after opening and whenever the app is left. */
 export function watchAutoBackup() {

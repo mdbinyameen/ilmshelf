@@ -1,6 +1,6 @@
 # Releasing
 
-Merging any pull request into `main` starts **Release IlmShelf**. One job builds on a Mac and publishes the GitHub release. The other builds on Linux and uploads the bundle to the Play closed test (`alpha` track), so Google Play does not wait for a Mac. Merge only what is ready to be public. This route has not yet completed a full release.
+Merging any pull request into `main` starts **Release IlmShelf**. One job builds on a Mac and publishes the GitHub release. The other builds on Linux and uploads the bundle to the Play closed test (`alpha` track), so Google Play does not wait for a Mac. Merge only what is ready to be public. The Play upload has worked when started by hand. The full run after a merge has never finished: every one so far was cancelled in favour of a release from a Mac.
 
 To stop a release, cancel its run on the Actions page before it publishes.
 
@@ -9,10 +9,10 @@ To stop a release, cancel its run on the Actions page before it publishes.
 On a branch:
 
 ```sh
-./tools/release.sh 1.2.10 --bump
+./tools/release.sh 2.0.0 --bump
 ```
 
-This updates the version numbers of all the apps. Write `docs/release-notes/1.2.10.md`, open a pull request and merge it when the checks pass.
+This updates the version numbers of all the apps. Write `docs/release-notes/2.0.0.md`, open a pull request and merge it when the checks pass.
 
 ## 2. Publish
 
@@ -22,8 +22,8 @@ Choose one way.
 
 ```sh
 git switch main && git pull --ff-only
-./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/1.2.10.md
-./tools/release.sh --prepared --notes-file docs/release-notes/1.2.10.md
+./tools/release.sh --prepared --dry-run --notes-file docs/release-notes/2.0.0.md
+./tools/release.sh --prepared --notes-file docs/release-notes/2.0.0.md
 ```
 
 The first release command builds and checks everything without publishing. Add `--signed` to also build the Play bundle.

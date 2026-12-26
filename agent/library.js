@@ -10,7 +10,8 @@ import { meaning } from "../hybrid-search.js";
 import { loadFilesWith } from "../packaged-file.js";
 import { calculationMethods, names, schedule, validPrayerTime } from "../prayer.js";
 import { allowed } from "../research-sources.js";
-import { authority, smartSearch } from "../smart-rank.js";
+import { authority, repair, smartSearch } from "../smart-rank.js";
+import { quranMarks } from "../quran-marks.js";
 import { withoutNoteMarks } from "../verse-text.js";
 
 export { books, calculationMethods };
@@ -40,13 +41,13 @@ export const kinds = ["Quran", "Hadith", "Tafsir"];
 export async function search({ query, kind, limit = 5 }) {
   needLibrary();
   if (!query?.trim()) throw new Problem("Enter a question or some words to search for.");
-  const near = await meaning(query).catch(() => null);
-  const { topic, answer, results } = allowed(await smartSearch({ query: query.slice(0, 500), read, meaning: near }));
+  const near = await meaning(await repair(query, read)).catch(() => null);
+  const { topic, answer, results, searched } = allowed(await smartSearch({ query: query.slice(0, 500), read, meaning: near }));
   const wanted = (item) => !kind || item.kind === kind;
   const points = answer.points.filter(wanted);
   const quoted = new Set(points.map(({ id }) => id));
   return {
-    query, topic: topic || "", sure: Boolean(answer.confident), fact: answer.fact, events: answer.events.map(({ title, when, text, source }) => ({ title, when, text, source })),
+    query, searched, topic: topic || "", sure: Boolean(answer.confident), fact: answer.fact, events: answer.events.map(({ title, when, text, source }) => ({ title, when, text, source })),
     answers: points.map(({ kind, source, grade, quote }) => ({ kind, source, grade, quote: clean(kind, quote) })),
     closest: results.flatMap(({ key, rows }) => rows.filter(({ id }) => !quoted.has(id)).slice(0, limit)
       .map(({ source, grade, preview }) => ({ kind: key, source, grade, quote: clean(key, preview) }))).filter(wanted),
@@ -70,7 +71,7 @@ export async function quran({ place }) {
   if (first < 1 || last < first || last > chapter.length) throw new Problem(`Surah ${surah} has ayahs 1 to ${chapter.length}.`);
   if (last - first >= most) throw new Problem(`Ask for at most ${most} ayahs at a time. Surah ${surah} has ${chapter.length}.`);
   return chapter.slice(first - 1, last).map(([arabic, english, urdu], i) => ({
-    place: surah + ":" + (first + i), arabic, english: withoutNoteMarks(english), urdu: withoutNoteMarks(urdu),
+    place: surah + ":" + (first + i), arabic: quranMarks(arabic), english: withoutNoteMarks(english), urdu: withoutNoteMarks(urdu),
   }));
 }
 

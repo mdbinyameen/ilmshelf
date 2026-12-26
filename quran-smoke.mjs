@@ -86,6 +86,15 @@ async function checkBook(p, button) {
     if (process.env.SHOTS) await picture.saveAs(process.env.SHOTS + "/share-2.png");
   }
   await button("Close ayah actions").tap();
+  // The leaf folds over with its own writing on each side, and leaves nothing behind.
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await button("Next").tap();
+  // Ten hinged strips. Any filter would flatten them and show mirrored writing.
+  assert.equal(await p.locator(".paperLeaf").evaluate((leaf) => leaf.querySelectorAll(".paperStrip").length + [leaf, ...leaf.querySelectorAll(".paperStrip")].map((part) => getComputedStyle(part).filter + getComputedStyle(part).transformStyle).filter((style) => style !== "nonepreserve-3d").join()), "10");
+  await p.locator(".paperLeaf, .paperUnder, .paperCast").first().waitFor({ state: "detached" });
+  await button("Previous").tap();
+  await pages.filter({ hasText: /· 2 of/ }).waitFor();
+  await p.emulateMedia({ reducedMotion: "reduce" });
   await tajweed(p).tap();
   await p.locator(".bookFlow [data-rule]").first().waitFor();
   await pages.filter({ hasText: /· 2 of/ }).waitFor();

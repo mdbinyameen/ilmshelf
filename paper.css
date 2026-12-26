@@ -22,7 +22,7 @@
 .paperFlow { height: 100%; column-fill: auto; font-family: "Literata Variable", serif; font-weight: 500; hyphens: auto; }
 .paperFlow p { margin: 0; color: inherit; font-size: 1em; line-height: inherit; text-indent: 1.4em; orphans: 2; widows: 2; overflow-wrap: anywhere; }
 .paperFlow p[lang="ar"] { margin-block: 0.45em; font: 400 1.42em/1.95 Amiri, serif; text-align: center; text-indent: 0; hyphens: none; }
-.paperFlow > span { font: 400 1.5em/2.05 Amiri, serif; hyphens: none; }
+.paperFlow > span, .paperFlow:has(> span) p[lang="ar"] { font: 400 1.556em/2.05 Amiri, serif; hyphens: none; }
 .paperFlow:has(> span) { text-align: justify; }
 .paperFlow:has(> span) h2 { text-align: center; }
 .paperFlow p[lang="ur"] { margin-block: 0.3em; font: 400 1.12em/2.05 Amiri, serif; text-align: start; text-indent: 0; hyphens: none; }
@@ -40,6 +40,11 @@
 .paperFace + .paperFace { transform: rotateY(180deg); }
 .paperFace .paperPage { right: auto; }
 .paperUnder { z-index: 2; right: auto; width: 50%; }
+.paperStrip { position: absolute; inset-block: 0; transform-origin: 0 50%; transform-style: preserve-3d; }
+.paperLeaf.back .paperStrip { transform-origin: 100% 50%; }
+.paperShade { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #000, transparent); }
+/* The shadow of the lifted leaf on both pages, darkest at the spine. */
+.paperCast { position: absolute; inset: 0 0 0 50%; z-index: 3; opacity: 0; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.2) 75%, transparent); }
 .paperSheets { position: absolute; inset: calc(var(--above) - 4px) 10px calc(var(--below) - 4px); display: flex; }
 .paperSheets > div { flex: 1 1 0; min-width: 0; height: 100%; display: grid; place-items: center; }
 .paperSheets img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: var(--scan); mix-blend-mode: var(--blend); pointer-events: none; }

@@ -8,10 +8,14 @@ import { scoped } from "./profiles.js";
 import { readProfilePreference } from "./preferences.js";
 import { setStorage } from "./app-storage.js";
 import Qaida from "./Qaida.jsx";
+import { useTajweed } from "./QuranText.jsx";
+import { Urdu } from "./Urdu.jsx";
+import VerseStudy, { ColourKey, coloured } from "./VerseStudy.jsx";
 import Tajweed from "./Tajweed.jsx";
 import { useBack } from "./back.js";
 import { forgetSteps } from "./LessonSteps.jsx";
 import Course, { CourseReview, useCourse } from "./Course.jsx";
+import { normalizeArabic } from "./features/quran-ai/core.js";
 import { reciteStep } from "./features/quran-ai/recite.js";
 import { expectWords, listen, voiceSupport } from "./features/quran-ai/voice.js";
 import { useAwake } from "./features/quran-ai/devices.js";
@@ -67,6 +71,7 @@ function Recite({ chapter, ayah }) {
   const [on, setOn] = useState(false);
   const [status, setStatus] = useState("");
   const now = useRef(said), base = useRef(said), stop = useRef(null), attempt = useRef(0);
+  const misses = useRef(0); // phrases in a row that did not fit
   useAwake(on);
   const show = (next) => {
     now.current = next;
@@ -95,8 +100,9 @@ function Recite({ chapter, ayah }) {
         onText: (texts, finished) => {
           if (mine !== attempt.current) return;
           // Each result repeats the whole phrase, so it is compared from where the phrase began.
-          const { at, missed } = reciteStep(list, base.current.at, texts);
+          const { at, missed, rest } = reciteStep(list, base.current.at, texts);
           if (at > now.current.at || (finished && at === now.current.at)) show({ at, missed: [...base.current.missed, ...missed] });
+          if (finished || rest >= 3) tell(texts[0], at > base.current.at, rest, finished);
           if (finished) base.current = now.current;
           if (now.current.at >= list.length) { setStatus("You reached the end of the surah."); end(); }
         },
@@ -114,6 +120,18 @@ function Recite({ chapter, ayah }) {
   const hint = () => {
     show({ at: Math.min(list.length, now.current.at + 1), missed: [...now.current.missed, now.current.at] });
     base.current = now.current;
+  };
+  // The phone can mishear, so the first miss only asks again. The second one shows a word.
+  const tell = (heard, moved, rest, finished) => {
+    if (!rest) { misses.current = 0; setStatus(moved ? "Listening…" : ""); return; }
+    if (finished && !moved && ++misses.current >= 2) {
+      misses.current = 0;
+      hint();
+      setStatus("That did not match, so here is the next word. Carry on after it.");
+      return;
+    }
+    if (moved) misses.current = 0;
+    setStatus(`Heard: ${normalizeArabic(heard).split(" ").slice(-rest).join(" ")}. ${moved ? "The first words were right, but this part does not match." : "This does not match the next words."} Try again.`);
   };
   const last = words[Math.min(said.at, words.length - 1)].ayah;
   return (
@@ -171,13 +189,19 @@ function AyahPicker({ rows, surah, ayah, choose, close }) {
   );
 }
 
+// The chosen helps stay on until the app closes.
+let helps = [];
 function Memorise({ rows }) {
+  const [shown, setShown] = useState(helps);
+  const toggle = (name) => setShown(helps = shown.includes(name) ? shown.filter((each) => each !== name) : [...shown, name]);
+
   const [canListen, setCanListen] = useState(false);
   const [reciting, recite] = useState(false);
   const [picking, setPicking] = useState(false);
   useEffect(() => { voiceSupport().then(({ listen: can }) => setCanListen(can)).catch(() => {}); }, []);
   const [level, setLevel] = useState(0);
   const [[surah, ayah], choose] = useState([0, 0]);
+  const colours = useTajweed(surah + 1, shown.includes("Tajweed colours"), rows[surah])?.[ayah]?.[0];
   if (!rows.length) return <section className="lessonCard"><p>Opening the Quran…</p></section>;
   const words = rows[surah][ayah][0].split(/\s+/).filter(Boolean);
   const visible = level === 1 ? words.map((word, i) => i % 2 ? "…" : word) : level === 2 ? words.map(() => "…") : words;
@@ -190,6 +214,9 @@ function Memorise({ rows }) {
         <button aria-label="Next ayah" disabled={surah === rows.length - 1 && ayah === rows[surah].length - 1} onClick={() => ayah + 1 < rows[surah].length ? pick(surah, ayah + 1) : pick(surah + 1, 0)}><ChevronRight size={22} /></button>
       </div>
       {picking && <AyahPicker {...{ rows, surah, ayah }} choose={pick} close={() => setPicking(false)} />}
+      <div className="memoriseHelps" role="group" aria-label="Show with the ayah">
+        {["Tajweed colours", "Translation", "Words & grammar"].map((name) => <button key={name} aria-pressed={shown.includes(name)} onClick={() => toggle(name)}>{name}</button>)}
+      </div>
       {reciting ? (
         <>
           <Recite key={surah + ":" + ayah} chapter={rows[surah]} ayah={ayah} />
@@ -198,13 +225,28 @@ function Memorise({ rows }) {
       ) : (
         <>
           <p>Reveal the ayah only after recalling it.</p>
-          <p className="lessonArabic" lang="ar" dir="rtl">{visible.join(" ")}</p>
+          {shown.includes("Words & grammar") && !level ? (
+            <VerseStudy key={surah + ":" + ayah} surah={surah + 1} ayah={ayah + 1} arabic={words.join(" ")} tajweed={shown.includes("Tajweed colours")} english urdu
+              onVerse={(s, a) => pick(s - 1, a - 1)} />
+          ) : (
+            <>
+              <p className="lessonArabic" lang="ar" dir="rtl">{!level && colours?.length ? coloured(colours) : visible.join(" ")}</p>
+              {!level && colours?.length > 0 && <ColourKey segments={colours} />}
+            </>
+          )}
           <div className="lessonActions">
             <button onClick={() => setLevel((level + 1) % 3)}>{["Hide every other word", "Hide the full ayah", "Reveal ayah"][level]}</button>
             {canListen && <button onClick={() => recite(true)}><Mic size={17} /> Reveal by reciting</button>}
           </div>
+          {level > 0 && shown.some((name) => name !== "Translation") && <small>Tajweed colours, words and grammar come back when the ayah is revealed.</small>}
           {!canListen && <small>Reciting to reveal the ayah works in the Android app, on phones with speech recognition.</small>}
         </>
+      )}
+      {shown.includes("Translation") && (
+        <div className="memoriseMeaning">
+          <p lang="en">{rows[surah][ayah][1]}</p>
+          <Urdu>{rows[surah][ayah][2]}</Urdu>
+        </div>
       )}
     </section>
   );

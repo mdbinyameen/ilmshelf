@@ -92,7 +92,9 @@ abstract class BaseAssistantService : AppFunctionService() {
         val verse = chapter.optJSONArray(ayah - 1)
             ?: throw AppFunctionInvalidArgumentException("Surah $surah has ayahs 1 to ${chapter.length()}.")
         fun meaning(at: Int) = verse.getString(at).replace(Regex("\\s*\\[\\d+]"), "")
-        Ayah("Quran $surah:$ayah", verse.getString(0), meaning(1), meaning(2))
+        // The same marks as quran-marks.js.
+        val arabic = verse.getString(0).replace('\u0657', '\u08f0').replace('\u065e', '\u08f1').replace('\u0656', '\u08f2')
+        Ayah("Quran $surah:$ayah", arabic, meaning(1), meaning(2))
     }
 
     /** The app prepares 30 days each time it is opened. */

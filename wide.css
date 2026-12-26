@@ -60,26 +60,6 @@
 .prMenu {
   min-width: 0;
 }
-.studyEntry {
-  width: 100%;
-  text-align: left;
-  background: var(--solid);
-  color: var(--on-solid);
-  padding: 16px;
-  border-radius: 16px;
-  gap: 14px;
-  margin-top: 16px;
-}
-.studyEntry span {
-  flex: 1;
-  font-weight: 600;
-}
-.studyEntry small {
-  display: block;
-  color: #d9f1eb;
-  font-weight: 400;
-  margin: 3px 0 0;
-}
 .research p {
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -671,20 +651,6 @@
 .pageSurface {
   touch-action: pan-y pinch-zoom;
 }
-.prophetShelf {
-  margin: 16px 0;
-}
-.prophetShelf summary {
-  padding: 16px;
-  background: var(--soft);
-  border-radius: 14px;
-  font-weight: 600;
-}
-.prophetShelf small {
-  display: block;
-  line-height: 1.55;
-  margin-top: 6px;
-}
 .hadithPageSurface {
   min-height: 35dvh;
   display: flow-root;
@@ -965,14 +931,16 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
   color: var(--paper);
   font-weight: 600;
 }
-.watchPage .watchReports strong {
-  display: block;
-  font: 600 16px/1.5 "Figtree Variable", sans-serif;
-  margin-block: 8px;
-}
-.watchPage .watchReports :is(h3,p) {
-  margin: 5px 0;
-}
+.watchReports summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; min-height: 48px; cursor: pointer; list-style: none; }
+.watchReports summary::-webkit-details-marker { display: none; }
+.watchReports summary small { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.watchReports summary > :is(span, em) { grid-column: 1 / -1; font-size: 14px; font-style: normal; }
+.watchReports summary > em { color: var(--gold); }
+.watchReports .reportDay { border-block-start: 1px solid var(--line); }
+.watchReports .reportDay > summary { grid-template-columns: 1fr auto auto; color: var(--green); }
+.watchReports .reportDay[open] > summary svg { transform: rotate(90deg); }
+.watchReports .report { margin-block-end: 8px; padding: 8px 12px; border-radius: 14px; background: var(--soft); }
+.watchReports .report p { margin: 6px 0; font-size: 14px; }
 @media (min-width: 660px) {
   #root .watchPage {
     display: grid;
@@ -981,10 +949,9 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
     align-content: start;
     align-items: start;
   }
-  .watchPage h1 {grid-column: 1/-1;grid-row:2}
+  .watchPage h1 {grid-column: 1/-1}
   #root .watchPage .panel {width:100%}
-  .watchPage .deviceCard {grid-column:1;grid-row:3 / span 2;margin-block-start:12px}
-  .watchPage .watchReports {grid-column:2;grid-row:3 / span 4}
+  .watchPage .deviceCard {margin-block-start:12px}
 }
 #root .prayerPage .prMenu { width: 100%; max-width: none; padding-inline: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #root .qiblaButton { flex: none; width: auto; min-height: 44px; margin: 0; padding-inline: 0; gap: 8px; color: var(--green); }

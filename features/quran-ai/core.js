@@ -1,7 +1,7 @@
 // Finds the Quran verse behind scanned, spoken or typed Arabic. Only packaged
 // verses are ever returned; recognised text is never shown as Quran.
 export const normalizeArabic = (value) => String(value ?? "").normalize("NFKC")
-  .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/gu, "")
+  .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u08f0-\u08f2]/gu, "")
   .replace(/[أإآٱ]/gu, "ا").replace(/ى/gu, "ي")
   .replace(/[^\p{Script=Arabic}\s]/gu, " ").replace(/\s+/gu, " ").trim();
 
@@ -135,12 +135,13 @@ export function createFollower(match, sound = match) {
       return verses[++at];
     }
     // The best guess alone decides here. An ayah can hold the words of the one before it, so the closest fit wins.
-    const [ahead] = [2, 3].filter((step) => at >= 0 && verses[at + step]?.surah === verses[at].surah)
+    const [ahead, ...others] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((step) => at >= 0 && verses[at + step]?.surah === verses[at].surah)
       .flatMap((step) => tails(3).filter(({ i, n, words }) => i === 0 && n >= 2 && further(words, at + step)).map(({ words }) => {
         const { heard, covered } = match.fit(words, at + step);
         return { step, fit: heard * covered };
       })).sort((a, b) => b.fit - a.fit);
-    if (ahead) {
+    // Far ahead, no other ayah may fit nearly as well.
+    if (ahead && (ahead.step <= 3 || others.every(({ step, fit }) => step === ahead.step || fit < ahead.fit - 0.15))) {
       waiting = null;
       return verses[at += ahead.step];
     }
@@ -174,6 +175,18 @@ export function createFollower(match, sound = match) {
   /** Says which verse is being recited when it was found in another way. The next one is then expected. */
   follow.from = (verse) => { at = verses.indexOf(verse); waiting = null; };
   return follow;
+}
+
+/**
+ * Adds the verse now heard to those waiting to be spoken, with any that passed while a translation played.
+ * When more than `most` letters wait, the oldest are dropped, so the voice does not fall far behind the reciter.
+ */
+export function speakNext(waiting, verses, before, now, text, most = 500) {
+  const passed = before >= 0 && now > before && now - before <= 12 && verses[before].surah === verses[now].surah;
+  const list = [...waiting, ...(passed ? verses.slice(before + 1, now + 1) : [verses[now]])];
+  let letters = list.reduce((sum, verse) => sum + text(verse).length, 0);
+  while (list.length > 1 && letters > most) letters -= text(list.shift()).length;
+  return list;
 }
 
 /** Finds the verse in text read from a picture. Vowel marks add noise lines, so lines are tried alone and in pairs. */

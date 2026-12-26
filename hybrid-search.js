@@ -76,7 +76,7 @@ async function semanticIndex(root, modelRoot) {
 function getVector(query, tokenizer, table, scales, dimension) {
   const vector = new Float32Array(dimension);
   const ids = tokenizer
-    .encode(query.replace(/[\u0640\u064b-\u065f\u0670]/g, ""))
+    .encode(query.replace(/[\u0640\u064b-\u065f\u0670\u08f0-\u08f2]/g, ""))
     .ids.slice(0, 128);
   for (const id of ids) {
     if (id < 2 || id >= scales.length) continue;

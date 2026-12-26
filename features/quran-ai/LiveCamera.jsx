@@ -47,7 +47,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
         let found = false;
         if (size.width && box.width) {
           const picture = await sharpest(video.current, guideArea(size, box, strip ? whole : guide));
-          const { texts, light } = await readArabic(picture, order[turn % order.length], (part) => { if (!stopped) read.current(part, true); })
+          const { texts, spots, light } = await readArabic(picture, order[turn % order.length], (part, places) => { if (!stopped) read.current(part, places, true); })
             .finally(() => picture.close());
           if (stopped) return;
           setDark(light < 50);
@@ -56,7 +56,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
             raised = true;
             track.applyConstraints({ advanced: [{ exposureCompensation: exposure.max * 0.7 }] }).catch(() => {});
           }
-          found = read.current(texts, false);
+          found = read.current(texts, spots, false);
         }
         await new Promise((resolve) => setTimeout(resolve, found ? 500 : 30));
       }
@@ -79,7 +79,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
   return (
     <div className="liveCamera" role="dialog" aria-label="Live camera">
       <video ref={video} muted playsInline />
-      {!error && <div className="cameraGuide" style={Object.fromEntries(Object.entries(guide).map(([side, part]) => [side, part * 100 + "%"]))} />}
+      {!error && <div className="cameraGuide" style={Object.fromEntries(Object.entries(guide).map(([side, part]) => [side, part * 100 + "%"]))}><i /></div>}
       <div className="cameraTop">
         <button aria-label="Close camera" onClick={close}><X size={24} /></button>
         <span role="status">{error || status}{!error && dark && !torch && <small>{torch === null ? "It is dark here. More light helps." : "It is dark here. Tap the light."}</small>}</span>

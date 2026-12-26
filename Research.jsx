@@ -2,13 +2,16 @@ import { Urdu } from "./Urdu.jsx";
 import { Parallel } from "./Learning";
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { ArrowLeft, BookOpen, Search } from "lucide-react";
+import { quranMarks } from "./quran-marks.js";
 import { usePdfs } from "./my-pdfs.js";
+import PrayerTimesNow from "./PrayerTimesNow.jsx";
+import { askedPrayers } from "./prayer-question.js";
 const lang = (t) =>
   /[\u0600-\u06ff]/.test(t) ? (/[ٹڈڑںےہ]/.test(t) ? "ur" : "ar") : "en";
 // Quotations come in several languages. Urdu follows the reader's choice of script.
 const Quote = ({ as: Tag = "p", text, ...rest }) => lang(text) === "ur"
   ? <Urdu as={Tag} {...rest}>{text}</Urdu>
-  : <Tag dir="auto" lang={lang(text)} {...rest}>{text}</Tag>;
+  : <Tag dir="auto" lang={lang(text)} {...rest}>{lang(text) === "ar" ? quranMarks(text) : text}</Tag>;
 const PdfReader = lazy(() => import("./MyPdfs.jsx").then((module) => ({ default: module.PdfReader })));
 // Kept between visits. Starting it again would load the language model again.
 let engine;
@@ -17,7 +20,7 @@ const stop = () => { engine?.terminate(); engine = undefined; };
 export default function Research({
   exit,
   initial = "All",
-  back = "Explore",
+  back = "Back",
   query = "",
   focusHeading = false,
   openBooks,
@@ -35,7 +38,7 @@ export default function Research({
     serial = useRef(0);
   const { files, details, texts } = usePdfs();
   const [reading, open] = useState(null);
-  const pdfs = Object.fromEntries(Object.keys(files || {}).filter((id) => texts[id]?.withText).map((id) => [id, details[id]?.name || "My PDF"]));
+  const pdfs = Object.fromEntries(Object.keys(files || {}).filter((id) => texts[id]?.withText).map((id) => [id, details[id]?.name || "My book"]));
   const pdfVersion = JSON.stringify(Object.entries(pdfs).map(([id, name]) => [id, name, texts[id].read]));
   useEffect(() => {
     const w = worker.current = start();
@@ -64,7 +67,7 @@ export default function Research({
   }, [q, offset, retry, pdfVersion]);
   const rows =
     data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
-  const mine = choice === "All" || choice === "My PDFs" ? data?.mine || [] : [];
+  const mine = choice === "All" || choice === "My books" ? data?.mine || [] : [];
   const reveal = (id) => {
     const element = document.getElementById("source-" + id);
     if (!element) return;
@@ -105,7 +108,7 @@ export default function Research({
         </button>
       )}
       <div className="filters">
-          {["All", "Quran", "Hadith", "Tafsir", ...(Object.keys(pdfs).length ? ["My PDFs"] : [])].map((x) => (
+          {["All", "Quran", "Hadith", "Tafsir", ...(Object.keys(pdfs).length ? ["My books"] : [])].map((x) => (
             <button
               key={x}
               aria-pressed={choice === x}
@@ -137,7 +140,7 @@ export default function Research({
           ))}
         </>
       ) : !data ? (
-        <p aria-live="polite">Searching offline…</p>
+        <>{choice === "All" && <PrayerTimesNow query={q} />}<p aria-live="polite">Searching offline…</p></>
       ) : data.error ? (
         <button onClick={() => again(retry + 1)}>
           Unable to search · Retry
@@ -146,9 +149,11 @@ export default function Research({
         <p role="status">No matches. Try fewer keywords or a different language.</p>
       ) : (
         <>
-          {data.answer && choice === "All" && (
+          {data.searched && <p role="status">Searched for <b>{data.searched}</b></p>}
+          {choice === "All" && <PrayerTimesNow query={data.searched || q} />}
+          {data.answer && choice === "All" && (data.answer.fact || data.answer.points.length > 0 || data.answer.events?.length > 0 || mine.length > 0 || !askedPrayers(data.searched || q)) && (
             <section className="digest answer" aria-live="polite" aria-busy={Boolean(data.refining)}>
-              <h2>{data.answer.fact || data.answer.points.length ? data.topic || "What the sources say" : mine.length ? "Found in your PDFs" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
+              <h2>{data.answer.fact || data.answer.points.length ? data.topic || "What the sources say" : mine.length ? "Found in your books" : data.refining ? "Reading the sources…" : "No direct answer found"}</h2>
               {data.answer.fact && <p className="answerFact">{data.answer.fact}</p>}
               {!data.answer.fact && !data.answer.points.length && (
                 <p className="answerNote">{mine.length ? "The library has no direct answer. The pages from your own files are below." : "No passage here answers this directly. The closest matches are below."}</p>
@@ -185,7 +190,7 @@ export default function Research({
           <div className="sources">
             {mine.length > 0 && (
               <div>
-                <h3>From your PDFs</h3>
+                <h3>From your books</h3>
                 <p className="answerNote">Your own files. IlmShelf has not checked them.</p>
                 {mine.map((r) => (
                   <details key={r.id} id={"source-" + r.id}>

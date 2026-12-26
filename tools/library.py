@@ -7,6 +7,8 @@ import sqlite3
 import subprocess
 import tempfile
 
+from corrections import hide_wrong
+
 root = pathlib.Path("library")
 root.mkdir(exist_ok=True)
 out = pathlib.Path("public/hadith")
@@ -31,7 +33,9 @@ def edition(code):
             check=True,
         )
     data = json.loads(path.read_bytes())
-    return {str(x["hadithnumber"]): x for x in data["hadiths"]}
+    language, book = code.split("-")
+    hadiths = hide_wrong("urdu", book, data["hadiths"]) if language == "urd" else data["hadiths"]
+    return {str(x["hadithnumber"]): x for x in hadiths}
 
 
 def add(db, key, title, kind, url, rows):

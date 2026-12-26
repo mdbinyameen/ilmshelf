@@ -1,6 +1,7 @@
 """Build a local SQLite reference library and a compact offline mobile index."""
 
 import gzip, json, sqlite3, subprocess
+from corrections import hide_wrong
 from research_packets import pack, write_packets
 from pathlib import Path
 
@@ -83,7 +84,7 @@ for b in (book for book in catalog if book["kind"] == "numbered"):
             f"https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/eng-{code}.json"
         ).open()
     )
-    translations = {str(h["hadithnumber"]): h for h in en["hadiths"]}
+    translations = {str(h["hadithnumber"]): h for h in hide_wrong("english", code, en["hadiths"])}
     source = sqlite3.connect(":memory:")
     source.deserialize(gzip.open(f"public/hadith/{code}.bin").read())
     for n, ur, ar in source.execute("SELECT number,urdu,arabic FROM readings"):
