@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moonNow, moonShape, moonTurns } from "./moon.js";
+import { moonNow, moonShape } from "./moon.js";
 import { skyLine } from "./heart.js";
 import { daySky, extraPrayers, nearest, schedule, summary } from "./prayer.js";
 test("sorted mosques, London bearing and times", () => {
@@ -129,11 +129,5 @@ test("the moon rises, sets and fills as the US Naval Observatory publishes for L
   }
   assert.ok(at("2026-12-26T19:30:00Z").across < 0.1 && at("2026-12-26T09:50:00Z").across > 0.9);
   assert.equal(moonNow(new Date(), null).up, undefined);
-  // The moon comes up later every day, so a month has one moonrise and one moonset fewer than days, or two.
-  const start = Date.UTC(2026, 11, 1), turns = moonTurns(start, start + 30 * 86400000, [51.51, -0.12]);
-  assert.ok(turns.every(({ rise }, i) => !i || rise !== turns[i - 1].rise));
-  const rises = turns.filter(({ rise }) => rise).map(({ time }) => +time);
-  assert.ok(rises.length === 28 || rises.length === 29, String(rises.length));
-  assert.ok(rises.every((time, i) => !i || time - rises[i - 1] > 24 * 3600000));
   assert.deepEqual([0.1, 0.9].map((part) => moonShape(part).waning), [false, true]);
 });

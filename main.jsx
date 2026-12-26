@@ -623,7 +623,6 @@ function App() {
       readerName={readerName}
       search={(question) => { setSubmittedSearch(question); study("all"); }}
       openPrayers={() => navigate(5)}
-      addName={() => profilesOpen(true)}
       lastReading={lastReading && !excludedEditions.includes(lastReading.id) && readingLabel(lastReading)}
       continueReading={() => setReadingPlace(lastReading)}
     >
