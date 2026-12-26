@@ -29,19 +29,17 @@ test("calendar, including leap day, never claims a fallback as an anniversary", 
   }
 });
 
-test("each daily ayah has an English commentary page", async () => {
-  const { default: links } = await import("./tafsir-links.json", {
-    with: { type: "json" },
-  });
-  for (const c of groups[0]) {
-    const page = links[c.source.split(" · ")[1]];
-    assert.ok(Number.isInteger(page) && page >= 1 && page <= 6610);
-  }
-});
-
 import { readFileSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { versePlace } from "./verse-place.js";
+import { currentPlace, versePlace } from "./verse-place.js";
+test("saved places in removed books open the digital edition", () => {
+  const place = { id: "bukhari", vi: 0, at: 9 };
+  assert.equal(currentPlace(place), place);
+  assert.deepEqual(currentPlace({ id: "tafheem", vi: 3, at: 80 }), { id: "text-tafheem", vi: 3 });
+  assert.deepEqual(currentPlace({ id: "archive6", vi: 2, at: 5 }), { id: "bukhari", vi: 0 });
+  assert.equal(currentPlace({ id: "english", vi: 0, at: 5 }), undefined);
+  assert.equal(currentPlace(null), null);
+});
 test("all verses have Arabic, both translations and a matching digital commentary group", generatedAssets, () => {
   const read = (p) => JSON.parse(readFileSync(p));
   const chapters = read("public/quran/verses.json"),

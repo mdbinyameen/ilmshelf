@@ -83,12 +83,12 @@ jobs:
             public/quran
             public/research
             public/tafsir
-          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'excluded-editions.json') }}
 
       - name: Build the offline library
         if: steps.library.outputs.cache-hit != 'true'
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install poppler uv
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install uv
           npm run library
           # Sources are no longer needed and the runner disk is small.
           rm -rf library
@@ -164,12 +164,11 @@ jobs:
             public/quran
             public/research
             public/tafsir
-          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'tools/6472.txt', 'excluded-editions.json') }}
+          key: library-${{ hashFiles('tools/*.py', 'tools/*.sh', 'tools/*.json', 'excluded-editions.json') }}
 
       - name: Build the offline library
         if: steps.library.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy poppler-utils
           pipx install uv
           npm run library
           # Sources are no longer needed and the runner disk is small.

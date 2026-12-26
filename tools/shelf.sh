@@ -2,10 +2,11 @@
 set -eu
 python3 tools/quran_sources.py
 python3 tools/digital.py
-uv pip install --python .tools/ocr/bin/python pymupdf Pillow numpy tokenizers==0.21.4
-.tools/ocr/bin/python tools/qpages.py
-.tools/ocr/bin/python tools/books.py
-
+if [ ! -x .tools/ocr/bin/python ]; then
+  uv venv .tools/ocr --python 3.12
+fi
+uv pip install --python .tools/ocr/bin/python numpy tokenizers==0.21.4
+python3 tools/books.py
 python3 tools/editions.py
 python3 tools/research.py
 python3 tools/reading.py

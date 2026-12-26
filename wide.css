@@ -361,9 +361,6 @@
   .hadith p[lang="ur"] {
     display: flow-root;
   }
-  .hadith .scanPage {
-    max-width: 100%;
-  }
   .daySheet {
     margin: auto;
     border-radius: 24px;
@@ -615,7 +612,7 @@
   max-width: 70ch;
   margin-inline: auto;
 }
-.fullPageReader .prose:has(.zoom, .scanPage) {
+.fullPageReader .prose:has(.zoom) {
   max-width: none;
 }
 .fullPageReader .zoom {
@@ -626,10 +623,6 @@
   max-width: 100%;
   max-height: calc(100dvh - 75px);
   object-fit: contain;
-}
-.fullPageReader .scanPage {
-  max-width: min(100%, 90dvh);
-  margin-inline: auto;
 }
 .fullPageReader .paging {
   max-width: 70ch;
@@ -696,17 +689,6 @@
 .readingSpread > * {
   min-width: 0;
 }
-.archivePages .scanPage {
-  margin: 0 5px;
-}
-#root .readingSpread .scanViewport:not(.enlarged) {
-  max-height: none;
-  overflow: visible;
-  border: none;
-}
-#root .readingSpread .scanViewport.enlarged img {
-  max-width: none;
-}
 #root .readingSpread .zoom button:not(:has(.large)),
 #root .books .readingSpread .zoom img:not(.large) {
   width: 100%;
@@ -737,9 +719,6 @@
 .hadithPageSurface {
   min-height: 35dvh;
   display: flow-root;
-}
-.hadithPageSurface .scanViewport:not(.enlarged) {
-  overflow-x: clip;
 }
 
 #root .profilesPage {

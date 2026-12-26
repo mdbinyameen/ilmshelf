@@ -3,15 +3,12 @@
 import gzip
 import json
 import pathlib
-import re
 import sqlite3
 import subprocess
 import tempfile
-import urllib.parse
 
-from archive_files import valid
-from download import books, files, item, root
-
+root = pathlib.Path("library")
+root.mkdir(exist_ok=True)
 out = pathlib.Path("public/hadith")
 out.mkdir(parents=True, exist_ok=True)
 catalog = []
@@ -37,41 +34,10 @@ def edition(code):
     return {str(x["hadithnumber"]): x for x in data["hadiths"]}
 
 
-def natural(s):
-    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", s)]
-
-
-def get_pages(name):
-    pdf = root / name
-    if not valid(pdf, files[name]):
-        raise ValueError("Missing or damaged PDF " + name)
-    info = subprocess.check_output(["pdfinfo", pdf], text=True)
-    total = int(re.search(r"^Pages:\s+(\d+)", info, re.M)[1])
-
-    def read(suffix):
-        file = root / (pdf.stem + "_hocr_" + suffix)
-        if not valid(file, files[file.name]):
-            raise ValueError("Damaged OCR " + file.name)
-        return gzip.decompress(file.read_bytes()).decode()
-
-    text = read("searchtext.txt.gz")
-    offsets = json.loads(read("pageindex.json.gz"))
-    if len(offsets) != total:
-        raise ValueError((name, total, len(offsets)))
-    rows = []
-    last = 0
-    for i, (a, b, _, _) in enumerate(offsets, 1):
-        assert a == last and a <= b <= len(text)
-        rows.append((str(i), text[a:b], None))
-        last = b
-    assert last == len(text)
-    return rows
-
-
-def add(db, key, title, kind, url, rows, sha=None):
+def add(db, key, title, kind, url, rows):
     db.execute(
-        "INSERT INTO volumes VALUES(?,?,?,?,?,?)",
-        (key, title, kind, url, len(rows), sha),
+        "INSERT INTO volumes VALUES(?,?,?,?,?)",
+        (key, title, kind, url, len(rows)),
     )
     db.executemany(
         "INSERT INTO entries(volume,number,urdu,arabic) VALUES(?,?,?,?)",
@@ -98,10 +64,9 @@ def build():
         db = sqlite3.connect(temp)
         db.executescript("""
         PRAGMA foreign_keys=ON;
-        CREATE TABLE volumes(id TEXT PRIMARY KEY,title TEXT,kind TEXT,source TEXT,count INTEGER,pdf_sha1 TEXT);
+        CREATE TABLE volumes(id TEXT PRIMARY KEY,title TEXT,kind TEXT,source TEXT,count INTEGER);
         CREATE TABLE entries(id INTEGER PRIMARY KEY,volume TEXT REFERENCES volumes(id),number TEXT,urdu TEXT,arabic TEXT,UNIQUE(volume,number));
-        CREATE VIEW pages AS SELECT volume,CAST(number AS INTEGER) AS page,urdu AS ocr FROM entries WHERE arabic IS NULL;
-        CREATE VIEW hadiths AS SELECT volume,number,urdu,arabic FROM entries WHERE arabic IS NOT NULL;
+        CREATE VIEW hadiths AS SELECT volume,number,urdu,arabic FROM entries;
         """)
         for key, title in titles.items():
             ur, ar = edition("urd-" + key), edition("ara-" + key)
@@ -114,24 +79,6 @@ def build():
                 if any(texts) and n != "0":
                     rows.append((n, *texts))
             add(db, key, title, "numbered", source + "urd-" + key + ".json", rows)
-        assert len(books) == 75
-        for name in sorted(books, key=natural):
-            stem = name[:-4]
-            url = (
-                "https://archive.org/details/"
-                + item
-                + "/"
-                + urllib.parse.quote(stem, safe="")
-            )
-            add(
-                db,
-                "scan-" + files[name]["sha1"][:12],
-                stem,
-                "scan",
-                url,
-                get_pages(name),
-                files[name]["sha1"],
-            )
         db.executescript("""
         CREATE VIRTUAL TABLE search USING fts5(urdu,arabic,content='entries',content_rowid='id');
         INSERT INTO search(search) VALUES('rebuild');

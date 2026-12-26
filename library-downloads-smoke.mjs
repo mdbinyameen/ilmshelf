@@ -21,8 +21,8 @@ try {
   // Drive the real Capacitor JS interface but simulate Play status.
   await page.addInitScript(() => {
     window.androidBridge = {};
-    window.packState = { count: 3, ready: 0, total: 0, estimate: true, active: false, confirm: false,
-      packs: [{ id: "quran_pages", installed: true, bytes: 316_000_000 }] };
+    window.packState = { count: 1, ready: 0, total: 0, estimate: true, active: false, confirm: false,
+      packs: [{ id: "hybrid_search", installed: true, bytes: 42_000_000 }] };
     window.packCalls = [];
     window.Capacitor = {
       PluginHeaders: [
@@ -38,7 +38,7 @@ try {
         if (plugin !== "LibraryPacks") return {};
         window.packCalls.push(request);
         if (request === "status" && window.offline) return { ...window.packState, statusUnavailable: true };
-        if (request === "remove" && options.pack === "quran_pages") {
+        if (request === "remove" && options.pack === "hybrid_search") {
           window.packState.packs[0].installed = false;
         }
         if (request === "retry") {
@@ -68,49 +68,49 @@ try {
   assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "urdu"]);
   assert.equal(chosen.appearance, '"Dark"');
   // Everything about downloads is in Books.
-  assert.equal(await page.getByText("Full library not downloaded", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("Full search not downloaded", { exact: true }).count(), 0);
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("button", { name: "Books", exact: true }).first().click();
-  await page.getByText("Full library not downloaded", { exact: true }).waitFor();
+  await page.getByText("Full search not downloaded", { exact: true }).waitFor();
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/notice.png" });
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await page.getByText("Downloading the full library (about 90 MB)").waitFor();
+  await page.getByText("Downloading full search (about 90 MB)").waitFor();
   assert.ok((await page.evaluate(() => window.packCalls)).includes("retry"));
   await page.evaluate(() => {
     window.packState = { ...window.packState, confirm: true };
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.getByText("Library download needs confirmation (about 90 MB)").waitFor();
+  await page.getByText("Search download needs confirmation (about 90 MB)").waitFor();
   await page.evaluate(() => {
     window.declineConfirmation = true;
     window.packState.waitingForWifi = true;
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.getByText("Library download waiting for Wi-Fi (about 90 MB)").waitFor();
+  await page.getByText("Search download waiting for Wi-Fi (about 90 MB)").waitFor();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   assert.ok((await page.evaluate(() => window.packCalls)).includes("confirm"));
   await page.getByText("Download not approved. You can continue later.").waitFor();
   await page.evaluate(() => {
-    window.packState = { ...window.packState, ready: 3, active: false, confirm: false, waitingForWifi: false };
+    window.packState = { ...window.packState, ready: 1, active: false, confirm: false, waitingForWifi: false };
   });
-  await page.getByText("Full library ready offline").waitFor();
+  await page.getByText("Full search ready offline").waitFor();
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
-  assert.equal(await page.getByText("Full library ready offline").count(), 0);
+  assert.equal(await page.getByText("Full search ready offline").count(), 0);
   await page.evaluate(() => {
-    window.packState = { ...window.packState, ready: 2, total: 90_000_000 };
+    window.packState = { ...window.packState, ready: 0, total: 90_000_000 };
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.getByRole("button", { name: "Retry", exact: true }).waitFor();
-  await page.getByText("Available offline · about 316 MB of content").waitFor();
+  await page.getByText("Available offline · about 42 MB of content").waitFor();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Remove Printed Quran pages", exact: true }).click();
-  await page.getByRole("button", { name: "Download Printed Quran pages", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Remove Full search", exact: true }).click();
+  await page.getByRole("button", { name: "Download Full search", exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 640 });
   await page.evaluate(() => {
     window.packState.packs[0].downloading = true;
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  const progress = page.getByRole("button", { name: "Downloading Printed Quran pages" });
+  const progress = page.getByRole("button", { name: "Downloading Full search" });
   await progress.waitFor();
   assert.ok(await progress.isDisabled());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -124,24 +124,24 @@ try {
   await warning.waitFor({ state: "hidden", timeout: 8000 });
 
   await page.evaluate(() => {
-    window.packState.packs.push({ id: "book_library", failed: true, errorHint: "Free some space on this device, then retry." });
+    window.packState.packs = [{ id: "hybrid_search", failed: true, errorHint: "Free some space on this device, then retry." }];
     window.retryError = "Google Play couldn’t connect. Check your internet connection and retry.";
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.getByText("Free some space on this device, then retry.").waitFor();
-  await page.getByRole("button", { name: "Retry Book volumes" }).click();
-  await page.getByText("Google Play couldn’t connect. Check your internet connection and retry.").waitFor();
+  await page.getByText("Free some space on this device, then retry.").first().waitFor();
+  await page.getByRole("button", { name: "Retry Full search" }).click();
+  await page.getByText("Google Play couldn’t connect. Check your internet connection and retry.").first().waitFor();
 
   // A pack which stays queued with no changes must not disable retry forever.
   await page.clock.install();
   await page.evaluate(() => {
-    window.packState.packs = [{ id: "quran_pages", downloading: true, queued: true, downloaded: 0 }];
+    window.packState.packs = [{ id: "hybrid_search", downloading: true, queued: true, downloaded: 0 }];
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.getByText("Queued by Google Play", { exact: true }).waitFor();
   await page.clock.fastForward(61_000);
   await page.getByText("No recent progress", { exact: true }).waitFor();
-  assert.ok(await page.getByRole("button", { name: "Retry Printed Quran pages" }).isEnabled());
+  assert.ok(await page.getByRole("button", { name: "Retry Full search" }).isEnabled());
 
   console.log("Library downloads smoke passed: retry, errors, Wi-Fi, stalled queues and completed state.");
 } finally {

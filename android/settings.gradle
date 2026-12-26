@@ -7,7 +7,7 @@ include ':wear'
 
 // Opt-in only. Normal Capacitor debug/sideload APKs keep the full local library.
 if (providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true') {
-    ['quran_pages', 'book_library', 'hybrid_search'].each { name ->
+    ['hybrid_search'].each { name ->
         include ":${name}"
         project(":${name}").projectDir = file("assetpacks/${name}")
     }

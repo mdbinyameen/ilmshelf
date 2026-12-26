@@ -1,3 +1,18 @@
+import excludedEditions from "./excluded-editions.json" with { type: "json" };
+
+// Books that left the library, and the digital edition that takes their place.
+const moved = {
+  tafheem: "text-tafheem", printed: "ibn",
+  archive0: "text-archive0", archive1: "bukhari", archive2: "text-archive2", archive3: "tirmidhi",
+  archive4: "text-archive4", archive5: "text-archive5", archive6: "bukhari", archive7: "muslim",
+  archive8: "muslim", archive9: "abudawud", archive10: "ibnmajah", archive11: "nasai",
+};
+/** A saved place in a book that left the library opens the contents of its digital edition. Page numbers do not carry over. */
+export function currentPlace(place) {
+  if (!place || !excludedEditions.includes(place.id)) return place;
+  const id = moved[place.id];
+  return id && { id, vi: ["tafheem", "printed"].includes(place.id) ? place.vi || 0 : 0 };
+}
 export function versePlace(book, n, a) {
   // Tafheem has one row per ayah, and its chapters are titled "2. Al-Baqarah".
   if (book.original === "tafheem") {

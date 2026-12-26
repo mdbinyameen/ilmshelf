@@ -23,12 +23,9 @@ class PlayAssetsTest(unittest.TestCase):
             "public/privacy.html": b"policy",
             "public/sources.html": b"sources",
             "public/quran/verses.json": b"digital",
-            "public/quran/ur/1048.webp": b"urdu image",
             "public/books/catalog.json": b"[]",
-            "public/books/urdu.bin": b"book",
-            "public/books/title/page.jpg": b"scan",
             "public/hadith/catalog.json": b"hadith",
-            "public/tafsir/catalog.json": b"tafsir",
+            "public/tafsir/text/114.bin": b"tafsir",
 
         }
         for path, body in self.source.items():
@@ -72,15 +69,13 @@ class PlayAssetsTest(unittest.TestCase):
         self.archive()
         with ZipFile(self.aab) as archive:
             self.assertEqual(archive.read("base/assets/public/quran/verses.json"), b"digital")
-            self.assertEqual(archive.read("quran_pages/assets/quran/ur/1048.webp"), b"urdu image")
-            self.assertEqual(archive.read("book_library/assets/books/title/page.jpg"), b"scan")
             full = json.loads(archive.read("hybrid_search/assets/hybrid/index.json"))
             self.assertEqual(full["books"], ["quran", "other"])
             self.assertEqual(full["modelRoot"], "/hybrid-starter/")
             self.assertNotIn("hybrid_search/assets/hybrid/tokens.i8", archive.namelist())
             self.assertIn("base/assets/public/hybrid-starter/tokens.i8", archive.namelist())
             sizes = json.loads(archive.read("base/assets/play-library-sizes.json"))
-            self.assertEqual(sizes["book_library"], len(b"book") + len(b"scan"))
+            self.assertEqual(list(sizes), ["hybrid_search"])
             self.assertIn("base/assets/public/research/source-policy.bin", archive.namelist())
         delivery.verify(self.aab, self.android)
 
@@ -110,6 +105,8 @@ class PlayAssetsTest(unittest.TestCase):
         public = self.research.parent
         for name, value in [
             ("classics/classic-74846.bin", b"old"),
+            ("hadith/scan-403e12dc09fa.bin", b"old"),
+            ("tafsir/scans/1.jpg", b"old"),
             ("books/editions.json", b'[{"id":"classic-10163"}]'),
             ("hybrid-starter/index.json", b'{"books":["english"]}'),
             ("hybrid/index.json", b'{"books":["classic-74846"]}'),
@@ -121,10 +118,12 @@ class PlayAssetsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Retired edition"):
                     delivery.stage(self.android)
                 path.unlink()
+                if not any(path.parent.iterdir()):
+                    path.parent.rmdir()
 
     def test_clears_stale_staging(self):
         self.archive()
-        old = self.android / "assetpacks/quran_pages/src/main/assets/old.bin"
+        old = self.android / "assetpacks/hybrid_search/src/main/assets/old.bin"
         old.write_bytes(b"old")
         self.archive()
         self.assertFalse(old.exists())

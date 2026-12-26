@@ -9,7 +9,7 @@ Some folders, storage keys and build options still use the old names `nur` and `
 - Node 22.12 or later
 - For Android: JDK 21 and Android SDK 37
 - For iOS and Apple Watch: a Mac with Xcode
-- For the library: Python 3.11 or later, `curl`, Poppler, `uv` and about 7 GB of free space
+- For the library: Python 3.11 or later, `curl`, `uv` and about 2 GB of free space
 
 ## Build the library
 

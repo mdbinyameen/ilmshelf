@@ -8,7 +8,7 @@ from pathlib import Path
 mobile = Path("public/hadith")
 db = sqlite3.connect("file:library/nur.sqlite?mode=ro", uri=True)
 catalog = json.loads((mobile / "catalog.json").read_text())
-assert len(catalog) == db.execute("SELECT COUNT(*) FROM volumes").fetchone()[0] == 81
+assert len(catalog) == db.execute("SELECT COUNT(*) FROM volumes").fetchone()[0] == 6
 for v in catalog:
     pack = sqlite3.connect(":memory:")
     pack.deserialize(gzip.decompress((mobile / (v["id"] + ".bin")).read_bytes()))
@@ -30,12 +30,6 @@ assert (
     > 100
 )
 print("All mobile rows and FTS test passed")
-print(
-    "Pages, empty OCR:",
-    db.execute(
-        "SELECT count(*),sum(length(trim(ocr,char(10)||' '))=0) FROM pages"
-    ).fetchone(),
-)
 print(
     "Numbered, missing Urdu, missing Arabic:",
     db.execute("SELECT count(*),sum(urdu=''),sum(arabic='') FROM hadiths").fetchone(),

@@ -19,7 +19,7 @@ if (playDelivery) {
         commandLine 'python3', 'tools/play_assets.py', 'stage'
     }
     tasks.named('preBuild').configure { dependsOn stagePlayAssets }
-    ['quran_pages', 'book_library', 'hybrid_search'].each { name ->
+    ['hybrid_search'].each { name ->
         // Asset-pack manifest/merge tasks may run separately from app preBuild.
         project(":${name}").tasks.configureEach {
             if (it.name != 'clean') it.dependsOn stagePlayAssets
@@ -36,7 +36,7 @@ android {
     }
     kotlinOptions { jvmTarget = '21' }
     if (playDelivery) {
-        assetPacks = [':quran_pages', ':book_library', ':hybrid_search']
+        assetPacks = [':hybrid_search']
         sourceSets.main.assets.setSrcDirs([playStageRoot.get().asFile])
     }
     defaultConfig {

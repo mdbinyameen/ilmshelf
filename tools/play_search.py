@@ -9,7 +9,7 @@ import sys
 from search_format import read_terms, write_terms
 
 STARTER_BOOKS = frozenset((
-    "quran", "urdu", "ibn", "tafheem", "printed",
+    "quran", "urdu", "ibn",
     "bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah",
 ))
 MODEL_FILES = frozenset((

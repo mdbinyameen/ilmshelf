@@ -93,24 +93,24 @@ def records(books):
         english_path = PUBLIC / "research" / f"eng-{book_id}.bin"
         english = json.loads(gzip.decompress(english_path.read_bytes())) if english_path.exists() else {}
         for vi, vol in enumerate(book["vols"]):
-            folder = {"imported":"books", "tafsir":"tafsir"}.get(kind, "hadith")
+            folder = "books" if kind == "imported" else "hadith"
             path = PUBLIC / folder / (vol["id"] + ".bin")
             db = sqlite3.connect(":memory:")
             try:
                 db.deserialize(gzip.decompress(path.read_bytes()))
-                if kind in ("imported", "tafsir"):
+                if kind == "imported":
                     columns = {col[1] for col in db.execute("pragma table_info(readings)")}
                     method = "method" if "method" in columns else "ocr" if "ocr" in columns else "''"
                     for page, text, provenance in db.execute(f"SELECT page,text,{method} FROM readings"):
-                        scanned = "ocr" in str(provenance).lower() or (kind == "tafsir" and vol.get("lang") == "ur")
+                        scanned = "ocr" in str(provenance).lower()
                         label = f"Flipbook p. {page}" if vol.get("onlinePages") else f"PDF page {page}"
                         yield b, vi, page, 0, label, text, scanned, 0
                 else:
                     for page, ref, ur, ar in db.execute("SELECT rowid,number,urdu,arabic FROM readings"):
-                        label = f"Hadith {ref}" if kind == "numbered" and not book.get("original") else                                 f"Section {ref}" if kind == "numbered" else f"PDF page {ref}"
+                        label = f"Hadith {ref}" if kind == "numbered" and not book.get("original") else f"Section {ref}"
                         for part, text in enumerate((english.get(str(ref)), ar, ur)):
                             if text:
-                                yield b, vi, page, 0, label, text, kind == "scan", part
+                                yield b, vi, page, 0, label, text, False, part
             finally:
                 db.close()
 

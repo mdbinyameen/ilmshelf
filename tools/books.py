@@ -7,8 +7,6 @@ import re
 import sqlite3
 from pathlib import Path
 
-import pymupdf as pdf
-
 
 def read(f):
     return json.loads(Path(f).read_bytes())
@@ -52,23 +50,8 @@ for n, c in enumerate(counts, 1):
         i += 1
     q.append(a)
 write("public/quran/verses.json", q)
-irfan = Path("library/quran/quran-shareef-with-urdu-translation.pdf")
 index = Path("public/books")
 index.mkdir(exist_ok=True)
-
-
-def pack(file, rows):
-    (index / (file + ".bin")).write_bytes(
-        gzip.compress(json.dumps(rows, ensure_ascii=False).encode(), mtime=0)
-    )
-
-
-def datafile(s):
-    return gzip.decompress(
-        Path(
-            "library/quran/quran-shareef-with-urdu-translation_hocr_" + s + ".gz"
-        ).read_bytes()
-    ).decode()
 
 
 books = []
@@ -89,30 +72,6 @@ add(
     [dict(id="quran", name="Arabic · English · Urdu", chapters=surahs(range(1, 115)))],
     "6,236 ayahs · 114 surahs",
 )
-if irfan.is_file():
-    d2 = pdf.open(irfan)
-    up = read("tools/urdu-pages.json")
-    assert len(d2) == 1048 and len(up) == 114
-    assert all(Path(f"public/quran/ur/{n}.webp").is_file() for n in range(1, len(d2) + 1))
-    ocr = datafile("searchtext.txt")
-    offsets = json.loads(datafile("pageindex.json"))
-    assert len(offsets) == len(d2)
-    pack("urdu", [ocr[a:b] for a, b, *_ in offsets])
-    add(
-        "urdu",
-        "Irfan-ul-Quran",
-        "facsimile",
-        [dict(
-            id="urdu",
-            name="Original Urdu PDF",
-            count=len(d2),
-            chapters=surahs(up),
-            juz=[[s, n] for _, s, n in d2.get_toc() if s.startswith("Juz")],
-        )],
-        f"Urdu translation · {len(d2):,} pages",
-    )
-else:
-    (index / "urdu.bin").unlink(missing_ok=True)
 breaks = [
     (1, 1),
     (2, 253),
@@ -144,165 +103,30 @@ for i, ((s, v), (e, a)) in enumerate(zip(breaks, breaks[1:]), 1):
         )
     )
 add("ibn", "Tafsir Ibn Kathir", "digital", iv, "English & Arabic · 10 volumes")
-tf = read("public/tafsir/catalog.json")
-pages = [
-    [41, 46, 227, 315, 433, 519],
-    [5, 117, 165, 256, 318, 375, 437, 465, 493, 518, 581],
-    [5, 51, 83, 141, 194, 256, 304, 428, 472, 550, 608, 670, 721],
-    [5, 30, 51, 168, 212, 240, 271, 311, 348, 381, 426, 465, 511, 547, 567, 587],
-    [
-        4,
-        32,
-        65,
-        102,
-        126,
-        155,
-        182,
-        220,
-        238,
-        268,
-        292,
-        330,
-        363,
-        412,
-        444,
-        474,
-        499,
-        515,
-        540,
-    ],
-    [
-        7,
-        34,
-        52,
-        66,
-        79,
-        91,
-        103,
-        119,
-        132,
-        153,
-        173,
-        199,
-        212,
-        227,
-        241,
-        253,
-        263,
-        269,
-        277,
-        285,
-        293,
-        299,
-        309,
-        315,
-        327,
-        339,
-        349,
-        358,
-        366,
-        374,
-        382,
-        391,
-        398,
-        406,
-        416,
-        422,
-        427,
-        434,
-        442,
-        448,
-        460,
-        466,
-        474,
-        485,
-        496,
-        503,
-        512,
-        527,
-        527,
-    ],
-]
-pos = 1
-for b, pp in zip(tf[10:], pages):
-    b.update(
-        name="Volume " + str(b["volume"]),
-        count=b["last"],
-        chapters=[[f"{i}. {names[i - 1]}", p] for i, p in enumerate(pp, pos)],
-    )
-    pos += len(pp)
-assert pos == 115
-add("tafheem", "Tafheem ul Quran", "tafsir", tf[10:], "Urdu · 6 volumes")
-
-
-def ranges(b):
-    return [
-        [f"Pages {p}–{min(p + 24, b['count'])}", p]
-        for p in range(1, b["count"] + 1, 25)
-    ]
-
-
-for b in tf[:10]:
-    b.update(name="Volume " + str(b["volume"]), count=b["last"])
-    b["chapters"] = [
-        [f"PDF pages {p}–{min(p + 24, b['last'])}", p]
-        for p in range(b["first"], b["last"] + 1, 25)
-    ]
-add(
-    "printed",
-    "Ibn Kathir · PDF index",
-    "tafsir",
-    tf[:10],
-    "English scans · original pagination",
-)
-collections = {}
-patterns = {
-    "musnad": "Musnad Ahmad",
-    "1 sahih": "Sahih al-Bukhari · Urdu",
-    "al mustadrak": "Al-Mustadrak",
-    "jamia": "Jami at-Tirmidhi · Urdu",
-    "mishkaat": "Mishkat al-Masabih",
-    "musannaf": "Musannaf Ibn Abi Shaybah",
-    "sahi bukhari": "Sahih al-Bukhari · Darussalam",
-    "sahi muslim": "Sahih Muslim · Darussalam",
-    "sahih muslim": "Sahih Muslim · Urdu",
-    "sunan abu": "Sunan Abi Dawud · Urdu",
-    "sunan ibne": "Sunan Ibn Majah · Urdu",
-    "sunan nisai": "Sunan an-Nasa’i · Urdu",
-}
 for b in read("public/hadith/catalog.json"):
-    if b["kind"] == "numbered":
-        src = read("library/urd-" + b["id"] + ".json")
-        chapters = src["metadata"]["sections"]
-        refs = {
-            str(x["hadithnumber"]): str(x["reference"]["book"]) for x in src["hadiths"]
-        }
-        packdb = sqlite3.connect(":memory:")
-        packdb.deserialize(
-            gzip.decompress(Path("public/hadith/" + b["id"] + ".bin").read_bytes())
-        )
-        by = {}
-        for row, n in packdb.execute(
-            "select rowid,number from readings order by rowid"
-        ):
-            k = refs[n]
-            by.setdefault(k, [chapters.get(k) or "Section " + k, row])
-        b.update(name="Arabic & Urdu", chapters=list(by.values()))
-        add(
-            b["id"],
-            b["title"],
-            "numbered",
-            [b],
-            f"{len(by)} sections · {b['count']:,} entries",
-        )
-    else:
-        title = next(t for k, t in patterns.items() if k in b["title"].lower())
-        vols = collections.setdefault(title, [])
-        b.update(name="Volume " + str(len(vols) + 1), chapters=ranges(b))
-        vols.append(b)
-for i, (title, vols) in enumerate(collections.items()):
-    add(f"archive{i}", title, "scan", vols, f"Urdu scans · {len(vols)} volumes")
-assert sum(map(len, collections.values())) == 75
+    src = read("library/urd-" + b["id"] + ".json")
+    chapters = src["metadata"]["sections"]
+    refs = {
+        str(x["hadithnumber"]): str(x["reference"]["book"]) for x in src["hadiths"]
+    }
+    packdb = sqlite3.connect(":memory:")
+    packdb.deserialize(
+        gzip.decompress(Path("public/hadith/" + b["id"] + ".bin").read_bytes())
+    )
+    by = {}
+    for row, n in packdb.execute(
+        "select rowid,number from readings order by rowid"
+    ):
+        k = refs[n]
+        by.setdefault(k, [chapters.get(k) or "Section " + k, row])
+    b.update(name="Arabic & Urdu", chapters=list(by.values()))
+    add(
+        b["id"],
+        b["title"],
+        "numbered",
+        [b],
+        f"{len(by)} sections · {b['count']:,} entries",
+    )
 write(index / "catalog.json", books)
 Path("library/tafsir/reading/Index.json").write_bytes(
     (index / "catalog.json").read_bytes()

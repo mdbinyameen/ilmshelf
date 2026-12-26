@@ -74,7 +74,6 @@ def build():
             )
     assert len(counts) == 114 and sum(counts) == 6236
     (out / "counts.json").write_text(json.dumps(counts))
-    (reading / "Page-6472.txt").write_bytes(Path("tools/6472.txt").read_bytes())
     print(len(counts), sum(counts), total)
 
 
