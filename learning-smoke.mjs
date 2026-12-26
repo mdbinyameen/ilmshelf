@@ -79,21 +79,20 @@ try {
   await p.getByLabel("Profile name").waitFor();
   await click("Open menu");
   await click("Books");
-  for (const title of [
-    "Tafsir",
-    "Hadith",
-    "Stories of the Prophets",
-    "Stories of the Sahaba",
-    "Seerat un Nabi",
-  ]) {
+  // Each story button opens its own list at once, and Back returns to Books.
+  for (const [title, view] of [["Stories of the Prophets", "Prophets"], ["Stories of the Sahaba", "Sahabah"], ["Seerat un Nabi", "Seerah"]]) {
     await p.locator(".bookTopics").getByText(title, { exact: true }).click();
-    assert.ok(await p.locator(".books .item, .storiesLink").count(), title);
+    assert.equal(await p.locator('.stories .glassTabs [aria-pressed="true"]').innerText(), view);
+    await click("Back");
+    await p.locator(".bookTopics").waitFor();
   }
-  await p
-    .getByText(/first revelation and/)
-    .first()
-    .click();
-  await p.locator(".typeset").first().waitFor();
+  for (const title of ["Hadith", "Tafsir"]) {
+    await p.locator(".bookTopics").getByText(title, { exact: true }).click();
+    assert.ok(await p.locator(".books .item").count(), title);
+  }
+  await p.locator(".books .item").filter({ hasText: "Ibn Kathir" }).first().click();
+  await p.locator(".chapter").first().click();
+  await p.locator(".bookView").waitFor();
   await click("Duas");
   await click("Bukhari");
   const reports = p.locator(".hadithDuas details");
@@ -108,8 +107,8 @@ try {
     () => document.querySelector("p[lang=en]").textContent.length > 40,
   );
   await p.setViewportSize({ width: 745, height: 790 });
-  await click("Explore");
-  await shot("explore");
+  await click("Saved");
+  await shot("saved");
   console.log(
     "Passed landing, feed choices, answers, profiles and translations",
   );

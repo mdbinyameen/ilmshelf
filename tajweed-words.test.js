@@ -15,7 +15,6 @@ test("all study words have morphology and Tajweed preserves every character and 
         assert.ok(tags.length && tags.length === morphology.length, key);
         count++;
       }
-      if (!segments.length) return assert.equal(key, "32:3");
       const groups = tajweedWords(segments, words);
       assert.equal(groups?.length, words.length, key);
       const expand = (spans) =>

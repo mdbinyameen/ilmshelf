@@ -25,6 +25,7 @@ import javax.crypto.spec.SecretKeySpec;
 @CapacitorPlugin(name="BackupFile")
 public class BackupFile extends Plugin {
     private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private static final String FILE = "ilmshelf-backup.ilmshelf";
     private static final ExecutorService files = Executors.newSingleThreadExecutor();
 
     private ContentResolver resolver() { return getContext().getContentResolver(); }
@@ -39,8 +40,8 @@ public class BackupFile extends Plugin {
 
     @PluginMethod public void create(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-            .putExtra(Intent.EXTRA_TITLE, call.getString("name", "ilmshelf-backup.json"))
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_TITLE, call.getString("name", FILE))
             .addFlags(ACCESS | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
             startActivityForResult(call, intent, "created");
@@ -59,7 +60,7 @@ public class BackupFile extends Plugin {
             call.reject("This place does not allow automatic saving");
             return;
         }
-        String name = "ilmshelf-backup.json";
+        String name = FILE;
         try (Cursor row = resolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
             if (row != null && row.moveToFirst() && row.getString(0) != null) name = row.getString(0);
         } catch (RuntimeException ignored) {}

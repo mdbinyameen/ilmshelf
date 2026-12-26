@@ -46,20 +46,21 @@ async function open(width, height, native = true) {
   if (width < 580) await button("Open menu").click();
   await button("Books").click();
   await p.locator(".myPdfs").waitFor();
+  if (process.env.SHOTS) { await p.locator(".myPdfs").scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOTS + "/books-" + p.viewportSize().width + ".png" }); }
   return { p, button };
 }
 try {
   for (const [width, height, native] of [[390, 844, true], [884, 800, true], [390, 844, false]]) {
     const { p, button } = await open(width, height, native), two = width > 640;
     if (native) {
-      const add = (file) => p.evaluate((file) => { window.next = file; }, file).then(() => button("Add my PDF").click());
+      const add = (file) => p.evaluate((file) => { window.next = file; }, file).then(() => button("Add a PDF book").click());
       await add({ error: "This PDF needs a password. Add a copy without one" });
       await p.getByRole("alert").getByText("needs a password").waitFor();
       await button("Close").click();
       await add({ error: "Cancelled" });
       assert.equal(await p.locator(".pdfSheet").count(), 0);
       await add({ name: "Bukhari_urdu_2.pdf", size: 42952414, pages: 640 });
-      await p.getByRole("heading", { name: "Added to My PDFs" }).waitFor();
+      await p.getByRole("heading", { name: "Added to your books" }).waitFor();
       await button("Read now").click();
       await p.locator(".paperSheets img").first().waitFor();
       assert.equal(await p.locator(".paperSheets img").count(), two ? 2 : 1);
@@ -81,10 +82,10 @@ try {
       await p.locator(".pdfRow em").getByText("Page 50 of 640").waitFor();
       // Any other PDF keeps its own name, which can be changed.
       await add({ name: "my_notes.pdf", size: 1234567, pages: 9 });
-      await p.getByRole("heading", { name: "Added to My PDFs" }).waitFor();
+      await p.getByRole("heading", { name: "Added to your books" }).waitFor();
       await button("Later").click();
       await button("Options for my notes").click();
-      await p.getByLabel("Name").fill("Lesson notes");
+      await p.getByLabel("Name", { exact: true }).fill("Lesson notes");
       await button("Save name").click();
       await p.reload();
       if (!two) await button("Open menu").click();
@@ -96,7 +97,7 @@ try {
       await p.locator(".pdfRow").getByText("Lesson notes").waitFor({ state: "detached" });
       assert.equal(await p.locator(".myPdfs .pdfRow").count(), 1);
     } else {
-      assert.equal(await button("Add my PDF").count(), 0);
+      assert.equal(await button("Add a PDF book").count(), 0);
     }
     // Finding a book is a web search for its title, never for a file.
     await button("Find books").click();
@@ -115,7 +116,7 @@ try {
     await p.locator(".shelfGrid .item").filter({ hasText: "Tafsir Ibn Kathir" }).first().click();
     await p.getByLabel("Volume", { exact: true }).selectOption({ index: 9 });
     await p.locator(".chapter").filter({ hasText: "Al-Ikhlas" }).first().click();
-    await button("Read on paper").click();
+    await button("Book view").click();
     const flow = p.locator(".paperFlow"), head = p.locator(".paperHead span").nth(1), foot = p.locator(".paperFoot span").nth(1);
     await flow.locator("p").first().waitFor();
     await head.getByText("Al-Ikhlas").waitFor();
@@ -154,17 +155,19 @@ try {
     await button("Quran").click();
     await p.locator(".surahRow").first().click();
     await button("Tafsir").click();
-    await button("Read as a book").click();
+    await button("Book view").click();
     await p.locator(".paperFlow p").first().waitFor();
     await button("Close book").click();
     await p.locator(".paperReader").waitFor({ state: "detached" });
     await p.locator(".ayahTafsir").first().waitFor();
-    // The book icon follows the tab: translations on Translate, and none on Words or Tafsir.
-    assert.equal(await button("Surah as a book").count(), 0);
-    await button("Words & grammar").click();
-    assert.equal(await button("Surah as a book").count(), 0);
-    await button("Translate").click();
-    await button("Surah as a book").click();
+    // The button keeps its place on every tab, and the book has the translations on Translate.
+    const place = async () => JSON.stringify(await button("Book view").boundingBox());
+    const first = await place();
+    for (const tab of ["Words & grammar", "Read", "Translate"]) {
+      await button(tab).click();
+      assert.equal(await place(), first, tab);
+    }
+    await button("Book view").click();
     await p.locator('.paperFlow p[lang="en"]', { hasText: "Lord of" }).first().waitFor();
     await p.locator('.paperFlow p[lang="ur"]').first().waitFor();
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/translated" + width + ".png" });
@@ -174,7 +177,7 @@ try {
     // A surah opens as a book in Arabic, and the reader returns to the ayah of the last page.
     await button("Back").click();
     await p.locator(".surahRow").nth(66).click();
-    await button("Surah as a book").click();
+    await button("Book view").click();
     await p.locator(".paperFlow > span").nth(29).waitFor();
     await p.keyboard.press("ArrowLeft");
     await p.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector(".paperFlow")).transform).m41 > 0);

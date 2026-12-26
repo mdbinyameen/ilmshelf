@@ -1,5 +1,7 @@
+import "./books.css";
 import { Urdu } from "./Urdu.jsx";
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
+import { studyLikeVerse } from "./quran-marks.js";
 import { tajweedWords } from "./tajweed-words.js";
 import { unpack } from "./library-data";
 import {
@@ -625,8 +627,8 @@ export default function VerseStudy({
       });
     return () => controller.abort();
   }, [surah]);
-  const [segments = [], words = []] =
-    data?.surah === surah ? data.rows?.[ayah - 1] || [] : [];
+  const row = data?.surah === surah ? data.rows?.[ayah - 1] : undefined;
+  const [segments, words] = useMemo(() => row ? studyLikeVerse(row, arabic) : [[], []], [row, arabic]);
   return (
     <div className="verseStudy">
       {!words.length && (

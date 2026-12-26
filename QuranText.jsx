@@ -4,19 +4,20 @@ import { Bookmark, BookOpenText, Languages, Share2, X } from "lucide-react";
 import names from "./tools/surah-names.json";
 import { arabicNames } from "./QuranHome.jsx";
 import { unpack } from "./library-data";
+import { studyLikeVerse } from "./quran-marks.js";
 import { coloured } from "./VerseStudy.jsx";
 
 const digits = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 
-/** Tajweed colours for a surah, or null until they are needed and loaded. */
-export function useTajweed(at, on) {
+/** Tajweed colours on the text of `rows`, the ayahs of a surah, or null until they are needed and loaded. */
+export function useTajweed(at, on, rows) {
   const [colours, set] = useState(null);
   useEffect(() => {
     if (!on) return;
     const ctrl = new AbortController();
-    unpack("/study/" + at + ".bin", ctrl.signal).then(set).catch(() => {});
+    unpack("/study/" + at + ".bin", ctrl.signal).then((study) => set(study.map((ayah, i) => studyLikeVerse(ayah, rows[i][0])))).catch(() => {});
     return () => ctrl.abort();
-  }, [on, at]);
+  }, [on, at, rows]);
   return on ? colours : null;
 }
 

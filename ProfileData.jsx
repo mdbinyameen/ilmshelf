@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
-import { decryptBackup, encryptBackup, isEncryptedBackup, maxBackupSize, minimumPassphraseLength } from "./backup-encryption.js";
+import { backupName, decryptBackup, encryptBackup, isEncryptedBackup, maxBackupSize, minimumPassphraseLength } from "./backup-encryption.js";
 import { autoBackup, saveAutoBackup, startAutoBackup, stopAutoBackup, supportsAutoBackup } from "./auto-backup.js";
-import { scoped } from "./profiles.js";
+import { active, profiles } from "./profiles.js";
 import {
   profileBackup,
   parseProfileBackup,
@@ -38,9 +38,9 @@ export default function ProfileData({ onRestore }) {
     setBusy(true);
     setStatus("");
     try {
-      const text = await encryptBackup(profileBackup(scoped), passphrase);
+      const text = await encryptBackup(profileBackup(profiles(), active), passphrase);
       if (Capacitor.isNativePlatform()) {
-        const path = "profile-backups/ilmshelf-backup-" + Date.now() + ".json";
+        const path = "profile-backups/ilmshelf-backup-" + Date.now() + ".ilmshelf";
         const directory = Directory.Cache;
         const { uri } = await Filesystem.writeFile({ path, directory, data: text, encoding: Encoding.UTF8, recursive: true });
         try {
@@ -51,11 +51,11 @@ export default function ProfileData({ onRestore }) {
         }
       } else {
         const url = URL.createObjectURL(
-          new Blob([text], { type: "application/json" }),
+          new Blob([text], { type: "application/octet-stream" }),
         );
         const link = document.createElement("a");
         link.href = url;
-        link.download = "ilmshelf-profile-backup.json";
+        link.download = backupName;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
@@ -71,14 +71,14 @@ export default function ProfileData({ onRestore }) {
     setBusy(true);
     setStatus("");
     let encrypted = false;
-    let records;
+    let found;
     try {
       if (source instanceof File && source.size > maxBackupSize) throw new Error();
       const text = source instanceof File ? await source.text() : source;
       if (text.length > maxBackupSize) throw new Error();
       const backup = JSON.parse(text);
       encrypted = isEncryptedBackup(backup);
-      records = parseProfileBackup(encrypted ? await decryptBackup(backup, passphrase) : text);
+      found = parseProfileBackup(encrypted ? await decryptBackup(backup, passphrase) : text);
     } catch {
       setStatus(encrypted
         ? "Could not unlock this backup. Check the backup passphrase and try again."
@@ -87,10 +87,11 @@ export default function ProfileData({ onRestore }) {
     } finally {
       setBusy(false);
     }
-    if (!window.confirm("Replace this profile’s bookmarks, reading position, prayer history, Arabic learning progress and settings with this backup?")) return;
+    const who = found.active ? found.profiles.map(({ name }) => `“${name}”`).join(", ") : "this profile";
+    if (!window.confirm(`Restore ${who}? The backup replaces the bookmarks, reading position, prayer history, Arabic learning progress and settings saved here.${found.active ? " Other profiles on this device stay as they are." : ""}`)) return;
     setBusy(true);
     try {
-      await restoreProfileBackup(scoped, records);
+      await restoreProfileBackup(found, profiles(), active);
       onRestore();
     } catch {
       setStatus("Could not restore the backup. Check available storage and try again.");
@@ -102,7 +103,7 @@ export default function ProfileData({ onRestore }) {
     <section>
       <h2>Profile backup</h2>
       <p>
-        Includes bookmarks, reading position, prayer history, Arabic learning progress and settings. Your location is
+        Includes every profile with its name, bookmarks, reading position, prayer history, Arabic learning progress and settings. Your location is
         not included. Nobody can open a backup without its passphrase, so keep it somewhere safe.
       </p>
       <label>
@@ -167,7 +168,6 @@ export default function ProfileData({ onRestore }) {
             <input
               disabled={busy}
               type="file"
-              accept=".json,application/json"
               onChange={(event) => {
                 const file = event.currentTarget.files[0];
                 event.currentTarget.value = "";

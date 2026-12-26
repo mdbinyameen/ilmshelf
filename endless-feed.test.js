@@ -31,6 +31,13 @@ test("chosen topics are the only ones shown", () => {
   assert.deepEqual(endless(date, 10, { verses }, [5]), []);
 });
 
+test("ayahs that need their context are not shown on their own", { skip: !existsSync(new URL("./public/quran/verses.json", import.meta.url)) && "library not built" }, () => {
+  const rows = verseCards(JSON.parse(readFileSync(new URL("./public/quran/verses.json", import.meta.url))));
+  const shown = new Set(endless(date, rows.length, { verses: rows }, [0]).map((card) => card.id));
+  assert.ok(shown.size > 3000, String(shown.size));
+  for (const ref of ["9:5", "9:29", "5:38", "2:223", "2:191", "4:34"]) assert.ok(!shown.has("verse-" + ref), ref);
+});
+
 test("ids are unique across facts and stories", () => {
   const ids = [...factCards, ...storyCards].map((card) => card.id);
   assert.equal(new Set(ids).size, ids.length);

@@ -23,7 +23,8 @@ test("every reference exists and contains its words", { skip: !existsSync(file("
 
 test("general questions find the right entry", () => {
   for (const [query, expected] of [
-    ["when was the prophet born", /Birth/], ["How old was the Prophet when he died?", /Death/],
+    ["when was the prophet born", /Birth/], ["who was the first prophet", /first prophet/], ["who was prophet muhammad", /^Prophet Muhammad/],
+    ["mohammed bin qasim", /al-Qasim/], ["How old was the Prophet when he died?", /Death/],
     ["how many wives did the prophet have", /Wives/], ["who was the first caliph", /^Abu Bakr/],
     ["who were the four caliphs", /four rightly guided/], ["what is the battle of badr", /Badr/],
     ["who was umar", /Umar ibn al-Khattab/], ["umar bin abdul aziz", /Abd al-Aziz/], ["who built the kaaba", /Kaaba/],
@@ -34,13 +35,13 @@ test("general questions find the right entry", () => {
 });
 
 test("questions it cannot answer get no entry", () => {
-  for (const query of ["who is the president of france", "who won the world cup", "who was albert einstein", "who was the tallest prophet",
+  for (const query of ["who is the president of france", "who won the world cup", "who was albert einstein", "who was the tallest prophet", "prophet qasim",
     "how many people died at karbala", "when did aisha marry", "is music haram", "is alcohol haram", "how do I cook pasta", "prayer times", "when is isha", "the", ""])
     assert.equal(title(query), undefined, query);
 });
 
 test("history events are found by all their words", () => {
-  assert.ok(findKnowledge("battle of vienna").events.some((event) => /1683/.test(event.when)));
+  assert.ok(findKnowledge("founds delhi sultanate").events.some((event) => /1206/.test(event.when)));
   assert.deepEqual(findKnowledge("battle").events, []);
 });
 

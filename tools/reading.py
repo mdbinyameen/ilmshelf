@@ -1,6 +1,7 @@
 """Derive small bilingual reading packets from the local research sources."""
 import gzip, json, sqlite3
 from pathlib import Path
+from corrections import hide_wrong
 from research_packets import SCHEMA, read, verify
 
 def pack(name, rows):
@@ -15,7 +16,7 @@ for source,body in db.execute("select source,body from records where source like
 assert sum(map(len,notes.values()))==6236
 for s,data in notes.items(): pack('ur-'+s,data)
 for path in Path('library/research').glob('eng-*.json'):
-    rows=json.loads(path.read_bytes())['hadiths']
+    rows=hide_wrong('english',path.stem.removeprefix('eng-'),json.loads(path.read_bytes())['hadiths'])
     pack(path.stem,{str(h['hadithnumber']):h['text'] for h in rows})
     if path.stem=='eng-bukhari':
         invocations={str(h['hadithnumber']) for h in rows if str(h['reference']['book'])=='80'}

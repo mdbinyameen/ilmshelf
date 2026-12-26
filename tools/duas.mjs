@@ -15,7 +15,8 @@ for (const [book, chapters] of Object.entries(books)) {
     if (book !== "bukhari" && !words.test(text)) return [];
     if (book === "bukhari" || book === "muslim") return [[String(hadithnumber), "Sahih"]];
     const { grade, weight } = authority("", grades.map((g) => g.name + " — " + g.grade).join(" · "));
-    return grade && weight > 0 ? [[String(hadithnumber), grade]] : [];
+    // Left out: weak by al-Albani or by most graders, or the words of a later Muslim.
+    return grade && weight > 0 && !/Al-Albani: [^·]*(?:Da.?if|Munkar|Shadh|Mawdu)|Maqtu/i.test(grade) ? [[String(hadithnumber), grade]] : [];
   });
 }
 writeFileSync(new URL("../dua-list.json", import.meta.url), JSON.stringify(list) + "\n");

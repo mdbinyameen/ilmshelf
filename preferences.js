@@ -135,7 +135,7 @@ export function readPrayers(scope) {
   return { ...stored, logs, drafts };
 }
 
-export function profileBackup(scope) {
+function profileRecords(scope) {
   const records = Object.fromEntries(
     backupKeys.map((key) => [
       key,
@@ -148,18 +148,32 @@ export function profileBackup(scope) {
     const value = readPreference(scope(key), null, valid);
     if (value !== null) records[key] = value;
   }
-  return JSON.stringify(
-    { format: "IlmShelf profile backup", version: 1, records },
-    null,
-    2,
-  );
+  return records;
 }
 
+const scopeOf = (id) => (key) => id === "default" ? key : id + "." + key;
+const format = "IlmShelf profile backup";
+const validId = /^[a-z0-9-]{1,64}$/i;
+/** Every profile with its name and records, and which one was open. */
+export function profileBackup(names, active) {
+  const profiles = Object.entries(names).map(([id, name]) => ({ id, name, records: profileRecords(scopeOf(id)) }));
+  return JSON.stringify({ format, version: 2, active, profiles }, null, 2);
+}
+
+/** Gives `profiles` and `active`. A version 1 file holds one profile without a name, so it goes to the open one. */
 export function parseProfileBackup(text) {
   const backup = JSON.parse(text);
+  if (backup?.format === format && backup.version === 1) return { profiles: [{ records: parseRecords(backup) }] };
+  const { profiles, active } = backup?.format === format && backup.version === 2 ? backup : {};
+  if (!Array.isArray(profiles) || !profiles.length || new Set(profiles.map((each) => each?.id)).size !== profiles.length ||
+      !profiles.every((each) => validId.test(each?.id) && typeof each.name === "string" && each.name.trim()) ||
+      !profiles.some(({ id }) => id === active))
+    throw new Error("This file is not a supported IlmShelf profile backup.");
+  return { active, profiles: profiles.map(({ id, name, records }) => ({ id, name: [...name.trim()].slice(0, 20).join(""), records: parseRecords({ records }) })) };
+}
+
+function parseRecords(backup) {
   if (
-    backup?.format !== "IlmShelf profile backup" ||
-    backup.version !== 1 ||
     !object(backup.records) ||
     !backupKeys.every((key) => shapes[key](backup.records[key])) ||
     !Object.entries(learningShapes).every(([key, valid]) =>
@@ -184,9 +198,17 @@ export function parseProfileBackup(text) {
   return records;
 }
 
-export function restoreProfileBackup(scope, records) {
-  return writeStorage(Object.fromEntries(Object.keys(records).map((key) => [
-    scope(key),
-    JSON.stringify(key === "prayers" ? { ...readPrayers(scope), ...records.prayers } : records[key]),
-  ])));
+/** Replaces the profiles in the backup, in one write. Other profiles on this device stay as they are. */
+export function restoreProfileBackup({ profiles, active }, names, open) {
+  const changes = {};
+  for (const { id = open, records } of profiles) {
+    const scope = scopeOf(id);
+    for (const key of Object.keys(records))
+      changes[scope(key)] = JSON.stringify(key === "prayers" ? { ...readPrayers(scope), ...records.prayers } : records[key]);
+  }
+  if (active) {
+    changes.profiles = JSON.stringify({ ...names, ...Object.fromEntries(profiles.map(({ id, name }) => [id, name])) });
+    changes.activeProfile = active;
+  }
+  return writeStorage(changes);
 }

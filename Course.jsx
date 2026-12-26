@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronRight, RotateCcw } from "lucide-react";
 import { setStorage } from "./app-storage.js";
 import { lessons, planEnd, schedule, shows } from "./course.js";
-import { unpack } from "./library-data.js";
+import { quran, unpack } from "./library-data.js";
+import { studyLikeVerse } from "./quran-marks.js";
 import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { useBack } from "./back.js";
@@ -80,14 +81,17 @@ function wordQuestion([arabic, meaning], record) {
   return { prompt: arabic, answer: meaning, options: mix([meaning, ...others]), record };
 }
 
+let verseText;
+const quranText = () => verseText ??= quran().catch((error) => { verseText = undefined; throw error; });
+
 function Verse({ reference, note, rule, openVerse }) {
   const [surah, ayah] = reference.split(":").map(Number);
   const [data, set] = useState(null);
   const [chosen, choose] = useState(null);
   useEffect(() => {
     let live = true;
-    Promise.all([unpack("/study/" + surah + ".bin"), rule.startsWith("root") ? unpack("/study/word-notes.bin") : null])
-      .then(([rows, roots]) => live && set((rows[ayah - 1]?.[1] || []).map((word, i) => ({
+    Promise.all([unpack("/study/" + surah + ".bin"), quranText(), rule.startsWith("root") ? unpack("/study/word-notes.bin") : null])
+      .then(([rows, verses, roots]) => live && set((rows[ayah - 1] ? studyLikeVerse(rows[ayah - 1], verses[surah - 1][ayah - 1][0])[1] : []).map((word, i) => ({
         text: word[0], gloss: word[1], marked: shows(rule, [...word, roots?.[surah - 1]?.[ayah - 1]?.[i]?.[1] || ""]),
       }))))
       .catch(() => live && set([]));
@@ -186,7 +190,7 @@ export default function Course({ course, update, openVerse }) {
     <div className="course">
       <div className="coursePlan">
         <h2>Understand the Quran in Arabic</h2>
-        <p>For complete beginners. About 70 common words make up half of the Quran, so progress comes quickly.</p>
+        <p>For complete beginners. A small number of words come again and again in the Quran, so progress comes quickly.</p>
         <div className="courseBar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={lessons.length} aria-valuenow={course.done.length}><i style={{ width: (100 * course.done.length) / lessons.length + "%" }} /></div>
         <label>Lessons each week{" "}
           <select value={course.pace} onChange={(e) => update(() => ({ pace: Number(e.target.value) }))}>

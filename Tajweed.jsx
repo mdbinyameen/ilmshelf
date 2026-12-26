@@ -1,11 +1,12 @@
 import GlassBar from "./GlassBar.jsx";
+import { quranMarks } from "./quran-marks.js";
 import React, { useMemo, useState } from "react";
 import LessonSteps, { T } from "./LessonSteps.jsx";
 import { afterMim, afterNun, alphabet, questions, tajweed } from "./tajweed.js";
 
 /** Quran words with the letters in [ ] coloured as in the reader. */
 function Marked({ text, tone }) {
-  return <span className="tajweedWord" lang="ar" dir="rtl">{text.split(/\[([^\]]*)\]/).map((part, i) => (i % 2 ? <span key={i} data-rule={tone || "said"}>{part}</span> : part))}</span>;
+  return <span className="tajweedWord" lang="ar" dir="rtl">{quranMarks(text).split(/\[([^\]]*)\]/).map((part, i) => (i % 2 ? <span key={i} data-rule={tone || "said"}>{part}</span> : part))}</span>;
 }
 
 function Examples({ list, tone, openVerse }) {

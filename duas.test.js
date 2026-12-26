@@ -9,7 +9,10 @@ test("no weak narration is listed and numbers are unique", () => {
   for (const [book, rows] of Object.entries(list)) {
     assert.ok(duaBooks[book], book);
     assert.equal(new Set(rows.map(([number]) => number)).size, rows.length, book);
-    for (const [number, grade] of rows) assert.match(grade, /^(Sahih|Hasan)/, book + " " + number);
+    for (const [number, grade] of rows) {
+      assert.match(grade, /Sahih|Hasan/, book + " " + number);
+      assert.doesNotMatch(grade, /Graded weak|Al-Albani: Daif|Maqtu/, book + " " + number);
+    }
   }
 });
 

@@ -84,6 +84,7 @@ function WatchSettings({ config }) {
       </p>
       {hasWear && <details>
         <summary>Auto-start setup</summary>
+        <p>The rakat counter is a beta. It can miss a rakat or count one too many. Do not rely on it for your prayer.</p>
         <ol>
           <li>Install IlmShelf on your paired Wear OS watch and open the prayer counter.</li>
           <li>On the watch, select Calibrate and follow the five-position practice.</li>
@@ -202,45 +203,47 @@ export function WatchPage({ send }) {
       <h1>
         <Watch /> Watch
       </h1>
-      <DeviceCard on={watch?.name} title={watch?.name || (watch ? "No watch in reach" : "Looking for your watch…")}
-        art={<WatchArt name={watch?.name} apple={hasAppleWatch} {...nextPrayer(config)} />}>
-        {watch?.name ? (hasAppleWatch ? "Paired" : "Connected") : watch ? "Check that it is paired, nearby and switched on." : ""}
-      </DeviceCard>
-      {hasWear && (
-        <section className="panel watchInstall" aria-labelledby="watch-install-title">
-          <h2 id="watch-install-title">Install IlmShelf on your watch</h2>
-          <p>Open Google Play and select your Wear OS watch from the device list next to Install.</p>
-          <button onClick={openWatchStore}>
-            <Download size={18} /> Open Google Play
-          </button>
-          {installMessage && (
-            <p role="status">
-              {installMessage} Search for IlmShelf in the Play Store.
-            </p>
-          )}
+      <div className="watchMain">
+        <DeviceCard on={watch?.name} title={watch?.name || (watch ? "No watch in reach" : "Looking for your watch…")}
+          art={<WatchArt name={watch?.name} apple={hasAppleWatch} {...nextPrayer(config)} />}>
+          {watch?.name ? (hasAppleWatch ? "Paired" : "Connected") : watch ? "Check that it is paired, nearby and switched on." : ""}
+        </DeviceCard>
+        <section className="panel">
+          <h2>Send a reading</h2>
+          {daily(new Date())
+            .slice(0, 2)
+            .map((card, i) => (
+              <button key={card.id} onClick={() => send(card)}>
+                {i ? <Quote size={18} /> : <BookOpen size={18} />} Send today’s{" "}
+                {i ? "hadith" : "ayah"}
+              </button>
+            ))}
         </section>
-      )}
-      {hasAppleWatch && (
-        <section className="panel watchInstall">
-          <h2>Install IlmShelf on Apple Watch</h2>
-          <p>{watch?.installed
-            ? "IlmShelf is installed on your paired Apple Watch."
-            : "On your iPhone, open the Watch app. Under My Watch → Available Apps, tap Install next to IlmShelf."}</p>
-        </section>
-      )}
-      <section className="panel">
-        <h2>Send a reading</h2>
-        {daily(new Date())
-          .slice(0, 2)
-          .map((card, i) => (
-            <button key={card.id} onClick={() => send(card)}>
-              {i ? <Quote size={18} /> : <BookOpen size={18} />} Send today’s{" "}
-              {i ? "hadith" : "ayah"}
+        <WatchPrayer config={config} change={changeLogs} />
+        <WatchSettings config={config} />
+        {hasWear && (
+          <section className="panel watchInstall" aria-labelledby="watch-install-title">
+            <h2 id="watch-install-title">Install IlmShelf on your watch</h2>
+            <p>Open Google Play and select your Wear OS watch from the device list next to Install.</p>
+            <button onClick={openWatchStore}>
+              <Download size={18} /> Open Google Play
             </button>
-          ))}
-      </section>
-      <WatchPrayer config={config} change={changeLogs} />
-      <WatchSettings config={config} />
+            {installMessage && (
+              <p role="status">
+                {installMessage} Search for IlmShelf in the Play Store.
+              </p>
+            )}
+          </section>
+        )}
+        {hasAppleWatch && (
+          <section className="panel watchInstall">
+            <h2>Install IlmShelf on Apple Watch</h2>
+            <p>{watch?.installed
+              ? "IlmShelf is installed on your paired Apple Watch."
+              : "On your iPhone, open the Watch app. Under My Watch → Available Apps, tap Install next to IlmShelf."}</p>
+          </section>
+        )}
+      </div>
       <WatchReports bridge={Native} />
     </main>
   );
@@ -738,6 +741,7 @@ export default function Prayer() {
   };
   const { times, sunrise } = schedule(config, date);
   const complete = Boolean(times?.every(validPrayerTime));
+  const ishraq = complete && extraPrayers(config, date, now).find(({ name }) => name === "Ishraq")?.start;
   const nextPrayer = key === today && complete ? times.findIndex((time) => time > now) : -1;
   const tomorrowFajr = key === today && complete && nextPrayer === -1
     ? schedule(config, shift(now, 1)).times?.[0]
@@ -753,7 +757,7 @@ export default function Prayer() {
     try {
       const coords = await currentPlace();
       if (request !== locationRequest.current) return;
-      if (update({ coords })) E("");
+      if (update({ coords, place: "" })) E("");
     } catch (error) {
       if (request !== locationRequest.current) return;
       E(placeProblem(error) + " You can also enter coordinates below.");
@@ -763,9 +767,11 @@ export default function Prayer() {
           <div className="panel">
             <b>Location · {coords?.join(", ") || "Choose a place"}</b>
             <p>Stored on this device. Update when travelling.</p>
+            {coords && <input key={"name" + coords} aria-label="Name of this place" placeholder="Name of this place, shown on Today" maxLength={40}
+              defaultValue={config.place} onBlur={(e) => e.target.value !== (config.place || "") && update({ place: e.target.value.trim() })} />}
             {coords && <button onClick={() => {
               locationRequest.current++;
-              if (update({ coords: null })) E("");
+              if (update({ coords: null, place: "" })) E("");
             }}>Remove saved location</button>}
             <button className="action" onClick={locate}>
               <MapPin size={18} />
@@ -777,6 +783,7 @@ export default function Prayer() {
                 e.preventDefault();
                 locationRequest.current++;
                 if (update({
+                  place: "",
                   coords: ["lat", "lon"].map(
                     (n) => +e.target.elements[n].value,
                   ),
@@ -854,7 +861,13 @@ export default function Prayer() {
                     ? <time dateTime={times[i].toISOString()}>{short(times[i])}</time>
                     : <span>Unavailable</span>}
                 </div>
-                {i === 0 && <small>Sunrise {short(sunrise)}</small>}
+                {i === 0 && (
+                  <div className="dawnTimes">
+                    {[["Sehri ends", times[0]], ["Sunrise", sunrise], ["Ishraq from", ishraq]].map(([label, time]) => validPrayerTime(time) && (
+                      <small key={label}>{label} <b>{short(time)}</b></small>
+                    ))}
+                  </div>
+                )}
                 <p>{guide[i]}</p>
               </div>
             ))}
@@ -866,7 +879,7 @@ export default function Prayer() {
               </div>
             )}
             <small>
-              Common Hanafi guide for residents. Optional units vary. See
+              The rakats follow a common Hanafi guide for residents. Asr is shown at the {config.hanafi ? "later, Hanafi" : "earlier time of the other schools. Hanafis can change it below, next to the calculation method"}{config.hanafi ? " time" : ""}. Optional units vary. See
               Tirmidhi 415 and Askimam’s daily rakats table. Confirm local
               times with your mosque.
             </small>

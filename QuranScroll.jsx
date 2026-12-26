@@ -15,7 +15,7 @@ export default function QuranScroll({ rows, basmala, at, ayah, options, size, ke
   const quietUntil = useRef(0);
   const [picked, pick] = useState(null);
   const [opened, setOpened] = useState(null);
-  const colours = useTajweed(at, options.includes("tajweed"));
+  const colours = useTajweed(at, options.includes("tajweed"), rows);
   const layout = [size, options.join(), Boolean(colours), script, Boolean(words)].join();
 
   const show = (n) => {

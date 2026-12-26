@@ -83,6 +83,9 @@ const stories = [
   ],
 ];
 
+// Ayahs on war, punishment, marriage law and the Fire need their context or a tafsir, so they are not shown on their own or asked about in a quiz.
+export const AYAH_NEEDS_CONTEXT = /kill|slay|slain|fight|fought|strike|struck|smite|captive|jiz|tax|amputat|cut off|crucif|lash|flog|adulter|fornic|tilth|menstruat|divorc|intercourse|concubin|slave|right hands? possess|wives|polythe|disbeliev|den(?:y|ied|iers)|hypocrit|jew|christian|people of the book|children of israel|apost|curse|punish|torment|hell|\bfire\b|blaz|destroy|enem|allies|war\b|battle|sword|blood|retaliat|retribution|hit them|beat them|caretakers of women|in charge of women/i;
+
 export function studyCards(rows) {
   const facts = [],
     quizzes = [];
@@ -208,7 +211,7 @@ export function studyCards(rows) {
     );
     chapter.forEach(([, english], j) => {
       const words = english.trim().split(/\s+/);
-      if (words.length < 8) return;
+      if (words.length < 8 || AYAH_NEEDS_CONTEXT.test(english)) return;
       const quote = words.slice(0, 15).join(" ");
       if (excerpts.get(words.slice(0, 8).join(" ")) !== i || seen.has(quote))
         return;
@@ -219,6 +222,7 @@ export function studyCards(rows) {
         const options = [
           ...new Set(
             [1, 2, 3, 4]
+              .filter((step) => !AYAH_NEEDS_CONTEXT.test(chapter[(j + step) % n][1]))
               .map((step) =>
                 chapter[(j + step) % n][1]
                   .trim()

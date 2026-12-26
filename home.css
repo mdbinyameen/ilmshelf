@@ -57,36 +57,62 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 .skyNow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .skyNow h1 { min-width: 0; }
 #root .skyNow:has(.skyMoon) h1 { font-size: clamp(18px, 6.3cqi, 36px); }
-.skyMoon { flex: none; width: clamp(40px, 13cqi, 58px); margin-block: -10px; filter: drop-shadow(0 0 12px #fff1c980); }
-.skyTimes { width: 100%; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-block-end: 12px; padding: 88px 0 6px; border-radius: 0; }
-.dayStrip { --dark: linear-gradient(90deg, #0d1030d9 calc(var(--now) - 48%), transparent calc(var(--now) - 14%), transparent calc(var(--now) + 14%), #0d1030d9 calc(var(--now) + 48%)); position: absolute; inset: -26px calc(var(--pad) * -1) auto; height: 178px; pointer-events: none; }
-/* Fajr, Dhuhr, Asr, Maghrib and Isha. It fades into the page above, and through the hills behind the times below. */
+.skyMoon { flex: none; width: clamp(40px, 13cqi, 58px); margin-block: -10px; filter: drop-shadow(0 0 12px #e9edff73); }
+.skyTimes { width: 100%; position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-block-end: 14px; padding: 94px 0 8px; border-radius: 0; }
+.dayStrip { position: absolute; inset: -44px calc(var(--pad) * -1) 0; pointer-events: none; }
+/* The horizon is the line of the day. Above it is the day, from sunrise to sunset. Below it is the night, which holds the times. */
 .dayStrip::before {
-  content: ""; position: absolute; inset: 0;
+  content: ""; position: absolute; inset: 0 0 auto; height: var(--horizon);
   background:
-    radial-gradient(circle at 5% 40%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 9% 29%, #fffc 0 0.7px, transparent 1.3px),
-    radial-gradient(circle at 84% 39%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 90% 48%, #fffc 0 0.8px, transparent 1.4px), radial-gradient(circle at 96% 35%, #fff 0 0.7px, transparent 1.3px),
-    var(--dark),
-    radial-gradient(13% 34% at calc(var(--rise) + 2%) 60%, #ffc79a, #f3a58466 55%, transparent),
-    radial-gradient(18% 40% at 68% 60%, #ffc873, #ff9a5566 55%, transparent),
-    linear-gradient(90deg, #11143a 4%, #282d60 11%, #6a6c9b 18%, #7fb3d9 25%, #72b8e8 32%, #8cb6cc 41%, #a3aaa8 50%, #bf9f89 58%, #da8260 67%, #a3526b 75%, #4b3064 82%, #11143a 92%);
-  mask-image: linear-gradient(transparent, #0003 18%, #000b 38%, #000 50%, #000 64%, transparent);
+    radial-gradient(14% 60% at 20% 100%, #ffc79a, #f3a58466 55%, transparent),
+    radial-gradient(14% 60% at 70% 100%, #ffc873, #ff9a5566 55%, transparent),
+    radial-gradient(38% 105% at 45% 100%, #8fd0f5, #72b8e8d9 45%, #72b8e866 72%, transparent);
 }
-.dayStrip.night { --dark: linear-gradient(#0d1030f2, #0d1030f2); }
-.dayStrip.night::after {
-  content: ""; position: absolute; inset: 0 0 45%;
-  background: radial-gradient(circle at 22% 62%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 34% 38%, #fffc 0 0.7px, transparent 1.3px), radial-gradient(circle at 43% 74%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 55% 48%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 66% 70%, #fffc 0 0.7px, transparent 1.3px), radial-gradient(circle at 75% 40%, #fff 0 0.8px, transparent 1.4px);
+.dayStrip::after {
+  content: ""; position: absolute; inset: var(--horizon) 0 -4px; border-block-start: 2px solid #ffffffa6;
+  background:
+    radial-gradient(circle at 5% 22%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 15% 40%, #fffc 0 0.7px, transparent 1.3px), radial-gradient(circle at 27% 18%, #fff 0 0.8px, transparent 1.4px),
+    radial-gradient(circle at 38% 36%, #fffc 0 0.8px, transparent 1.4px), radial-gradient(circle at 52% 24%, #fff 0 0.9px, transparent 1.5px), radial-gradient(circle at 63% 41%, #fffc 0 0.7px, transparent 1.3px),
+    radial-gradient(circle at 76% 20%, #fff 0 0.8px, transparent 1.4px), radial-gradient(circle at 87% 38%, #fffc 0 0.8px, transparent 1.4px), radial-gradient(circle at 96% 26%, #fff 0 0.9px, transparent 1.5px),
+    linear-gradient(#0a0d28, #0d1030);
+  mask-image: linear-gradient(#000 70%, transparent);
 }
-.dayStrip > div { position: absolute; inset: 0 var(--pad); }
-.dayStrip > svg { position: absolute; inset: auto 0 -1px; width: 100%; height: 92px; fill: var(--ground); }
+/* The half that is not now steps back. */
+.dayStrip.night::before { opacity: 0.4; }
+.dayStrip svg.path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #ffffff59; stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.dayStrip > div { position: absolute; z-index: 1; inset: 0 var(--pad); }
 .dayStrip i { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; }
-.dayStrip .sun { background: #fff3c4; box-shadow: 0 0 20px 9px #ffe08a99; }
-.dayStrip .pale { opacity: 0.6; }
-.dayStrip .moon { position: absolute; width: 22px; height: 22px; margin: -11px; }
-.skyTimes span { position: relative; display: grid; gap: 2px; padding: 5px 0; border-radius: 12px; font-size: 13px; color: #fff; text-align: center; }
-.skyTimes b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.skyTimes .next { color: var(--sun); }
-.skyTimes .next::after { content: ""; position: absolute; inset: auto 0 -1px; margin-inline: auto; width: 18px; height: 2px; border-radius: 1px; background: currentColor; }
+.dayStrip .start { top: calc(var(--horizon) + 1px); width: 10px; height: 10px; margin: -5px; background: #fff; }
+.dayStrip .start.now { width: 14px; height: 14px; margin: -7px; background: var(--sun); box-shadow: 0 0 0 4px #ffe9b040; }
+.dayStrip .rise { left: 20%; top: calc(var(--horizon) + 1px); width: 2px; height: 10px; margin: -5px -1px; border-radius: 1px; background: #ffffffb3; }
+.dayStrip .stretch { top: calc(var(--horizon) - 1px); height: 4px; margin: 0; border-radius: 2px; background: var(--sun); }
+/* A white-hot middle, a golden edge, and uneven rays that fade into the sky. */
+.dayStrip .sun { width: 24px; height: 24px; margin: -12px; background: radial-gradient(circle, #fffef6 30%, #fff3b8 55%, #ffd34f 80%, #ffb52e); box-shadow: 0 0 10px 3px #ffe48acc, 0 0 30px 12px #ffd25a66; }
+.dayStrip .sun::before {
+  content: ""; position: absolute; inset: -20px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffe99a 0 3deg, transparent 9deg 21deg, #ffe99a99 26deg 28deg, transparent 34deg 45deg);
+  mask-image: radial-gradient(circle, transparent 13px, #000 15px, transparent 31px);
+}
+/* Low or under the horizon it is a deep orange disc without rays. */
+.dayStrip .down { background: radial-gradient(circle, #ffd9a0 15%, #ff9d4d 60%, #f2662f); box-shadow: 0 0 16px 7px #ff7a3a80; }
+.dayStrip .down::before { content: none; }
+.dayStrip .dark { width: 12px; height: 12px; margin: -6px; background: #dfe3ff; box-shadow: 0 0 10px 4px #dfe3ff40; }
+.dayStrip .pale { opacity: 0.8; }
+/* Moonrise points up from the line, moonset points down. */
+.turn { display: inline-block; width: 9px; height: 8px; background: #c9d6ff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.turn.set { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.dayStrip .turn { top: calc(var(--horizon) - 15px); width: 11px; height: 9px; margin: 0 -5.5px; border-radius: 0; }
+.dayStrip .turn.set { top: calc(var(--horizon) + 8px); }
+.skyMoonTimes { display: flex; flex-wrap: wrap; column-gap: 14px; font-size: 14px; color: #dbe3ff; }
+.skyMoonTimes .turn { margin-inline-end: 5px; }
+/* On a short screen the search box comes first. The marks on the line stay. */
+@media (max-width: 659px) and (max-height: 700px) { .skyMoonTimes { display: none; } }
+.dayStrip .moon { position: absolute; width: 26px; height: 26px; margin: -13px; filter: drop-shadow(0 0 5px #e9edff80); }
+.skyTimes span { position: relative; display: grid; align-content: start; gap: 1px; font-size: 13.5px; line-height: 1.35; color: #ffffffe6; text-align: center; }
+.skyTimes b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; }
+.skyTimes .now, .skyTimes .now b { color: var(--sun); }
+.skyUntil { font-size: 15px; color: #ffffffe6; }
+#root .skyName { display: inline-flex; width: auto; min-height: 44px; margin: -12px 0 -12px 8px; padding: 0 6px; font-size: 14px; font-weight: 500; color: var(--sun); text-decoration: underline; text-underline-offset: 3px; background: none; }
 .skyLocation { justify-content: flex-start; margin-block-end: 10px; color: var(--sun); text-align: start; }
 #root .homeSearch { min-height: 50px; margin: 0; padding: 0 5px 0 16px; gap: 10px; border: 0; border-radius: 27px; color: #221c3a; background: #fff; }
 #root .homeSearch:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
@@ -142,14 +168,14 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 .feedTopics button::after { content: ""; position: absolute; inset: -5px 0; }
 @media (width < 400px) { #root .feedTopics button { padding-inline: 6px; font-size: 13.5px; } }
 
-.todayLayout .deck > article { min-block-size: 0; margin: 14px 16px 0; flex-direction: column; border: 0; border-radius: 18px; background: var(--today-paper); }
+.todayLayout .deck > article { min-block-size: 0; margin: 14px 16px 0; flex-direction: column; border: 0; border-radius: 18px; background: none; }
 .todayLayout .deck > article { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 /* Ayahs sit on plain paper, marked only by a thin gold frame. */
 /* An ayah has no box: it sits on the page, closed by one short gold line. */
 #root .todayLayout .deck > .t0 { position: relative; color: var(--today-ink); background: none; }
-.todayLayout .deck > .t0::after { content: ""; align-self: center; width: 44px; height: 1px; margin-block: 6px 10px; background: var(--gold); opacity: .7; }
+.todayLayout .deck > article::after { content: ""; align-self: center; width: 44px; height: 1px; margin-block: 6px 10px; background: var(--gold); opacity: .7; }
 .todayLayout .deck > .t0 > section { padding-block: 8px; }
-.todayLayout .deck > :is(.t4, .t5) { background: var(--today-paper); }
+.todayLayout .deck > :is(.t4, .t5) { background: none; }
 .todayLayout .deck article > section { padding-inline: 20px; background: none; }
 .cardArt { width: 100%; height: 132px; object-fit: cover; object-position: 50% 62%; }
 .todayLayout .deck .reading { margin-block: 0; padding-block: 12px 10px; }
@@ -170,7 +196,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
   .todayLayout { gap: 0; }
   .todayCover { margin: 0 0 0 16px; border-radius: 22px 22px 0 0; }
   .sky { min-height: 100%; }
-  .skyWords { flex: 1; padding: 30px 28px 120px; background-image: linear-gradient(color-mix(in srgb, var(--top) 74%, transparent), color-mix(in srgb, var(--top) 50%, transparent) 45%, transparent 75%), var(--sky); }
+  .skyWords { flex: 1; padding: 30px 28px 120px; background-image: linear-gradient(color-mix(in srgb, var(--top) 74%, transparent), color-mix(in srgb, var(--top) 50%, transparent) 45%, transparent 70%, var(--ground)), var(--sky); }
   .skyGround { --pad: 24px; padding-block: 6px 26px; }
   #root .feedBar .brand { font-size: 21px; }
   .todayLayout .deck > article:first-of-type { min-height: 0; }

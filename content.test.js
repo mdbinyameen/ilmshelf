@@ -73,7 +73,7 @@ test("all deck cards have packaged art and each ayah and hadith has a distinct s
 });
 import { feed, anniversaries, verseCards } from "./feed.js";
 test("continued deck keeps exact history separate and uses the full Quran after curated cards", generatedAssets, () => {
-  const date = new Date(2026, 0, 9);
+  const date = new Date(2026, 0, 16);
   const verses = verseCards(
     JSON.parse(readFileSync("public/quran/verses.json")),
   );
@@ -81,17 +81,19 @@ test("continued deck keeps exact history separate and uses the full Quran after 
   assert.deepEqual(cards.slice(0, 5), daily(date));
   assert.equal(cards.length, 850);
   assert.equal(new Set(cards.slice(0, 70).map((c) => c.id)).size, 70);
-  assert.ok(anniversaries(date).some((c) => c.year === 1792));
+  assert.ok(anniversaries(date).some((c) => c.year === 929));
   assert.ok(cards.some((c) => c.id.startsWith("verse-")));
   for (const card of cards.filter((c) => c.type === 3 && !c.fallback))
-    assert.equal(card.day, "1/9");
+    assert.equal(card.day, "1/16");
 });
 
 import { studyCards } from "./quran-study.js";
 test("Quran study bank has thousands of distinct, cited questions and real illustrations", generatedAssets, () => {
   const rows = JSON.parse(readFileSync("public/quran/verses.json"));
   const { quizzes, facts } = studyCards(rows);
-  assert.ok(quizzes.length > 5000);
+  // Ayahs on punishment or war are not asked about without their context.
+  for (const ref of ["9:5", "5:38", "24:2", "4:34"]) assert.ok(!quizzes.some((question) => question.ref === ref && !question.id.startsWith("quiz-count")), ref);
+  assert.ok(quizzes.length > 3000, String(quizzes.length));
   assert.equal(
     new Set(quizzes.map((question) => question.id)).size,
     quizzes.length,

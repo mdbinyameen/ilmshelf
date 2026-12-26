@@ -54,14 +54,14 @@ try {
     await page.goto(url);
     await button("Open menu").click();
     await button("Books").click();
-    await page.getByRole("heading", { name: "My PDFs" }).scrollIntoViewIfNeeded();
+    await page.getByRole("heading", { name: "Bring your own books" }).scrollIntoViewIfNeeded();
   };
   const search = async (words) => {
     await page.goto(url);
     await page.getByLabel("Smart search query").first().fill(words);
     await page.getByLabel("Smart search query").first().press("Enter");
   };
-  const mine = page.locator(".sources > div", { has: page.getByRole("heading", { name: "From your PDFs" }) });
+  const mine = page.locator(".sources > div", { has: page.getByRole("heading", { name: "From your books" }) });
 
   await shelf();
   const row = (name) => page.locator(".pdfRow", { hasText: name });
@@ -73,7 +73,7 @@ try {
   await search("saffron bulbs in summer");
   await mine.getByText("Garden notes · page 27").waitFor();
   await page.waitForSelector('.answer[aria-busy="false"], .answer:not([aria-busy="true"])');
-  await page.getByRole("heading", { name: "Found in your PDFs" }).waitFor();
+  await page.getByRole("heading", { name: "Found in your books" }).waitFor();
   await mine.locator("summary").first().click();
   await mine.getByText("The teacher Zubaydan advised").last().waitFor();
   await page.screenshot({ path: ".tools/pdf-answer.png" });

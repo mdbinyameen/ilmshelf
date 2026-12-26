@@ -28,6 +28,8 @@ async function deriveKey(passphrase, salt, usage, extractable = false) {
   );
 }
 
+// No other app opens this kind of file.
+export const backupName = "ilmshelf-backup.ilmshelf";
 export const minimumPassphraseLength = 12;
 export const maxBackupSize = 10_000_000;
 

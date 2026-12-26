@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { findTopic, topics } from "./topic-guide.js";
-import { authority, bestQuote, clarify, parse, sentences, smartSearch } from "./smart-rank.js";
+import { authority, bestQuote, clarify, mishkatGrade, parse, repair, sentences, smartSearch } from "./smart-rank.js";
 
 const file = (path) => new URL("./public/" + path, import.meta.url);
 const unpack = (path) => JSON.parse(gunzipSync(readFileSync(file(path))));
@@ -21,7 +21,9 @@ test("questions find their topic in several languages", () => {
 test("gradings decide which hadith are preferred", () => {
   assert.equal(authority("Sahih al-Bukhari · 1").grade, "Sahih");
   assert.match(authority("Sunan Abi Dawud · 1", "Al-Albani — Daif · Zubair Ali Zai — Daif").grade, /weak/);
-  assert.equal(authority("Jami at-Tirmidhi · 1", "Al-Albani — Hasan").grade, "Hasan");
+  assert.equal(authority("Jami at-Tirmidhi · 1", "Al-Albani — Hasan").grade, "Al-Albani: Hasan");
+  // A grading copied from al-Albani is not counted or shown as a second one.
+  assert.equal(authority("Sunan Abi Dawud · 969", "Al-Albani — Daif · Muhammad Muhyi Al-Din Abdul Hamid — Sahih").grade, "Graded weak · Al-Albani: Daif");
   assert.equal(authority("Musnad Ahmad · §1", "OpenITI · Digital section").grade, "");
 });
 
@@ -56,7 +58,7 @@ test("answers cite the right verse and never lead with a weak hadith", { skip: !
     ["Is alcohol haram?", "5:90"], ["What if there is no water for ablution?", "4:43"],
     ["splitting of the moon", "54:1"], ["والدین کے حقوق", "17:23"],
   ]) {
-    const { answer } = await smartSearch({ query, read });
+    const { answer } = await smartSearch({ query, read, meaning: { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 } });
     assert.ok(answer.points.some((point) => point.source === "Quran · " + expected), query);
     assert.ok(answer.points.every((point) => !/weak/.test(point.grade)));
   }
@@ -142,4 +144,30 @@ test("questions about modern life get sources that fit, or no answer", { skip: !
   // The word is in the library, but nothing there says whether it is allowed.
   assert.equal((await ask("is smoke allowed in the room")).fact, "");
   for (const query of ["smoke", "smoke in the quran"]) assert.match((await sources(query)).join(), /44:10/, query);
+});
+
+test("a misspelt word is repaired only when the library never uses it", { skip: !installed && "library not built" }, async () => {
+  for (const [typed, meant] of [["what time till i can pary isha", "pray"], ["i missed fajar what to do", "fajr"], ["what is tahajud time", "tahajjud"], ["can i fast when i am travling", "travell?ing"], ["what does quran say about parants", "parents"]])
+    assert.match(await repair(typed, read), new RegExp("\\b" + meant + "\\b"), typed);
+  for (const query of ["who is the president of france", "how do i cook pasta", "who was prophet yusuf", "namaz ka tarika", "when does asr end", "isha kab tak parh sakte hain", "fajr ka waqt kab khatam hota hai"])
+    assert.equal(await repair(query, read), query);
+});
+
+test("everyday questions point at the passage that answers them", { skip: !installed && "library not built" }, async () => {
+  for (const [query, source, words] of [
+    ["when does fajr end", "Sahih Muslim · 1385", /pray Fajr/], ["till what time can i pray fajr", "Sahih Muslim · 1385", /pray Fajr/], ["fajr ka waqt kab khatam hota hai", "Sahih Muslim · 1385", /pray Fajr/],
+    ["until when can i pray maghrib", "Sahih Muslim · 1385", /twilight/],
+    ["what breaks wudu", "Sahih al-Bukhari · 135", /Hadath/], ["can i pray without wudu", "Sahih al-Bukhari · 135", /not accepted/],
+    ["can women pray during periods", "Sahih al-Bukhari · 331", /Give up the prayer/], ["how to pray janazah", "Sahih al-Bukhari · 1333", /four Takbirs/],
+    ["what to say when someone dies", "Quran · 2:156", /We belong/],
+  ]) {
+    const { answer } = await smartSearch({ query, read, meaning: { refs: unpack("hybrid/refs.bin"), nearest: {}, similarity: () => 0 } });
+    assert.match(answer.points.find((point) => point.source === source)?.quote || "", words, query);
+  }
+});
+
+test("a Mishkat hadith carries its own grade", () => {
+  const body = "1 -\n\n[1] (صحيح)\n\nالحديث الأول هنا\n\n2 -\n\n[2] (موضوع)\n\nالحديث الثاني هنا";
+  assert.equal(authority("Mishkat al-Masabih · §1", mishkatGrade("Mishkat al-Masabih · §1", body, "الحديث الثاني هنا")).weight, -0.8);
+  assert.equal(authority("Mishkat al-Masabih · §1", mishkatGrade("Mishkat al-Masabih · §1", body, "الحديث الأول هنا")).weight, 0.85);
 });

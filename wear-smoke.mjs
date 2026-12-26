@@ -130,7 +130,9 @@ try {
   assert.ok(asr.startsAt < asr.endsAt);
   assert.ok(prayerPlan.some((row) => row.name === "Maghrib" && row.startsAt === asr.endsAt));
   assert.equal(rows[3].payload, "[]");
-  await p.getByText(/Time by position/).click();
+  // Reports are grouped by day. Today is open, and a report opens on a tap.
+  assert.equal(await p.locator(".reportDay[open] > summary b").innerText(), await p.evaluate(() => new Date(Date.now() - 600000).toDateString() === new Date().toDateString()) ? "Today" : "Yesterday");
+  await p.locator(".report summary").first().click();
   await p.getByText("Ruku · bowing").waitFor();
   const report = p.getByText("2 rakats · 2 Ruku · 4 sujood");
   await report.waitFor();

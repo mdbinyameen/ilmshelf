@@ -17,15 +17,15 @@ async function open() {
   return worker;
 }
 
-/** The text of one picture, from the reader with the shortest queue. */
+/** The text of one picture and the box of each line, from the reader with the shortest queue. */
 function recognize(canvas) {
   while (pool.length < readers) pool.push({ worker: open(), waiting: 0, last: null });
   const mine = pool, reader = mine.reduce((a, b) => (b.waiting < a.waiting ? b : a));
   reader.waiting++;
   reader.last = reader.worker.then((worker) => {
     if (mine !== pool) throw new Error("Reading was stopped.");
-    return worker.recognize(canvas);
-  }).then(({ data }) => data.text).catch((error) => {
+    return worker.recognize(canvas, {}, { text: true, blocks: true });
+  }).then(({ data }) => ({ text: data.text, boxes: (data.blocks || []).flatMap((block) => block.paragraphs.flatMap(({ lines }) => lines)).filter(({ text }) => text.trim()).map(({ bbox }) => bbox) })).catch((error) => {
     if (mine === pool) reader.worker.catch(() => { pool = []; }); // An engine that did not open is tried again.
     throw error;
   }).finally(() => { reader.waiting--; });
@@ -69,7 +69,7 @@ export const warmOcr = () => {
 /** Cuts a page into parts of a few lines, between the lines, so the first answer comes soon. The middle comes first. */
 function bands(canvas, letter) {
   const { width, height } = canvas, step = letter * 15;
-  if (height < step * 1.6) return [{ part: canvas, row: 0 }];
+  if (height < step * 1.6) return [{ part: canvas, row: 0, top: 0 }];
   const { data } = canvas.getContext("2d").getImageData(0, 0, width, height), ink = new Uint32Array(height);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x += 2) if (data[(y * width + x) * 4] < 128) ink[y]++;
   const count = Math.round(height / step), cuts = [0];
@@ -83,11 +83,14 @@ function bands(canvas, letter) {
   return cuts.slice(1).map((end, row) => {
     const { canvas: part, context } = paper(width, end - cuts[row] + 40);
     context.drawImage(canvas, 0, cuts[row], width, end - cuts[row], 0, 20, width, end - cuts[row]);
-    return { part, row };
+    return { part, row, top: cuts[row] - 20 };
   }).sort((a, b) => Math.abs(a.row - (count - 1) / 2) - Math.abs(b.row - (count - 1) / 2));
 }
 
-/** Gives one text for each page or block in a picture. `turn` picks how it is cleaned. `onPart` gets the texts so far. */
+/**
+ * Gives one text for each page or block in a picture. `turn` picks how it is cleaned. `onPart` gets the texts so far.
+ * `spots` tells for each line of a text how far down the picture it is, how high it is, and how far along the line the middle of the picture is.
+ */
 export async function readArabic(source, turn = 0, onPart = null) {
   const image = await createImageBitmap(source);
   try {
@@ -103,20 +106,33 @@ export async function readArabic(source, turn = 0, onPart = null) {
         if (block.width < width * 0.15 || block.height < height * 0.06 || parts.length === 3) continue;
         const part = { x: block.x / small, y: block.y / small, width: block.width / small, height: block.height / small, slope: block.slope };
         const scale = Math.min(2, look.letter / (block.letter / small), 2200 / Math.max(part.width, part.height));
-        parts.push(cleaned(image, part, scale, look.smooth, true));
+        parts.push({ canvas: cleaned(image, part, scale, look.smooth, true), area: part, scale });
       }
     }
-    if (!parts.length) parts.push(cleaned(image, whole, Math.min(1, 2200 / Math.max(image.width, image.height)) * look.scale, look.smooth, false));
-    const texts = [];
-    await Promise.all(parts.map(async (part, at) => {
-      const pieces = look.letter ? bands(part, look.letter) : [{ part, row: 0 }], lines = [];
-      await Promise.all(pieces.map(async ({ part: piece, row }) => {
-        lines[row] = await recognize(piece);
+    if (!parts.length) {
+      const scale = Math.min(1, 2200 / Math.max(image.width, image.height)) * look.scale;
+      parts.push({ canvas: cleaned(image, whole, scale, look.smooth, false), area: whole, scale });
+    }
+    const texts = [], spots = [];
+    await Promise.all(parts.map(async ({ canvas, area, scale }, at) => {
+      const pieces = look.letter ? bands(canvas, look.letter) : [{ part: canvas, row: 0, top: 0 }], lines = [], places = [];
+      // The cleaned picture has a border of 20.
+      const middle = (image.width / 2 - area.x) * scale + 20;
+      await Promise.all(pieces.map(async ({ part: piece, row, top }) => {
+        const { text, boxes } = await recognize(piece);
+        lines[row] = text.split("\n").filter((line) => line.trim()).join("\n");
+        places[row] = lines[row] && lines[row].split("\n").map((_, i, all) => boxes.length === all.length ? {
+          down: (((boxes[i].y0 + boxes[i].y1) / 2 + top - 20) / scale + area.y) / image.height,
+          high: (boxes[i].y1 - boxes[i].y0) / scale / image.height,
+          along: Math.min(1, Math.max(0, (boxes[i].x1 - middle) / (boxes[i].x1 - boxes[i].x0))),
+        } : null);
         texts[at] = lines.filter(Boolean).join("\n");
-        onPart?.(texts.filter(Boolean));
+        spots[at] = places.filter(Boolean).flat();
+        const read = texts.map((text, i) => i).filter((i) => texts[i]);
+        onPart?.(read.map((i) => texts[i]), read.map((i) => spots[i]));
       }));
     }));
-    return { texts, light };
+    return { texts, spots, light };
   } finally {
     image.close();
   }

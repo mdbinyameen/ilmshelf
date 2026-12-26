@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ArrowLeft, Bookmark, List, ZoomIn, ZoomOut } from "lucide-react";
+import { BookOpenText, ArrowLeft, Bookmark, List, ZoomIn, ZoomOut } from "lucide-react";
 import { setStorage } from "./app-storage.js";
 import { useAwake } from "./features/quran-ai/devices.js";
 import { describePdf, pdfPage, usePdfs } from "./my-pdfs.js";
 import { split } from "./paper-chunks.js";
 import { mostlyRtl } from "./paper-source.js";
 import { trimmed } from "./page-trim.js";
+import { foldLeaf } from "./page-turn";
 import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { coverSystemBars } from "./system-bars.js";
@@ -42,6 +43,51 @@ const Choice = ({ label, value, options, choose }) => (
   </div>
 );
 
+/** Leaves only the text near the open spread in `twin`, a copy of `page`, because a turning leaf needs many copies. */
+function trim(page, twin, stage) {
+  const flow = page.querySelector(".paperFlow"), text = twin.querySelector(".paperFlow");
+  if (!flow) return;
+  const box = flow.parentElement.getBoundingClientRect(), all = [...flow.children];
+  const seen = all.map((each) => [...each.getClientRects()].some((part) => part.right > box.left && part.left < box.right));
+  const from = seen.indexOf(true);
+  // Two blocks more than the page needs, so that its last line stays justified. A heading also needs the text it leads.
+  let last = seen.lastIndexOf(true) + 3;
+  while (all[last - 1]?.tagName === "H2") last++;
+  if (from < 0) return;
+  const kept = [...text.children], first = kept[from], space = document.createElement("div");
+  kept.forEach((each, i) => (i < from || i >= last) && each.remove());
+  // The missing lines must not count as the start or end of a paragraph.
+  if (last < kept.length) text.style.widows = 1;
+  text.style.orphans = 1;
+  const rtl = getComputedStyle(flow).direction === "rtl", outer = flow.getBoundingClientRect(), range = document.createRange();
+  let start = all[from].getClientRects()[0];
+  if (first.tagName === "SPAN") {
+    // Running text begins again at the first line on the spread.
+    const letters = all[from].firstChild, words = [...letters.data.matchAll(/\S+/g)].map((word) => word.index);
+    const place = (at) => { range.setStart(letters, at); range.setEnd(letters, at + 1); return range.getBoundingClientRect(); };
+    let low = 0, high = words.length - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1, at = place(words[middle]);
+      if (rtl ? at.left < box.right : at.right > box.left) high = middle; else low = middle + 1;
+    }
+    start = place(words[low]);
+    first.textContent = letters.data.slice(words[low]);
+  } else if (!from) return;
+  const column = parseFloat(flow.style.columnWidth) + parseFloat(flow.style.columnGap);
+  const columns = Math.floor(((rtl ? outer.right - start.right : start.left - outer.left) + 2) / column);
+  text.style.transform = `translateX(${new DOMMatrix(getComputedStyle(flow).transform).m41 + (rtl ? -1 : 1) * columns * column}px)`;
+  const height = Math.max(0, start.top - outer.top);
+  space.style.height = height + "px";
+  first.before(space);
+  if (first.tagName !== "SPAN") first.style.marginBlockStart = 0;
+  // Measured once in place, so the copy lies exactly on the page.
+  stage.append(twin);
+  if (first.tagName === "SPAN") range.setStart(first.firstChild, 0), range.setEnd(first.firstChild, 1);
+  const put = first.tagName === "SPAN" ? range.getBoundingClientRect() : first.getClientRects()[0];
+  space.style.height = Math.max(0, height + start.top - put.top) + "px";
+  twin.remove();
+}
+
 /** Everything around the page. `turn(delta)` resolves to false at either end of the book. */
 function Shell({ title, rtl, room, settings, change, turn, busy, close, where, seek, contents, mark, extra, zoom, children }) {
   const dialog = useRef(null), page = useRef(null), stage = useRef(null), origin = useRef(null);
@@ -59,7 +105,7 @@ function Shell({ title, rtl, room, settings, change, turn, busy, close, where, s
     turning.current = true;
     open(null);
     showBars(false);
-    const copy = () => { const twin = page.current.cloneNode(true); twin.removeAttribute("tabindex"); twin.setAttribute("aria-hidden", "true"); return twin; };
+    const copy = () => { const twin = page.current.cloneNode(true); twin.removeAttribute("tabindex"); twin.setAttribute("aria-hidden", "true"); if (room.two && style === "Page") trim(page.current, twin, stage.current); return twin; };
     const added = [];
     const put = (element, className, css) => { element.className += " " + className; Object.assign(element.style, css); stage.current.append(element); added.push(element); return element; };
     try {
@@ -73,22 +119,10 @@ function Shell({ title, rtl, room, settings, change, turn, busy, close, where, s
         setTimeout(() => before.remove(), 85);
         await flash.finished;
       } else if (room.two) {
-        const half = (twin, right) => {
-          const face = document.createElement("div");
-          face.className = "paperFace";
-          twin.classList.remove("paperOver");
-          Object.assign(twin.style, { width: room.width + "px", left: right ? -room.width / 2 + "px" : 0 });
-          face.append(twin);
-          return face;
-        };
-        // The old page waits on the side where the leaf lands.
-        put(half(before.cloneNode(true), forward < 0), "paperUnder", { left: forward > 0 ? 0 : "50%" });
-        const leaf = document.createElement("div");
-        leaf.append(half(before.cloneNode(true), forward > 0), half(copy(), forward < 0));
-        put(leaf, forward > 0 ? "paperLeaf" : "paperLeaf back", {});
+        const old = before.cloneNode(true);
         before.remove();
-        await leaf.animate([{ transform: "rotateY(0)", filter: "brightness(1)" }, { filter: "brightness(.86)", offset: 0.5 }, { transform: `rotateY(${forward > 0 ? -180 : 180}deg)`, filter: "brightness(1)" }],
-          { duration: 620, easing: "cubic-bezier(.45,.05,.3,1)" }).finished;
+        old.classList.remove("paperOver");
+        await foldLeaf(stage.current, forward, room.width, () => old.cloneNode(true), copy).finished;
       } else {
         before.classList.add("paperLifted");
         await before.animate([{ transform: "none" }, { transform: `translateX(${forward > 0 ? -106 : 106}%)` }], { duration: 280, easing: "ease-in-out" }).finished;
@@ -173,6 +207,9 @@ function useSettings() {
 }
 
 /** A text book. One chapter part is laid out in columns, and each page shows one or two of them. */
+/** Opens the book reader. It looks and reads the same in the Quran, hadith, tafsir and books. */
+export const BookButton = ({ onClick }) => <button className="bookView" aria-label="Book view" title="Book view" onClick={onClick}><BookOpenText size={20} /> Book<span> view</span></button>;
+
 export function PaperBook({ title, source, start, onPlace, isMarked, toggleMark, close }) {
   const room = useRoom(), [settings, change] = useSettings();
   const first = Math.max(0, source.chapters.findIndex(({ holds }) => holds(start)));

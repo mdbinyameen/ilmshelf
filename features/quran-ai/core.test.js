@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFollower, createMatcher, matchReading, normalizeArabic } from "./core.js";
+import { createFollower, createMatcher, matchReading, normalizeArabic, speakNext } from "./core.js";
 
 const verse = (arabic, surah, ayah) => ({ arabic, surah, ayah });
 const verses = [
@@ -115,4 +115,21 @@ test("ayahs missed while a translation plays do not stop the next ones", { skip:
   // Ayahs 3 and 4 were recited while the microphone waited.
   assert.equal(follow(text(5), true).ayah, 5);
   assert.equal(follow(text(6), true).ayah, 6);
+});
+
+test("the place is found again after many short ayahs passed during a translation", { skip: !built && "library not built" }, () => {
+  for (const [surah, before, after] of [[78, 2, 9], [77, 1, 8], [87, 1, 6], [80, 3, 11], [91, 1, 7]]) {
+    const follow = createFollower(matchAll, createMatcher(quran, true)), at = (ayah) => quran.find((v) => v.surah === surah && v.ayah === ayah);
+    follow.from(at(before));
+    assert.equal(follow(normalizeArabic(at(after).arabic), true), at(after), surah + ":" + after);
+  }
+});
+test("no ayah is left out of the translation, unless too much is waiting", () => {
+  const text = (verse) => verse.english, verses = [1, 2, 3, 4, 5].map((ayah) => ({ surah: 112, ayah, english: "x".repeat(ayah === 5 ? 90 : 10) }));
+  const ayahs = (list) => list.map(({ ayah }) => ayah);
+  assert.deepEqual(ayahs(speakNext([verses[1]], verses, 1, 2, text)), [2, 3]);
+  assert.deepEqual(ayahs(speakNext([], verses, 0, 3, text)), [2, 3, 4]);
+  assert.deepEqual(ayahs(speakNext([], verses, 3, 0, text)), [1]);
+  assert.deepEqual(ayahs(speakNext([verses[1], verses[2]], verses, 2, 4, text, 100)), [4, 5]);
+  assert.deepEqual(ayahs(speakNext([], verses, 3, 4, text, 50)), [5]);
 });

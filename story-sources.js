@@ -58,8 +58,8 @@ muhammad 3535,3532,3534,3547,3549,3552,3554,3559,3560,3561,3562,3563,3567,3569`)
 
 /** The same order as the seerah timeline in prophets.js. */
 export const seerahReports = [
-  [], [], [], [3829], [3], [4770], [3872], [3883, 3884, 3896], [3887, 349, 3886], [3905, 3906, 3911, 3932],
-  [40, 399], [3953, 3952, 3988, 3976, 3992], [4043, 4065, 4072, 4046, 4042], [4101, 4104, 4099, 4109],
+  [], [], [], [3829], [3], [4770], [3872], [3883, 3884, 3896], [3887, 349, 3886], [3905, 3906, 3911, 3932, 3780],
+  [40, 399], [3953, 3952, 3988, 3976, 3992, 3985], [4043, 4065, 4072, 4046, 4042], [4101, 4104, 4099, 4109],
   [2731, 4150, 4151, 4169], [4210, 4196, 4234], [4280, 4274, 4287, 4289], [4315, 4317, 4322], [4406, 1739, 4407], [4449, 4454, 4462, 4451],
 ];
 
@@ -71,7 +71,7 @@ Uthman ibn Affan|عثمان|The third caliph, known for his modesty and giving|3
 Ali ibn Abi Talib|علي|The fourth caliph, cousin and son-in-law of the Prophet ﷺ|3701,3702,3703,3705,3706
 Khadijah bint Khuwaylid|خديجة|The first wife of the Prophet ﷺ, and his comfort when revelation began|3,3820,3816,3818,3819,3821
 Aishah bint Abi Bakr|عائشة|Mother of the Believers, who taught much of what we know|3768,3769,3770,3771,3773,3775
-Fatimah|فاطمة|The daughter of the Prophet ﷺ|3715,3714,3705
+Fatimah|فاطمة|The daughter of the Prophet ﷺ|3715,3714,3705,5361
 Al-Hasan and Al-Husayn|الحسن والحسين|The grandsons of the Prophet ﷺ|3746,3747,3749,3750,3752,3753
 Bilal ibn Rabah|بلال|Freed by Abu Bakr, he gave the call to prayer|3754,3755
 Az-Zubayr ibn al-Awwam|الزبير|The disciple of the Prophet ﷺ|3719,3720,3721,3717
@@ -96,5 +96,6 @@ Salman al-Farisi|سلمان|He passed from master to master before he found Isla
 Kab ibn Malik|كعب بن مالك|He told the truth when it was hard, and was forgiven|4418
 `.trim().split("\n").map((line, index) => {
   const [name, arabic, about, reports] = line.split("|");
-  return { id: "c" + index, number: index + 1, name, arabic, about, reports: reports.split(",").map(Number) };
+  const honour = "رضي الله " + (/^(?:Khadijah|Aishah|Fatimah)/.test(name) ? "عنها" : / and /.test(name) ? "عنهما" : "عنه");
+  return { id: "c" + index, number: index + 1, name, arabic, honour, about, reports: reports.split(",").map(Number) };
 });

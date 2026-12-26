@@ -242,7 +242,7 @@
   border-radius: 14px;
   margin-bottom: 20px;
 }
-.surahArabic { font: 29px/2 Amiri, serif; color: var(--ink); text-align: right; }
+.prose p.surahArabic[lang="ar"], .surahArabic { font: calc(28px * var(--scale, 1))/2.05 Amiri, serif; color: var(--ink); text-align: right; }
 .studyTabs,
 .ruleKey {
   display: flex;

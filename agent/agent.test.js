@@ -62,7 +62,7 @@ test("passages are quoted with their source", library, async () => {
   const text = async (name, input) => (await call(name, input)).content[0].text;
   assert.match(await text("search", { query: "how many prophets" }), /The Quran names 25 prophets[\s\S]*Quran · 4:164/);
   assert.match(await text("search", { query: "who won the football world cup" }), /^No passage in the library answers this directly/);
-  assert.match(await text("quran", { place: "2:255" }), /^Quran 2:255\n[\u0600-\u06ff\s]+\nAllah: none has the right/);
+  assert.match(await text("quran", { place: "2:255" }), /^Quran 2:255\n[\u0600-\u06ff\u08f0-\u08f2\s]+\nAllah: none has the right/);
   assert.doesNotMatch(await text("quran", { place: "4:160-170" }), /\[\d+\]/);
   assert.match(await text("quran", { place: "2" }), /at most 50/);
   assert.match(await text("quran", { place: "115" }), /1 to 114/);

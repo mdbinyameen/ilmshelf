@@ -142,7 +142,19 @@ try {
   await click("Today");
 
   await click("Open menu");
-  await click("Prophets, Seerah & Sahabah");
+  await click("Names of Allah, Prophets & Sahabah");
+  assert.equal(await p.locator(".namesOfAllah li").count(), 99);
+  await fits("names of Allah");
+  await p.locator(".namesOfAllah li button").nth(4).click();
+  await p.getByRole("button", { name: "Read Al-Hashr 59:23" }).waitFor();
+  assert.equal(await p.locator(".nameOfAllah .parallel").count(), 2);
+  await p.locator(".nameOfAllah").getByRole("button", { name: "Urdu", exact: true }).click();
+  assert.equal(await p.locator(".nameOfAllah .storySources [lang=ur]").count(), 0);
+  await p.locator(".nameOfAllah details.panel summary").first().click();
+  await p.locator(".nameOfAllah details[open] p[lang=ar]").waitFor();
+  await fits("one name of Allah");
+  await p.getByRole("button", { name: "All names" }).click();
+  await click("Prophets");
   assert.equal(await p.locator(".storyPath li").count(), 25);
   await shot("prophets");
   await fits("prophets");

@@ -16,12 +16,13 @@ const alike = (a, b) => {
   return longest > 0 && distance(a, b) <= (longest < 3 ? 0 : longest < 5 ? 1 : longest * 0.34);
 };
 
-/** From guesses at the phrase heard, finds the next of `words` to say, starting at `from`, and the words passed over. */
+/** From guesses at the phrase heard, finds the next of `words` to say, starting at `from`, the words passed over,
+ * and how many words at the end did not fit (`rest`). */
 export function reciteStep(words, from, texts) {
   const letters = (i) => bySound(words[i] ?? "");
   const steps = [].concat(texts).map((text) => {
     const heard = normalizeArabic(text).split(" ").map(bySound).filter(Boolean), missed = [];
-    let at = from;
+    let at = from, fitted = 0;
     const marks = () => { while (at < words.length && !letters(at)) at++; }; // pause marks are not spoken
     marks();
     for (let i = 0; i < heard.length && at < words.length; i++) {
@@ -33,10 +34,14 @@ export function reciteStep(words, from, texts) {
         for (let k = 0; k < ahead; k++) if (letters(at + k)) missed.push(at + k);
         if (!alike(said[0], letters(at + ahead))) i++;
         at += ahead + 1;
-      } else if (letters(at + 1) && alike(heard[i], letters(at) + letters(at + 1))) at += 2;
+        fitted = i + 1;
+      } else if (letters(at + 1) && alike(heard[i], letters(at) + letters(at + 1))) {
+        at += 2;
+        fitted = i + 1;
+      }
       marks();
     }
-    return { at, missed };
+    return { at, missed, rest: at < words.length ? Math.max(0, heard.length - fitted) : 0 };
   });
-  return steps.sort((a, b) => (b.at - b.missed.length) - (a.at - a.missed.length))[0] ?? { at: from, missed: [] };
+  return steps.sort((a, b) => (b.at - b.missed.length) - (a.at - a.missed.length))[0] ?? { at: from, missed: [], rest: 0 };
 }

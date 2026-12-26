@@ -365,19 +365,19 @@ nav button[aria-current] svg {
 }
 .quranLearning { padding-bottom: 28px; }
 .lessonCard { padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--soft); }
-:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="length"] {
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName, .lessonArabic, .lessonCard .ruleKey) [data-rule="length"] {
   color: light-dark(#b22c38, #ff9ba8);
 }
-:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="echo"] {
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName, .lessonArabic, .lessonCard .ruleKey) [data-rule="echo"] {
   color: light-dark(#145db0, #94caff);
 }
-:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="silent"] {
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName, .lessonArabic, .lessonCard .ruleKey) [data-rule="silent"] {
   color: light-dark(#686666, #c5c4c2);
 }
-:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="nasal"] {
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName, .lessonArabic, .lessonCard .ruleKey) [data-rule="nasal"] {
   color: light-dark(#047543, #6cebaa);
 }
-:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName) [data-rule="merge"] {
+:is(.verseStudy, .quranScroll, .tajweedWord, .ruleName, .lessonArabic, .lessonCard .ruleKey) [data-rule="merge"] {
   color: light-dark(#8546aa, #e0aefb);
 }
 .lessonArabic { font: 32px/1.9 Amiri, serif; color: var(--ink); }
@@ -462,23 +462,10 @@ nav button[aria-current] svg {
   color: white;
   background: var(--green);
 }
-.book-label,
 .provenance {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.5;
-}
-.book-label select {
-  display: block;
-  width: 100%;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
-  border: 1px solid #d2dacf;
-  border-radius: 12px;
-  padding: 12px;
-  margin-top: 6px;
 }
 .hadith .search {
   margin: 10px 0;

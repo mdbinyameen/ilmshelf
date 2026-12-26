@@ -1,6 +1,7 @@
 import { fold } from "./text-normalization.js";
 import { groups } from "./content.js";
 import { prophets, seerah } from "./prophets.js";
+import { seerahReports } from "./story-sources.js";
 
 /**
  * Short facts for who, what, when, where and how many questions.
@@ -12,6 +13,7 @@ import { prophets, seerah } from "./prophets.js";
  */
 const lines = `
 prophet|Prophet Muhammad ﷺ|Muhammad ﷺ is the last prophet of Islam. He was born in Makkah around 570, received the first revelation around 610, moved to Madinah in 622 and died there in 632.|33:40~seal
+first prophet,first messenger,prophet first,پہلے نبی,+who was sent|The first prophet|Adam is commonly held to be the first prophet. Nuh is called the first messenger sent to the people of the earth.|2:31~adam bukhari:3340~first amongst
 prophet born,prophet birth,prophet birthday,prophet birthplace,نبی پیدائش,+old year date mawlid|Birth of the Prophet ﷺ|He was born in Makkah around 570, in the Year of the Elephant. The month is usually given as Rabi al-Awwal. Scholars differ over the exact day.|105:1~elephant
 prophet die,prophet died,prophet death,prophet dead,prophet passed away,نبی وفات,+old age year date wisal|Death of the Prophet ﷺ|He died in Madinah in 632 (11 AH), in the month of Rabi al-Awwal, aged about 63.|3:144~messenger
 prophet buried,prophet grave,prophet tomb|Where the Prophet ﷺ is buried|He is buried in Madinah, in the room of his wife Aisha, now inside the Prophet’s Mosque. Abu Bakr and Umar are buried beside him.|
@@ -81,8 +83,8 @@ ayatul kursi,ayat kursi,throne verse,ayat al kursi,آیت الکرسی,آیة ا
 surah bismillah,surah without bismillah,+two twice begin start no|Bismillah in the surahs|Every surah except At-Tawbah (9) begins with Bismillah. An-Naml (27) has it twice, because it also appears in ayah 30.|27:30~merciful;compassion
 makki surahs,madani surahs,makki,madani,meccan surahs,medinan surahs,+difference between|Makki and Madani surahs|Surahs revealed before the Hijrah are called Makki and those after it Madani. By the usual count 86 are Makki and 28 are Madani.|
 woman named quran,woman mentioned quran,women named quran,surah named woman|The woman named in the Quran|Maryam is the only woman mentioned by name in the Quran. Surah 19 is named after her.|3:42~mary
-sajdah quran,sajda tilawat,prostration verses,verses prostration,sajdahs,+number|Prostration ayahs|The Quran has 14 or 15 ayahs of prostration. The number differs between schools.|32:15~prostrat
-surah fatihah,fatihah,fatiha,سورہ فاتحہ,+ayahs verses|Al-Fatihah|Al-Fatihah is the first surah, with 7 ayahs. It is recited in every rakat of prayer.|1:2~praise 15:87~seven
+sajdah quran,sajda tilawat,prostration verses,verses prostration,sajdahs,+number|Prostration ayahs|Most schools count 14 or 15 ayahs of prostration in the Quran. The well-known Maliki count is 11.|32:15~prostrat
+surah fatihah,fatihah,fatiha,سورہ فاتحہ,+ayahs verses|Al-Fatihah|Al-Fatihah is the first surah, with 7 ayahs. It is recited in the rakats of prayer. The schools differ on whether someone praying behind an imam recites it too.|1:2~praise 15:87~seven
 surah ikhlas,ikhlas,+one third quran virtue|Al-Ikhlas|Al-Ikhlas, surah 112, declares that Allah is One. The Prophet ﷺ said it equals one third of the Quran.|112:1~one bukhari:5013~one-third
 quran,+meaning word book|The Quran|The Quran is the word of Allah revealed in Arabic to the Prophet Muhammad ﷺ through the angel Jibril over about 23 years. It has 114 surahs.|2:2~book;scripture 26:193~trust
 islam,اسلام,+mean meaning word religion|Islam|Islam means submitting to Allah. It is the faith of worshipping Allah alone and following the Prophet Muhammad ﷺ. It rests on five pillars.|3:19~islam
@@ -98,7 +100,7 @@ israfil,trumpet,blow trumpet,+angel who|Israfil|Israfil is known as the angel wh
 angel death,malak maut,azrael,izrail,ملک الموت,+name|The Angel of Death|The Quran calls him the Angel of Death. The name Azrael (Izrail) is popular, but it is not in the Quran or authentic hadith.|32:11~angel of death
 munkar,nakir,munkar nakir,questions grave,+angels three asked|Questions in the grave|Two angels, called Munkar and Nakir in a report, ask the dead: Who is your Lord? What is your religion? Who is your prophet?|14:27~firm
 kiraman katibin,recording angels,angels write,angels shoulders|The recording angels|Honourable angels write down what every person does.|82:11~honourable;honorable;noble
-angels,angel,فرشتے,ملائكة,+made created light names main|Angels|Angels are created from light and never disobey Allah. The Quran names Jibril and Mikail, and Malik, the keeper of Hell.|66:6~angels 2:98~gabriel
+angels,angel,فرشتے,ملائكة,+made created light names main|Angels|Angels are created from light and never disobey Allah. The Quran names Jibril and Mikail, Malik, the keeper of Hell, and Harut and Marut.|66:6~angels 2:98~gabriel
 holy books,divine books,books allah,revealed books,torah,zabur,psalms,injil,gospel,tawrat,scriptures,+four given sent list|The revealed books|The Tawrat was given to Musa, the Zabur to Dawud, the Injil to Isa and the Quran to Muhammad ﷺ. The Quran also mentions scrolls of Ibrahim and Musa.|3:3~gospel;torah 4:163~psalms 87:19~abraham
 qadr decree,taqdeer,taqdir,predestination,divine decree,destiny,تقدیر|Divine decree|Belief in decree (qadar) means that Allah knows and has measured everything, while people choose and answer for what they do.|54:49~measure;decree
 jinn,jinns,جن,+made created fire|Jinn|Jinn are unseen beings created from fire. Like people, they can believe or disbelieve and will be judged.|55:15~fire 51:56~jinn
@@ -166,7 +168,7 @@ fall baghdad,mongols baghdad,sack baghdad,hulagu,mongol invasion,+destroyed sieg
 andalus,andalusia,muslim spain,islamic spain,spain,اندلس,+history rule ruled long fall start end|Al-Andalus|Muslims ruled parts of Spain and Portugal from 711 to 1492. Cordoba became a great centre of learning. Granada was the last Muslim state to fall.|
 fall granada,granada,alhambra,+date year last|Granada|Granada, home of the Alhambra palace, was the last Muslim state in Spain. It surrendered in January 1492.|
 tariq ziyad,conquered spain,conquest spain,gibraltar,طارق بن زیاد,+spain conquered|Tariq ibn Ziyad|Tariq led the Muslim army that crossed to Spain in 711. Gibraltar is named after him: Jabal Tariq, the mountain of Tariq.|
-prophet qasim,محمد بن قاسم,+sindh conquered bin|Muhammad ibn al-Qasim|He was a young Umayyad general who conquered Sindh, in today’s Pakistan, around 711–712.|
+muhammad qasim,محمد بن قاسم,+sindh conquered bin|Muhammad ibn al-Qasim|He was a young Umayyad general who conquered Sindh, in today’s Pakistan, around 711–712.|
 fatimid,fatimids,+caliphate dynasty empire capital start end|The Fatimids|The Fatimids were a Shia dynasty from 909 to 1171. They founded Cairo in 969 and Al-Azhar soon after.|
 seljuk,seljuks,manzikert,+dynasty empire battle turks|The Seljuks|The Seljuks were a Turkish dynasty that ruled Persia, Iraq and Anatolia in the 11th and 12th centuries. They defeated the Byzantines at Manzikert in 1071.|
 saladin,salahuddin,salahuddin ayyubi,salah din,صلاح الدین,+jerusalem born died ruler|Salah ad-Din (Saladin)|Salah ad-Din al-Ayyubi (about 1137–1193) founded the Ayyubid dynasty. He won the Battle of Hattin and took back Jerusalem from the crusaders in 1187.|
@@ -237,7 +239,8 @@ function normal(word) {
   word = fold(word);
   if (!/^[a-z]+$/.test(word)) return word;
   word = word.replace(/^(?:mecca|makka|makkah|meccan)$/, "makah").replace(/^(?:medina|madina|madinah)$/, "madinah");
-  if (/^(?:muhammad|mohammed|mohammad|muhammed|messenger|rasulullah|rasool|rasul|nabi|prophets?)$/.test(word)) return "prophet";
+  if (/^(?:muhammad|mohammed|mohammad|muhammed)$/.test(word)) return "muhammad";
+  if (/^(?:messenger|rasulullah|rasool|rasul|nabi|prophets?)$/.test(word)) return "prophet";
   if (word.length > 3) word = word.replace(/s$/, "");
   return word.replace(/ph/g, "f").replace(/aye|ai|ay|ei|ey/g, "y").replace(/ee|e/g, "i").replace(/oo|ou|o/g, "u")
     .replace(/q/g, "k").replace(/(.)\1+/g, "$1").replace(/([aiu])h$/, "$1");
@@ -259,7 +262,7 @@ function entry([phrases, title, text, refs = ""]) {
       const words = content(phrase);
       return words.length ? words : wordsOf(phrase);
     }),
-    known: new Set([...wordsOf(phrases.replace(/\+/g, "")), ...wordsOf(title), ...wordsOf(text)]),
+    known: new Set([...wordsOf(phrases.replace(/\+/g, "")), ...wordsOf(title), ...wordsOf(text)].flatMap((word) => word === "prophet" ? [word, "muhammad"] : word)),
   };
 }
 
@@ -268,13 +271,15 @@ export const entries = [
   ...prophets.filter((prophet) => prophet.name !== "Muhammad").map((prophet) => entry([
     [prophet.name, prophet.english, prophet.arabic, "+prophet mentioned times sent people nabi"].join(","),
     prophet.name === prophet.english ? prophet.name : `${prophet.name} (${prophet.english})`,
-    `${prophet.name} was a prophet. ${prophet.about}. His people or place: ${prophet.people.replace(/^The\b/, "the").replace(/^His\b/, "his")}. The Quran names him ${prophet.mentions} times.`,
+    `${prophet.name}, peace be upon him, was a prophet${prophet.name === "Dhul-Kifl" ? " according to many scholars" : ""}. ${prophet.about}. His people or place: ${prophet.people.replace(/^The\b/, "the").replace(/^His\b/, "his")}. The Quran names him ${prophet.mentions} times.`,
     prophet.chapters.slice(0, 3).map((chapter) => chapter.ref).join(" "),
   ])),
 ];
 
 const timeline = [
-  ...seerah.map((item) => ({ title: item.title, when: `${item.year} · ${item.place}`, text: item.text, source: "Quran · " + item.ref })),
+  // The ayah is about the subject. It does not always tell the event.
+  ...seerah.map((item, i) => ({ title: item.title, when: `${item.year} · ${item.place}`, text: item.text,
+    source: [seerahReports[i][0] && "Sahih al-Bukhari " + seerahReports[i][0], "Related ayah " + item.ref].filter(Boolean).join(" · ") })),
   ...groups[3].map((item) => ({ title: item.title || "", when: String(item.year), text: item.text, source: item.source, url: item.url })),
 ].map((item) => ({ ...item, known: new Set(wordsOf(`${item.title} ${item.text} ${item.when}`)) }));
 
@@ -285,7 +290,8 @@ export function findKnowledge(query) {
   const asked = content(query);
   const words = asked;
   if (!words.length) return { entry: null, events: [] };
-  const present = new Set(words);
+  // "Muhammad" alone means the Prophet ﷺ. "Prophet" does not mean everyone called Muhammad.
+  const present = new Set(words.includes("muhammad") ? [...words, "prophet"] : words);
   let best = null;
   for (const item of entries) {
     const size = Math.max(0, ...item.phrases.filter((phrase) => phrase.every((word) => present.has(word))).map((phrase) => phrase.length));

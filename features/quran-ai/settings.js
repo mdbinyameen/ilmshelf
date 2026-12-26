@@ -4,7 +4,7 @@ import { scoped } from "../../profiles.js";
 
 const key = "quran.lens";
 const defaults = {
-  language: "English", automatic: false, earbudsOnly: true, rate: 1, mic: "phone", glassesVoice: true,
+  language: "English", automatic: false, earbudsOnly: true, rate: 1, mic: "phone", voiceEnglish: "", voiceUrdu: "", glassesVoice: true,
   size: 1, place: "middle", arabic: true, window: "glass",
 };
 const allowed = {
@@ -14,7 +14,7 @@ const allowed = {
 export function readLensSettings() {
   const saved = readProfilePreference(scoped, key, {});
   return Object.fromEntries(Object.entries(defaults).map(([name, fallback]) =>
-    [name, (allowed[name] ? allowed[name].includes(saved[name]) : typeof saved[name] === "boolean") ? saved[name] : fallback]));
+    [name, (allowed[name] ? allowed[name].includes(saved[name]) : typeof saved[name] === typeof fallback) ? saved[name] : fallback]));
 }
 export function applyLensWindow() {
   document.documentElement.dataset.xrWindow = readLensSettings().window;

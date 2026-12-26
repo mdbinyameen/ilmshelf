@@ -22,7 +22,11 @@
 #root .quranToolbar { padding: 0; }
 #root .quranToolbar .bookbar { gap: 2px; }
 #root .quranToolbar .bookbar button { flex: none; min-width: 44px; margin: 0; }
-.quranToolbar .bookbar strong { flex: 1; font: 400 21px/1.2 "Literata Variable", serif; }
+.quranToolbar .bookbar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 21px/1.4 "Literata Variable", serif; }
+@media (max-width: 399px) {
+  .quranToolbar .bookbar strong { font-size: 17px; }
+  #root .quranToolbar .bookbar button { min-width: 40px; padding-inline: 4px; }
+}
 .quranView { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 4px; }
 #root .ayahOrSurah { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--soft); }
 #root .ayahOrSurah button { position: relative; min-width: 78px; min-height: 40px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--muted); }
@@ -51,13 +55,21 @@ html[data-theme="Dark"] #root .languageOptions button { box-shadow: inset 1.5px 
   .quranModes { grid-column: 1 / -1; }
   #root .books.inReader[data-reader="quran"] { scroll-padding-block-start: calc(var(--head) + 174px); }
 }
+/* Beside the rail a small unfolded screen has no room for the name and the switches on one line. */
+@media (min-width: 580px) and (max-width: 839px) {
+  .quranToolbar { display: block; }
+  #root .books.inReader[data-reader="quran"] { scroll-padding-block-start: calc(var(--head) + 226px); }
+}
 .ayahTafsir { margin-block-start: 8px; }
 .ayahTafsir h3 { margin: 0 0 6px; font-size: 16px; color: var(--gold); }
 
 /* Facing pages */
 .quranBook { --gap: clamp(36px, 7vw, 84px); }
+.bookStage { --p: var(--paper); position: relative; overflow: hidden; perspective: 2200px; }
+.bookStage > :is(.paperLeaf, .paperUnder) { pointer-events: none; }
+.bookCopy { position: absolute; inset-block: 0; }
 .bookFrame { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; background: linear-gradient(90deg, transparent 46%, #0000000d 49.6%, #00000024 50%, #0000000d 50.4%, transparent 54%); }
-.bookFlow { column-count: 2; column-gap: var(--gap); column-fill: auto; }
+.bookFlow { column-count: 2; column-gap: var(--gap); column-fill: auto; orphans: 1; widows: 1; }
 #root :is(.bookFlow, .quranScroll) p { margin: 0; color: var(--ink); }
 #root .bookText[lang="ar"] { font: calc(28px * var(--scale))/2.05 Amiri, serif; text-align: justify; }
 #root .bookText:is([lang="en"], [lang="ur-Latn"]) { font: calc(17px * var(--scale))/1.6 "Literata Variable", serif; text-align: start; }

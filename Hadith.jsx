@@ -3,14 +3,13 @@ import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
 import { usePageTurn } from "./page-turn";
 import { Translation } from "./Learning";
-import { PaperBook } from "./PaperReader.jsx";
+import { BookButton, PaperBook } from "./PaperReader.jsx";
 import { paperSource } from "./paper-source.js";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Search,
   ChevronRight,
   ChevronLeft,
-  BookOpenText,
 } from "lucide-react";
 import { duaBooks } from "./duas.js";
 import GlassBar from "./GlassBar.jsx";
@@ -151,7 +150,16 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
   const direct = /^\d+(\.\d+)?$/.test(fold(query));
   return (
     <main className="library hadith" ref={reader}>
-      <h1>Hadith library</h1>
+      <div className="hadithHead">
+        <h1>Hadith library</h1>
+        {db && row && !alternate && (
+          <BookButton onClick={async () => {
+            const list = await get("/books/catalog.json").then((response) => response.json());
+            const source = list.find((each) => each.id === id);
+            setPaper({ source: paperSource(source), start: { id, vi: 0, at: row }, at: row });
+          }} />
+        )}
+      </div>
       {error ? (
         <p role="alert">
           The database couldn’t be opened. Check that the library is included in
@@ -210,13 +218,6 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
             <p>No matching entries in this volume.</p>
           ) : (
             <>
-              {!alternate && (
-                <button className="readOnPaper" onClick={async () => {
-                  const list = await get("/books/catalog.json").then((response) => response.json());
-                  const source = list.find((each) => each.id === id);
-                  setPaper({ source: paperSource(source), start: { id, vi: 0, at: row }, at: row });
-                }}><BookOpenText size={19} /> Read on paper</button>
-              )}
               {paper && (
                 <PaperBook title={book.title} source={paper.source} start={paper.start} onPlace={({ at }) => { paper.at = at; }}
                   close={() => { setPaper(null); if (paper.at !== row) setQuery(db.exec("SELECT number FROM readings WHERE rowid=?", [paper.at])[0].values[0][0]); }} />
@@ -259,10 +260,12 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                 className="pageSurface hadithPageSurface"
                 {...gestures(move, true)}
               >
-                {arabic && (
+                {arabic ? (
                   <p lang="ar" dir="rtl">
                     {arabic}
                   </p>
+                ) : (
+                  <small>No separate Arabic in this edition. It may be printed with the hadith before or after.</small>
                 )}
                 {alternate && <p lang="en">{urdu}</p>}
                 {!alternate && (

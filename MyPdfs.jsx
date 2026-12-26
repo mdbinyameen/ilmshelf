@@ -31,9 +31,9 @@ export function AddPdf({ read }) {
   }
   return (
     <>
-      <button className="action" disabled={state?.saving} onClick={add}><FilePlus2 size={19} /> Add my PDF</button>
+      <button className="action" disabled={state?.saving} onClick={add}><FilePlus2 size={19} /> Add a PDF book</button>
       {state && (!state.saving || state.done > 0) && (
-        <Sheet key={state.saving ? "saving" : "done"} label="Add my PDF" close={() => { if (state.saving) cancelAdding().catch(() => {}); set(null); }}>
+        <Sheet key={state.saving ? "saving" : "done"} label="Add a PDF book" close={() => { if (state.saving) cancelAdding().catch(() => {}); set(null); }}>
           {(close) => state.saving ? (
             <div role="status">
               <h2>Saving your copy</h2>
@@ -47,7 +47,7 @@ export function AddPdf({ read }) {
           ) : (
             <div role="status">
               <span className="pdfDone"><Check size={24} /></span>
-              <h2>Added to My PDFs</h2>
+              <h2>Added to your books</h2>
               <p>It opens without internet, and it is only in this profile on this device. Its words are being added to Smart search.</p>
               <button className="action" onClick={() => { close(); read(state.id); }}><BookOpen size={19} /> Read now</button>
               <button className="plain" onClick={close}>Later</button>
@@ -64,7 +64,7 @@ export function PdfReader({ id, close, start }) {
   const { details } = usePdfs();
   const about = details[id] || {};
   // Older versions stored no direction for the Urdu volumes they recognised. Their ids do not start with "my-".
-  return <PaperPdf id={id} title={about.name || "My PDF"} count={about.pages || 1}
+  return <PaperPdf id={id} title={about.name || "My book"} count={about.pages || 1}
     rtl={about.rtl ?? !id.startsWith("my-")} start={start || about.page || 1} close={close} />;
 }
 
@@ -98,11 +98,12 @@ export default function MyPdfs({ find }) {
   const [open, read] = useState(null), [options, choose] = useState(null);
   const list = Object.entries(files || {}).map(([id, size]) => {
     const about = details[id] || {};
-    return { id, size, about, title: about.name || "My PDF", pages: about.pages };
+    return { id, size, about, title: about.name || "My book", pages: about.pages };
   }).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
   return (
     <section className="myPdfs">
-      <h3>My PDFs</h3>
+      <h3>Bring your own books</h3>
+      <small>{canAddPdf() ? "Add PDFs you have. They stay on this device." : "You can add PDF books in the Android or iPhone app."}</small>
       {list.map((each) => (
         <div className="pdfRow" key={each.id}>
           <button className="item" onClick={() => read(each.id)}><BookOpen size={20} /><span>{each.title}<em>Page {each.about.page || 1}{each.pages && " of " + each.pages}{texts[each.id] && ". " + searchable(texts[each.id])}</em></span></button>
@@ -113,7 +114,6 @@ export default function MyPdfs({ find }) {
         {canAddPdf() && <AddPdf read={read} />}
         <button className="plain" onClick={find}><Search size={19} /> Find books</button>
       </div>
-      {!canAddPdf() && <small>Add your own PDFs in the Android or iPhone app.</small>}
       {open && <PdfReader key={open} id={open} close={() => read(null)} />}
       {options && <Options {...options} close={() => choose(null)} />}
     </section>
@@ -132,7 +132,7 @@ export function FindBooks({ back }) {
     <div className="findBooks">
       <button className="pdfBack" onClick={back}><ArrowLeft size={18} /> Books</button>
       <h1>Find books</h1>
-      <p>Find opens a Google search in your browser. When you have your own copy as a PDF, add it to My PDFs to read it here.</p>
+      <p>Find opens a Google search in your browser. When you have your own copy as a PDF, add it under Bring your own books to read it here.</p>
       <label className="pdfSearch"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Book name" aria-label="Book name" /></label>
       {wanted.filter((title) => fold(title).includes(fold(query))).map((title) => (
         <div className="pdfRow" key={title}>

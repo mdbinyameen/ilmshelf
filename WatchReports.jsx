@@ -1,7 +1,7 @@
 import { setStorage, writeStorage } from "./app-storage.js";
 import React, { useEffect, useState } from "react";
 
-import { Activity, RefreshCw } from "lucide-react";
+import { Activity, ChevronRight, RefreshCw } from "lucide-react";
 import { readPreference } from "./preferences.js";
 const positions = [
   "Qiyam · standing",
@@ -15,12 +15,53 @@ const positions = [
 const isReport = (report) => report && typeof report.id === "string" && Number.isFinite(report.start);
 const isReportList = (value) => Array.isArray(value) && value.every(isReport);
 
+/** Reports are already newest first, so the days are too. */
+function byDay(reports) {
+  const days = new Map(), dayOf = (time) => new Date(time).toDateString();
+  const names = { [dayOf(Date.now())]: "Today", [dayOf(new Date().setDate(new Date().getDate() - 1))]: "Yesterday" };
+  for (const report of reports) {
+    const name = names[dayOf(report.start)] || new Date(report.start).toLocaleDateString([], { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+    days.set(name, [...(days.get(name) || []), report]);
+  }
+  return [...days];
+}
+
+function Report({ name, prayer, start, seconds, manual, interrupted, extraSujood, uncertainRakats, rakats, bows, sujood, positions: durations, samples, stableSamples }) {
+  return (
+    <details className="report">
+      <summary>
+        <b>{[prayer, name].filter(Boolean).join(" · ") || "Prayer session"}</b>
+        <small>{new Date(start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {Math.floor(seconds / 60)}m {seconds % 60}s</small>
+        <span>{rakats} rakats · {bows} Ruku · {sujood} sujood</span>
+        {uncertainRakats > 0 && <em>Uncertain rakats · {uncertainRakats}. Check this count.</em>}
+      </summary>
+      {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}
+      <p>{manual ? "Manual start" : "Automatic start"}{interrupted ? " · Sensor interrupted" : ""}</p>
+      {Array.isArray(durations) && (
+        <>
+          <p>Estimated time in each position. Movement and gaps can leave some time unassigned.</p>
+          {positions.map((label, i) => (
+            <div className="line" key={label}>
+              <span>{label}</span>
+              <b>{durations[i]}s</b>
+            </div>
+          ))}
+          {Number.isFinite(stableSamples) && Number.isFinite(samples) && (
+            <small>{stableSamples} steady readings out of {samples}</small>
+          )}
+        </>
+      )}
+    </details>
+  );
+}
+
 export default function WatchReports({ bridge }) {
   const key = "nur.deviceWatchReports";
   const [reports, setReports] = useState(() =>
     readPreference(key, [], isReportList),
   );
   const [status, setStatus] = useState("");
+  const [older, showOlder] = useState(false);
   const hiddenBeforeKey = "nur.deviceWatchReportsHiddenBefore";
 
   async function sync() {
@@ -80,60 +121,13 @@ export default function WatchReports({ bridge }) {
       {!reports.length && (
         <p>Finished sessions from your paired watch will appear here.</p>
       )}
-      {reports.map(
-        ({
-          id,
-          name,
-          prayer,
-          start,
-          seconds,
-          manual,
-          interrupted,
-          extraSujood,
-          uncertainRakats,
-          rakats,
-          bows,
-          sujood,
-          positions: durations,
-          samples,
-          stableSamples,
-        }) => (
-          <article key={id}>
-            <h3>{[prayer, name].filter(Boolean).join(" · ") || "Prayer session"}</h3>
-            <p>
-              {new Date(start).toLocaleString()} · {Math.floor(seconds / 60)}m{" "}
-              {seconds % 60}s
-            </p>
-            <strong>
-              {rakats} rakats · {bows} Ruku · {sujood} sujood
-            </strong>
-            {Array.isArray(durations) && (
-              <details>
-                <summary>Time by position · {seconds}s total</summary>
-                <p>
-                  Estimated across all rakats. Movement and gaps can leave some
-                  time unassigned.
-                </p>
-                {positions.map((label, i) => (
-                  <div className="line" key={label}>
-                    <span>{label}</span>
-                    <b>{durations[i]}s</b>
-                  </div>
-                ))}
-                {Number.isFinite(stableSamples) && Number.isFinite(samples) && (
-                  <small>{stableSamples} steady readings out of {samples}</small>
-                )}
-              </details>
-            )}
-            {extraSujood > 0 && <p>Extra sujood · {extraSujood}</p>}
-            {uncertainRakats > 0 && <p>Uncertain rakats · {uncertainRakats}. Check this count.</p>}
-            <p>
-              {manual ? "Manual start" : "Automatic start"}
-              {interrupted ? " · Sensor interrupted" : ""}
-            </p>
-          </article>
-        ),
-      )}
+      {byDay(reports).slice(0, older ? undefined : 7).map(([name, list], i) => (
+        <details className="reportDay" key={name} open={i === 0}>
+          <summary><b>{name}</b><small>{list.length} {list.length === 1 ? "report" : "reports"}</small><ChevronRight size={17} /></summary>
+          {list.map((report) => <Report key={report.id} {...report} />)}
+        </details>
+      ))}
+      {!older && byDay(reports).length > 7 && <button onClick={() => showOlder(true)}>Show older days</button>}
     </section>
   );
 }

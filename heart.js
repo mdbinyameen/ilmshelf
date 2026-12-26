@@ -1,3 +1,4 @@
+import { dayNumber } from "./content.js";
 /** Feelings, with kind words and ayahs for each. `notes` say who was speaking, so an ayah keeps its story. */
 export const feelings = [
   { name: "Grateful", art: "orchard", refs: ["16:18", "27:19"],
@@ -84,14 +85,23 @@ export const notes = {
   "93:7": "Allah said this to the Prophet ﷺ.",
   "3:8": "A prayer of people firm in knowledge.",
 };
-/** One line for each part of the day: Fajr, morning, afternoon, evening, night. */
-export const skyLines = [
-  "A new day, and you are in it.",
-  "Whatever today holds, you don’t hold it alone.",
-  "Still time to do one kind thing today.",
-  "The day is closing. Let it be enough.",
-  "Put the day down now. Allah does not sleep.",
+/** Lines for each part of the day: Fajr, morning, afternoon, evening, night. A new one shows each day. */
+const skyLines = [
+  ["A new day, and you are in it.", "The light comes slowly. You can too.", "Whatever yesterday was, this morning is new.",
+    "Begin with Bismillah, and begin gently.", "One prayer, then one step, then the next.", "It is quiet now. A good time for a dua."],
+  ["Whatever today holds, you don’t hold it alone.", "Do the next small thing, with Bismillah.", "Be gentle with the people you meet today.",
+    "Say Alhamdulillah for one thing you can see from here.", "A pause for prayer is not time lost.", "Go at the pace you can keep."],
+  ["Still time to do one kind thing today.", "Tired? Rest a little, then carry on.", "Is there someone who would love to hear your salam?",
+    "Let go of one worry before the sun goes down.", "Small good deeds, done often, add up.", "The day is not over, and neither is your chance."],
+  ["The day is closing. Let it be enough.", "Look at the sky for a moment. SubhanAllah.", "Thank Allah for one thing that went right today.",
+    "What was heavy today can go into a dua.", "Greet the people at home with salam.", "Another day was given to you. Alhamdulillah."],
+  ["Put the day down now. Allah does not sleep.", "You did what you could. Leave the rest with Allah.", "The night is long enough for one quiet dua.",
+    "Forgive someone tonight, and rest lighter.", "Rest is a mercy too.", "Ask forgiveness, then rest. Allah is Merciful."],
 ];
+export function skyLine(part, now) {
+  if (now.getDay() === 5 && (part === 1 || part === 2)) return "It is Friday. Send salawat on the Prophet ﷺ.";
+  return skyLines[part][Math.abs(dayNumber(now)) % skyLines[part].length];
+}
 /** Between cards. The feed cares more about the reader than about being read. */
 export const pauses = [
   { title: "Look up for a moment.", text: "Which of these words stayed with you? Take that one with you today." },

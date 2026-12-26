@@ -1,14 +1,13 @@
 import React from "react";
-import { Bookmark, ChevronRight, CircleUserRound, Compass, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
+import { Bookmark, ChevronRight, CircleUserRound, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
 
 const all = [
   // The last name is the short one for the rail.
   ["Books", 4, LibraryBig, "Books"],
-  ["Prophets, Seerah & Sahabah", 13, Route, "Stories"],
+  ["Names of Allah, Prophets & Sahabah", 13, Route, "Stories"],
   ["Quran Lens", 12, ScanSearch, "Lens"],
   ["Watch", 9, Watch, "Watch"],
   ["Learn Quran Arabic", 11, GraduationCap, "Learn"],
-  ["Explore", 1, Compass, "Explore"],
   ["Saved", 2, Bookmark, "Saved"],
 ];
 export const pages = (hasWatch) => all.filter(([, page]) => page !== 9 || hasWatch);

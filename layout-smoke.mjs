@@ -60,6 +60,32 @@ try {
   await p.locator(".deck article").nth(2).evaluate(el => el.scrollIntoView());
   assert.ok(await p.locator(".deck").evaluate(el => el.scrollTop > 0));
   assert.ok(await p.locator(".feedTopics").evaluate(el => el.getBoundingClientRect().top >= 0));
+  // Choosing a topic keeps the card on screen. The chosen topic follows it.
+  const onScreen = () => p.locator(".deck").evaluate((el) => {
+    const list = [...el.querySelectorAll(":scope > article")], middle = el.getBoundingClientRect().top + el.clientHeight / 2;
+    const at = list.findLastIndex((card) => card.getBoundingClientRect().top < middle);
+    return { at, text: list[at].innerText, top: Math.round(list[at].getBoundingClientRect().top), next: list.slice(at + 1, at + 6).map((card) => card.classList[0]) };
+  });
+  // A plain press at that point: click() would scroll the feed first.
+  const feedTopic = async (name) => {
+    const box = await p.locator(".feedTopics").getByRole("button", { name, exact: true }).boundingBox();
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await p.waitForTimeout(400);
+  const card = await onScreen();
+  for (const [name, kinds] of [["Hadith", ["t1"]], ["Quiz", ["t1", "t4"]], ["Hadith", ["t4"]], ["Mix", null]]) {
+    await feedTopic(name);
+    await p.waitForTimeout(500);
+    const { next, ...same } = await onScreen();
+    assert.deepEqual(same, { at: card.at, text: card.text, top: card.top }, name);
+    assert.ok(next.length === 5 && (kinds ? next.every((kind) => kinds.includes(kind)) : new Set(next).size > 2), name + ": " + next);
+  }
+  // From the top, the feed starts with the chosen topic.
+  await feedTopic("Hadith");
+  await click("Back to first card");
+  await p.waitForFunction(() => document.querySelector(".deck > article").matches(".t1"));
+  await feedTopic("Mix");
+  await p.locator(".deck article").nth(2).evaluate(el => el.scrollIntoView());
   await click("Back to first card");
   await p.waitForFunction(() => document.querySelector(".deck").scrollTop === 0);
   for (const [width, height] of [
@@ -187,7 +213,7 @@ try {
   // Unfolded, every section is on the left. It gives way only to a full page.
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
     "Today", "Quran", "Hadith", "Duas", "Prayers", "Books", "Stories", "Lens",
-    "Learn", "Explore", "Saved", "Profiles", "More",
+    "Learn", "Saved", "Profiles", "More",
   ]);
   await click("Quran");
   await p.locator(".chapter").first().click();
@@ -240,10 +266,10 @@ try {
   await click("Go");
   await p.getByText("Ayah 114:2", { exact: true }).first().waitFor();
   await shot("volume7");
-  await click("Explore");
-  await p.locator(".studyEntry").click();
+  await click("Today");
+  await p.getByPlaceholder("Ask or search").fill("fasting Ramadan");
+  await p.keyboard.press("Enter");
   const input = p.getByLabel("Search the library", { exact: true });
-  await input.fill("fasting Ramadan");
   await p.locator(".digest").waitFor();
   console.log(await p.locator(".sources h3").allInnerTexts());
   assert.equal(await p.locator(".sources h3").count(), 3);

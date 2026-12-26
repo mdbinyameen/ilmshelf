@@ -28,3 +28,10 @@
 .reciting .missedWord { text-decoration: underline 2px var(--gold); text-underline-offset: 0.42em; }
 .reciting small { color: var(--gold); }
 #root .courseNote + .lessonCard { margin-block-start: 16px; }
+.memoriseHelps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 12px; }
+#root .memoriseHelps button { width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; background: none; }
+#root .memoriseHelps button[aria-pressed="true"] { border-color: currentColor; background: var(--soft); font-weight: 700; }
+.memoriseMeaning { margin-block-start: 16px; padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+#root .lessonCard .verseStudy { margin: 0; padding: 0; border: 0; background: none; text-align: start; }
+.lessonCard .verseStudy > p { text-align: center; }
+.lessonCard .ruleKey { justify-content: center; margin-block-end: 12px; }
