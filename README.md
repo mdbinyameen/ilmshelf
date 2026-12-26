@@ -86,4 +86,4 @@ These commands work without the library. To build the full app, follow the [deve
 - [Watch guide](watch/README.md): setup, counting and motion traces
 - [Contributing](CONTRIBUTING.md)
 
-The project is `UNLICENSED`. Third-party texts and software keep their own terms.
+© 2026 BM Tech Studios. All rights reserved. See [LICENSE](LICENSE). Third-party texts and software keep their own terms.
