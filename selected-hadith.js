@@ -15,6 +15,8 @@ export function readSelected({ lang, rtl }, pack, arabicPack, topics) {
       ({ id, title, text, explanation, lessons, grade, reference, arabic: own ?? originals.get(id) })),
   };
 }
+/** Shown where the publisher's translation belongs to another hadith or stops early. tools/text-corrections.json lists them. */
+export const noTranslation = "Translation unavailable for this hadith.";
 let last;
 /** The selected hadith in one language. The last one opened is kept. */
 export function openSelected(lang) {
@@ -32,7 +34,7 @@ export const selectedLink = (lang, id) => `https://hadeethenc.com/${lang}/browse
 /** Short reports for Today, in their exact wording. */
 export function selectedCards({ lang, rtl, version, feed, reports }) {
   const suits = new Set(feed);
-  return reports.filter(({ id, text }) => suits.has(id) && text.length <= 520).map(({ id, text }) => ({
+  return reports.filter(({ id, text }) => suits.has(id) && text && text.length <= 520).map(({ id, text }) => ({
     id: "selected-" + id, type: 1, exact: true, text, lang, rtl,
     source: `Selected hadith ${id} · ${selectedCredit({ version })}`, place: ["selected", String(id), lang], url: selectedLink(lang, id),
   }));

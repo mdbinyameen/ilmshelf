@@ -6,7 +6,7 @@ import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { Translated } from "./QuranTranslation.jsx";
 import ReportReading from "./ReportReading.jsx";
-import { languages, openSelected, selectedCredit, selectedLink } from "./selected-hadith.js";
+import { languages, noTranslation, openSelected, selectedCredit, selectedLink } from "./selected-hadith.js";
 import { mainTranslation, searchWords } from "./translations.js";
 
 const key = "nur.selectedHadith";
@@ -71,9 +71,9 @@ export default function SelectedHadith({ start = "", language, children }) {
             <button aria-label="Next hadith" disabled={at >= list.length - 1} onClick={() => move(1)}><ChevronRight /></button>
           </div>
           <div className="pageSurface hadithPageSurface" {...gestures(move, true)}>
-            <Translated edition={edition} as="h2">{report.title}</Translated>
+            {report.title && <Translated edition={edition} as="h2">{report.title}</Translated>}
             <p lang="ar" dir="rtl">{report.arabic}</p>
-            {book.lang !== "ar" && <Translated edition={edition} className="selectedText">{report.text}</Translated>}
+            {book.lang !== "ar" && (report.text ? <Translated edition={edition} className="selectedText">{report.text}</Translated> : <p>{noTranslation}</p>)}
             <Translated edition={edition} className="selectedGrade">{report.grade + " " + report.reference}</Translated>
             {report.explanation && <details className="panel"><summary>Explanation</summary><Translated edition={edition} className="selectedText">{report.explanation}</Translated></details>}
             {report.lessons && <details className="panel"><summary>What it teaches</summary><Translated edition={edition} className="selectedText">{report.lessons}</Translated></details>}

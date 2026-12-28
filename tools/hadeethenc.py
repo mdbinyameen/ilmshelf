@@ -1,5 +1,7 @@
 """Packs the selected hadith of HadeethEnc.com, word for word as published.
 
+A title or text that tools/text-corrections.json lists as wrong is left empty.
+
 public/hadith/selected/<language>.bin is compressed JSON: the version, and a row for every report
 [id, title, text, explanation, lessons, grade, reference, Arabic only where it differs from ar.bin].
 topics.bin holds the reports of every topic, the topic names, and the reports that suit Today.
@@ -7,6 +9,7 @@ topics.bin holds the reports of every topic, the topic names, and the reports th
 import csv, gzip, html, json, re, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from corrections import hide_selected
 
 root = Path("library/hadeethenc")
 out = Path("public/hadith/selected")
@@ -56,9 +59,10 @@ if __name__ == "__main__":
     arabic = {row["id"]: row for row in editions["ar"][1]}
     for language, (version, rows) in editions.items():
         assert len({row["id"] for row in rows}) == len(rows) > 200, language
-        packed = []
         for row in rows:
             assert row["hadith_text"] and row["title"] and row["grade"] and row["id"] in arabic, (language, row["id"])
+        packed = []
+        for row in hide_selected(language, rows):
             own = row.get("hadith_text_ar", "")
             packed.append([int(row["id"]), *(row[name] for name in ("title", "hadith_text", "explanation", "benefits", "grade", "takhrij")),
                            *([own] if own and own != arabic[row["id"]]["hadith_text"] else [])])

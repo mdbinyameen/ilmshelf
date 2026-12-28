@@ -5,7 +5,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from "rea
 import { ArrowLeft, BookOpen, Search } from "lucide-react";
 import { Meaning, SecondMeaning, Translated, useTranslationsKey } from "./QuranTranslation.jsx";
 import { isUsual, mainTranslation, searchTranslation, searchWords, secondTranslation } from "./translations.js";
-import { openSelected, selectedCredit } from "./selected-hadith.js";
+import { noTranslation, openSelected, selectedCredit } from "./selected-hadith.js";
 import { quran } from "./library-data";
 import { quranMarks } from "./quran-marks.js";
 import { usePdfs } from "./my-pdfs.js";
@@ -246,7 +246,7 @@ export default function Research({
                   <details key={id}>
                     <summary><small>Selected hadith · {id}</small><Meaning as="span">{title}</Meaning></summary>
                     <Quote text={arabic} />
-                    <Meaning>{text}</Meaning>
+                    {text ? <Meaning>{text}</Meaning> : <p>{noTranslation}</p>}
                     <Meaning as="small">{grade} {reference}</Meaning>
                     <p><small>{selectedCredit(selected)}</small></p>
                   </details>

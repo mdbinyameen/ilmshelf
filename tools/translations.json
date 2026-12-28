@@ -5,7 +5,7 @@
   {"key": "bengali_rwwad", "lang": "bn", "name": "বাংলা", "language": "Bengali", "by": "Rowwad Translation Center", "version": "1.1.4", "from": "QuranEnc.com"},
   {"key": "chinese_suliman", "lang": "zh", "name": "中文", "language": "Chinese", "by": "Muhammad Makeen, reviewed by Muhammad Sulaiman", "version": "1.0.8", "from": "QuranEnc.com"},
   {"key": "french_rashid", "lang": "fr", "name": "Français", "language": "French", "by": "Rachid Maach", "version": "1.0.6", "from": "QuranEnc.com"},
-  {"key": "german_bubenheim", "lang": "de", "name": "Deutsch", "language": "German", "by": "Frank Bubenheim", "version": "1.1.6", "from": "QuranEnc.com"},
+  {"key": "german_bubenheim", "lang": "de", "name": "Deutsch", "language": "German", "by": "Frank Bubenheim and Nadeem Elyas", "version": "1.1.6", "from": "QuranEnc.com"},
   {"key": "hausa_gummi", "lang": "ha", "name": "Hausa", "language": "Hausa", "by": "Abu Bakr Gumi", "version": "1.2.3", "from": "QuranEnc.com"},
   {"key": "hindi_omari", "lang": "hi", "name": "हिन्दी", "language": "Hindi", "by": "Azizul Haq al-Omari", "version": "1.1.5", "from": "QuranEnc.com"},
   {"key": "indonesian_affairs", "lang": "id", "name": "Bahasa Indonesia", "language": "Indonesian", "by": "Ministry of Religious Affairs", "version": "1.0.1", "from": "QuranEnc.com"},

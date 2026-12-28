@@ -52,6 +52,13 @@ try {
   await p.getByText("Explanation", { exact: true }).click();
   await shot("selected-urdu");
   assert.ok(/^Hadith \d+$/.test(report));
+  // A publisher's text that belongs to another hadith is not shown, and the page says so beside the Arabic.
+  await p.getByLabel("Search selected hadith").fill("64708");
+  await p.getByText("Translation unavailable for this hadith.").waitFor();
+  assert.match(await p.locator(".hadithPageSurface p[lang=ar]").innerText(), /سفينة/);
+  assert.equal(await p.locator(".hadithPageSurface h2, .hadithPageSurface .selectedText").count(), 0);
+  await shot("selected-hidden");
+  await p.getByLabel("Search selected hadith").fill("");
   await p.getByRole("button", { name: "Six collections" }).click();
   await p.getByRole("button", { name: "Sahih al-Bukhari", exact: true }).waitFor();
 

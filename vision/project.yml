@@ -4,8 +4,8 @@ options:
 settings:
   SWIFT_VERSION: "5.0"
   TARGETED_DEVICE_FAMILY: "7"
-  MARKETING_VERSION: "2.0.2"
-  CURRENT_PROJECT_VERSION: "45"
+  MARKETING_VERSION: "2.1.0"
+  CURRENT_PROJECT_VERSION: "46"
 packages:
   IONFilesystemLib: {url: "https://github.com/ionic-team/ion-ios-filesystem.git", exactVersion: "2.0.1"}
 targets:

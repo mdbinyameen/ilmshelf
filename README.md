@@ -58,7 +58,8 @@ AI assistants can use it through MCP, or as a Claude Code plugin. It is read-onl
 - Rakat and Tasbeeh counts are estimates. Check them before you rely on them.
 - Prayer times are calculated. Follow your local mosque where they differ. The moon is also calculated, and is not for sighting the new moon.
 - The course, stories, companion introductions, search topics and the cards picked for each feeling have not been reviewed by a scholar.
-- Known wrong or cut-off hadith translations are hidden. A computer check found them, so some may remain.
+- Known wrong or cut-off translations of hadith, and of one Quran ayah in Hausa, are hidden. A computer check found them, so some may remain.
+- Some sources do not name their translator or publisher. [Content sources](docs/content-sources.md) lists who is known for every text.
 - Roman Urdu is written by the app from the Urdu text. Some names and rare words may be misspelled.
 - Automatic backup has been tested with a file on an Android emulator, not with Google Drive.
 - Quran Lens can pick the wrong verse in poor light or noise, so check it against your mushaf. Total darkness needs the phone’s light. Earbud microphones mostly hear the wearer, so put the phone near a reciter.

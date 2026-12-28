@@ -6,6 +6,7 @@ public/quran/translations/<key>.bin: compressed JSON, a list of 114 surahs of ay
 import gzip, json, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from corrections import hide_ayahs
 
 root = Path("library/quran")
 out = Path("public/quran/translations")
@@ -53,6 +54,6 @@ if __name__ == "__main__":
         assert [len(chapter) for chapter in chapters] == lengths, f"{key} does not have the same ayahs"
         empty = [f"{i + 1}:{j + 1}" for i, chapter in enumerate(chapters) for j, text in enumerate(chapter) if not text.strip()]
         assert not empty, f"{key} has no text for {empty}"
-        data = gzip.compress(json.dumps(chapters, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
+        data = gzip.compress(json.dumps(hide_ayahs(key, chapters), ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
         (out / f"{key}.bin").write_bytes(data)
         print(f"{key}: {len(data) // 1024} KB")
