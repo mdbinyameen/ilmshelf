@@ -51,6 +51,10 @@ GitHub releases use `:app:assembleRelease :wear:assembleRelease`, signed with th
 
 For iPhone, run `npx cap open ios` and choose the **App** scheme. It includes the Apple Watch app and the widget. For the watch alone, use the **NibrasWatch** scheme in `watch/NibrasWatch.xcodeproj`. Do not force the iPhone SDK on the watch target. Device builds need your signing team on every target and the App Group `group.app.nur.daily` on App and PrayerWidget.
 
+For Meta Quest, run `./gradlew :app:assembleDebug -PilmshelfQuest=true` in `android`. It needs Horizon OS based on Android 12L or later and leaves out the Wear OS link. The phone build does not change.
+
+For Apple Vision Pro, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `npm run build && npx cap sync ios && python3 vision/prepare.py`, then open `vision/IlmShelfVision.xcodeproj`. Neither headset app has been tried on a real headset yet.
+
 ## Tests
 
 | Command | Checks | Needs library |

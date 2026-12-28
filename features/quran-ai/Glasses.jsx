@@ -4,6 +4,7 @@ import { Camera, Glasses as GlassesIcon, Mic, Square, Volume2, VolumeX, X } from
 import DeviceCard, { GlassesArt } from "../../DeviceArt.jsx";
 import { glassesKind } from "../../device-kind.js";
 import names from "../../tools/surah-names.json";
+import { headset } from "../../xr.js";
 import { canSeeDevices, openDeviceSettings, useAwake } from "./devices.js";
 
 /** Black shows as clear glass in mirror glasses, so only the words are visible. */
@@ -28,7 +29,7 @@ export function GlassesView({ verse, settings, status, listening, toggleListenin
       {controls && (
         <div className="glassesControls">
           {canListen && <button onClick={toggleListening}>{listening ? <Square size={20} /> : <Mic size={20} />} {listening ? "Stop listening" : "Listen"}</button>}
-          {canRead && <button onClick={toggleCamera}>{reading ? <Square size={20} /> : <Camera size={20} />} {reading ? "Stop camera" : "Camera"}</button>}
+          {canRead && headset() !== "vision" && <button onClick={toggleCamera}>{reading ? <Square size={20} /> : <Camera size={20} />} {reading ? "Stop camera" : "Camera"}</button>}
           {canSpeak && <button aria-pressed={settings.glassesVoice} onClick={toggleVoice}>{settings.glassesVoice ? <Volume2 size={20} /> : <VolumeX size={20} />} {settings.glassesVoice ? "Voice on" : "Voice off"}</button>}
           <button onClick={close}><X size={20} /> Close</button>
           <span role="status">{status}</span>

@@ -1,13 +1,19 @@
 import Capacitor
 import WidgetKit
 import UIKit
+#if canImport(WatchConnectivity)
 import WatchConnectivity
+#endif
 import UniformTypeIdentifiers
 
 class PrayerController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PrayerBridge())
         bridge?.registerPluginInstance(ScanReader())
+        bridge?.registerPluginInstance(QuranVoice())
+        #if os(visionOS)
+        VisionPlugins.register(on: bridge)
+        #endif
     }
 }
 
@@ -60,10 +66,14 @@ class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
 
     @objc func appleWatchStatus(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            #if canImport(WatchConnectivity)
             let session = WCSession.default
             let connected = WCSession.isSupported() && session.activationState == .activated
             call.resolve(["ready": connected, "paired": connected && session.isPaired,
                           "installed": connected && session.isWatchAppInstalled])
+            #else
+            call.resolve(["ready": false, "paired": false, "installed": false])
+            #endif
         }
     }
 
@@ -75,7 +85,9 @@ class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
         var data = [String:String]()
         for key in ["title","text","day","days"] { data[key] = call.getString(key) }
         store.set(data, forKey: "prayer")
+        #if !os(visionOS)
         WidgetCenter.shared.reloadAllTimelines()
+        #endif
         call.resolve()
     }
 
@@ -87,6 +99,15 @@ class PrayerBridge: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+#if !canImport(WatchConnectivity)
+/// Vision Pro cannot reach a watch.
+private final class PhoneWatchLink {
+    static let shared = PhoneWatchLink()
+    let reports: [[String: Any]] = [], livePrayer: [String: Any] = [:]
+    func activate() {}
+    func send(_ key: String, _ value: String) {}
+}
+#else
 private final class PhoneWatchLink: NSObject, WCSessionDelegate {
     static let shared = PhoneWatchLink()
     private let defaults = UserDefaults.standard
@@ -172,6 +193,8 @@ private final class PhoneWatchLink: NSObject, WCSessionDelegate {
         DispatchQueue.main.async { self.live = message }
     }
 }
+
+#endif
 
 @objc(ScanReader)
 class ScanReader: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {

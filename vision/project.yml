@@ -1,0 +1,63 @@
+name: IlmShelfVision
+options:
+  deploymentTarget: {visionOS: "2.0"}
+settings:
+  SWIFT_VERSION: "5.0"
+  TARGETED_DEVICE_FAMILY: "7"
+  MARKETING_VERSION: "2.0.2"
+  CURRENT_PROJECT_VERSION: "45"
+packages:
+  IONFilesystemLib: {url: "https://github.com/ionic-team/ion-ios-filesystem.git", exactVersion: "2.0.1"}
+targets:
+  Cordova:
+    type: framework
+    platform: visionOS
+    sources: [build/capacitor/CapacitorCordova/CapacitorCordova]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.apache.cordova
+      PRODUCT_NAME: Cordova
+      DEFINES_MODULE: YES
+      MODULEMAP_FILE: "$(SRCROOT)/build/capacitor/CapacitorCordova/CapacitorCordova/CapacitorCordova.modulemap"
+      GENERATE_INFOPLIST_FILE: YES
+  Capacitor:
+    type: framework
+    platform: visionOS
+    sources: [build/capacitor/Capacitor/Capacitor]
+    dependencies: [{target: Cordova}]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.capacitorjs.ios
+      DEFINES_MODULE: YES
+      MODULEMAP_FILE: "$(SRCROOT)/build/capacitor/Capacitor/Capacitor/Capacitor.modulemap"
+      GENERATE_INFOPLIST_FILE: YES
+  IlmShelf:
+    type: application
+    platform: visionOS
+    sources:
+      - Sources
+      - Assets.xcassets
+      - {path: ../ios/App/App, includes: ["*.swift", "PrivacyInfo.xcprivacy", "capacitor.config.json", "config.xml"]}
+      - {path: ../ios/App/App/public, type: folder, buildPhase: resources}
+      - {path: ../node_modules/@capacitor/filesystem/ios/Sources/FilesystemPlugin, group: Plugins}
+      - {path: ../node_modules/@capacitor/local-notifications/ios/Sources/LocalNotificationsPlugin, group: Plugins}
+      - {path: ../node_modules/@capacitor/preferences/ios/Sources/PreferencesPlugin, group: Plugins}
+      - {path: ../node_modules/@capacitor/share/ios/Sources/SharePlugin, group: Plugins}
+    dependencies:
+      - {target: Cordova}
+      - {target: Capacitor}
+      - {package: IONFilesystemLib}
+    settings:
+      # The same id as the iPhone app, so one purchase page and one listing hold both.
+      PRODUCT_BUNDLE_IDENTIFIER: app.nur.daily
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      CODE_SIGN_ENTITLEMENTS: ../ios/App/Prayer.entitlements
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: IlmShelf
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSLocationWhenInUseUsageDescription: Find local prayer times, Qibla and nearby mosques.
+        NSMicrophoneUsageDescription: Follow a recitation and show its translation, only while you listen in Quran Lens or practise.
+        NSSpeechRecognitionUsageDescription: Find the ayah that is being recited. Apple may process the sound on its servers.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false

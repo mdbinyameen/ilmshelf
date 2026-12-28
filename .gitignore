@@ -25,3 +25,7 @@ public/hybrid/*
 !public/hybrid/MODEL-CARD.md
 !public/hybrid/MODEL2VEC-LICENSE.txt
 public/ocr/
+
+# Made by vision/prepare.py
+vision/build/
+vision/IlmShelfVision.xcodeproj/
