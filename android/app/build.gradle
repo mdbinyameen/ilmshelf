@@ -4,6 +4,9 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.devtools.ksp'
 
 def playDelivery = providers.gradleProperty('nibrasPlayDelivery').orElse('false').get() == 'true'
+// Meta Quest has its own store and no Google services: ./gradlew assembleRelease -PilmshelfQuest=true
+def quest = providers.gradleProperty('ilmshelfQuest').orElse('false').get() == 'true'
+if (quest && playDelivery) throw new GradleException('Google Play cannot deliver a Quest build.')
 def uploadSigning = ['ILMSHELF_UPLOAD_KEYSTORE', 'ILMSHELF_UPLOAD_STORE_PASSWORD',
     'ILMSHELF_UPLOAD_KEY_ALIAS', 'ILMSHELF_UPLOAD_KEY_PASSWORD'].collectEntries { name ->
     [(name): providers.environmentVariable(name).orNull]
@@ -39,10 +42,12 @@ android {
         assetPacks = [':hybrid_search']
         sourceSets.main.assets.setSrcDirs([playStageRoot.get().asFile])
     }
+    if (quest) ['debug', 'release'].each { sourceSets[it].manifest.srcFile 'src/quest/AndroidManifest.xml' }
     defaultConfig {
         buildConfigField 'boolean', 'NIBRAS_PLAY_DELIVERY', playDelivery.toString()
+        buildConfigField 'boolean', 'QUEST', quest.toString()
         applicationId "app.nur.daily"
-        minSdkVersion rootProject.ext.minSdkVersion
+        minSdkVersion quest ? 32 : rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode 69

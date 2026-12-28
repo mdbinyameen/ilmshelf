@@ -2,15 +2,17 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const Native = registerPlugin("QuranVoice");
 const native = () => Capacitor.getPlatform() === "android" && Capacitor.isPluginAvailable("QuranVoice");
+// Apple devices listen through the same plugin, but speak with the voices of the web view.
+const hears = () => native() || (Capacitor.getPlatform() === "ios" && Capacitor.isPluginAvailable("QuranVoice"));
 const locales = { English: "en", Urdu: "ur" };
 
 export async function voiceSupport() {
   if (native()) return Native.support();
-  return { listen: false, speak: !!globalThis.speechSynthesis };
+  return { listen: hears() && (await Native.support()).listen, speak: !!globalThis.speechSynthesis };
 }
 
 /** Tells the speech service which words are likely next. A service that cannot use them ignores them. */
-export const expectWords = (words) => { if (native()) Native.expect({ words }).catch(() => {}); };
+export const expectWords = (words) => { if (hears()) Native.expect({ words }).catch(() => {}); };
 
 // Calls onText(texts, finished) while a phrase is being recited and once at its end.
 // `texts` holds up to five guesses at the same words, best first.

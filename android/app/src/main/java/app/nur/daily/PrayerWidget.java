@@ -10,6 +10,8 @@ public class PrayerWidget extends AppWidgetProvider {
         refresh(c);
     }
     static void refresh(Context c) {
+        var widgets = AppWidgetManager.getInstance(c);
+        if (widgets == null) return; // Headsets have no home screen widgets.
         var p = c.getSharedPreferences("prayer", Context.MODE_PRIVATE);
         String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         String text = today.equals(p.getString("day","")) ? p.getString("text","") : "";
@@ -34,6 +36,6 @@ public class PrayerWidget extends AppWidgetProvider {
         view.setTextViewText(R.id.counts, text);
         view.setOnClickPendingIntent(R.id.records, PendingIntent.getActivity(c, 0,
             new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, PrayerWidget.class), view);
+        widgets.updateAppWidget(new ComponentName(c, PrayerWidget.class), view);
     }
 }

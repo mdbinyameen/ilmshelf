@@ -12,6 +12,7 @@ import { GlassesSettings, GlassesView, MicChoice } from "./Glasses.jsx";
 import DeviceCard, { AudioArt } from "../../DeviceArt.jsx";
 import GlassBar from "../../GlassBar.jsx";
 import LiveCamera from "./LiveCamera.jsx";
+import { headset } from "../../xr.js";
 import { readLensSettings, saveLensSettings } from "./settings.js";
 import { looks } from "./picture.js";
 import { expectWords, canAddVoices, listen, openVoiceSettings, silence, speak, voiceChoices, voiceSupport } from "./voice.js";
@@ -81,7 +82,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
   const [aloud, setAloud] = useState(false);
   useEffect(() => { if (devices?.earbuds) setAloud(false); }, [devices]);
   // Otherwise the translation stays silent without earbuds, so it never surprises a mosque or a room.
-  const inXR = document.documentElement.dataset.xr === "true"; // A headset's own speakers are at the ears.
+  const inXR = document.documentElement.dataset.xr === "true" || Boolean(headset()); // A headset's own speakers are at the ears.
   const mayPlay = (view === "glasses" ? settings.glassesVoice : automatic || live) &&
     (!settings.earbudsOnly || !devices || inXR || Boolean(devices.earbuds) || (live && aloud && view !== "glasses"));
   prefs.current = { ...settings, mayPlay };
@@ -480,9 +481,10 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       )}
       {tab === "find" && (
         <>
-          <button className="lensCamera" disabled={!match || busy} onClick={openCamera}>
+          {/* Apple does not let apps see through the cameras of Vision Pro. */}
+          {headset() !== "vision" && <button className="lensCamera" disabled={!match || busy} onClick={openCamera}>
             <Camera size={34} strokeWidth={1.6} /><b>Point your camera</b>Hold it over a page of the Quran and read the translation
-          </button>
+          </button>}
           <div className="finderActions">
             <label className="action" aria-disabled={!match || busy}>
               <ImageIcon size={18} aria-hidden="true" /> Choose a photo

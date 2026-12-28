@@ -85,7 +85,9 @@ import "./learn.css";
 
 const Welcome = React.lazy(() => import("./Welcome.jsx"));
 const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
-import { initializeXR } from "./xr.js";
+import { headset, initializeXR } from "./xr.js";
+import Tasbeeh from "./Tasbeeh.jsx";
+import "./headset.css";
 
 import surahNames from "./tools/surah-names.json";
 const Books = React.lazy(() => import("./Books.jsx"));
@@ -147,7 +149,7 @@ function App() {
   const rail = useSpreadWidth() && document.documentElement.dataset.xr !== "true";
   const sections = !rail ? tabs : [
     [0, "Today", House], ...tabs,
-    ...menuPages(supportsWatch).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
+    ...menuPages(supportsWatch && !headset(), headset()).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
     ["profiles", "Profiles", CircleUserRound],
   ];
   const [mode, setMode] = useLocal("appearance", "System");
@@ -289,7 +291,7 @@ function App() {
   }, []);
   useEffect(() => {
     publishWidget(readPrayers(scoped));
-    if (!supportsWatch) return;
+    if (!supportsWatch || headset()) return;
     const send = () => {
       if (document.hidden) return;
       const today = new Date();
@@ -763,6 +765,8 @@ function App() {
         <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => { setLearning("course"); navigate(learnFrom); }} />
       ) : page === 13 && !verse ? (
         <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} openHadith={openHadith} back={() => navigate(storiesFrom)} />
+      ) : page === 14 ? (
+        <Tasbeeh saved={readProfilePreference(scoped, "nur.tasbeeh", {})} save={(value) => setStorage(scoped("nur.tasbeeh"), JSON.stringify(value)).catch(() => toast("Could not save the count. Check device storage."))} />
       ) : page === 9 ? (
         <WatchPage send={sendReading} />
       ) : page === 6 ? (
@@ -1113,7 +1117,7 @@ function App() {
                       )}
                     </div>
                     <footer>
-                      {supportsWatch && [0, 1, 5].includes(c.type) && (
+                      {supportsWatch && !headset() && [0, 1, 5].includes(c.type) && (
                         <button
                           aria-label="Send to watch"
                           onClick={() => sendReading(c)}
@@ -1151,7 +1155,8 @@ function App() {
       <AppMenu
         drawer={drawer}
         readerName={readerName}
-        hasWear={supportsWatch}
+        hasWear={supportsWatch && !headset()}
+        inHeadset={headset()}
         openDrawerPage={openDrawerPage}
       />
       <CalendarSheet
@@ -1187,9 +1192,10 @@ function App() {
   );
 }
 watchProblems();
-initializeXR().catch(() => {});
 const root = createRoot(document.getElementById("root"));
-initializeStorage().then(() => {
+// A device that does not answer must not hold the app back.
+const xrKnown = Promise.race([initializeXR().catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+Promise.all([initializeStorage(), xrKnown]).then(() => {
   initializeActiveProfile();
   root.render(<AppRecovery><App /></AppRecovery>);
 }).catch((error) => root.render(<Recovery reset={error instanceof DamagedStorage ? resetDamagedStorage : undefined} />));

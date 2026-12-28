@@ -10,6 +10,7 @@ import { prayers } from "./Learning";
 import React, { useState, useEffect, useRef } from "react";
 import { currentPlace, placeProblem } from "./location.js";
 import { createNeedle, direction } from "./compass.js";
+import { headset } from "./xr.js";
 import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
   BookOpen,
@@ -591,7 +592,7 @@ function QiblaCompass({ coords, bearing }) {
       )}
       <p>
         {heading === null
-          ? "Align the top of your phone with true north to use the fixed arrow."
+          ? headset() ? "A headset has no compass. Face north, then turn to the arrow. A phone can show you north." : "Align the top of your phone with true north to use the fixed arrow."
           : side.current === "facing"
             ? "Facing Qibla"
             : "Turn " +

@@ -1,5 +1,5 @@
 import React from "react";
-import { Bookmark, ChevronRight, CircleUserRound, LibraryBig, Shield, Watch, X, GraduationCap, Route, ScanSearch } from "lucide-react";
+import { Bookmark, ChevronRight, CircleUserRound, LibraryBig, Shield, Watch, X, CircleDot, GraduationCap, Route, ScanSearch } from "lucide-react";
 
 const all = [
   // The last name is the short one for the rail.
@@ -7,12 +7,14 @@ const all = [
   ["Names of Allah, Prophets & Sahabah", 13, Route, "Stories"],
   ["Quran Lens", 12, ScanSearch, "Lens"],
   ["Watch", 9, Watch, "Watch"],
+  ["Tasbeeh", 14, CircleDot, "Tasbeeh"],
   ["Learn Quran Arabic", 11, GraduationCap, "Learn"],
   ["Saved", 2, Bookmark, "Saved"],
 ];
-export const pages = (hasWatch) => all.filter(([, page]) => page !== 9 || hasWatch);
+// A headset cannot pair with a watch, so it counts Tasbeeh itself.
+export const pages = (hasWatch, inHeadset) => all.filter(([, page]) => (page !== 9 || hasWatch) && (page !== 14 || inHeadset));
 
-export default function AppMenu({ drawer, readerName, hasWear, openDrawerPage }) {
+export default function AppMenu({ drawer, readerName, hasWear, inHeadset, openDrawerPage }) {
   return (
     <dialog
       ref={drawer}
@@ -47,7 +49,7 @@ export default function AppMenu({ drawer, readerName, hasWear, openDrawerPage })
         </span>
         <ChevronRight size={17} />
       </button>
-      {pages(hasWear).map(([label, page, Icon]) => (
+      {pages(hasWear, inHeadset).map(([label, page, Icon]) => (
         <button className="onRail" key={page} onClick={() => openDrawerPage(page)}>
           <Icon /> {label}
         </button>
