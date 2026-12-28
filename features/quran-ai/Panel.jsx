@@ -1,6 +1,7 @@
-import { Urdu } from "../../Urdu.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bluetooth, Camera, Glasses as GlassesIcon, Headphones, ImageIcon, Mic, ScanSearch, Search, Square, Volume2 } from "lucide-react";
+import { Translated } from "../../QuranTranslation.jsx";
+import { buttonName, credit, secondTranslation, translationFor } from "../../translations.js";
 import { quran } from "../../library-data.js";
 import names from "../../tools/surah-names.json";
 import { createFollower, createMatcher, matchReading, normalizeArabic, speakNext } from "./core.js";
@@ -17,6 +18,9 @@ import { readLensSettings, saveLensSettings } from "./settings.js";
 import { looks } from "./picture.js";
 import { expectWords, canAddVoices, listen, openVoiceSettings, silence, speak, voiceChoices, voiceSupport } from "./voice.js";
 import "./panel.css";
+
+/** The settings call the first translation "English" and the second "Urdu", whatever the reader chose for them. */
+const languageName = (language) => buttonName(translationFor(language));
 
 /** The voices on this device for the chosen language. The list is read again after a visit to the settings. */
 function VoiceChoice({ settings, change, fail }) {
@@ -36,7 +40,7 @@ function VoiceChoice({ settings, change, fail }) {
   }, [language]);
   return (
     <>
-      <label>{language} voice
+      <label>{languageName(language)} voice
         <select value={list.some(({ id }) => id === settings[key]) ? settings[key] : ""} onChange={(e) => change({ [key]: e.target.value })}>
           <option value="">Automatic</option>
           {list.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -361,7 +365,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     if (support.listen) start(true);
   }, [request, match, support]);
 
-  const translated = (item) => language === "Urdu" ? <Urdu>{item.urdu}</Urdu> : <p lang="en">{item.english}</p>;
+  const translated = (item) => <Translated edition={translationFor(language)}>{language === "Urdu" ? item.urdu : item.english}</Translated>;
   const translation = verse && translated(verse);
   const row = (item) => (
     <>
@@ -377,10 +381,10 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
     top.current?.scrollIntoView({ block: "nearest" });
     if (prefs.current.mayPlay) playNow(item);
   };
-  const languages = (
+  const languages = secondTranslation() && (
     <GlassBar className="glassTabs short" role="group" aria-label="Translation language" chosen={language === "Urdu" ? 1 : 0}>
       {["English", "Urdu"].map((name) => (
-        <button key={name} aria-pressed={language === name} onClick={() => change({ language: name })}>{name}</button>
+        <button key={name} aria-pressed={language === name} onClick={() => change({ language: name })}>{languageName(name)}</button>
       ))}
     </GlassBar>
   );
@@ -412,7 +416,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
           <h2>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</h2>
           <p dir="rtl" lang="ar">{verse.arabic}</p>
           {translation}
-          <small>QuranEnc · {language === "Urdu" ? "Muhammad Junagarhi" : "Rowwad Translation Center"}</small>
+          <small>{credit(translationFor(language))}</small>
           <div className="finderActions">
             {support.speak && <button className="action" onClick={() => playNow(verse)}><Volume2 size={18} /> Play translation</button>}
             {support.speak && <button onClick={quiet}>Stop audio</button>}

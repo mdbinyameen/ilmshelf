@@ -1,3 +1,4 @@
+import { mainTranslation, secondTranslation } from "./translations.js";
 import { digital, quran, unpack, versePlace, volumeDb } from "./library-data.js";
 import { urduText } from "./Urdu.jsx";
 import { pieces } from "./paper-chunks.js";
@@ -35,12 +36,12 @@ export function paperSource(book, vi = 0, shown = []) {
       // The ayahs run on, as in a mushaf, unless a translation follows each one.
       load: async () => {
         const all = await quran();
-        const english = shown.includes("english"), urdu = shown.includes("urdu"), runs = !english && !urdu;
+        const english = shown.includes("english"), urdu = shown.includes("urdu") && secondTranslation(), runs = !english && !urdu;
         return [{ text: title, head: true, lang: "en", at: 1 },
           ...(i === 0 || i === 8 ? [] : [{ text: all[0][0][0], lang: "ar", at: 1 }]),
           ...all[i].flatMap(([arabic, en, ur], j) => [
             { text: `${arabic} \u06dd${(j + 1).toLocaleString("ar-EG", { useGrouping: false })} `, lang: "ar", at: j + 1, runs },
-            ...(english ? known(en, "en", j + 1) : []), ...(urdu ? known(ur, "ur", j + 1) : []),
+            ...(english ? known(en, mainTranslation().lang, j + 1) : []), ...(urdu ? known(ur, urdu.lang, j + 1) : []),
           ])];
       },
     })),

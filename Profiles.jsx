@@ -1,4 +1,5 @@
 import { UrduChoice } from "./Urdu.jsx";
+import { TranslationChoice } from "./QuranTranslation.jsx";
 import React, { lazy, Suspense, useState } from "react";
 import { Check, CircleUserRound, Trash2 } from "lucide-react";
 import ProblemReport from "./ProblemReport.jsx";
@@ -86,6 +87,7 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, d
         </div>
         <p className="urduNote">Frosted is easier to read. Clear shows more of the page behind the top and bottom bars.</p>
       </section>
+      <TranslationChoice />
       <UrduChoice />
       <Suspense><Permissions /></Suspense>
       <ProblemReport />

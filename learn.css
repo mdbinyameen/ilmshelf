@@ -15,7 +15,7 @@
 .courseArabic { font: 26px/1.8 Amiri, serif; }
 .coursePlan { padding: 20px; border-radius: 20px; background: var(--soft); }
 .coursePlan h2 { margin-top: 0; }
-.coursePlan select { min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
+.coursePlan select, .translationChoice select, .translationSelects select { min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--border); border-radius: 10px; }
 .coursePace { color: var(--muted); }
 .courseBar { height: 8px; margin: 16px 0; border-radius: 9px; background: var(--line); overflow: hidden; }
 .courseBar i { display: block; height: 100%; border-radius: 9px; background: var(--green); transition: width .3s; }

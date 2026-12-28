@@ -26,6 +26,8 @@ import {
   Settings2,
 } from "lucide-react";
 import { get, fold } from "./database";
+import { FirstLanguage, Meaning, SecondLanguage, SecondMeaning, Translated, useTranslationsKey } from "./QuranTranslation.jsx";
+import { buttonName, credit, isUsual, mainTranslation, searchTranslation, secondTranslation } from "./translations.js";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
 import { currentPlace } from "./verse-place.js";
 import { Translation } from "./Learning";
@@ -35,7 +37,7 @@ import GlassBar from "./GlassBar.jsx";
 import MyPdfs, { FindBooks } from "./MyPdfs.jsx";
 import { BookButton, PaperBook } from "./PaperReader.jsx";
 import { canReadOnPaper, paperSource } from "./paper-source.js";
-import { Urdu, urduText } from "./Urdu.jsx";
+import { Urdu, wordsToShare } from "./Urdu.jsx";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import { useTajweed } from "./QuranText.jsx";
 import QuranBook from "./QuranBook.jsx";
@@ -95,12 +97,30 @@ function Results({ books, query, open }) {
     return () => clearTimeout(timer);
   }, [query, books]);
   const last = data.at(-1);
+  // The search index holds the English translation. Verses are shown, and also searched, in the reader's own.
+  const translationsKey = useTranslationsKey(), own = !isUsual();
+  const [rows, setRows] = useState(null);
+  const quranBook = own && books.find(({ kind }) => kind === "quran");
+  useEffect(() => {
+    if (quranBook) quran().then(setRows).catch(() => {});
+  }, [quranBook, translationsKey]);
+  const mine = React.useMemo(() => quranBook && rows ? [[mainTranslation(), 1], [secondTranslation(), 2]]
+    .filter(([edition]) => edition && !["english_rwwad", "urdu_junagarhi"].includes(edition.key))
+    .flatMap(([edition, column]) => searchTranslation(rows, query, column).map((hit) => ({ ...hit, edition }))) : [], [rows, query, quranBook]);
+  const inOwn = (hit) => own && hit.id === "quran" && !/[\u0600-\u06ff]/.test(hit.preview) && rows?.[hit.at - 1]?.[hit.ayah - 1]?.[1];
   if (last?.hybrid)
     return (
       <div
         className="hybridResults"
         data-search-mode={last.semantic ? "hybrid" : "keyword"}
       >
+        {mine.map(({ surah, ayah, text, edition }) => (
+          <button type="button" className="match" key={edition.key + surah + ":" + ayah} onClick={() => open({ id: "quran", vi: 0, at: surah, ayah })}>
+            <b>Quran</b>
+            <small>{names[surah - 1]} {surah}:{ayah} · {edition.name}</small>
+            <Translated edition={edition} as="span">{text}</Translated>
+          </button>
+        ))}
         {last.results.map((hit) => (
           <button
             type="button"
@@ -114,11 +134,11 @@ function Results({ books, query, open }) {
                 .filter(Boolean)
                 .join(" · ")}
             </small>
-            <Preview text={hit.preview} />
+            {inOwn(hit) ? <Meaning as="span">{inOwn(hit)}</Meaning> : <Preview text={hit.preview} />}
           </button>
         ))}
         <small role="status">
-          {last.results.length ? "Search complete" : "No text matches"}
+          {last.results.length || mine.length ? "Search complete" : "No text matches"}
           {last.starter && " · Core titles. More titles after the search download."}
           {!last.semantic && last.results.length === 0 && " · Keyword search"}
         </small>
@@ -694,7 +714,9 @@ function JumpVerse({ query, open }) {
 // The Arabic is always shown. Urdu letters or Roman Urdu is a setting in Profiles.
 const quranTabs = { Read: "read", Translate: null, Words: "words", Tafsir: "tafsir" };
 const languages = ["english", "urdu"];
-const hasLanguage = (options) => languages.some((language) => options.includes(language));
+// "english" is the first translation and "urdu" the second one, when there is one. For word meanings they are the languages themselves.
+const translated = () => (secondTranslation() ? languages : languages.slice(0, 1));
+const hasLanguage = (options) => translated().some((language) => options.includes(language));
 /** Which tab the saved options stand for. With no language chosen there is nothing to translate. */
 const quranTab = (options) =>
   Object.keys(quranTabs).find((tab) => quranTabs[tab] && options.includes(quranTabs[tab])) || (hasLanguage(options) ? "Translate" : "Read");
@@ -739,12 +761,14 @@ function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsi
       {tab !== "Read" && (
         <div className="languageOptions" role="group" aria-label={tab === "Tafsir" ? "Tafsir language" : "Languages"}>
           {(tab === "Tafsir" ? tafsirs.map(({ id }) => [id, id === "ibn" ? "English" : "Urdu", chosenTafsirs.some((tafsir) => tafsir.id === id), () => toggleTafsir(id)])
-            : languages.map((language) => [language, language === "english" ? "English" : "Urdu", options.includes(language), () => toggle(language)]))
+            : tab === "Words" ? [["english", "English"], ["urdu", "Urdu"]].map(([language, label]) => [language, label, options.includes(language), () => toggle(language)])
+            : translated().map((language) => [language, buttonName(language === "urdu" ? secondTranslation() : mainTranslation()), options.includes(language), () => toggle(language)]))
             .map(([key, label, on, choose]) => (
               <button key={key} aria-pressed={on} onClick={choose}>{on && <Check size={18} strokeWidth={2.4} />}{label}</button>
             ))}
         </div>
       )}
+      {tab === "Translate" && <div className="translationSelects"><FirstLanguage /><SecondLanguage /></div>}
     </>
   );
 }
@@ -828,8 +852,8 @@ function QuranContent({ data, at, ayah, book, loc, tab, tajweed, quranOptions, o
         />
       ) : <p className="surahArabic" lang="ar" dir="rtl">{colours?.length ? coloured(colours) : arabic}</p>}
       {colours?.length > 0 && <ColourKey segments={colours} />}
-      {tab === "Translate" && quranOptions.includes("english") && <p lang="en">{english}</p>}
-      {tab === "Translate" && quranOptions.includes("urdu") && <Urdu>{urdu}</Urdu>}
+      {tab === "Translate" && quranOptions.includes("english") && <Meaning>{english}</Meaning>}
+      {tab === "Translate" && quranOptions.includes("urdu") && <SecondMeaning>{urdu}</SecondMeaning>}
     </div>
   );
 }
@@ -865,6 +889,7 @@ function Reader({
     [error, fail] = useState(false),
     [size, resize] = storage("nur.size", 1),
     [lang, choose] = storage("nur.language", "Both");
+  const translationsKey = useTranslationsKey();
   const [basmala, setBasmala] = useState("");
   const [showTools, setShowTools] = useState(false);
   const wide = useSpreadWidth();
@@ -902,7 +927,7 @@ function Reader({
         if (!ctrl.signal.aborted) fail(true);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [kind === "quran" && translationsKey]);
   if (error) return <p>Unable to open this entry.</p>;
   if (!data) return <p>Opening…</p>;
   const isQ = kind === "quran",
@@ -1096,16 +1121,15 @@ function Reader({
   );
   const shareAyah = (ayah) => {
     const [arabic, english, urdu] = data[ayah - 1];
-    const shown = (name) => shownOptions.includes(name);
-    const urduWords = urduText(urdu);
+    const shown = (name) => shownOptions.includes(name) && (name === "english" || secondTranslation());
     sendCard({
       id: "ayah-" + at + "-" + ayah, label: "Quran", source: names[at - 1] + " · " + at + ":" + ayah,
       parts: [
         { text: arabic, lang: "ar" },
-        ...(shown("english") ? [{ text: english, lang: "en" }] : []),
-        ...(shown("urdu") ? [{ text: urduWords, lang: /[\u0621-\u064a]/.test(urduWords) ? "ur" : "en" }] : []),
+        ...(shown("english") ? [wordsToShare(english, mainTranslation())] : []),
+        ...(shown("urdu") ? [wordsToShare(urdu, secondTranslation())] : []),
       ],
-      credit: [shown("english") && "QuranEnc Rowwad, v1.0.22", shown("urdu") && "QuranEnc Muhammad Junagarhi, v1.1.3"].filter(Boolean).join(" · "),
+      credit: [shown("english") && credit(mainTranslation()), shown("urdu") && credit(secondTranslation())].filter(Boolean).join(" · "),
     });
   };
   if (bookPages || surahText) {

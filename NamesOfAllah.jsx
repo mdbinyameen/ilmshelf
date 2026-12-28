@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, LibraryBig } from "lucide-react";
 import { Originals, Translation } from "./Learning.jsx";
+import { Meaning, SecondMeaning } from "./QuranTranslation.jsx";
+import { buttonName, mainTranslation, secondTranslation } from "./translations.js";
 import { unpack } from "./library-data.js";
 import { namesOfAllah } from "./names-of-allah.js";
 import surahs from "./tools/surah-names.json" with { type: "json" };
@@ -36,6 +38,11 @@ export function Name({ index, rows, openVerse, openHadith, close, go }) {
   const { arabic, name, english, urdu, ayah, related, hadith } = namesOfAllah[index];
   const place = ayah || related, verse = place && rows[place[0] - 1]?.[place[1] - 1];
   const has = (language) => languages.includes(language);
+  // Tafsir and hadith are in English and Urdu only. Urdu is shown to those who read it, English to everyone else.
+  const slots = [["English", mainTranslation()], ...(secondTranslation() ? [["Urdu", secondTranslation()]] : [])];
+  const inUrdu = slots.some(([slot, { lang }]) => has(slot) && lang === "ur");
+  const inEnglish = slots.some(([slot, { lang }]) => has(slot) && lang !== "ur");
+  const books = [inEnglish && "English", inUrdu && "Urdu"].filter(Boolean);
   const toggle = (language) => setLanguages(has(language) ? languages.filter((each) => each !== language) : [...languages, language]);
   return (
     <div className="story nameOfAllah">
@@ -46,7 +53,7 @@ export function Name({ index, rows, openVerse, openHadith, close, go }) {
         <p>{english} · <span lang="ur" dir="rtl">{urdu}</span></p>
       </div>
       <div className="languageOptions" role="group" aria-label="Languages">
-        {["English", "Urdu"].map((language) => <button key={language} aria-pressed={has(language)} onClick={() => toggle(language)}>{has(language) && <Check size={18} strokeWidth={2.4} />}{language}</button>)}
+        {slots.map(([slot, edition]) => <button key={slot} aria-pressed={has(slot)} onClick={() => toggle(slot)}>{has(slot) && <Check size={18} strokeWidth={2.4} />}{buttonName(edition)}</button>)}
       </div>
       <section className="hadithDuas storySources">
       <h2>In the Quran</h2>
@@ -54,18 +61,18 @@ export function Name({ index, rows, openVerse, openHadith, close, go }) {
         {!ayah && <p>The Quran does not use this word as a name. This ayah speaks of the same meaning.</p>}
         <div className="passageAyah">
           <p lang="ar" dir="rtl">{verse[0]}</p>
-          {has("English") && <p lang="en">{plain(verse[1])}</p>}
-          {has("Urdu") && <Urdu>{plain(verse[2])}</Urdu>}
+          {has("English") && <Meaning>{plain(verse[1])}</Meaning>}
+          {has("Urdu") && <SecondMeaning>{plain(verse[2])}</SecondMeaning>}
           <button className="citation" onClick={() => openVerse(...place)}><BookOpen size={16} /> Read {surahs[place[0] - 1]} {place.join(":")}</button>
         </div>
-        {languages.length > 0 && <h2>Tafsir</h2>}
-        {has("English") && <Translation verse={place.join(":")} />}
-        {has("Urdu") && <Translation verse={place.join(":")} urdu />}
+        {books.length > 0 && <h2>Tafsir</h2>}
+        {inEnglish && <Translation verse={place.join(":")} />}
+        {inUrdu && <Translation verse={place.join(":")} urdu />}
       </> : <p>This name comes from the hadith list. The Quran does not use it as a name.</p>}
       <h2>In the hadith</h2>
-      {hadith && <Report key={name} book={hadith[0]} number={hadith[1]} note="A hadith with this meaning" {...{ languages, openHadith }} />}
-      <Report book="tirmidhi" number="3507" note="The list with this name, graded weak" {...{ languages, openHadith }} />
-      <Report book="tirmidhi" number="3506" note="Allah has ninety-nine names, graded sahih" {...{ languages, openHadith }} />
+      {hadith && <Report key={name} book={hadith[0]} number={hadith[1]} note="A hadith with this meaning" {...{ languages: books, openHadith }} />}
+      <Report book="tirmidhi" number="3507" note="The list with this name, graded weak" {...{ languages: books, openHadith }} />
+      <Report book="tirmidhi" number="3506" note="Allah has ninety-nine names, graded sahih" {...{ languages: books, openHadith }} />
       </section>
       <nav className="storyControls" aria-label="Names">
         <button aria-label="Previous name" disabled={!index} onClick={() => go(index - 1)}><ChevronLeft /></button>

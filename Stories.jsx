@@ -7,7 +7,7 @@ import { prophets, seerah } from "./prophets.js";
 import { closeQuote } from "./duas.js";
 import { unpack } from "./library-data.js";
 import { Originals } from "./Learning.jsx";
-import { Urdu } from "./Urdu.jsx";
+import { Meaning, SecondMeaning } from "./QuranTranslation.jsx";
 import { companions, passages, prophetReports, seerahReports } from "./story-sources.js";
 import names from "./tools/surah-names.json" with { type: "json" };
 
@@ -20,7 +20,7 @@ function Quote({ reference, rows, openVerse }) {
     <div className="storyVerse">
       {verse && <blockquote>
         <p lang="ar" dir="rtl">{verse[0]}</p>
-        <p>{verse[1].replace(/\[\d+\]/g, "")}</p>
+        <Meaning>{verse[1].replace(/\[\d+\]/g, "")}</Meaning>
       </blockquote>}
       <button className="citation" onClick={() => openVerse(surah, ayah)}><BookOpen size={16} /> Read {label(reference)}</button>
     </div>
@@ -37,8 +37,8 @@ function Passage({ range, rows, openVerse }) {
       {shown && rows[surah - 1]?.slice(first - 1, last).map(([arabic, english, urdu], i) => (
         <div className="passageAyah" key={i}>
           <p lang="ar" dir="rtl">{arabic}</p>
-          <p><sup>{first + i}</sup> {english.replace(/\[\d+\]/g, "")}</p>
-          <Urdu>{urdu.replace(/\[\d+\]/g, "")}</Urdu>
+          <Meaning><sup>{first + i}</sup> {english.replace(/\[\d+\]/g, "")}</Meaning>
+          <SecondMeaning>{urdu.replace(/\[\d+\]/g, "")}</SecondMeaning>
         </div>
       ))}
       <button className="citation" onClick={() => openVerse(surah, first)}><BookOpen size={16} /> Read in the Quran</button>

@@ -1,5 +1,6 @@
 import GlassBar from "./GlassBar.jsx";
 import { modes } from "./learning-modes.js";
+import { Meaning, SecondMeaning } from "./QuranTranslation.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Mic, RotateCcw, Search, Square, X } from "lucide-react";
 import { fold } from "./text-normalization.js";
@@ -9,7 +10,6 @@ import { readProfilePreference } from "./preferences.js";
 import { setStorage } from "./app-storage.js";
 import Qaida from "./Qaida.jsx";
 import { useTajweed } from "./QuranText.jsx";
-import { Urdu } from "./Urdu.jsx";
 import VerseStudy, { ColourKey, coloured } from "./VerseStudy.jsx";
 import Tajweed from "./Tajweed.jsx";
 import { useBack } from "./back.js";
@@ -244,8 +244,8 @@ function Memorise({ rows }) {
       )}
       {shown.includes("Translation") && (
         <div className="memoriseMeaning">
-          <p lang="en">{rows[surah][ayah][1]}</p>
-          <Urdu>{rows[surah][ayah][2]}</Urdu>
+          <Meaning>{rows[surah][ayah][1]}</Meaning>
+          <SecondMeaning>{rows[surah][ayah][2]}</SecondMeaning>
         </div>
       )}
     </section>

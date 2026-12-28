@@ -54,6 +54,13 @@ try {
   // A new install asks how to read before Today, once.
   await page.getByRole("heading", { name: "Your offline library" }).waitFor();
   assert.equal(await page.getByRole("navigation").count(), 0);
+  // Two languages are chosen here. Choosing the second one first swaps them.
+  const [first, second] = ["First language", "Second language"].map((name) => page.getByLabel(name, { exact: true }));
+  assert.deepEqual([await first.inputValue(), await second.inputValue()], ["english_rwwad", "urdu_junagarhi"]);
+  await first.selectOption("urdu_junagarhi");
+  assert.equal(await second.inputValue(), "english_rwwad");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/welcome-two.png" });
+  await second.selectOption("");
   await page.getByRole("button", { name: "Roman Urdu" }).click();
   await page.getByRole("button", { name: "Dark" }).click();
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/welcome.png" });
@@ -65,7 +72,9 @@ try {
   const chosen = await page.evaluate(() => JSON.parse(localStorage.getItem("ilmshelf.state.v1")));
   assert.equal(chosen["nur.urdu"], '"Roman"');
   assert.equal(chosen["nur.lessonLanguage"], '"Roman"');
-  assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "urdu"]);
+  assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "english"]);
+  assert.deepEqual(JSON.parse(chosen["nur.translations"]), { main: "urdu_junagarhi", second: "" });
+  assert.equal(chosen["nur.tafsir"], '"text-tafheem"');
   assert.equal(chosen.appearance, '"Dark"');
   // Everything about downloads is in Books.
   assert.equal(await page.getByText("Full search not downloaded", { exact: true }).count(), 0);

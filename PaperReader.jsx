@@ -343,7 +343,7 @@ export function PaperBook({ title, source, start, onPlace, isMarked, toggleMark,
         <div className="paperWindow" style={{ insetInline: side }} dir={rtl ? "rtl" : "ltr"}>
           <div ref={flow} className="paperFlow" style={{ columnWidth: column, columnGap: gap, fontSize: settings.size, lineHeight: spacing[settings.gap], transform: `translateX(${(rtl ? 1 : -1) * at.page * step}px)` }}>
             {open.parts[at.part].map(({ text, lang, head, runs }, i) =>
-              runs ? <span key={i} lang={lang} dir="rtl">{text}</span> : head ? <h2 key={i} lang={lang}>{text}</h2> : <p key={i} lang={lang} dir={lang === "en" || lang === "ur-Latn" ? "ltr" : "rtl"}>{text}</p>)}
+              runs ? <span key={i} lang={lang} dir="rtl">{text}</span> : head ? <h2 key={i} lang={lang}>{text}</h2> : <p key={i} lang={lang} dir={["ar", "ur", "fa"].includes(lang) ? "rtl" : "ltr"}>{text}</p>)}
           </div>
         </div>
       )}

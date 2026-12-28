@@ -372,7 +372,7 @@ public class QuranVoice extends Plugin {
     public void speak(PluginCall call) {
         String text = call.getString("text", "");
         String language = call.getString("language", "");
-        if (text.trim().isEmpty() || !(language.equals("en") || language.equals("ur"))) {
+        if (text.trim().isEmpty() || !language.matches("[a-z]{2,3}")) {
             call.reject("No translation to play.");
             return;
         }
@@ -464,15 +464,16 @@ public class QuranVoice extends Plugin {
     private void play(String text, String language, String chosen, float rate) {
         // Without a choice, English follows the region of the phone.
         Locale phone = Locale.getDefault();
-        int available = speech.setLanguage(language.equals("ur") ? new Locale("ur", "PK") : phone.getLanguage().equals("en") ? phone : Locale.UK);
+        int available = speech.setLanguage(language.equals("ur") ? new Locale("ur", "PK") : phone.getLanguage().equals(language) ? phone
+            : language.equals("en") ? Locale.UK : new Locale(language));
         if (available < TextToSpeech.LANG_AVAILABLE && language.equals("en")) available = speech.setLanguage(Locale.UK);
         if (available < TextToSpeech.LANG_AVAILABLE) {
-            finishSpeaking("Install the " + (language.equals("ur") ? "Urdu" : "English")
+            finishSpeaking("Install the " + new Locale(language).getDisplayLanguage(Locale.ENGLISH)
                 + " voice in your phone’s text-to-speech settings.");
             return;
         }
         Set<Voice> all = chosen.isEmpty() ? null : speech.getVoices();
-        if (all != null) for (Voice voice : all) if (voice.getName().equals(chosen)) speech.setVoice(voice);
+        if (all != null) for (Voice voice : all) if (voice.getName().equals(chosen) && voice.getLocale().getLanguage().equals(language)) speech.setVoice(voice);
         speech.setSpeechRate(rate);
         speech.setAudioAttributes(sound());
         String id = Long.toString(System.nanoTime());

@@ -1,6 +1,7 @@
 import { setStorage } from "../../app-storage.js";
 import { readProfilePreference } from "../../preferences.js";
 import { scoped } from "../../profiles.js";
+import { secondTranslation } from "../../translations.js";
 
 const key = "quran.lens";
 const defaults = {
@@ -12,7 +13,8 @@ const allowed = {
   place: ["top", "middle", "bottom"], window: ["glass", "solid"],
 };
 export function readLensSettings() {
-  const saved = readProfilePreference(scoped, key, {});
+  const saved = { ...readProfilePreference(scoped, key, {}) };
+  if (!secondTranslation()) saved.language = "English"; // the first translation
   return Object.fromEntries(Object.entries(defaults).map(([name, fallback]) =>
     [name, (allowed[name] ? allowed[name].includes(saved[name]) : typeof saved[name] === typeof fallback) ? saved[name] : fallback]));
 }

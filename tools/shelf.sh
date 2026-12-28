@@ -10,6 +10,8 @@ python3 tools/books.py
 python3 tools/editions.py
 python3 tools/research.py
 python3 tools/reading.py
+python3 tools/translations.py
+python3 tools/hadeethenc.py
 
 # The search index must be rebuilt last so it matches the catalog and texts above.
 model=https://huggingface.co/minishlab/potion-multilingual-128M/resolve/73908c3438cf03b6a01bcb9611d62b23d0726f08
