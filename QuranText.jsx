@@ -1,4 +1,5 @@
 import { UrduWords, useUrdu } from "./Urdu.jsx";
+import { inLanguage, mainTranslation, secondTranslation } from "./translations.js";
 import React, { useEffect, useState } from "react";
 import { Bookmark, BookOpenText, Languages, Share2, X } from "lucide-react";
 import names from "./tools/surah-names.json";
@@ -39,11 +40,12 @@ export function passages(rows) {
 /** A whole surah as running text. Only the first language carries `data-ayah`. */
 export function SurahText({ rows, basmala, at, options, colours, picked, opened, pick }) {
   const { words } = useUrdu();
-  const shown = [["arabic", 0, "ar"], ["english", 1, "en"], ["urdu", 2, words ? "ur-Latn" : "ur"]]
-    .filter(([name]) => name === "arabic" || options.includes(name));
-  const ayah = (i, column, lead) => {
+  const own = (name, column, edition) => edition && options.includes(name)
+    ? [[name, column, edition.lang === "ur" && words ? { lang: "ur-Latn", dir: "ltr" } : inLanguage(edition)]] : [];
+  const shown = [["arabic", 0, { lang: "ar", dir: "rtl" }], ...own("english", 1, mainTranslation()), ...own("urdu", 2, secondTranslation())];
+  const ayah = (i, column, lead, lang) => {
     const n = i + 1;
-    const text = !column && colours?.[i]?.[0]?.length ? coloured(colours[i][0]) : column === 2 && words ? <UrduWords text={rows[i][2]} words={words} /> : rows[i][column];
+    const text = !column && colours?.[i]?.[0]?.length ? coloured(colours[i][0]) : lang === "ur-Latn" ? <UrduWords text={rows[i][column]} words={words} /> : rows[i][column];
     return (
       <span
         key={n}
@@ -55,7 +57,7 @@ export function SurahText({ rows, basmala, at, options, colours, picked, opened,
         className={"bookAyah" + (picked === n ? " picked" : "")}
         onClick={() => pick(picked === n ? null : n)}
       >
-        {column === 1 || (column === 2 && words) ? <><sup className="ayahNumber">{n}</sup>{text} </> : <>{text} <span className="ayahMark" aria-hidden="true">﴿{digits(n)}﴾</span> </>}
+        {!["ar", "ur"].includes(lang) ? <><sup className="ayahNumber">{n}</sup>{text} </> : <>{text} <span className="ayahMark" aria-hidden="true">﴿{digits(n)}﴾</span> </>}
       </span>
     );
   };
@@ -70,9 +72,9 @@ export function SurahText({ rows, basmala, at, options, colours, picked, opened,
       </div>
       {(shown.length > 1 ? passages(rows) : [rows.map((_, i) => i)]).map((group) => (
         <div className="passage" key={group[0]}>
-          {shown.map(([name, column, lang], lead) => (
-            <p key={name} className="bookText" lang={lang} dir={lang === "en" || lang === "ur-Latn" ? "ltr" : "rtl"}>
-              {group.map((i) => ayah(i, column, !lead))}
+          {shown.map(([name, column, language], lead) => (
+            <p key={name} className="bookText" {...language}>
+              {group.map((i) => ayah(i, column, !lead, language.lang))}
             </p>
           ))}
         </div>

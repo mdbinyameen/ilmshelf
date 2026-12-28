@@ -1,4 +1,5 @@
-import { Urdu } from "../../Urdu.jsx";
+import { Translated } from "../../QuranTranslation.jsx";
+import { translationFor } from "../../translations.js";
 import React, { useEffect, useState } from "react";
 import { Camera, Glasses as GlassesIcon, Mic, Square, Volume2, VolumeX, X } from "lucide-react";
 import DeviceCard, { GlassesArt } from "../../DeviceArt.jsx";
@@ -20,7 +21,7 @@ export function GlassesView({ verse, settings, status, listening, toggleListenin
       {verse ? (
         <div className="glassesWords">
           {settings.arabic && <div lang="ar" dir="rtl">{verse.arabic}</div>}
-          {settings.language === "Urdu" ? <Urdu as="div">{verse.urdu}</Urdu> : <div lang="en">{verse.english}</div>}
+          <Translated as="div" edition={translationFor(settings.language)}>{settings.language === "Urdu" ? verse.urdu : verse.english}</Translated>
           <small>{names[verse.surah - 1]} {verse.surah}:{verse.ayah}</small>
         </div>
       ) : <div className="glassesWords"><small>{listening || reading ? status : "Start the camera or listen to a recitation. The translation shows here."}</small></div>}

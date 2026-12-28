@@ -1,4 +1,5 @@
 import { daily, dayNumber, groups } from "./content.js";
+import { credit, mainTranslation } from "./translations.js";
 import names from "./tools/surah-names.json" with { type: "json" };
 export const anniversaries = (d) =>
   groups[3]
@@ -95,5 +96,5 @@ export function fullAyah(card, rows) {
   const verse = rows?.[surah - 1]?.[ayah - 1];
   if (!verse) return card;
   const [ar, text, ur] = verse;
-  return { ...card, ar, text, ur, translation: "QuranEnc · Rowwad Translation Center" };
+  return { ...card, ar, text, ur, translation: credit(mainTranslation()) };
 }

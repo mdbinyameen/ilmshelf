@@ -1,0 +1,20 @@
+[
+  {"key": "english_rwwad", "lang": "en", "name": "English", "language": "English", "by": "Rowwad Translation Center", "version": "1.0.22", "from": "QuranEnc.com"},
+  {"key": "english_saheeh", "lang": "en", "name": "English", "language": "English", "by": "Saheeh International", "version": "1.1.2", "from": "QuranEnc.com"},
+  {"key": "english_hilali_khan", "lang": "en", "name": "English", "language": "English", "by": "Hilali and Khan", "version": "1.1.3", "from": "QuranEnc.com"},
+  {"key": "bengali_rwwad", "lang": "bn", "name": "বাংলা", "language": "Bengali", "by": "Rowwad Translation Center", "version": "1.1.4", "from": "QuranEnc.com"},
+  {"key": "chinese_suliman", "lang": "zh", "name": "中文", "language": "Chinese", "by": "Muhammad Makeen, reviewed by Muhammad Sulaiman", "version": "1.0.8", "from": "QuranEnc.com"},
+  {"key": "french_rashid", "lang": "fr", "name": "Français", "language": "French", "by": "Rachid Maach", "version": "1.0.6", "from": "QuranEnc.com"},
+  {"key": "german_bubenheim", "lang": "de", "name": "Deutsch", "language": "German", "by": "Frank Bubenheim", "version": "1.1.6", "from": "QuranEnc.com"},
+  {"key": "hausa_gummi", "lang": "ha", "name": "Hausa", "language": "Hausa", "by": "Abu Bakr Gumi", "version": "1.2.3", "from": "QuranEnc.com"},
+  {"key": "hindi_omari", "lang": "hi", "name": "हिन्दी", "language": "Hindi", "by": "Azizul Haq al-Omari", "version": "1.1.5", "from": "QuranEnc.com"},
+  {"key": "indonesian_affairs", "lang": "id", "name": "Bahasa Indonesia", "language": "Indonesian", "by": "Ministry of Religious Affairs", "version": "1.0.1", "from": "QuranEnc.com"},
+  {"key": "japanese_saeedsato", "lang": "ja", "name": "日本語", "language": "Japanese", "by": "Saeed Sato", "version": "1.0.13", "from": "QuranEnc.com"},
+  {"key": "malayalam_kunhi", "lang": "ml", "name": "മലയാളം", "language": "Malayalam", "by": "Abdul Hamid Haidar and Kunhi Muhammad", "version": "1.0.3", "from": "QuranEnc.com"},
+  {"key": "persian_ih", "lang": "fa", "name": "فارسی", "language": "Persian", "by": "Rowwad Translation Center", "version": "1.1.3", "from": "QuranEnc.com", "rtl": true},
+  {"key": "spanish_garcia", "lang": "es", "name": "Español", "language": "Spanish", "by": "Isa Garcia", "version": "1.0.3", "from": "QuranEnc.com"},
+  {"key": "tamil_baqavi", "lang": "ta", "name": "தமிழ்", "language": "Tamil", "by": "Abdulhamid Baqavi", "version": "1.0.1", "from": "QuranEnc.com"},
+  {"key": "turkish_shahin", "lang": "tr", "name": "Türkçe", "language": "Turkish", "by": "Ali Özek and others", "version": "1.0.1", "from": "QuranEnc.com"},
+  {"key": "urdu_junagarhi", "lang": "ur", "name": "اردو", "language": "Urdu", "by": "Muhammad Junagarhi", "version": "1.1.3", "from": "QuranEnc.com", "rtl": true},
+  {"key": "urdu_jalandhry", "lang": "ur", "name": "اردو", "language": "Urdu", "by": "Fateh Muhammad Jalandhry", "version": "", "from": "Tanzil.net", "rtl": true}
+]

@@ -1,38 +1,39 @@
-import React, { lazy, Suspense, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { currentPlace, placeProblem } from "./location.js";
 import { MapPin } from "lucide-react";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import { writeStorage } from "./app-storage.js";
 import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
-import { chooseUrdu } from "./Urdu.jsx";
+import { FirstLanguage, SecondLanguage, useTranslationsKey } from "./QuranTranslation.jsx";
+import { mainTranslation, secondTranslation } from "./translations.js";
+import { ScriptButtons, useUrdu } from "./Urdu.jsx";
 import RestoreBackup from "./RestoreBackup.jsx";
 import "./welcome.css";
 
 const Permissions = lazy(() => import("./Permissions.jsx"));
 
-// What each answer sets: the Quran's languages, a book's language, and the lessons.
-const reading = {
-  Both: { label: "English + اردو", quran: ["ayah", "english", "urdu"], book: "Both", lessons: "English" },
-  English: { label: "English", quran: ["ayah", "english"], book: "English", lessons: "English" },
-  Urdu: { label: "اردو", quran: ["ayah", "urdu"], book: "Urdu", lessons: "Urdu", urdu: "Urdu", tafsir: "text-tafheem" },
-  Roman: { label: "Roman Urdu", quran: ["ayah", "urdu"], book: "Urdu", lessons: "Roman", urdu: "Roman", tafsir: "text-tafheem" },
-};
-const names = { Both: "English and Urdu", Urdu: "Urdu" };
 const save = (values) => writeStorage(Object.fromEntries(
   Object.entries(values).map(([key, value]) => [scoped(key), JSON.stringify(value)]),
 )).catch(() => {}); // app-storage.js reports a failed save
 
 /** Shown once after a new install. Every answer is optional and can be changed later. */
 export default function Welcome({ mode, setMode, done, onRestore }) {
-  const [language, setLanguage] = useState("Both");
   const [place, setPlace] = useState("");
-  function choose(id) {
-    const { quran, book, lessons, urdu = "Urdu", tafsir = "ibn" } = reading[id];
-    setLanguage(id);
-    chooseUrdu(urdu);
-    save({ "nur.quranOptions": quran, "nur.language": book, "nur.lessonLanguage": lessons, "nur.tafsir": tafsir });
-  }
+  const chosen = useTranslationsKey(), { script } = useUrdu(), first = useRef(chosen + script);
+  const languages = [mainTranslation(), secondTranslation()].filter(Boolean).map(({ lang }) => lang);
+  const urdu = languages.includes("ur"), english = languages.includes("en");
+  // Hadith, tafsir and lessons are in English and Urdu. Those who read Urdu and not English get the Urdu ones.
+  useEffect(() => {
+    if (first.current === chosen + script) return;
+    first.current = "";
+    save({
+      "nur.quranOptions": ["ayah", "english", ...(languages[1] ? ["urdu"] : [])],
+      "nur.language": urdu ? (english ? "Both" : "Urdu") : "English",
+      "nur.lessonLanguage": urdu && !english ? script : "English",
+      "nur.tafsir": urdu && !english ? "text-tafheem" : "ibn",
+    });
+  }, [chosen, script]);
   async function locate() {
     setPlace("Finding location…");
     try {
@@ -57,13 +58,13 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
         </details>
       </section>
       <section>
-        <h2 id="welcome-language">I want to read in</h2>
-        <div className="welcomeLanguages" role="group" aria-labelledby="welcome-language">
-          {Object.entries(reading).map(([id, { label }]) => (
-            <button key={id} aria-label={names[id]} aria-pressed={id === language} onClick={() => choose(id)}>{label}</button>
-          ))}
+        <h2>I want to read in</h2>
+        <div className="translationChoice">
+          <label>First language <FirstLanguage label="First language" /></label>
+          <label>Second language <SecondLanguage label="Second language" /></label>
         </div>
-        <p>The Quran is always shown in Arabic too.</p>
+        {urdu && <ScriptButtons />}
+        <p>The Quran is always shown in Arabic too. It can be read in 15 languages, and so can the selected hadith. Other books are in English and Urdu.</p>
       </section>
       <section>
         <h2 id="welcome-theme">Theme</h2>

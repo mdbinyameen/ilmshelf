@@ -39,6 +39,12 @@ export function useUrdu() {
 /** For text that leaves the page, such as sharing. */
 export const urduText = (text) => (current() === "Roman" && words ? toRoman(text, words) : text);
 
+/** Words of a translation for a shared picture, with their language. */
+export function wordsToShare(text, { lang }) {
+  const words = lang === "ur" ? urduText(text) : text;
+  return { text: words, lang: lang === "ur" && !/[\u0621-\u064a]/.test(words) ? "en" : lang };
+}
+
 /** `joined` text carries on a sentence, so it does not start with a capital letter. */
 export function UrduWords({ text, words, joined }) {
   const pieces = useMemo(() => {
@@ -50,19 +56,24 @@ export function UrduWords({ text, words, joined }) {
 }
 export function Urdu({ as: Tag = "p", children, ...rest }) {
   const { words } = useUrdu();
-  if (!words || typeof children !== "string") return <Tag lang="ur" dir="rtl" {...rest}>{children}</Tag>;
-  return <Tag lang="ur-Latn" dir="ltr" {...rest}><UrduWords text={children} words={words} /></Tag>;
+  if (!words) return <Tag lang="ur" dir="rtl" {...rest}>{children}</Tag>;
+  return <Tag lang="ur-Latn" dir="ltr" {...rest}>{React.Children.map(children, (part) => typeof part === "string" && part.trim() ? <UrduWords text={part} words={words} /> : part)}</Tag>;
 }
-export function UrduChoice() {
+export function ScriptButtons() {
   const { script } = useUrdu();
   return (
-    <section>
-      <h2>Urdu</h2>
-      <div className="themes">
+      <div className="themes" role="group" aria-label="Urdu script">
         {[["Urdu", "اردو"], ["Roman", "Roman Urdu"]].map(([id, label]) => (
           <button key={id} lang={id === "Urdu" ? "ur" : undefined} aria-label={id === "Urdu" ? "Urdu letters" : "Roman Urdu"} aria-pressed={script === id} onClick={() => chooseUrdu(id)}>{label}</button>
         ))}
       </div>
+  );
+}
+export function UrduChoice() {
+  return (
+    <section>
+      <h2>Urdu</h2>
+      <ScriptButtons />
       <p className="urduNote">Roman Urdu writes the same Urdu words in English letters, in the Quran, hadith, tafsir and duas. The app does this itself, so some names and rare words may be misspelled. Scanned pages stay as they are.</p>
     </section>
   );

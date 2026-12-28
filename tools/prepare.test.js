@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -40,6 +40,9 @@ test("prebuild checks only the selected public tree, including its policy and pr
     "research/invocations.bin",
     "research/headings.bin",
     "quran/verses.json",
+    "hadith/selected/ar.bin",
+    "hadith/selected/topics.bin",
+    ...JSON.parse(readFileSync(new URL("./translations.json", import.meta.url))).map(({ key }) => "quran/translations/" + key + ".bin"),
     "quran/ur/1048.webp",
     "tafsir/text/114.bin",
   ])

@@ -1,4 +1,4 @@
-import { Urdu } from "./Urdu.jsx";
+import { Meaning, SecondMeaning } from "./QuranTranslation.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { BookOpen, CloudFog, CloudLightning, CloudRain, Compass, MoonStar, RefreshCw, Send, Sun, Sunset, Wind, X } from "lucide-react";
 import names from "./tools/surah-names.json";
@@ -44,8 +44,8 @@ export function Heart({ mood, rows, openAyah, close }) {
       <button className="heartBack" aria-label="Back to the usual feed" onClick={close}><X size={18} /> {name}</button>
       <h2 tabIndex={-1}>{words}</h2>
       <div className="heartArabic" lang="ar" dir="rtl">{arabic}</div>
-      <div className="heartMeaning">{english}</div>
-      <Urdu as="div" className="heartUrdu">{urdu}</Urdu>
+      <Meaning as="div" className="heartMeaning">{english}</Meaning>
+      <SecondMeaning as="div" className="heartUrdu">{urdu}</SecondMeaning>
       <div className="heartSource">Surah {names[surah - 1]} · {ref}{notes[ref] && <> · {notes[ref]}</>}</div>
       <div className="heartStep">{step}</div>
       <div className="heartPrivate">Only you see this. It is not saved.</div>

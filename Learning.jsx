@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { digital, unpack } from "./library-data";
 import { loadBook } from "./database";
 import { duaBooks, duaReports } from "./duas.js";
+import { mainTranslation } from "./translations.js";
 export const prayers = [
   [2, 127, "Acceptance"],
   [2, 128, "Submission"],
@@ -86,6 +87,8 @@ export function duaCards(rows) {
       title,
       ar,
       text,
+      lang: mainTranslation().lang,
+      rtl: mainTranslation().rtl,
       ur,
       source: "Quran " + s + ":" + v,
       url: "https://quran.com/" + s + "/" + v,

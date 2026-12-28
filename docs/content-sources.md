@@ -5,6 +5,8 @@ This page records where the content comes from.
 | Content | Source | Notes |
 | --- | --- | --- |
 | Quran text and meanings | [QuranEnc](https://quranenc.com) | Hafs Uthmani Arabic, Rowwad English v1.0.22 and Muhammad Junagarhi Urdu v1.1.3. Footnote markers are hidden |
+| More Quran translations | [QuranEnc](https://quranenc.com), and [Tanzil](https://tanzil.net/trans/) for Jalandhry | Listed with their versions in `tools/translations.json` and packed by `tools/translations.py`. The text is kept as published. The app hides the marks for notes, and the ayah numbers inside the text. QuranEnc asks for its name, the version, no changes and the latest version. Tanzil allows non-commercial use only. Nobody has reviewed how these languages look in the app |
+| Selected hadith | [HadeethEnc](https://hadeethenc.com) | Texts, gradings and explanations in 16 languages, packed by `tools/hadeethenc.py`, which keeps the version of every language. The words are kept as published. HadeethEnc allows offline copies and use in paid apps, if the texts are not changed, HadeethEnc.com is named, they stay free to read and no inappropriate advertisements are shown beside them. Nobody has reviewed how these languages look in the app |
 | Word meanings and Tajweed | [Quran.com API](https://api.quran.com) | English and Urdu word meanings |
 | Word grammar | [Quranic Arabic Corpus 0.4](https://corpus.quran.com) | GNU GPL. Keep `public/study/copyright.txt` with the data |
 | Numbered hadith | [Hadith API](https://github.com/fawazahmed0/hadith-api) | Six collections. Missing translations are marked |
