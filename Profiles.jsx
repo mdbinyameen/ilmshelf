@@ -3,6 +3,7 @@ import { TranslationChoice } from "./QuranTranslation.jsx";
 import React, { lazy, Suspense, useState } from "react";
 import { Check, CircleUserRound, Trash2 } from "lucide-react";
 import ProblemReport from "./ProblemReport.jsx";
+import { UsageChoice } from "./UsageChoice.jsx";
 import ProfileData from "./ProfileData.jsx";
 import { active, profiles } from "./profiles.js";
 
@@ -90,6 +91,7 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, d
       <TranslationChoice />
       <UrduChoice />
       <Suspense><Permissions /></Suspense>
+      <UsageChoice />
       <ProblemReport />
     </main>
   );

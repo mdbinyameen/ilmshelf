@@ -23,9 +23,13 @@ def main():
     for marker in ("ACTIVITY_RECOGNITION", "FOREGROUND_SERVICE_HEALTH", "FOREGROUND_SERVICE_SPECIAL_USE"):
         if marker not in wear_manifest:
             errors.append(f"Wear manifest lost {marker}")
+    # The merged manifest would otherwise carry the advertising ID and start Firebase before the reader has answered.
+    for name in ("com.google.android.gms.permission.AD_ID", "com.google.firebase.provider.FirebaseInitProvider"):
+        if not re.search(re.escape(name) + r'"[^>]*tools:node="remove"', phone_manifest):
+            errors.append(f"phone manifest must remove {name}")
     if "BODY_SENSORS" in wear_manifest or "health connect" in wear_manifest.lower():
         errors.append("Wear manifest declares an unreviewed body-sensor/Health Connect permission")
-    for marker in ("openstreetmap", "physical activity", "health services", "heart-rate"):
+    for marker in ("openstreetmap", "physical activity", "health services", "heart-rate", "google analytics"):
         if marker not in privacy:
             errors.append(f"privacy notice is missing the required disclosure: {marker}")
     if "MAX_CLOCK_SKEW_MS" not in live_prayer or "Ignored invalid live prayer update" not in live_prayer:
