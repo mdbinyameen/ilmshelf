@@ -1,5 +1,5 @@
-import React from "react";
-import { Bookmark, ChevronRight, CircleUserRound, LibraryBig, Shield, Watch, X, CircleDot, GraduationCap, Route, ScanSearch } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowLeft, Bookmark, ChevronRight, FileText, Info, CircleUserRound, LibraryBig, Shield, Watch, X, CircleDot, GraduationCap, Route, ScanSearch } from "lucide-react";
 
 const all = [
   // The last name is the short one for the rail.
@@ -15,9 +15,12 @@ const all = [
 export const pages = (hasWatch, inHeadset) => all.filter(([, page]) => (page !== 9 || hasWatch) && (page !== 14 || inHeadset));
 
 export default function AppMenu({ drawer, readerName, hasWear, inHeadset, openDrawerPage }) {
+  const [about, setAbout] = useState(false);
+  const read = (page) => () => window.location.assign("./" + page);
   return (
     <dialog
       ref={drawer}
+      onClose={() => setAbout(false)}
       className="homeDrawer"
       aria-label="IlmShelf menu"
       onClick={(e) => {
@@ -38,6 +41,16 @@ export default function AppMenu({ drawer, readerName, hasWear, inHeadset, openDr
           <X size={20} />
         </button>
       </div>
+      {about ? <>
+        <button autoFocus onClick={() => setAbout(false)}><ArrowLeft /> Menu</button>
+        <div className="aboutApp">
+          <h2>About this app</h2>
+          <p>IlmShelf {__APP_VERSION__}, by BM Tech Studios. Free, with no ads and no account.</p>
+        </div>
+        <button onClick={read("privacy.html")}><Shield /> Privacy policy</button>
+        <button onClick={read("sources.html")}><LibraryBig /> Sources and licences</button>
+        <button onClick={read("licenses/software.html")}><FileText /> Software licences</button>
+      </> : <>
       <button
         aria-label="Profiles"
         className="drawerProfile onRail"
@@ -55,12 +68,8 @@ export default function AppMenu({ drawer, readerName, hasWear, inHeadset, openDr
         </button>
       ))}
       <hr />
-      <button onClick={() => window.location.assign("./privacy.html")}>
-        <Shield /> Privacy policy
-      </button>
-      <button onClick={() => window.location.assign("./sources.html")}>
-        <Shield /> Sources and licences
-      </button>
+      <button onClick={() => setAbout(true)}><Info /> About this app</button>
+      </>}
     </dialog>
   );
 }

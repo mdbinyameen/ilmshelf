@@ -1,17 +1,20 @@
 import { get, loadBook } from "./database.js";
 import { unzip } from "./packaged-file.js";
+import { corrected } from "./corrections.js";
 import { quranMarks } from "./quran-marks.js";
 import { mainTranslation, plainAyah, secondTranslation, setTranslations } from "./translations.js";
 export async function unpack(path, signal) {
-  return JSON.parse(new TextDecoder().decode(await unzip(await get(path, signal))));
+  return corrected(path, JSON.parse(new TextDecoder().decode(await unzip(await get(path, signal)))));
 }
+/** The Quran as packed: [Arabic, English, Urdu] for every ayah. */
+export const packedQuran = async (signal) => corrected("/quran/verses.json", await (await get("/quran/verses.json", signal)).json());
 export const digital = (n, signal) =>
   unpack("/tafsir/text/" + n + ".bin", signal);
 const packaged = { english_rwwad: 1, urdu_junagarhi: 2 }; // their columns in verses.json
 /** Every ayah as [Arabic, first translation, second translation], as the reader chose them. With no second one its text is empty. */
 export async function quran(signal) {
   let chosen = [mainTranslation(), secondTranslation()];
-  const verses = get("/quran/verses.json", signal).then((r) => r.json());
+  const verses = packedQuran(signal);
   const others = await Promise.all(chosen.map((edition) => !edition || packaged[edition.key] ? null : unpack("/quran/translations/" + edition.key + ".bin", signal))).catch((error) => {
     if (signal?.aborted) throw error;
     console.warn("The chosen translation could not be opened", error);

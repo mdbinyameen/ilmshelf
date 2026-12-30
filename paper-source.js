@@ -1,4 +1,6 @@
-import { mainTranslation, secondTranslation } from "./translations.js";
+import { gradeLine } from "./hadith-grade.js";
+import { credit, mainTranslation, secondTranslation } from "./translations.js";
+import { missingTafsir, mokhtasar } from "./mokhtasar.js";
 import { digital, quran, unpack, versePlace, volumeDb } from "./library-data.js";
 import { urduText } from "./Urdu.jsx";
 import { pieces } from "./paper-chunks.js";
@@ -47,6 +49,20 @@ export function paperSource(book, vi = 0, shown = []) {
     })),
     start: (place) => place.ayah || 1,
   };
+  if (book.kind === "mokhtasar") return {
+    rtl: Boolean(book.rtl),
+    chapters: names.map((title, i) => ({
+      title, holds: (place) => place.at === i + 1, place: (ayah) => ({ id: "quran", vi: 0, at: i + 1, ayah }),
+      load: async () => {
+        const [texts, ayahs] = await Promise.all([mokhtasar(book), quran()]);
+        return [{ text: title, head: true, lang: "en", at: 1 }, ...texts[i].flatMap((text, j) => [
+          { text: `${ayahs[i][j][0]} ﴿${j + 1}﴾`, lang: "ar", at: j + 1 },
+          ...(text ? text.split(/\n+/).map((part) => ({ text: part, lang: book.lang, at: j + 1 })) : [{ text: missingTafsir, lang: "en", at: j + 1 }]),
+        ]), { text: credit(book), lang: "en", at: texts[i].length }];
+      },
+    })),
+    start: (place) => place.ayah || 1,
+  };
   if (book.id === "ibn") return {
     chapters: names.map((title, i) => ({
       title, holds: (place) => place.at === i + 1, place: (at) => versePlace(book, i + 1, at),
@@ -82,10 +98,12 @@ export function paperSource(book, vi = 0, shown = []) {
     languages: translated ? ["English", "Urdu"] : undefined,
     chapters: chapter(async (from, to, language) => {
       const english = translated && language !== "Urdu" ? await unpack("/research/eng-" + volume.id + ".bin") : null;
+      const grades = translated && !/^(bukhari|muslim)$/.test(volume.id) ? await unpack("/research/grades-" + volume.id + ".bin") : {};
       return (await rowsBetween(book, volume, from, to, "number,urdu,arabic")).flatMap(([at, number, text, original]) => {
         const body = [...known(original, "ar", at), ...known(english ? english[number] : text, english ? "en" : translated ? "ur" : "ar", at)];
         return [{ text: translated ? "Hadith " + number : String(number), head: true, lang: "en", at },
-          ...(body.length ? body : [{ text: "This edition has no text for this number.", lang: "en", at }])];
+          ...(body.length ? body : [{ text: "This edition has no text for this number.", lang: "en", at }]),
+          ...(translated ? [{ text: gradeLine(book.title, grades[number]), lang: "en", at }] : [])];
       });
     }),
     start: ({ at }) => at,

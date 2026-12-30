@@ -1,3 +1,4 @@
+import Unreviewed from "./Unreviewed.jsx";
 import excludedEditions from "./excluded-editions.json";
 import AppMenu, { pages as menuPages } from "./AppMenu.jsx";
 import { useSpreadWidth } from "./page-turn.js";
@@ -30,6 +31,7 @@ import { watchProblems } from "./problem-log.js";
 import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { checkCorrections } from "./corrections.js";
 import {
   Menu,
   House,
@@ -1069,6 +1071,7 @@ function App() {
                             c.lang ? <Translated edition={{ lang: c.lang, rtl: c.rtl }}>{c.text}</Translated> : <p>{c.text}</p>
                           )}
                           {c.type === 1 && !c.exact && <small>Hadith summary</small>}
+                          {(c.type === 2 || c.type === 4) && (!quiz || picked) && !c.credit && <Unreviewed />}
                         </>
                       )}
                       {(c.type === 0 || c.ur ? secondTranslation() && (c.ur || translations[c.id]) : translations[c.id]) && (
@@ -1205,6 +1208,9 @@ function App() {
   );
 }
 watchProblems();
+// A failed check is tried again later. The packed texts always work.
+const keepCorrect = () => { if (document.visibilityState === "visible") checkCorrections().catch(() => {}); };
+document.addEventListener("visibilitychange", keepCorrect);
 const root = createRoot(document.getElementById("root"));
 // A device that does not answer must not hold the app back.
 const xrKnown = Promise.race([initializeXR().catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
@@ -1212,4 +1218,5 @@ Promise.all([initializeStorage(), xrKnown]).then(() => {
   initializeActiveProfile();
   readTranslations();
   root.render(<AppRecovery><App /></AppRecovery>);
+  keepCorrect();
 }).catch((error) => root.render(<Recovery reset={error instanceof DamagedStorage ? resetDamagedStorage : undefined} />));

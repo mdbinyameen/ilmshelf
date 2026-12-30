@@ -94,8 +94,39 @@ try {
   await p.locator('.bookText[lang="fr"]').first().waitFor();
   assert.deepEqual(await p.locator(".bookText").evaluateAll((all) => [...new Set(all.map(({ lang }) => lang))]), ["ar", "fr"]);
 
+  // The short tafsir follows the reader's language, can be changed, and says so where the publisher's text is wrong.
+  await p.goto("http://127.0.0.1:4194");
+  await p.getByRole("navigation").getByRole("button", { name: "Quran", exact: true }).click();
+  const openAyah = async (place) => {
+    await p.locator("main.books").getByRole("searchbox").first().fill(place);
+    await p.getByRole("button", { name: new RegExp("Read .* " + place) }).click();
+    await p.getByRole("button", { name: "Tafsir", exact: true }).click();
+  };
+  await openAyah("112:1");
+  const own = (lang) => p.locator(`.ayahTafsir p[lang="${lang}"]`).first(), more = p.getByLabel("Tafsir in another language");
+  await own("fr").waitFor();
+  assert.match(await own("fr").innerText(), /^Ô Messager, dis: Il est Allah/);
+  await p.getByText("QuranEnc · Tafsir Center for Quranic Studies, v1.0.0").waitFor();
+  assert.equal(await p.locator(".ayahTafsir").count(), 2);
+  await p.getByRole("group", { name: "Tafsir language" }).getByRole("button", { name: "English" }).click();
+  await p.locator(".ayahTafsir").nth(1).waitFor({ state: "detached" });
+  await shot("tafsir");
+  await more.selectOption("mokhtasar-fa");
+  await own("fa").waitFor();
+  assert.equal(await own("fa").getAttribute("dir"), "rtl");
+  await p.getByRole("button", { name: "Open Book view" }).or(p.getByRole("button", { name: /book view/i })).first().click();
+  await p.locator('.paperReader [lang="fa"]').filter({ visible: true }).first().waitFor();
+  await shot("tafsir-book");
+  await p.goto("http://127.0.0.1:4194");
+  await p.getByRole("navigation").getByRole("button", { name: "Quran", exact: true }).click();
+  await openAyah("62:2");
+  await more.selectOption("mokhtasar-zh");
+  await p.getByText(/^We found a mistake in the published tafsir of this ayah/).waitFor();
+  await more.selectOption("none");
+  await p.locator(".ayahTafsir h3", { hasText: "Kathir" }).waitFor(); // one tafsir always stays
+  await p.goto("http://127.0.0.1:4194");
+
   // Today still opens at once after the second language is left out.
-  await button("Today").first().click();
   await p.getByRole("button", { name: "Dua", exact: true }).click();
   await p.locator(".deck article").first().waitFor();
   await settings();

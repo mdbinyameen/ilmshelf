@@ -1,18 +1,19 @@
 # Content sources
 
-This page records where the content comes from.
+This page records where the content comes from. [Third-party notices](../THIRD_PARTY_NOTICES.md) says what each source allows, and which texts still need permission.
 
 | Content | Source | Notes |
 | --- | --- | --- |
 | Quran text and meanings | [QuranEnc](https://quranenc.com) | Hafs Uthmani Arabic, Rowwad English v1.0.22 and Muhammad Junagarhi Urdu v1.1.3. Footnote markers are hidden |
 | More Quran translations | [QuranEnc](https://quranenc.com), and [Tanzil](https://tanzil.net/trans/) for Jalandhry | Listed with their versions in `tools/translations.json` and packed by `tools/translations.py`. The text is kept as published. The app hides the marks for notes, and the ayah numbers inside the text. QuranEnc asks for its name, the version, no changes and the latest version. Tanzil allows non-commercial use only. Nobody has reviewed how these languages look in the app |
 | Selected hadith | [HadeethEnc](https://hadeethenc.com) | Texts, gradings and explanations in 16 languages, packed by `tools/hadeethenc.py`, which keeps the version of every language. The words are kept as published. HadeethEnc allows offline copies and use in paid apps, if the texts are not changed, HadeethEnc.com is named, they stay free to read and no inappropriate advertisements are shown beside them. Nobody has reviewed how these languages look in the app |
-| Word meanings and Tajweed | [Quran.com API](https://api.quran.com) | English and Urdu word meanings |
-| Word grammar | [Quranic Arabic Corpus 0.4](https://corpus.quran.com) | GNU GPL. Keep `public/study/copyright.txt` with the data |
-| Numbered hadith | [Hadith API](https://github.com/fawazahmed0/hadith-api) | Six collections. Missing translations are marked |
-| Ibn Kathir, English | [tafsir_api](https://github.com/spa5k/tafsir_api) | Abridged. Updated on 28 December 2026, after the source moved misplaced commentary in 17 ayahs |
-| Tafheem ul Quran, Urdu | [quran-ebook](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0) | A separate commentary, not a translation of Ibn Kathir |
-| Other Arabic hadith collections | [OpenITI](https://openiti.org/) | Musnad Ahmad, Al-Mustadrak, Mishkat al-Masabih and Musannaf Ibn Abi Shaybah (Shamela 9944), in Arabic |
+| Word meanings and Tajweed | [Quran.com API](https://api.quran.com) | English and Urdu word meanings, the word-by-word Arabic and the Tajweed marks. Quran data provided by Quran Foundation. Permission needed |
+| Word grammar | [Quranic Arabic Corpus 0.4](https://corpus.quran.com) | Its notice allows use with credit and a link. Its licence page names the GNU GPL. Keep `public/study/copyright.txt` with the data |
+| Numbered hadith | [Hadith API](https://github.com/fawazahmed0/hadith-api) | Six collections. Missing translations are marked. `tools/grades.py` packs its gradings. It has none for Bukhari and Muslim. Gradings that nearly always repeat al-Albani’s under another name are left out |
+| Ibn Kathir, English | [tafsir_api](https://github.com/spa5k/tafsir_api) | Abridged. Updated on 28 December 2026, after the source moved misplaced commentary in 17 ayahs. No licence is given for this text. Permission needed |
+| Al-Mukhtasar, short tafsir | [QuranEnc](https://quranenc.com) | Arabic and 11 other languages, listed in `tools/mokhtasar.json` and packed by `tools/mokhtasar.py`. Published by the Tafsir Center for Quranic Studies. Shown whole, on the same terms as the translations. QuranEnc has none in English, Urdu, German or Hausa. Nobody has reviewed how these languages look in the app |
+| Tafheem ul Quran, Urdu | [quran-ebook](https://github.com/zeeyado/quran-ebook/releases/tag/v0.10.0) | A separate commentary, not a translation of Ibn Kathir. Permission needed |
+| Other Arabic hadith collections | [OpenITI](https://openiti.org/) | Musnad Ahmad, Al-Mustadrak, Mishkat al-Masabih and Musannaf Ibn Abi Shaybah (Shamela 9944), in Arabic. CC BY-NC-SA 4.0, so non-commercial use only |
 | History events | [On This Day](https://history.muffinlabs.com/), from Wikipedia | A short list picked by hand in `history.json`. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Duas from hadith | The six collections of the Hadith API | Chosen by `tools/duas.mjs` and shown with their grade |
 | Fonts | [Literata](https://github.com/googlefonts/literata), [Figtree](https://github.com/erikdkennedy/figtree), [Amiri](https://github.com/aliftype/amiri) and [Noto Nastaliq Urdu](https://github.com/notofonts/nastaliq) | SIL Open Font License |
@@ -55,6 +56,7 @@ All are from QuranEnc.com except the Urdu of Jalandhry.
 | --- | --- | --- | --- |
 | Tafsir Ibn Kathir, English, abridged | Ismail ibn Kathir (died 774 AH) | Not named by the source | tafsir_api, from QUL (Tarteel) |
 | Tafheem ul Quran, Urdu | Abul A’la Maududi | Written in Urdu | quran-ebook, from the Quran.com API |
+| Al-Mukhtasar in Interpreting the Noble Quran, 12 languages | Tafsir Center for Quranic Studies | Not named by QuranEnc | QuranEnc.com |
 
 ### Hadith
 
@@ -82,11 +84,13 @@ Qaida (`qaida.js`), Tajweed lessons (`tajweed.js`), their Urdu (`lesson-urdu.js`
 
 ## Corrections to the sources
 
-`tools/text-corrections.json` lists mistakes found in the source texts. Each was read against the Arabic. A translation that belongs to another hadith, or stops before the hadith, is hidden and the app says it is unavailable. This also covers the selected hadith and the extra Quran translations. It is not moved or rewritten. Stray code inside a text is removed. `tools/corrections.py` applies the list when the library is built, and to the word study and small collections kept in git.
+`tools/text-corrections.json` lists mistakes found in the source texts. Each was read against the Arabic. A translation that belongs to another hadith, or stops before the hadith, is hidden and the app says it is unavailable. So is a misprint that changes the meaning, such as Urdu (Jalandhry) 21:23, where a word for worship stands in place of the word for being questioned. This also covers the selected hadith, the extra Quran translations and Al-Mukhtasar. It is not moved or rewritten. Stray code inside a text is removed. `tools/corrections.py` applies the list when the library is built, and to the word study and small collections kept in git.
 
 The check of the Urdu hadith covered every entry that has Arabic and Urdu, but a computer picked the entries to read. Some mistakes may remain, most likely in Sahih Muslim.
 
 On 28 December 2026 every Quran translation, tafsir, hadith and word meaning was compared with a fresh copy from its source, word by word. They matched, apart from the corrections listed here and the 17 ayahs of Ibn Kathir that were then updated. A match shows that the app has the publisher's words. It does not show that a translation is right. A rough comparison of meaning between the languages then found the wrong texts in the Hausa Quran and the selected hadith. Others may remain. No scholar or native reader has reviewed them.
+
+On 29 December 2026 the whole comparison was run again with `tools/verify_texts.py`, for the Quran, translations, tafsir and word meanings. Everything matched, apart from the corrections listed here. Two more checks looked for texts on the wrong ayah: one compared their length across the languages, the other learned the vocabulary of each language from the ayahs around it. A person did not read every text. They found the ayahs now listed under `ayahs`, and the commentaries under `mokhtasar`. These checks find a text that is missing, cut short or moved. They rarely find a single wrong word.
 
 The Quran text itself is never changed. Its edition writes some tanwin marks with codes that only its own font draws correctly, so `quran-marks.js` shows the standard marks instead. A test compares every ayah.
 

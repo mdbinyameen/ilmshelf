@@ -54,6 +54,6 @@ if __name__ == "__main__":
         assert [len(chapter) for chapter in chapters] == lengths, f"{key} does not have the same ayahs"
         empty = [f"{i + 1}:{j + 1}" for i, chapter in enumerate(chapters) for j, text in enumerate(chapter) if not text.strip()]
         assert not empty, f"{key} has no text for {empty}"
-        data = gzip.compress(json.dumps(hide_ayahs(key, chapters), ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
+        data = gzip.compress(json.dumps(hide_ayahs(key, chapters, "Tanzil" if edition["from"] == "Tanzil.net" else "QuranEnc"), ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
         (out / f"{key}.bin").write_bytes(data)
         print(f"{key}: {len(data) // 1024} KB")

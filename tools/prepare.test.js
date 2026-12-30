@@ -45,6 +45,7 @@ test("prebuild checks only the selected public tree, including its policy and pr
     ...JSON.parse(readFileSync(new URL("./translations.json", import.meta.url))).map(({ key }) => "quran/translations/" + key + ".bin"),
     "quran/ur/1048.webp",
     "tafsir/text/114.bin",
+    ...JSON.parse(readFileSync(new URL("./mokhtasar.json", import.meta.url))).map(({ lang }) => "tafsir/mokhtasar/" + lang + ".bin"),
   ])
     put(name);
   assert.match(check().stderr, /Missing privacy.html/);

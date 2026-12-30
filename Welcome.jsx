@@ -7,6 +7,7 @@ import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { FirstLanguage, SecondLanguage, useTranslationsKey } from "./QuranTranslation.jsx";
 import { mainTranslation, secondTranslation } from "./translations.js";
+import { mokhtasarIn } from "./mokhtasar.js";
 import { ScriptButtons, useUrdu } from "./Urdu.jsx";
 import RestoreBackup from "./RestoreBackup.jsx";
 import "./welcome.css";
@@ -23,7 +24,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
   const chosen = useTranslationsKey(), { script } = useUrdu(), first = useRef(chosen + script);
   const languages = [mainTranslation(), secondTranslation()].filter(Boolean).map(({ lang }) => lang);
   const urdu = languages.includes("ur"), english = languages.includes("en");
-  // Hadith, tafsir and lessons are in English and Urdu. Those who read Urdu and not English get the Urdu ones.
+  // Hadith and lessons are in English and Urdu, and so are the two long tafsirs. Those who read Urdu and not English get the Urdu ones.
   useEffect(() => {
     if (first.current === chosen + script) return;
     first.current = "";
@@ -31,7 +32,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
       "nur.quranOptions": ["ayah", "english", ...(languages[1] ? ["urdu"] : [])],
       "nur.language": urdu ? (english ? "Both" : "Urdu") : "English",
       "nur.lessonLanguage": urdu && !english ? script : "English",
-      "nur.tafsir": urdu && !english ? "text-tafheem" : "ibn",
+      "nur.tafsir": english ? "ibn" : urdu ? "text-tafheem" : languages.some(mokhtasarIn) ? "none" : "ibn",
     });
   }, [chosen, script]);
   async function locate() {
@@ -64,7 +65,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
           <label>Second language <SecondLanguage label="Second language" /></label>
         </div>
         {urdu && <ScriptButtons />}
-        <p>The Quran is always shown in Arabic too. It can be read in 15 languages, and so can the selected hadith. Other books are in English and Urdu.</p>
+        <p>The Quran is always shown in Arabic too. It can be read in 15 languages, and so can the selected hadith. A short tafsir is in 12 languages. Other books are in English and Urdu.</p>
       </section>
       <section>
         <h2 id="welcome-theme">Theme</h2>

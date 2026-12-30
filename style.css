@@ -906,3 +906,6 @@ html[data-theme="Dark"] {
 .crashNotice p { flex: 1 1 100%; margin: 0; }
 .sendQuestion { margin: 12px 0; }
 .sendQuestion a { display: block; padding: 12px 0; }
+.unreviewed { display: block; }
+#root .heart .unreviewed { color: inherit; }
+.hadithGrade { font-size: .9rem; }

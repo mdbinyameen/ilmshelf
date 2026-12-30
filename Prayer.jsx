@@ -641,19 +641,21 @@ function Nearby({ coords }) {
         "[out:json][timeout:16];nwr(around:10000," +
         coords.map((v) => v.toFixed(2)).join(",") +
         ')["amenity"="place_of_worship"]["religion"="muslim"];out center tags;';
-      const url =
-        "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
+      // Sent as a form, because web addresses are often kept in logs.
+      const url = "https://overpass-api.de/api/interpreter", body = "data=" + encodeURIComponent(query);
+      const form = { "Content-Type": "application/x-www-form-urlencoded" };
       const data = native
         ? (
-            await CapacitorHttp.get({
+            await CapacitorHttp.post({
               url,
-              headers: { "User-Agent": "IlmShelf/1.0 (app.nur.daily)" },
+              data: body,
+              headers: { ...form, "User-Agent": "IlmShelf/1.0 (app.nur.daily)" },
               responseType: "json",
               readTimeout: 30000,
             })
           ).data
         : await (
-            await fetch(url, { signal: AbortSignal.timeout(25000) })
+            await fetch(url, { method: "POST", headers: form, body, signal: AbortSignal.timeout(25000) })
           ).json();
       const rows = nearest(
         coords,

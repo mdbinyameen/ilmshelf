@@ -34,7 +34,7 @@ One phone bundle serves phones, glasses and Android XR headsets. The `internal` 
 
 ## 3. Check the result
 
-- The release is marked Latest and has two APKs, two simulator ZIPs and `SHA256SUMS`.
+- The release is marked Latest and has two APKs, two simulator ZIPs, `IlmShelf-npm-sbom.json` (the npm packages inside the app) and `SHA256SUMS`.
 - The downloaded files match `SHA256SUMS`.
 - The phone and watch APKs have the same signing certificate as the previous release.
 - If you used Play, the version appears in Play Console under Closed testing.
@@ -48,6 +48,14 @@ If the build finished but publishing stopped, resume the draft instead of making
 ```
 
 This uploads the bundle already in the draft, then publishes the GitHub release.
+
+## Undo a bad release
+
+- **Google Play:** halt the rollout in Play Console under the release. Play never installs a lower version code, so rebuild the last good code with a new, higher code and release that.
+- **GitHub:** mark the last good release as Latest and say in the bad one's notes what is wrong. Android does not install an older version over a newer one. People must make a backup in Profiles, uninstall, install the good version and restore.
+- **A wrong religious text:** treat it like a bad release. Hide the text in `tools/text-corrections.json`, record it in [content review](content-review.md) and release the correction.
+
+An older app may not read a backup from a newer one. Try that before you tell people to go back.
 
 ## Secrets
 
