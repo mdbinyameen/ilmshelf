@@ -50,11 +50,12 @@ Pack delivery works only when the app is installed from a Play test track.
 - [ ] For a build with usage counts, declare in Data safety, as collected, optional and for analytics: app interactions, device or other IDs, and approximate location. Check the list against Google's own guide for the Firebase version in use. Update the privacy policy on the website first.
 - [ ] Complete Data safety, Content rating and Target audience.
 - [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
-- [ ] Keep proof of the right to publish each translation and tafsir in [content sources](content-sources.md). Not yet confirmed: Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.
+- [ ] Settle every text marked **Permission needed** or **Not clear yet** in [third-party notices](../THIRD_PARTY_NOTICES.md): the Quran.com word meanings and Tajweed marks, Ibn Kathir in English, Tafheem ul Quran in Urdu, the hadith translations and the word grammar. Keep the proof outside the repository.
 - [ ] Review the pre-launch report.
 - [ ] Complete the closed test if Google requires one. Personal accounts created after 13 November 2023 need 12 testers who stay opted in for 14 days in a row. Internal testing does not count.
 - [ ] Add Wear OS under **Advanced settings > Form factors** in Play Console. The watch app has its own bundle, version code and tracks.
 - [ ] Test the watch app on a real wrist.
+- [ ] Do the [device tests](device-tests.md).
 
 ## Declarations
 

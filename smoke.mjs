@@ -144,6 +144,7 @@ try {
       await page.locator(".provenance").waitFor();
       await page.waitForFunction((source) => new RegExp(source).test(document.querySelector(".hadithPageSurface a")?.href ? decodeURIComponent(document.querySelector(".hadithPageSurface a").href).replaceAll("+", " ") : ""), name.source);
       await page.getByText("Hadith 1", { exact: true }).waitFor();
+      await page.locator(".hadithGrade").filter({ hasText: /^(From Sahih|Grading: )/ }).waitFor();
     }
     assert.equal(await page.evaluate(() => window.gaps), 0);
     // Books lists digital editions only.

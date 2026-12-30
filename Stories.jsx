@@ -1,3 +1,4 @@
+import Unreviewed from "./Unreviewed.jsx";
 import GlassBar from "./GlassBar.jsx";
 import { useBack } from "./back.js";
 import React, { useEffect, useRef, useState } from "react";
@@ -190,6 +191,7 @@ export default function Stories({ rows = [], openVerse, openHadith, back, initia
         seerah: "Early years are estimates and differ between sources. Each event links to a related verse and to hadith from Sahih al-Bukhari.",
         sahabah: "The companions in the exact words of Sahih al-Bukhari, mostly from its chapters on their merits.",
       }[view]}</p>
+      {view !== "names" && <Unreviewed what={view === "sahabah" ? "The introductions and the choice of hadith were made for IlmShelf." : "The tellings, dates and choice of passages were made for IlmShelf."} />}
       {view === "names" ? <NamesOfAllah choose={select} /> : view === "sahabah" ? (
         <ol className="storyPath">
           {companions.map((person, i) => (

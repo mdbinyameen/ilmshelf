@@ -27,7 +27,8 @@ import {
 } from "lucide-react";
 import { get, fold } from "./database";
 import { FirstLanguage, Meaning, SecondLanguage, SecondMeaning, Translated, useTranslationsKey } from "./QuranTranslation.jsx";
-import { buttonName, credit, isUsual, mainTranslation, searchTranslation, secondTranslation } from "./translations.js";
+import { missingTafsir, mokhtasar, mokhtasarIn, mokhtasars } from "./mokhtasar.js";
+import { buttonName, credit, inLanguage, isUsual, mainTranslation, searchTranslation, secondTranslation } from "./translations.js";
 import { digital, quran, volumeDb, versePlace } from "./library-data";
 import { currentPlace } from "./verse-place.js";
 import { Translation } from "./Learning";
@@ -256,6 +257,7 @@ export default function Books({
   const quranColor = storage("nur.quranPageColor", "Follow app");
   const [quranOptions, setQuranOptions] = storage("nur.quranOptions", ["ayah", "english", "urdu"]);
   const [tafsirId, setTafsirId] = storage("nur.tafsir", "ibn");
+  const [moreTafsir, setMoreTafsir] = storage("nur.moreTafsir", "");
   const [request, reload] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -337,12 +339,14 @@ export default function Books({
   const bookPages = whole && focused && wide;
   const surahText = whole && !bookPages;
   const tafsirBooks = books.filter((candidate) => ["ibn", "text-tafheem"].includes(candidate.id));
-  // "both", or the id of one of them.
-  const selectedTafsirs = tafsirId === "both" ? tafsirBooks : tafsirBooks.filter(({ id }) => id === tafsirId).concat(tafsirBooks).slice(0, 1);
+  // "both", "none" or the id of one of them. Until the reader chooses, the third one follows the Quran translation.
+  const more = moreTafsir ? mokhtasars.find(({ id }) => id === moreTafsir) : [mainTranslation(), secondTranslation()].map((edition) => edition && mokhtasarIn(edition.lang)).find(Boolean);
+  const chosenTafsirs = [more, ...tafsirBooks.filter(({ id }) => tafsirId === "both" || id === tafsirId)].filter(Boolean);
+  const selectedTafsirs = chosenTafsirs.length ? chosenTafsirs : tafsirBooks.slice(0, 1);
   const openPaper = () => {
     const tab = quranReading && quranTab(quranOptions), [edition] = selectedTafsirs;
     if (tab === "Tafsir" && edition) {
-      const start = versePlace(edition, loc.at, loc.ayah || 1);
+      const start = edition.kind === "mokhtasar" ? { ...loc, vi: 0, ayah: loc.ayah || 1 } : versePlace(edition, loc.at, loc.ayah || 1);
       setPaper({ title: edition.title, source: paperSource(edition, start.vi), start });
     } else setPaper({ source: paperSource(book, loc.vi, tab === "Translate" ? quranOptions : []), start: loc, last: loc });
   };
@@ -553,7 +557,7 @@ export default function Books({
           {quranReading ? (
             <div className={"quranToolbar" + (quranTab(quranOptions) === "Read" ? "" : " withLanguages")}>
               {bookbar}
-              <QuranView options={quranOptions} setOptions={setQuranOptions} wide={focused && wide} tafsirs={tafsirBooks} chosenTafsirs={selectedTafsirs} setTafsir={setTafsirId} />
+              <QuranView options={quranOptions} setOptions={setQuranOptions} wide={focused && wide} tafsirs={tafsirBooks} chosenTafsirs={selectedTafsirs} setMoreTafsir={setMoreTafsir} setTafsir={setTafsirId} />
             </div>
           ) : bookbar}
           {book.kind !== "quran" && <h2>{book.title}</h2>}
@@ -731,13 +735,14 @@ const Preview = ({ text }) => /[ٹڈڑںےہ]/.test(text)
   ? <Urdu as="span">{text.replace(/\[\d+\]/g, "")}</Urdu>
   : <span dir="auto">{text}</span>;
 /** The only place that chooses how the Quran looks. */
-function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsir }) {
+function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsir, setMoreTafsir }) {
   const tab = quranTab(options), surah = wholeSurah(options, wide);
   const toggle = (option) => setOptions(options.includes(option) ? options.filter((item) => item !== option) : [...options, option]);
+  const more = chosenTafsirs.find(({ kind }) => kind === "mokhtasar");
   // One tafsir always stays chosen.
   function toggleTafsir(id) {
-    if (!chosenTafsirs.some((tafsir) => tafsir.id === id)) setTafsir("both");
-    else if (chosenTafsirs.length > 1) setTafsir(tafsirs.find((tafsir) => tafsir.id !== id).id);
+    const chosen = chosenTafsirs.map((tafsir) => tafsir.id), on = tafsirs.map((tafsir) => tafsir.id).filter((one) => chosen.includes(one) !== (one === id));
+    if (on.length || more) setTafsir(on.length > 1 ? "both" : on[0] ?? "none");
   }
   function show(whole) {
     const base = (["Read", "Translate"].includes(tab) ? options : showTab(options, "Read")).filter((item) => !["ayah", "fullSurah", "oneAyah"].includes(item));
@@ -769,6 +774,14 @@ function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsi
         </div>
       )}
       {tab === "Translate" && <div className="translationSelects"><FirstLanguage /><SecondLanguage /></div>}
+      {tab === "Tafsir" && (
+        <div className="translationSelects">
+          <select aria-label="Tafsir in another language" value={more?.id ?? "none"} onChange={(e) => setMoreTafsir(e.target.value)}>
+            <option value="none">Another language</option>
+            {mokhtasars.map(({ id, name, language }) => <option key={id} value={id}>{name} · {language}</option>)}
+          </select>
+        </div>
+      )}
     </>
   );
 }
@@ -801,6 +814,7 @@ function AyahTafsir({ edition, at, ayah }) {
     if (!edition) return;
     const ctrl = new AbortController();
     async function load() {
+      if (edition.kind === "mokhtasar") return { own: (await mokhtasar(edition, ctrl.signal))[at - 1][ayah - 1] };
       if (edition.id === "ibn") {
         const group = (await digital(at, ctrl.signal)).find(({ first, last }) => first <= ayah && ayah <= last);
         return { text: ibnText(group, at, ayah), first: group.first, last: group.last };
@@ -825,7 +839,10 @@ function AyahTafsir({ edition, at, ayah }) {
       {!found ? <p>Opening…</p> : found.failed ? <p>This tafsir could not be opened.</p> : (
         <>
           {found.last > found.first && <small>On ayahs {found.first}–{found.last}</small>}
-          {found.urdu !== undefined
+          {found.own !== undefined ? <>
+            {found.own ? found.own.split(/\n+/).map((part, i) => <p key={i} {...inLanguage(edition)}>{part}</p>) : <p>{missingTafsir}</p>}
+            <small>{credit(edition)}</small>
+          </> : found.urdu !== undefined
             ? found.urdu.split(/\n\n+/).filter((part) => part.trim()).map((part, i) => <Urdu key={i}>{part}</Urdu>)
             : <Paragraphs text={found.text} />}
         </>

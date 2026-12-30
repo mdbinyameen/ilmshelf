@@ -221,7 +221,7 @@ export default function Research({
                 </div>
               )}
               {(data.answer.fact || data.answer.points.length > 0) && <small>
-                {data.answer.fact ? "This summary was written for IlmShelf and is not a fatwa. Any quotations are exact." : "These are exact quotations, not a fatwa."} Open a source to read it in full, and ask a scholar about your own situation.
+                {data.answer.fact ? "This summary was written for IlmShelf. No scholar has reviewed it, and it is not a fatwa. Any quotations are exact." : "These are exact quotations, not a fatwa."} Open a source to read it in full, and ask a scholar about your own situation.
               </small>}
             </section>
           )}

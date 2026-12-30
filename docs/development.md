@@ -79,7 +79,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `learning-smoke.mjs` | Hadith, duas and book browsing |
 | `hybrid-smoke.mjs` | Book search |
 | `prayer-smoke.mjs`, `prayer-reliability-smoke.mjs` | Prayer screens and counting |
-| `usage-smoke.mjs` | The question about anonymous usage, with a simulated Android phone |
+| `usage-smoke.mjs` | The anonymous usage choice, on unless the reader says no, with a simulated Android phone |
 | `wear-smoke.mjs` | Phone side of watch sync, with a simulated watch |
 | `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
 | `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |

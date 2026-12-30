@@ -8,6 +8,8 @@ const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stre
 try {
   const p = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   p.setDefaultTimeout(8000);
+  // GitHub's Macs ask for less transparency, and the app then has no blur to measure.
+  await (await p.context().newCDPSession(p)).send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-reduced-transparency", value: "no-preference" }] });
   p.on("pageerror", (error) => { throw error; });
   const button = (name) => p.getByRole("button", { name, exact: true }).first();
   await p.goto(url);

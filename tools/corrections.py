@@ -34,11 +34,11 @@ def hide_selected(language, rows):
     return rows
 
 
-def hide_ayahs(key, chapters):
-    """Say so where a Quran translation has the words of another ayah."""
+def hide_ayahs(key, chapters, source="QuranEnc"):
+    """Say so where a Quran translation has the words of another ayah, stops early or has a wrong word."""
     for place in LIST["ayahs"].get(key, []):
         surah, ayah = map(int, place.split(":"))
-        chapters[surah - 1][ayah - 1] = "Translation unavailable for this ayah."
+        chapters[surah - 1][ayah - 1] = f"We found a mistake in the published translation of this ayah and reported it to {source}. It is not shown while it is being reviewed."
     return chapters
 
 

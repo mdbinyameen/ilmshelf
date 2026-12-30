@@ -82,6 +82,7 @@ const settingShapes = {
   "nur.size": (value) => Number.isFinite(value) && value >= 0.5 && value <= 3,
   "nur.language": word,
   "nur.tafsir": word,
+  "nur.moreTafsir": word,
   feedTopics: (value) => Array.isArray(value) && value.length < 20 && value.every(count),
   "quran.lens": object,
   "nur.paper": object,

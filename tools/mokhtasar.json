@@ -1,0 +1,14 @@
+[
+  {"key": "bengali_mokhtasar", "lang": "bn", "name": "বাংলা", "language": "Bengali", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "chinese_mokhtasar", "lang": "zh", "name": "中文", "language": "Chinese", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "french_mokhtasar", "lang": "fr", "name": "Français", "language": "French", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "hindi_mokhtasar", "lang": "hi", "name": "हिन्दी", "language": "Hindi", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "indonesian_mokhtasar", "lang": "id", "name": "Bahasa Indonesia", "language": "Indonesian", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "japanese_mokhtasar", "lang": "ja", "name": "日本語", "language": "Japanese", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "malayalam_mokhtasar", "lang": "ml", "name": "മലയാളം", "language": "Malayalam", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "persian_mokhtasar", "lang": "fa", "name": "فارسی", "language": "Persian", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com", "rtl": true},
+  {"key": "spanish_mokhtasar", "lang": "es", "name": "Español", "language": "Spanish", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "tamil_mokhtasar", "lang": "ta", "name": "தமிழ்", "language": "Tamil", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com"},
+  {"key": "turkish_mokhtasar", "lang": "tr", "name": "Türkçe", "language": "Turkish", "by": "Tafsir Center for Quranic Studies", "version": "1.1.0", "from": "QuranEnc.com"},
+  {"key": "arabic_mokhtasar", "lang": "ar", "name": "العربية", "language": "Arabic", "by": "Tafsir Center for Quranic Studies", "version": "1.0.0", "from": "QuranEnc.com", "rtl": true}
+]

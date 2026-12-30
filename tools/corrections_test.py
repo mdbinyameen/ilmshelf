@@ -26,8 +26,8 @@ class Corrections(unittest.TestCase):
         rows = [{"id": n, "title": "title", "hadith_text": "words"} for n in ["1", *corrections.LIST["selected"]["es"]]]
         self.assertEqual([(row["title"], row["hadith_text"]) for row in corrections.hide_selected("es", rows)],
                          [("title", "words"), ("title", ""), ("", "")])
-        chapters = corrections.hide_ayahs("hausa_gummi", [[], ["words"] * 24])
-        self.assertEqual([i + 1 for i, text in enumerate(chapters[1]) if text != "words"], [23])
+        chapters = corrections.hide_ayahs("hausa_gummi", [["words"] * 60 for _ in range(35)])
+        self.assertEqual([f"{i}:{j}" for i, c in enumerate(chapters, 1) for j, text in enumerate(c, 1) if text != "words"], corrections.LIST["ayahs"]["hausa_gummi"])
 
 
 if __name__ == "__main__":

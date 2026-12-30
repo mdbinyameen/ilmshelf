@@ -1,5 +1,6 @@
 {
-  "ayahs": {"hausa_gummi": ["2:23"]},
+  "mokhtasar": {"bengali_mokhtasar": ["46:22", "46:23"], "chinese_mokhtasar": ["23:71", "62:2", "64:10"], "french_mokhtasar": ["3:183", "42:14", "42:21", "47:12", "48:9", "57:21"], "spanish_mokhtasar": ["7:26", "59:23", "59:24"]},
+  "ayahs": {"hausa_gummi": ["2:23", "27:49", "27:50", "27:51", "27:52", "27:53", "27:54", "35:31"], "japanese_saeedsato": ["33:13"], "turkish_shahin": ["114:1", "114:3"], "urdu_jalandhry": ["21:23"]},
   "selected": {
     "ur": {
       "4528": ["title"],

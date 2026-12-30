@@ -1,3 +1,4 @@
+import Unreviewed from "./Unreviewed.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronRight, RotateCcw } from "lucide-react";
 import { setStorage } from "./app-storage.js";
@@ -191,6 +192,7 @@ export default function Course({ course, update, openVerse }) {
       <div className="coursePlan">
         <h2>Understand the Quran in Arabic</h2>
         <p>For complete beginners. A small number of words come again and again in the Quran, so progress comes quickly.</p>
+        <Unreviewed what="These lessons were written for IlmShelf." />
         <div className="courseBar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={lessons.length} aria-valuenow={course.done.length}><i style={{ width: (100 * course.done.length) / lessons.length + "%" }} /></div>
         <label>Lessons each week{" "}
           <select value={course.pace} onChange={(e) => update(() => ({ pace: Number(e.target.value) }))}>

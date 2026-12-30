@@ -298,7 +298,10 @@ def release():
         shutil.copyfile(bundle, destination)
         play_bundle = destination.name
         print("Signed local Play bundle:", destination)
-    release_assets = (*ASSETS, play_bundle) if play_bundle else ASSETS
+    # What the app's own code is made of. Android and Apple libraries are not in this list.
+    parts = "IlmShelf-npm-sbom.json"
+    (output / parts).write_text(run("npm", "sbom", "--sbom-format", "cyclonedx", "--omit", "dev", capture=True))
+    release_assets = (*ASSETS, parts, *([play_bundle] if play_bundle else []))
     sums = output / "SHA256SUMS"
     sums.write_text("".join(f"{sha256(output / name)}  {name}\n" for name in release_assets))
     if run("git", "diff", "--cached", "--name-only", capture=True):

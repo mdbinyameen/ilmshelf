@@ -1,4 +1,4 @@
-// Anonymous usage counts, only after the reader says yes. Android only, and only in builds with a Firebase project.
+// Anonymous usage counts, on unless the reader says no, and never before the reader has seen the choice. Android only, and only in builds with a Firebase project.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { readStorage, setStorage } from "./app-storage.js";
 import { mainTranslation, secondTranslation } from "./translations.js";
@@ -29,9 +29,12 @@ export async function chooseUsage(on) {
   else await Native.stop().catch(() => {});
   await saved;
 }
-/** Leaving the first setup without an answer means no, so it is not asked again. */
-export function finishSetup() { if (can && !usageChoice()) chooseUsage(false).catch(() => {}); }
+/** The first setup shows Yes selected, so leaving it without an answer means yes. */
+export function finishSetup() { if (can && !usageChoice()) chooseUsage(true).catch(() => {}); }
+/** The notice was on screen. Without an answer, counting starts at the next start. */
+export function noticeSeen() { if (can && !usageChoice()) setStorage(key, "seen").catch(() => {}); }
 /** At each start: without a yes, anything an earlier yes left behind is switched off. */
 export async function keepUsageChoice() {
+  if (readStorage(key) === "seen") setStorage(key, "on").catch(() => {});
   if (usageChoice() !== "on" && await canCount()) await Native.stop().catch(() => {});
 }

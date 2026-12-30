@@ -49,7 +49,7 @@ export function TranslationChoice() {
       <h2>Quran translation</h2>
       <label>First language <FirstLanguage /></label>
       <label>Second language <SecondLanguage /></label>
-      <p className="urduNote">Used wherever the app shows a verse: reading, Today, Quran Lens, live translation, search, stories, learning and sharing. Selected hadith follow the first language. Other hadith, tafsir and word meanings stay in English and Urdu.</p>
+      <p className="urduNote">Used wherever the app shows a verse: reading, Today, Quran Lens, live translation, search, stories, learning and sharing. Selected hadith follow the first language, and Tafsir adds a short one in your language where there is one. Other hadith and word meanings stay in English and Urdu.</p>
       <p className="urduNote">{credit(mainTranslation())}. {second && credit(second) + ". "}A translation gives a meaning of the Quran and is not the Quran itself. The publisher’s notes are not shown.</p>
     </section>
   );

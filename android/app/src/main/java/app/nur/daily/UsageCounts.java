@@ -9,7 +9,7 @@ import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.installations.FirebaseInstallations;
 
 /**
- * Sends anonymous counts to Google Analytics, only after the reader says yes. Firebase does not start by itself:
+ * Sends anonymous counts to Google Analytics, unless the reader says no. Firebase does not start by itself:
  * the manifest removes its start-up provider, and nothing here touches it before the first count.
  */
 @CapacitorPlugin(name="UsageCounts")

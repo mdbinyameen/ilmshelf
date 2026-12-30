@@ -41,7 +41,7 @@ const tab = (p, name) => p.getByRole("navigation", { name: "Main sections" }).ge
 const counted = (p) => p.evaluate(() => window.counted()), stops = (p) => p.evaluate(() => window.stops());
 const used = { "nur.setup": "1" };
 try {
-  // Someone who already uses IlmShelf is asked once. Nothing is counted before the answer.
+  // Someone who already uses IlmShelf is told once. Nothing is counted before the answer or the next start.
   let p = await open({ available: true, records: used });
   const notice = p.locator(".usageNotice");
   await notice.waitFor();
@@ -73,14 +73,36 @@ try {
   assert.equal((await counted(p)).length, soFar);
   await p.close();
 
-  // A new install that leaves the question empty has said no.
+  // An unanswered notice means yes from the next start.
+  p = await open({ available: true, records: used });
+  await p.locator(".usageNotice").waitFor();
+  await p.waitForFunction(() => sessionStorage.getItem("device")?.includes("seen"));
+  assert.deepEqual(await counted(p), []);
+  await p.reload();
+  await p.waitForFunction(() => window.counted().length > 0);
+  assert.equal(await p.locator(".usageNotice").count(), 0);
+  await p.close();
+
+  // A new install shows Yes selected, and skipping it means yes. Nothing is counted during the setup.
   p = await open({ available: true, records: {} });
   const setup = p.getByRole("group", { name: "Share anonymous usage?" });
   await setup.scrollIntoViewIfNeeded();
   if (shots) await p.screenshot({ path: shots + "/welcome.png" });
-  assert.equal(await setup.locator('[aria-pressed="true"]').count(), 0);
+  assert.deepEqual(await setup.locator('[aria-pressed="true"]').allTextContents(), ["Yes"]);
+  assert.deepEqual(await counted(p), []);
   await button(p, "Start reading").click();
   await tab(p, "Hadith").click();
+  await p.waitForFunction(() => window.counted().includes("hadith"));
+  assert.equal(await p.locator(".usageNotice").count(), 0);
+  await p.close();
+
+  // No in the setup is kept.
+  p = await open({ available: true, records: {} });
+  await p.getByRole("group", { name: "Share anonymous usage?" }).getByRole("button", { name: "No" }).click();
+  await button(p, "Start reading").click();
+  await tab(p, "Hadith").click();
+  await p.reload();
+  await tab(p, "Quran").click();
   assert.equal(await p.locator(".usageNotice").count(), 0);
   assert.deepEqual(await counted(p), []);
   await p.close();

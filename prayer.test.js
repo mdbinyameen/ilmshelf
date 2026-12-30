@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { moonNow, moonShape, moonTurns } from "./moon.js";
 import { skyLine } from "./heart.js";
-import { daySky, extraPrayers, nearest, schedule, summary } from "./prayer.js";
+import { calculationMethods, daySky, extraPrayers, nearest, schedule, summary, validPrayerTime } from "./prayer.js";
 test("sorted mosques, London bearing and times", () => {
   const coords = [51.51, -0.12];
   const { bearing, times } = schedule({ coords }, new Date(2026, 11, 10));
@@ -143,4 +143,25 @@ test("the moon rises, sets and fills as the US Naval Observatory publishes for L
   assert.ok(rises.length === 28 || rises.length === 29, String(rises.length));
   assert.ok(rises.every((time, i) => !i || time - rises[i - 1] > 24 * 3600000));
   assert.deepEqual([0.1, 0.9].map((part) => moonShape(part).waning), [false, true]);
+});
+
+test("times stay in order in many places, methods and seasons, and across clock changes", () => {
+  const places = { Makkah: [21.42, 39.83], London: [51.51, -0.12], Glasgow: [55.86, -4.25], Reykjavik: [64.15, -21.94],
+    Jakarta: [-6.2, 106.8], Sydney: [-33.87, 151.21], Ushuaia: [-54.8, -68.3], Auckland: [-36.85, 174.76], Suva: [-18.14, 178.44] };
+  // Each month, and the days around the British clock changes of 2027.
+  const days = [...Array.from({ length: 12 }, (_, m) => [m, 15]), [2, 27], [2, 28], [2, 29], [9, 30], [9, 31], [10, 1]];
+  for (const [place, coords] of Object.entries(places)) for (const method of Object.keys(calculationMethods)) for (const [m, d] of days) {
+    const date = new Date(2027, m, d, 12), where = [place, method, m + 1, d].join(" ");
+    const { times, sunrise } = schedule({ coords, method }, date), hanafi = schedule({ coords, method, hanafi: true }, date).times;
+    assert.ok(times.every(validPrayerTime), where);
+    assert.ok(times.every((time, i) => !i || time > times[i - 1]), where);
+    assert.ok(times[0] < sunrise && sunrise < times[1], where);
+    assert.ok(hanafi[2] > times[2] && hanafi[2] < hanafi[3], where + " Hanafi Asr");
+  }
+});
+test("no invented times where the sun does not rise or set", () => {
+  for (const date of [new Date(2027, 5, 21, 12), new Date(2027, 11, 21, 12)]) {
+    const { times } = schedule({ coords: [78.22, 15.65] }, date);
+    assert.ok(times.some((time) => !validPrayerTime(time)));
+  }
 });

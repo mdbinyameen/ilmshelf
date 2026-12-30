@@ -1,6 +1,6 @@
 # State
 
-Last updated 28 December 2026, at version 2.1.0. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 30 December 2026, at version 2.2.0. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -30,6 +30,14 @@ Last updated 28 December 2026, at version 2.1.0. Check `android/app/build.gradle
 - Automatic backup is for Android only.
 - Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - The first profile cannot be deleted. Added ones can.
+
+## New in 2.2.0
+
+- Al-Mukhtasar tafsir in 12 languages (`mokhtasar.js`, `tools/mokhtasar.py`). It is not in Smart search or the Books shelf.
+- `tools/verify_texts.py` compares every ayah, translation, tafsir and word meaning with fresh copies. Run it before each release.
+- Twelve wrong ayahs and fourteen commentaries are hidden. They were reported to QuranEnc and Tanzil on 30 December 2026. Until they answer, do not replace the text from a printed edition.
+- `corrections.js` fetches signed corrections once a day. It is off while `corrections-key.js` is empty.
+- The version on the About page comes from `android/app/build.gradle`.
 
 ## New in 2.1.0
 
@@ -64,7 +72,8 @@ Last updated 28 December 2026, at version 2.1.0. Check `android/app/build.gradle
 ## Release
 
 - 2.0.0 is on GitHub, and on the Google Play internal test for phone and watch. A closed test is drafted in Play Console and not sent for review. 2.0.1 followed on both. 2.0.2 is on GitHub and Play.
-- 2.1.0 is a GitHub release from the `release/2.1.0` branch, because `main` stays as it is while Google reviews. It is not on Google Play and not merged into `main`.
+- 2.1.0 and 2.2.0 are on GitHub only, not on Google Play. Google Play still has 2.0.2. `main` holds 2.2.0.
+- Move `android/app/google-services.json` away before a release build. It belongs to the usage statistics branch.
 - Merging does not publish. See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - Not confirmed: the right to publish Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.

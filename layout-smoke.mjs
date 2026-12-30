@@ -211,6 +211,7 @@ try {
   await click("Today");
   await p.setViewportSize({ width: 768, height: 800 });
   // Unfolded, every section is on the left. It gives way only to a full page.
+  await p.locator("nav button", { hasText: "Books" }).waitFor();
   assert.deepEqual(await p.locator("nav button").allTextContents(), [
     "Today", "Quran", "Hadith", "Duas", "Prayers", "Books", "Stories", "Lens",
     "Learn", "Saved", "Profiles", "More",
