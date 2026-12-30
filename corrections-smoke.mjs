@@ -13,8 +13,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), url = `http://127.0.0.1:${port}`;
   page.setDefaultTimeout(20000);
   const list = (version, fixes) => sign({ version, fixes }, privateKey);
-  let reply, asked = 0;
-  await page.route("https://mdbinyameen.github.io/**", (route) => { asked++; return route.fulfill({ body: reply, headers: { "access-control-allow-origin": "*" } }); });
+  let reply, asked = 0, send;
+  // The first answer waits until the uncorrected page is read. On a busy computer it could arrive before the book.
+  const held = new Promise((resolve) => { send = resolve; });
+  await page.route("https://mdbinyameen.github.io/**", async (route) => { asked++; await held; return route.fulfill({ body: reply, headers: { "access-control-allow-origin": "*" } }); });
   const hadith = async (number) => {
     await page.getByRole("navigation").getByRole("button", { name: "Hadith", exact: true }).first().click();
     await page.getByPlaceholder("Number, Urdu or Arabic").fill(number);
@@ -27,6 +29,7 @@ try {
   await page.goto(url);
   const before = await hadith("1");
   assert.ok(before.includes(first) && before.includes(urdu), before.slice(0, 900));
+  send();
   await page.waitForFunction(() => new Promise((done) => { const open = indexedDB.open("ilmshelf-corrections", 1); open.onsuccess = () => { const get = open.result.transaction("state").objectStore("state").get("now"); get.onsuccess = () => { open.result.close(); done(get.result?.list?.version === 2); }; }; }));
   await page.goto(url);
   const after = await hadith("1");

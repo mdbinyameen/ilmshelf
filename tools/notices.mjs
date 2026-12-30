@@ -19,7 +19,7 @@ export function notices() {
     const files = readdirSync(new URL(folder, root)).filter((file) => /^(licen[cs]e|notice|copying)/i.test(file)).sort();
     const by = typeof author === "string" ? author : author?.name;
     const text = files.map((file) => readFileSync(new URL(folder + file, root), "utf8").trim()).join("\n\n")
-      || `The package has no licence file. It says its licence is ${license}${by ? ", by " + by.replace(/\s*<.*?>/, "") : ""}.`;
+      || `The package has no licence file. It says its licence is ${license}${by ? ", by " + by.split("<")[0].trim() : ""}.`;
     return `<details><summary>${safe(name)} ${version} (${safe(license)})</summary><pre>${safe(text)}</pre></details>`;
   });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IlmShelf software licences</title><style>:root{color-scheme:light dark}body{font:1rem/1.6 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem}summary{padding:.5rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}</style></head><body><main><h1>Software and font licences</h1>
