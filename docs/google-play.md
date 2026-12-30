@@ -47,6 +47,7 @@ Pack delivery works only when the app is installed from a Play test track.
 - [ ] Add the website <https://bmtechstudios.pages.dev> and its support page, `/support.html`.
 - [ ] Set the app to free, with no ads.
 - [ ] In App access, choose that no login is needed, and tell the reviewer that every book works at once while full book search downloads in the background.
+- [ ] For a build with usage counts, declare in Data safety, as collected, optional and for analytics: app interactions, device or other IDs, and approximate location. Check the list against Google's own guide for the Firebase version in use. Update the privacy policy on the website first.
 - [ ] Complete Data safety, Content rating and Target audience.
 - [ ] Copy the [store text](play-listing/listing.md) and add the [icon](play-listing/ilmshelf-icon.png), [feature graphic](play-listing/ilmshelf-feature.png) and the screenshots in `play-listing`.
 - [ ] Settle every text marked **Permission needed** or **Not clear yet** in [third-party notices](../THIRD_PARTY_NOTICES.md): the Quran.com word meanings and Tajweed marks, Ibn Kathir in English, Tafheem ul Quran in Urdu, the hadith translations and the word grammar. Keep the proof outside the repository.

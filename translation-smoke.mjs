@@ -106,7 +106,7 @@ try {
   const own = (lang) => p.locator(`.ayahTafsir p[lang="${lang}"]`).first(), more = p.getByLabel("Tafsir in another language");
   await own("fr").waitFor();
   assert.match(await own("fr").innerText(), /^Ô Messager, dis: Il est Allah/);
-  await p.getByText("QuranEnc · Tafsir Center for Quranic Studies, v1.0.0").waitFor();
+  await p.getByText("Source: QuranEnc.com · Tafsir Center for Quranic Studies, v1.0.0").waitFor();
   assert.equal(await p.locator(".ayahTafsir").count(), 2);
   await p.getByRole("group", { name: "Tafsir language" }).getByRole("button", { name: "English" }).click();
   await p.locator(".ayahTafsir").nth(1).waitFor({ state: "detached" });

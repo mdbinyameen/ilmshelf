@@ -29,7 +29,8 @@ export function setTranslations({ main: first, second: other } = {}) {
 
 /** The attributes for a piece of a translation. */
 export const inLanguage = ({ lang, rtl }) => ({ lang, dir: rtl ? "rtl" : "ltr" });
-export const credit = ({ by, from, version }) => `${from.replace(/\..*/, "")} · ${by}${version ? ", v" + version : ""}`;
+/** QuranEnc asks for "Source: QuranEnc.com", the name and the version beside its texts. */
+export const credit = ({ by, from, version }) => `Source: ${from} · ${by}${version ? ", v" + version : ""}`;
 
 /** Hides what the publisher adds around the words: the ayah's own number, and marks for notes that are not shown. */
 export function plainAyah(text, ayah, key = "") {

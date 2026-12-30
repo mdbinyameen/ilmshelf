@@ -9,13 +9,13 @@ test("a choice that is unknown or missing falls back to the first translations",
   assert.deepEqual([mainTranslation().lang, secondTranslation().lang, translationFor("Urdu").lang, isUsual()], ["ta", "fr", "fr", false]);
   setTranslations({ main: "urdu_jalandhry", second: "" });
   assert.deepEqual([secondTranslation(), translationFor("Urdu").by, buttonName(mainTranslation())], [undefined, "Fateh Muhammad Jalandhry", "Urdu"]);
-  assert.equal(credit(mainTranslation()), "Tanzil · Fateh Muhammad Jalandhry");
+  assert.equal(credit(mainTranslation()), "Source: Tanzil.net · Fateh Muhammad Jalandhry");
   setTranslations({ main: "persian_ih", second: "persian_ih" });
   assert.deepEqual([inLanguage(mainTranslation()), secondTranslation()], [{ lang: "fa", dir: "rtl" }, undefined]);
   setTranslations({ main: "gone", second: "gone too" });
   assert.equal(translationsKey(), "english_rwwad/urdu_junagarhi");
   assert.ok(isUsual());
-  assert.equal(credit(mainTranslation()), "QuranEnc · Rowwad Translation Center, v1.0.22");
+  assert.equal(credit(mainTranslation()), "Source: QuranEnc.com · Rowwad Translation Center, v1.0.22");
 });
 test("note marks and ayah numbers are hidden, and numbers in the text stay", () => {
   assert.equal(plainAyah("In the name of Allāh,[2] the Merciful.[3]", 1), "In the name of Allāh, the Merciful.");

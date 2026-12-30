@@ -1,6 +1,6 @@
 # State
 
-Last updated 30 December 2026, at version 2.2.0. Check `android/app/build.gradle` and the latest GitHub release for the current version.
+Last updated 30 December 2026, at version 2.3.0. Check `android/app/build.gradle` and the latest GitHub release for the current version.
 
 ## Not yet verified on real devices
 
@@ -30,6 +30,10 @@ Last updated 30 December 2026, at version 2.2.0. Check `android/app/build.gradle
 - Automatic backup is for Android only.
 - Qaida, Tajweed and their Urdu, the Arabic course, stories, companion introductions, duas, facts, feelings on Today and search topics have not been reviewed by a scholar.
 - The first profile cannot be deleted. Added ones can.
+
+## New in 2.3.0
+
+- Usage counts on Android (`usage.js`, `UsageChoice.jsx`) are on unless the reader says no. The owner chose this on 30 December 2026. Nothing is counted before the reader has seen the choice, and a saved no stays a no. The public privacy page and the Play Data safety form must say the same before a release.
 
 ## New in 2.2.0
 
@@ -73,7 +77,7 @@ Last updated 30 December 2026, at version 2.2.0. Check `android/app/build.gradle
 
 - 2.0.0 is on GitHub, and on the Google Play internal test for phone and watch. A closed test is drafted in Play Console and not sent for review. 2.0.1 followed on both. 2.0.2 is on GitHub and Play.
 - 2.1.0 and 2.2.0 are on GitHub only, not on Google Play. Google Play still has 2.0.2. `main` holds 2.2.0.
-- Move `android/app/google-services.json` away before a release build. It belongs to the usage statistics branch.
+- Put `google-services.json` in `android/app/` before a release build from 2.3.0. Git ignores it. A build without it has no usage counts, and GitHub Actions has no copy.
 - Merging does not publish. See `docs/releasing.md`.
 - The public privacy page is on the `codex/ilmshelf-privacy-page` branch and must be copied from `public/privacy.html` when that changes.
 - Not confirmed: the right to publish Ibn Kathir in English, Tafheem ul Quran in Urdu and the English hadith.

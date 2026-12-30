@@ -50,8 +50,8 @@ android {
         minSdkVersion quest ? 32 : rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 73
-        versionName "2.2.0"
+        versionCode 75
+        versionName "2.3.0"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
@@ -118,6 +118,7 @@ dependencies {
     implementation "androidx.appfunctions:appfunctions:1.0.0"
     ksp "androidx.appfunctions:appfunctions-compiler:1.0.0"
     implementation "com.google.android.gms:play-services-wearable:20.0.1"
+    implementation "com.google.firebase:firebase-analytics:23.2.0"
     implementation "com.google.android.play:asset-delivery:2.3.0"
 }
 

@@ -49,6 +49,8 @@ GitHub releases use `:app:assembleRelease :wear:assembleRelease`, signed with th
 
 `tools/local-verify.sh` tests, builds and installs on every connected device. It expects a JDK in `.tools/amazon-corretto-21.jdk`. It sends the watch APK only to `emulator-5556` and the phone APK to everything else, so check `adb devices` first.
 
+Usage counts need a Firebase project. Put its `google-services.json` in `android/app/`. Git ignores the file. A build without it has no usage counts and does not ask about them, so release builds must be made where the file is. `usage.js` lists everything IlmShelf sends: an event such as `open_quran`, and the user properties `translation` and `second_translation`. Add both properties under **Custom definitions** in Google Analytics to see them in reports.
+
 For iPhone, run `npx cap open ios` and choose the **App** scheme. It includes the Apple Watch app and the widget. For the watch alone, use the **NibrasWatch** scheme in `watch/NibrasWatch.xcodeproj`. Do not force the iPhone SDK on the watch target. Device builds need your signing team on every target and the App Group `group.app.nur.daily` on App and PrayerWidget.
 
 For Meta Quest, run `./gradlew :app:assembleDebug -PilmshelfQuest=true` in `android`. It needs Horizon OS based on Android 12L or later and leaves out the Wear OS link. The phone build does not change.
@@ -77,6 +79,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `learning-smoke.mjs` | Hadith, duas and book browsing |
 | `hybrid-smoke.mjs` | Book search |
 | `prayer-smoke.mjs`, `prayer-reliability-smoke.mjs` | Prayer screens and counting |
+| `usage-smoke.mjs` | The anonymous usage choice, on unless the reader says no, with a simulated Android phone |
 | `wear-smoke.mjs` | Phone side of watch sync, with a simulated watch |
 | `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
 | `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |

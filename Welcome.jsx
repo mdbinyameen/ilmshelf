@@ -9,6 +9,7 @@ import { FirstLanguage, SecondLanguage, useTranslationsKey } from "./QuranTransl
 import { mainTranslation, secondTranslation } from "./translations.js";
 import { mokhtasarIn } from "./mokhtasar.js";
 import { ScriptButtons, useUrdu } from "./Urdu.jsx";
+import { UsageChoice } from "./UsageChoice.jsx";
 import RestoreBackup from "./RestoreBackup.jsx";
 import "./welcome.css";
 
@@ -87,6 +88,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
         <LibraryDownloads />
         <p>Bookmarks, settings and your prayer log stay on this device.</p>
       </section>
+      <UsageChoice />
       <button className="welcomeStart" onClick={done}>Start reading</button>
     </main>
   );

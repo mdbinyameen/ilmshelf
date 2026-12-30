@@ -27,6 +27,8 @@ import Profiles from "./Profiles.jsx";
 import { Urdu, wordsToShare } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
 import { CrashNotice } from "./ProblemReport.jsx";
+import { UsageNotice } from "./UsageChoice.jsx";
+import { countTab, finishSetup, keepUsageChoice } from "./usage.js";
 import { watchProblems } from "./problem-log.js";
 import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -558,6 +560,8 @@ function App() {
         : readingPlace
           ? readingPlace.id === "quran" ? 8 : 4
           : page;
+  const section = profilePage ? "profiles" : research ? "search" : currentTab;
+  useEffect(() => { if (!welcome) countTab(section); }, [section, welcome]);
   async function sendReading(c) {
     try {
       await syncWatch("reading", {
@@ -677,7 +681,7 @@ function App() {
   );
   if (welcome) return (
     <React.Suspense fallback={null}>
-      <Welcome mode={mode} setMode={setMode} onRestore={() => location.reload()} done={() => { setStorage("nur.setup", "1").catch(() => {}); setWelcome(false); }} />
+      <Welcome mode={mode} setMode={setMode} onRestore={() => location.reload()} done={() => { setStorage("nur.setup", "1").catch(() => {}); finishSetup(); setWelcome(false); }} />
     </React.Suspense>
   );
   return (
@@ -1203,6 +1207,7 @@ function App() {
         {rail && <button aria-haspopup="dialog" onClick={() => drawer.current.showModal()}><Menu size={22} />More</button>}
       </GlassBar>
       <CrashNotice open={() => openDrawerPage("profiles")} />
+      <UsageNotice />
       <div className="appToast" role="status">{notice}</div>
     </>
   );
@@ -1217,6 +1222,7 @@ const xrKnown = Promise.race([initializeXR().catch(() => {}), new Promise((done)
 Promise.all([initializeStorage(), xrKnown]).then(() => {
   initializeActiveProfile();
   readTranslations();
+  keepUsageChoice();
   root.render(<AppRecovery><App /></AppRecovery>);
   keepCorrect();
 }).catch((error) => root.render(<Recovery reset={error instanceof DamagedStorage ? resetDamagedStorage : undefined} />));

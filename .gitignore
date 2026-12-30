@@ -29,3 +29,6 @@ public/ocr/
 # Made by vision/prepare.py
 vision/build/
 vision/IlmShelfVision.xcodeproj/
+
+# The Firebase project for usage counts
+google-services.json
