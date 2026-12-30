@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { feel } from "./haptics.js";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
@@ -96,6 +97,7 @@ export default function GlassBar({ as: Bar = "div", chosen, onSlide, children, c
         x: within(event.clientX - left - w / 2, first.x, last.x), y: within(event.clientY - top - h / 2, first.y, last.y), w, h, held: true,
       };
       Object.assign(lens.current.style, { width: w + "px", height: h + "px", opacity: 1, transform: place(at.current, 1.12, 1.12) });
+      if (index !== now.over) { if (now.over !== undefined) feel("tick"); now.over = index; }
       mark(index);
     },
     onPointerUp: (event) => end(event, false),

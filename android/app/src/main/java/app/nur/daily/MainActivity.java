@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LensDevices.class);
         registerPlugin(BackupFile.class);
         registerPlugin(UsageCounts.class);
+        registerPlugin(TouchFeedback.class);
         if (BuildConfig.NIBRAS_PLAY_DELIVERY) registerPlugin(LibraryPacks.class);
         super.onCreate(state);
         if (BuildConfig.NIBRAS_PLAY_DELIVERY) {

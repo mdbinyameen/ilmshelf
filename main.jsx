@@ -30,6 +30,7 @@ import { CrashNotice } from "./ProblemReport.jsx";
 import { UsageNotice } from "./UsageChoice.jsx";
 import { countTab, finishSetup, keepUsageChoice } from "./usage.js";
 import { watchProblems } from "./problem-log.js";
+import { feel, watchTouch } from "./haptics.js";
 import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -1047,7 +1048,7 @@ function App() {
                                       : ""
                                   }
                                   onClick={() =>
-                                    answer({ ...answers, [answerKey]: x })
+                                    { feel(x === c.answer ? "done" : "tap"); answer({ ...answers, [answerKey]: x }); }
                                   }
                                 >
                                   {String.fromCharCode(j + 65)}
@@ -1213,6 +1214,7 @@ function App() {
   );
 }
 watchProblems();
+watchTouch();
 // A failed check is tried again later. The packed texts always work.
 const keepCorrect = () => { if (document.visibilityState === "visible") checkCorrections().catch(() => {}); };
 document.addEventListener("visibilitychange", keepCorrect);

@@ -3,6 +3,7 @@ import { TranslationChoice } from "./QuranTranslation.jsx";
 import React, { lazy, Suspense, useState } from "react";
 import { Check, CircleUserRound, Trash2 } from "lucide-react";
 import ProblemReport from "./ProblemReport.jsx";
+import TouchChoice from "./TouchChoice.jsx";
 import { UsageChoice } from "./UsageChoice.jsx";
 import Corrections from "./Corrections.jsx";
 import ProfileData from "./ProfileData.jsx";
@@ -89,6 +90,7 @@ export default function Profiles({ mode, setMode, glass, setGlass, useProfile, d
         </div>
         <p className="urduNote">Frosted is easier to read. Clear shows more of the page behind the top and bottom bars.</p>
       </section>
+      <TouchChoice />
       <TranslationChoice />
       <UrduChoice />
       <Corrections />

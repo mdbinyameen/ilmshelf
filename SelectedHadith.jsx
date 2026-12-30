@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import Wheel from "./Wheel.jsx";
 import { setStorage } from "./app-storage.js";
 import { usePageTurn } from "./page-turn";
 import { readProfilePreference } from "./preferences.js";
@@ -50,13 +51,13 @@ export default function SelectedHadith({ start = "", language, children }) {
       <div className="hadithHead"><h1>Hadith library</h1></div>
       {children}
       <div className="translationSelects">
-        <select aria-label="Hadith language" value={lang} onChange={(e) => changeLanguage(e.target.value)}>
-          {languages.map((each) => <option key={each.lang} value={each.lang}>{each.name === each.language ? each.name : `${each.name} · ${each.language}`}</option>)}
-        </select>
-        <select aria-label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+        <Wheel aria-label="Hadith language" value={lang} onChange={(e) => changeLanguage(e.target.value)}>
+          {languages.map((each) => <option key={each.lang} value={each.lang} data-note={each.name === each.language ? undefined : each.language}>{each.name}</option>)}
+        </Wheel>
+        <Wheel aria-label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
           <option value="">All topics</option>
           {book?.topics.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
+        </Wheel>
       </div>
       <label className="search">
         <Search size={18} />

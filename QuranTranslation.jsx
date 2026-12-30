@@ -4,6 +4,7 @@ import { readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { credit, editions, inLanguage, mainTranslation, secondTranslation, setTranslations, subscribeTranslations, translationsKey } from "./translations.js";
 import { Urdu } from "./Urdu.jsx";
+import Wheel from "./Wheel.jsx";
 
 const key = "nur.translations";
 export const readTranslations = () => setTranslations(readProfilePreference(scoped, key, {}));
@@ -26,19 +27,19 @@ export const Meaning = (props) => <Translated edition={mainTranslation()} {...pr
 export const SecondMeaning = (props) => secondTranslation() ? <Translated edition={secondTranslation()} {...props} /> : null;
 
 const choices = editions.map(({ key: id, name, language, by }) => (
-  <option key={id} value={id}>{name === language ? name : `${name} · ${language}`} · {by}</option>
+  <option key={id} value={id} data-note={(name === language ? "" : language + " · ") + by}>{name}</option>
 ));
 export function FirstLanguage({ label = "Quran translation" }) {
   useTranslationsKey();
-  return <select aria-label={label} value={mainTranslation().key} onChange={(e) => chooseTranslation({ main: e.target.value })}>{choices}</select>;
+  return <Wheel aria-label={label} value={mainTranslation().key} onChange={(e) => chooseTranslation({ main: e.target.value })}>{choices}</Wheel>;
 }
 export function SecondLanguage({ label = "Second translation" }) {
   useTranslationsKey();
   return (
-    <select aria-label={label} value={secondTranslation()?.key ?? ""} onChange={(e) => chooseTranslation({ second: e.target.value })}>
+    <Wheel aria-label={label} value={secondTranslation()?.key ?? ""} onChange={(e) => chooseTranslation({ second: e.target.value })}>
       <option value="">None</option>
       {choices}
-    </select>
+    </Wheel>
   );
 }
 export function TranslationChoice() {

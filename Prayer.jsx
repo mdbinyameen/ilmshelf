@@ -1,3 +1,4 @@
+import Wheel from "./Wheel.jsx";
 import { Urdu } from "./Urdu.jsx";
 import PrayerReminderSettings from "./PrayerReminderSettings.jsx";
 import { refreshPrayerReminders, supportsPrayerReminders } from "./prayer-reminders.js";
@@ -11,6 +12,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { currentPlace, placeProblem } from "./location.js";
 import { createNeedle, direction } from "./compass.js";
 import { headset } from "./xr.js";
+import { feel } from "./haptics.js";
 import { registerPlugin, Capacitor, CapacitorHttp } from "@capacitor/core";
 import {
   BookOpen,
@@ -95,13 +97,13 @@ function WatchSettings({ config }) {
       </details>}
       <label>
         {hasAppleWatch ? "Watch reminder delay" : "Start delay"}{" "}
-        <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
+        <Wheel value={delay} onChange={(e) => setDelay(+e.target.value)}>
           {[0, 5, 10, 15, 20, 30, 45, 60].map((m) => (
             <option key={m} value={m}>
               {m ? m + " minutes" : "At prayer time"}
             </option>
           ))}
-        </select>
+        </Wheel>
       </label>
       <button onClick={() => send(false)}>
         <Send size={16} />
@@ -570,6 +572,8 @@ function QiblaCompass({ coords, bearing }) {
   const turn = ((bearing - (heading ?? 0) + 540) % 360) - 180;
   const side = useRef(null);
   side.current = heading === null ? null : direction(turn, side.current);
+  const facing = side.current === "facing";
+  useEffect(() => { if (facing) feel("done"); }, [facing]);
   return (
     <div className="panel counter qiblaCompass">
       <div className="qiblaDial">
@@ -901,7 +905,7 @@ export default function Prayer() {
         )}
         <div className="panel">
           Calculation method
-          <select
+          <Wheel
             aria-label="Calculation method"
             value={config.method || "MuslimWorldLeague"}
             onChange={(e) => update({ method: e.target.value })}
@@ -909,10 +913,10 @@ export default function Prayer() {
             {Object.entries(calculationMethods).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Wheel>
           <label>
             High-latitude twilight rule
-            <select
+            <Wheel
               value={config.highLatitudeRule || "recommended"}
               onChange={(e) => update({ highLatitudeRule: e.target.value })}
             >
@@ -920,7 +924,7 @@ export default function Prayer() {
               {Object.entries(highLatitudeRules).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </Wheel>
           </label>
           <small>Fajr and Isha can vary during short summer nights. Follow your local mosque’s timetable. The Moonsighting Committee method has its own high-latitude adjustments.</small>
           <label>

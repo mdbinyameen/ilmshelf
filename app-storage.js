@@ -8,7 +8,7 @@ const profileKeys = [
   "nur.size", "nur.language", "nur.urdu", "nur.translations", "nur.selectedHadith", "nur.glass",
 ];
 const globalKeys = [
-  "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore", "nur.setup", "nur.usage",
+  "profiles", "activeProfile", "nur.deviceWatchReports", "nur.deviceWatchReportsHiddenBefore", "nur.setup", "nur.usage", "nur.touch",
 ];
 
 export class DamagedStorage extends Error {}
