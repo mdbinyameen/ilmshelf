@@ -51,13 +51,25 @@ try {
   await p.route("https://overpass-api.de/**", (r) =>
     r.fulfill({
       json: {
-        elements: [{ lat: 51.51, lon: -0.12, tags: { name: "Test Mosque" } }],
+        elements: [{ lat: 51.51, lon: -0.12, tags: { name: "Test Mosque", website: "mosque.example", "contact:facebook": "javascript:alert(1)" } }],
       },
     }),
   );
   await click("Search within 10 km");
   await p.getByText(/Test Mosque/).waitFor();
   assert.match(await p.getByText("Open in Maps").getAttribute("href"), /query=51\.51,-0\.12$/);
+  await click("Save as my mosque");
+  const mine = p.locator(".myMosque");
+  await mine.getByText("Test Mosque").waitFor();
+  assert.match(await mine.getByRole("link", { name: "Website" }).getAttribute("href"), /^https:\/\/mosque\.example\/$/);
+  assert.equal(await mine.getByRole("link", { name: "Facebook" }).count(), 0, "a script address is not a link");
+  await mine.getByRole("button", { name: "Edit" }).click();
+  await mine.getByLabel("Instagram page").fill("https://example.com/x");
+  await mine.getByRole("button", { name: "Save mosque" }).click();
+  await mine.getByRole("alert").waitFor();
+  await mine.getByLabel("Instagram page").fill("@testmosque");
+  await mine.getByRole("button", { name: "Save mosque" }).click();
+  assert.equal(await mine.getByRole("link", { name: "Instagram" }).getAttribute("href"), "https://www.instagram.com/testmosque");
   if (process.env.ILMSHELF_CORE_TESTS) {
     // Exercise recovery from a partial local file on library-free CI runners.
     let partial = true;
@@ -93,6 +105,7 @@ try {
     .waitFor();
   await click("Prayers");
   await p.getByText("Location · Choose a place").waitFor();
+  assert.equal(await p.locator(".myMosque").count(), 0, "each profile has its own mosque");
   await click("Open menu");
   await click("Profiles");
   await p.locator(".people button").filter({ hasText: "Me" }).click();

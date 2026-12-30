@@ -146,3 +146,10 @@
 .dawnTimes { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-block: 4px 8px; }
 #root .dawnTimes small { display: grid; margin: 0; line-height: 1.4; }
 .dawnTimes b { white-space: nowrap; color: var(--green); font-variant-numeric: tabular-nums; }
+.mosqueLinks { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.mosqueLinks :is(a, button) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; color: var(--green); text-decoration: none; }
+.mosqueForm { display: grid; gap: 10px; margin-top: 10px; }
+.mosqueForm label { display: grid; gap: 4px; }
+.mosqueEvents { display: grid; gap: 10px; margin: 12px 0; padding: 0; list-style: none; }
+.mosqueEvents li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.mosqueEvents span { font-size: 14px; color: var(--muted); }

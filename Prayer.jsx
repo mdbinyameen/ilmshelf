@@ -44,6 +44,7 @@ import {
   validPrayerTime,
   nearest,
 } from "./prayer";
+import MyMosque, { mapLink } from "./MyMosque.jsx";
 import DeviceCard, { WatchArt } from "./DeviceArt.jsx";
 import "./prayer.css";
 const Native = registerPlugin("PrayerBridge");
@@ -636,7 +637,7 @@ function QiblaSheet({ close }) {
   );
 }
 
-function Nearby({ coords }) {
+function Nearby({ coords, mosque, save }) {
   const [results, set] = useState(null);
   async function find() {
     set("Searching…");
@@ -693,7 +694,11 @@ function Nearby({ coords }) {
                 </b>
                 <br />
                 {x.address && <>{x.address}<br /></>}
-                <a href={`https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}`} target="_blank" rel="noreferrer">Open in Maps ↗</a>
+                <a href={mapLink(x)} target="_blank" rel="noreferrer">Open in Maps ↗</a>
+                <br />
+                {mosque?.name === x.title && mosque.lat === x.lat && mosque.lon === x.lon
+                  ? "Saved as my mosque"
+                  : <button onClick={() => save(x)}>Save as my mosque</button>}
               </p>
             ))
           : results}
@@ -943,7 +948,9 @@ export default function Prayer() {
           update={(change) => update(change, true)}
         />
         {coords && locationPanel}
-        {coords && <Nearby key={coords.join()} coords={coords} />}
+        {(coords || config.mosque) && <MyMosque key={config.mosque ? config.mosque.name + config.mosque.lat : ""} mosque={config.mosque} update={update} native={native} />}
+        {coords && <Nearby key={coords.join()} coords={coords} mosque={config.mosque}
+          save={({ title, km, ...rest }) => update({ mosque: { ...rest, name: title, events: "" } })} />}
       </div>
     </main>
     {qibla && <QiblaSheet close={() => showQibla(false)} />}
