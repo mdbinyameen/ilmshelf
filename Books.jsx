@@ -1184,7 +1184,7 @@ function Reader({
             {verse
               ? isD
                 ? "Digital edition · " + v.name
-                : "Hafs Uthmani Arabic · QuranEnc"
+                : "Hafs Uthmani Arabic · Source: QuranEnc.com"
               : numbered
                 ? toc[0]
                 : v.name + " · " + (at >= toc[1] ? toc[0] : "Front matter")}
