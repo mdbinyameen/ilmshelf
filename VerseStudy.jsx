@@ -646,7 +646,7 @@ export default function VerseStudy({
               {...{ words, surah, ayah, segments, tajweed, english, urdu, initialWord, onVerse }}
             />
             <small>
-              Word meanings and Tajweed · Quranic Arabic Corpus ·{" "}
+              Word meanings and Tajweed: Quran data provided by Quran Foundation. Grammar:{" "}
               <a href="https://corpus.quran.com">Quranic Arabic Corpus</a> ·{" "}
               <a href="/study/copyright.txt">Credits</a>
             </small>

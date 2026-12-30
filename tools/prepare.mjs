@@ -20,7 +20,11 @@ for (const name of [
   "research/invocations.bin",
   "research/headings.bin",
   "quran/verses.json",
+  "hadith/selected/ar.bin",
+  "hadith/selected/topics.bin",
+  ...JSON.parse(readFileSync(new URL("./translations.json", import.meta.url))).map(({ key }) => key).filter((key) => !["english_rwwad", "urdu_junagarhi"].includes(key)).map((key) => "quran/translations/" + key + ".bin"),
   "tafsir/text/114.bin",
+  ...JSON.parse(readFileSync(new URL("./mokhtasar.json", import.meta.url))).map(({ lang }) => "tafsir/mokhtasar/" + lang + ".bin"),
 ]) {
   if (!existsSync(publicDir + "/" + name))
     throw Error("Missing " + name + ". Run npm run library before building.");

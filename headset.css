@@ -1,0 +1,34 @@
+/* Headsets point with a hand, a controller or the eyes. Targets are larger, further apart, and light up when pointed at. */
+[data-headset] #root :is(button, select, summary, .action, input:not([type="checkbox"], [type="radio"], [type="file"])) { min-height: 48px; }
+/* The menu button in the bars of every page. */
+[data-headset] #root :is(.sectionBar, .feedBar) button { min-width: 48px; min-height: 48px; }
+[data-headset] #root :is(.action, .lensButton, .lensCamera) { min-height: 60px; }
+[data-headset] #root :is(button, summary, a, label, select) { cursor: pointer; }
+@media (hover: hover) {
+  [data-headset] #root :is(button, summary, .action):hover:not(:disabled) { box-shadow: 0 0 0 2px var(--gold); }
+}
+[data-headset="quest"] #root { font-size: 17px; }
+html[data-headset="quest"]:not([data-xr="true"]) #root { --rail: 104px; }
+html[data-headset="quest"]:not([data-xr="true"]) #root nav.glassBar.rail { width: 84px; }
+html[data-headset="quest"]:not([data-xr="true"]) #root nav.glassBar.rail button { min-height: 52px; font-size: 12.5px; }
+/* A line of text wider than this is tiring to follow across a large window. */
+[data-headset] #root :is(.prose, .verseStudy, .lensSettings, .research) { max-width: 920px; margin-inline: auto; }
+
+.tasbeeh { display: flex; flex-direction: column; gap: 20px; min-height: calc(100dvh - 40px); padding: 20px; }
+#root .tasbeehCount {
+  flex: 1; display: grid; place-content: center; justify-items: center; gap: 6px; border: 0; border-radius: 36px; color: var(--ink); box-shadow: none;
+  background: color-mix(in srgb, var(--soft) 55%, transparent); position: relative;
+}
+.tasbeehCount::before {
+  content: ""; position: absolute; inset: 0; margin: auto; height: min(78%, 460px); aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--part) * 360deg), color-mix(in srgb, var(--muted) 30%, transparent) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+}
+.tasbeehCount b { font: 500 128px/1 "Literata Variable", serif; font-variant-numeric: tabular-nums; }
+.tasbeehCount span { font-size: 24px; color: var(--gold); }
+.tasbeehCount small { font-size: 17px; color: var(--muted); }
+#root .tasbeehCount:active { background-color: color-mix(in srgb, var(--gold) 22%, transparent); }
+.tasbeehTools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+.tasbeehTools > div { display: flex; gap: 16px; }
+#root .tasbeehTools button { min-width: 60px; min-height: 60px; padding-inline: 20px; border-radius: 999px; }
+#root .tasbeehTools button[aria-pressed="true"] { color: #2a1c05; background: #f8c46c; }

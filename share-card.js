@@ -2,11 +2,16 @@ import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
+// Chinese and Japanese have no spaces between words.
+const unspaced = /[\u3040-\u30ff\u4e00-\u9fff]/;
+const wordsOf = (text) => unspaced.test(text) ? Array.from(new Intl.Segmenter("ja", { granularity: "word" }).segment(text.trim()), ({ segment }) => segment)
+  .reduce((list, word) => (list.length && /^[\p{P}\s]+$/u.test(word) ? list[list.length - 1] += word : list.push(word), list), []) : text.trim().split(/\s+/);
 function wrap(ctx, text, width) {
   const lines = [];
   let line = "";
-  for (const word of text.trim().split(/\s+/)) {
-    const candidate = line ? line + " " + word : word;
+  const space = unspaced.test(text) ? "" : " ";
+  for (const word of wordsOf(text)) {
+    const candidate = line ? line + space + word : word;
     if (line && ctx.measureText(candidate).width > width) {
       lines.push(line);
       line = word;
@@ -23,13 +28,15 @@ const looks = {
   ur: { size: 54, line: 1.95, weight: 400, family: "Amiri, serif", rtl: true },
   en: { size: 46, line: 1.45, weight: 400, family: literata },
 };
+// A translation in another language looks like English, with the letters of the device.
+const lookOf = (lang) => looks[lang] ?? { ...looks.en, rtl: lang === "fa" };
 const WIDTH = 1080, INNER = 860, GAP = 44;
 
 /** Draws a card like the ones in the app. `parts` are { text, lang }, where lang is a key of `looks`. */
 async function draw({ label, parts, source, credit, scene }) {
   const art = scene ? Object.assign(new Image(), { src: "/scenes/" + scene + ".webp" }) : null;
   await Promise.all([
-    ...parts.map(({ text, lang }) => document.fonts.load(`${looks[lang].weight} 48px ${looks[lang].family}`, text)),
+    ...parts.map(({ text, lang }) => document.fonts.load(`${lookOf(lang).weight} 48px ${lookOf(lang).family}`, text)),
     document.fonts.load("600 32px " + figtree, "IlmShelf"),
     art?.decode(),
   ]);
@@ -48,7 +55,7 @@ async function draw({ label, parts, source, credit, scene }) {
   let blocks, height;
   for (let scale = 1; ; scale -= 0.05) {
     blocks = parts.map(({ text, lang }) => {
-      const look = looks[lang];
+      const look = lookOf(lang);
       font(look, scale);
       const lines = wrap(ctx, text, INNER);
       return { look, scale, lines, step: look.size * scale * look.line };

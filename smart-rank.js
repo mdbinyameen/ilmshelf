@@ -3,6 +3,9 @@ import { expandRomanUrdu } from "./hybrid-ranking.js";
 import { findTopic, topics } from "./topic-guide.js";
 import { findKnowledge, wantsFact } from "./knowledge.js";
 import { romanToUrdu } from "./roman-query.js";
+import { authority } from "./hadith-grade.js";
+
+export { authority };
 
 const synonyms = [
   "pray praying prayed prays prayer prayers salah salat salaah namaz الصلاة صلاة نماز",
@@ -180,23 +183,6 @@ export async function repair(query, read) {
 export function languageOf(text) {
   if (!/[\u0600-\u06ff]/.test(text)) return "en";
   return /[ٹڈڑںےہگچپ]/.test(text) ? "ur" : "ar";
-}
-
-// In this data the gradings under these names repeat those of al-Albani in 95 to 97 of 100 hadith, so they are not a second opinion.
-const copies = new Set(["Muhammad Muhyi Al-Din Abdul Hamid", "Abu Ghuddah", "Muhammad Fouad Abd al-Baqi", "Ahmad Muhammad Shakir"]);
-
-/** What each scholar graded the narration, by name, and how much it counts. */
-export function authority(source, info = "") {
-  if (/^Sahih (?:al-Bukhari|Muslim)/.test(source)) return { grade: "Sahih", weight: 1 };
-  const graders = info.split(" · ").map((line) => line.split(" — ")).filter(([name, grade]) => grade && grade !== "-" && !copies.has(name));
-  if (!graders.length) return { grade: "", weight: 0.35 };
-  const grades = graders.map(([, grade]) => grade);
-  const named = graders.map(([name, grade]) => name + ": " + grade.replace(/\bM(?:u|au)quf\b/, "Mawquf (a companion’s words)").replace(/\bMaqtu\b/, "Maqtu (a later Muslim’s words)")).join(" · ");
-  const weak = grades.filter((g) => /da.?if|weak|munkar|mawdu|maudu|fabricat|shadh|ضعيف|موضوع|منكر|باطل|واه/i.test(g)).length;
-  const sahih = grades.filter((g) => /sahih|صحيح|متفق/i.test(g)).length;
-  if (weak * 2 >= grades.length) return { grade: "Graded weak · " + named, weight: -0.8, weak };
-  if (sahih * 2 >= grades.length) return { grade: named, weight: weak ? 0.6 : 0.85, weak };
-  return { grade: named, weight: weak ? 0.4 : 0.65, weak };
 }
 
 /** Mishkat prints its editor's grade before each hadith, and one passage holds several hadith. */

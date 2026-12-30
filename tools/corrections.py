@@ -24,6 +24,24 @@ def hide_wrong(language, book, hadiths):
     return hadiths
 
 
+def hide_selected(language, rows):
+    """Blank a title or text of the selected hadith that belongs to another hadith or stops early."""
+    by_id = {row["id"]: row for row in rows}
+    for number, fields in LIST["selected"].get(language, {}).items():
+        for field in fields:
+            assert by_id[number][field], (language, number, field)
+            by_id[number][field] = ""
+    return rows
+
+
+def hide_ayahs(key, chapters, source="QuranEnc"):
+    """Say so where a Quran translation has the words of another ayah, stops early or has a wrong word."""
+    for place in LIST["ayahs"].get(key, []):
+        surah, ayah = map(int, place.split(":"))
+        chapters[surah - 1][ayah - 1] = f"We found a mistake in the published translation of this ayah and reported it to {source}. It is not shown while it is being reviewed."
+    return chapters
+
+
 def load(path):
     return json.loads(gzip.decompress(path.read_bytes()))
 

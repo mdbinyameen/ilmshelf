@@ -72,6 +72,8 @@ const word = (value) => typeof value === "string" && value.length > 0 && value.l
 const settingShapes = {
   appearance: oneOf("System", "Light", "Dark"),
   "nur.glass": oneOf("Frosted", "Clear"),
+  "nur.translations": object,
+  "nur.selectedHadith": word,
   "nur.urdu": oneOf("Urdu", "Roman"),
   "nur.lessonLanguage": oneOf("English", "Urdu", "Roman"),
   "nur.pageColor": word,
@@ -80,6 +82,7 @@ const settingShapes = {
   "nur.size": (value) => Number.isFinite(value) && value >= 0.5 && value <= 3,
   "nur.language": word,
   "nur.tafsir": word,
+  "nur.moreTafsir": word,
   feedTopics: (value) => Array.isArray(value) && value.length < 20 && value.every(count),
   "quran.lens": object,
   "nur.paper": object,

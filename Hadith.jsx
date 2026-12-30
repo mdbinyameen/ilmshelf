@@ -1,4 +1,5 @@
 import { Urdu } from "./Urdu.jsx";
+import SelectedHadith from "./SelectedHadith.jsx";
 import ReportReading from "./ReportReading.jsx";
 import { unpack } from "./library-data";
 import { usePageTurn } from "./page-turn";
@@ -12,6 +13,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { duaBooks } from "./duas.js";
+import { gradeLine } from "./hadith-grade.js";
 import GlassBar from "./GlassBar.jsx";
 import { get, fold, loadBook } from "./database.js";
 /** Row numbers of the entries that match, in book order. */
@@ -32,11 +34,23 @@ function find(db, query) {
   }
   return matches;
 }
-export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari", ""] }) {
+export default function Hadith({ place }) {
+  const [selected, setSelected] = useState(place?.[0] === "selected");
+  const parts = (
+    <GlassBar className="glassTabs short" role="group" aria-label="Hadith" chosen={selected ? 1 : 0}>
+      <button aria-pressed={!selected} onClick={() => setSelected(false)}>Six collections</button>
+      <button aria-pressed={selected} onClick={() => setSelected(true)}>Selected, explained</button>
+    </GlassBar>
+  );
+  const own = place?.[0] === "selected";
+  return selected ? <SelectedHadith start={own ? place[1] : ""} language={own ? place[2] : ""}>{parts}</SelectedHadith>
+    : <Collections place={own ? undefined : place}>{parts}</Collections>;
+}
+function Collections({ place: [initialBook, initialNumber] = ["bukhari", ""], children }) {
   const [catalog, setCatalog] = useState([]),
     [chosen, setChosen] = useState(initialBook);
   // The last open book stays on the page until the chosen one is ready.
-  const [{ id, db, english }, setVolume] = useState({ id: initialBook, db: null }),
+  const [{ id, db, english, grades }, setVolume] = useState({ id: initialBook, db: null }),
     [error, setError] = useState(false),
     [query, setQuery] = useState(initialNumber),
     [results, setResults] = useState([]),
@@ -72,16 +86,17 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
     if (!book) return;
     const ctrl = new AbortController();
     async function load() {
-      const [connection, english] = await Promise.all([
+      const [connection, english, grades] = await Promise.all([
         loadBook(chosen === "muslim-en" ? "/study/muslim-en.bin" : "/hadith/" + chosen + ".bin", ctrl.signal),
         chosen === "muslim-en" ? null : unpack("/research/eng-" + chosen + ".bin").catch(() => null),
+        /^(bukhari|muslim)/.test(chosen) ? {} : unpack("/research/grades-" + chosen + ".bin").catch(() => null),
       ]);
       if (ctrl.signal.aborted) {
         connection?.close();
         return;
       }
       const start = db || chosen !== initialBook ? "" : query;
-      setVolume({ id: chosen, db: connection, english });
+      setVolume({ id: chosen, db: connection, english, grades });
       setQuery(start);
       setResults(find(connection, start));
       setPos(0);
@@ -145,6 +160,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
           }} />
         )}
       </div>
+      {children}
       {error ? (
         <p role="alert">
           The database couldn’t be opened. Check that the library is included in
@@ -262,6 +278,7 @@ export default function Hadith({ place: [initialBook, initialNumber] = ["bukhari
                   ) : (
                     <p>Urdu translation unavailable.</p>
                   ))}
+                <p className="hadithGrade">{grades ? gradeLine(book.title, grades[number]) : "The grading could not be opened."}</p>
                 <ReportReading reference={book.title + " · Hadith " + number} source={editionURL} />
               </div>
               <div className="provenance">

@@ -988,3 +988,6 @@ html[data-theme="Dark"] #root .hijriPanel .month button:not([aria-pressed="true"
 .qiblaMark { position: absolute; inset: -18px; pointer-events: none; }
 .qiblaMark svg { display: block; margin: auto; }
 .singleReading { display: contents; }
+.aboutApp { padding: 6px 12px 10px; }
+.aboutApp h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.aboutApp p { margin: 0; line-height: 1.5; color: var(--muted); }

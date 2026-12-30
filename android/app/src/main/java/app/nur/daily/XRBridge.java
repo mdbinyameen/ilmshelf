@@ -22,6 +22,7 @@ public class XRBridge extends Plugin {
         JSObject result = new JSObject();
         result.put("spatial", packages.hasSystemFeature(SPATIAL_FEATURE));
         result.put("openxr", packages.hasSystemFeature(OPENXR_FEATURE));
+        result.put("quest", BuildConfig.QUEST);
         result.put("widthPx", metrics.widthPixels);
         result.put("heightPx", metrics.heightPixels);
         result.put("density", metrics.density);

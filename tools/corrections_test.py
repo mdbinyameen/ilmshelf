@@ -22,6 +22,13 @@ class Corrections(unittest.TestCase):
         with self.assertRaises(AssertionError):
             corrections.hide_wrong("english", "bukhari", [{"hadithnumber": "1", "text": "words"}])
 
+    def test_a_wrong_selected_hadith_and_ayah_are_not_shown(self):
+        rows = [{"id": n, "title": "title", "hadith_text": "words"} for n in ["1", *corrections.LIST["selected"]["es"]]]
+        self.assertEqual([(row["title"], row["hadith_text"]) for row in corrections.hide_selected("es", rows)],
+                         [("title", "words"), ("title", ""), ("", "")])
+        chapters = corrections.hide_ayahs("hausa_gummi", [["words"] * 60 for _ in range(35)])
+        self.assertEqual([f"{i}:{j}" for i, c in enumerate(chapters, 1) for j, text in enumerate(c, 1) if text != "words"], corrections.LIST["ayahs"]["hausa_gummi"])
+
 
 if __name__ == "__main__":
     unittest.main()

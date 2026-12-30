@@ -1,8 +1,12 @@
 import { Urdu } from "./Urdu.jsx";
 import { publicForm, support } from "./ProblemReport.jsx";
 import { Parallel } from "./Learning";
-import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeft, BookOpen, Search } from "lucide-react";
+import { Meaning, SecondMeaning, Translated, useTranslationsKey } from "./QuranTranslation.jsx";
+import { isUsual, mainTranslation, searchTranslation, searchWords, secondTranslation } from "./translations.js";
+import { noTranslation, openSelected, selectedCredit } from "./selected-hadith.js";
+import { quran } from "./library-data";
 import { quranMarks } from "./quran-marks.js";
 import { usePdfs } from "./my-pdfs.js";
 import PrayerTimesNow from "./PrayerTimesNow.jsx";
@@ -13,6 +17,11 @@ const lang = (t) =>
 const Quote = ({ as: Tag = "p", text, ...rest }) => lang(text) === "ur"
   ? <Urdu as={Tag} {...rest}>{text}</Urdu>
   : <Tag dir="auto" lang={lang(text)} {...rest}>{lang(text) === "ar" ? quranMarks(text) : text}</Tag>;
+/** One piece of a search result, or the same ayah in the reader's own translation when `verse` is given. */
+function Passage({ verse, text, as = "p" }) {
+  const language = lang(text);
+  return !verse || language === "ar" ? <Quote as={as} text={text} /> : language === "ur" && secondTranslation() ? <SecondMeaning as={as}>{verse[2]}</SecondMeaning> : <Meaning as={as}>{verse[1]}</Meaning>;
+}
 const PdfReader = lazy(() => import("./MyPdfs.jsx").then((module) => ({ default: module.PdfReader })));
 // Kept between visits. Starting it again would load the language model again.
 let engine;
@@ -78,6 +87,22 @@ export default function Research({
     );
     return () => clearTimeout(t);
   }, [q, offset, retry, pdfVersion]);
+  // The search reads the English and Urdu that it was made for. Verses are shown in the reader's own translations.
+  const translation = useTranslationsKey(), own = !isUsual();
+  const [verses, setVerses] = useState(null), [selected, setSelected] = useState(null);
+  useEffect(() => {
+    if (own) quran().then(setVerses).catch(() => {});
+    if (mainTranslation().lang !== "en") openSelected(mainTranslation().lang).then(setSelected).catch(() => {});
+  }, [translation]);
+  const ownVerse = (source) => {
+    const [, surah, ayah] = own && /^Quran · (\d+):(\d+)$/.exec(source) || [];
+    return surah && verses?.[surah - 1]?.[ayah - 1];
+  };
+  // The search index holds only the first English and Urdu translations. The reader's others are searched word by word.
+  const inTranslation = useMemo(() => !verses ? [] : [[mainTranslation(), 1], [secondTranslation(), 2]]
+    .filter(([edition]) => edition && !["english_rwwad", "urdu_junagarhi"].includes(edition.key))
+    .map(([edition, column]) => ({ edition, found: searchTranslation(verses, q, column) })).filter(({ found }) => found.length), [verses, q]);
+  const inSelected = useMemo(() => selected ? searchWords(selected.reports, q) : [], [selected, q]);
   const rows =
     data?.results?.filter((x) => choice === "All" || x.key === choice) || [];
   const mine = choice === "All" || choice === "My books" ? data?.mine || [] : [];
@@ -158,7 +183,7 @@ export default function Research({
         <button onClick={() => again(retry + 1)}>
           Unable to search · Retry
         </button>
-      ) : !rows.length && !mine.length && !data.answer?.fact && !data.answer?.events?.length ? (
+      ) : !rows.length && !mine.length && !inTranslation.length && !data.answer?.fact && !data.answer?.events?.length ? (
         <><p role="status">No matches. Try fewer keywords or a different language.</p><SendQuestion question={q} /></>
       ) : (
         <>
@@ -174,7 +199,7 @@ export default function Research({
               <ol>
                 {data.answer.points.map((point) => (
                   <li key={point.id} className={"answerPoint " + point.kind.toLowerCase()}>
-                    <Quote as="blockquote" text={point.quote.replace(/\[\d+\]/g, "").replace(/([:;])(?=[A-Z"])/g, "$1 ")} />
+                    <Passage as="blockquote" verse={ownVerse(point.source)} text={point.quote.replace(/\[\d+\]/g, "").replace(/([:;])(?=[A-Z"])/g, "$1 ")} />
                     <button className="citation" onClick={() => reveal(point.id)}>
                       {point.source}
                       {point.grade && <span className="grade">{point.grade}</span>}
@@ -196,12 +221,38 @@ export default function Research({
                 </div>
               )}
               {(data.answer.fact || data.answer.points.length > 0) && <small>
-                {data.answer.fact ? "This summary was written for IlmShelf and is not a fatwa. Any quotations are exact." : "These are exact quotations, not a fatwa."} Open a source to read it in full, and ask a scholar about your own situation.
+                {data.answer.fact ? "This summary was written for IlmShelf. No scholar has reviewed it, and it is not a fatwa. Any quotations are exact." : "These are exact quotations, not a fatwa."} Open a source to read it in full, and ask a scholar about your own situation.
               </small>}
             </section>
           )}
           {!data.refining && !offset && choice === "All" && <SendQuestion question={q} />}
           <div className="sources">
+            {["All", "Quran"].includes(choice) && !offset && inTranslation.map(({ edition, found }) => (
+              <div key={edition.key}>
+                <h3>Quran in {edition.name}</h3>
+                {found.map(({ surah, ayah, arabic, text }) => (
+                  <details key={surah + ":" + ayah}>
+                    <summary><small>Quran · {surah}:{ayah}</small><Translated edition={edition} as="span">{text}</Translated></summary>
+                    <Quote text={arabic} />
+                    <Translated edition={edition}>{text}</Translated>
+                  </details>
+                ))}
+              </div>
+            ))}
+            {inSelected.length > 0 && ["All", "Hadith"].includes(choice) && !offset && (
+              <div>
+                <h3>Hadith in {mainTranslation().name}</h3>
+                {inSelected.map(({ id, title, arabic, text, grade, reference }) => (
+                  <details key={id}>
+                    <summary><small>Selected hadith · {id}</small><Meaning as="span">{title}</Meaning></summary>
+                    <Quote text={arabic} />
+                    {text ? <Meaning>{text}</Meaning> : <p>{noTranslation}</p>}
+                    <Meaning as="small">{grade} {reference}</Meaning>
+                    <p><small>{selectedCredit(selected)}</small></p>
+                  </details>
+                ))}
+              </div>
+            )}
             {mine.length > 0 && (
               <div>
                 <h3>From your books</h3>
@@ -229,13 +280,13 @@ export default function Research({
                       <details key={r.id} id={"source-" + r.id}>
                         <summary>
                           <small>{r.source}{r.grade && <span className={"grade" + (/weak/.test(r.grade) ? " weak" : "")}>{r.grade}</span>}</small>
-                          <Quote as="span" text={r.preview.replace(/\[\d+\]/g, "")} />
+                          <Passage as="span" verse={ownVerse(r.source)} text={r.preview.replace(/\[\d+\]/g, "")} />
                         </summary>
                         <p className="sourceTitle" dir="auto">{r.title}</p>
                         {r.info && <p dir="auto">{r.info}</p>}
                         {key === "Tafsir" && <Parallel source={r.source} />}
                         {r.body.split(/\n\s*\n/).map((text, i) => (
-                          <Quote key={i} text={text} />
+                          <Passage key={i} verse={ownVerse(r.source)} text={text} />
                         ))}
                         {r.url && (
                           <a href={r.url} target="_blank" rel="noreferrer">

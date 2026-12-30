@@ -214,7 +214,7 @@ html[data-theme="Dark"] #root:has(.feedBar) {
 
 /* One card for each swipe. A card fills the space between the bars, and a longer one scrolls to its end first. */
 .todayLayout .deck { --card: calc(100dvh - var(--bar) - 60px - 104px); }
-.todayLayout .deck > :is(.homeTop, article, .pause) { scroll-snap-align: start; scroll-snap-stop: always; }
+.todayLayout .deck > :is(.homeTop, .heart, article, .pause) { scroll-snap-align: start; scroll-snap-stop: always; }
 .todayLayout .deck > article { min-block-size: var(--card); justify-content: center; content-visibility: visible; }
 .todayLayout .deck > article > section { flex: none; min-block-size: 0; }
 .todayLayout .deck > .pause { min-block-size: var(--card); align-content: center; }

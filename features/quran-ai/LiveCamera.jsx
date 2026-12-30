@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Flashlight, X } from "lucide-react";
+import { headset } from "../../xr.js";
 import { useAwake } from "./devices.js";
 import { readArabic, sharpest } from "./ocr.js";
 
@@ -32,7 +33,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
     const stop = () => { stopped = true; stream?.getTracks().forEach((track) => track.stop()); };
     (async () => {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("This device does not give the app a live camera. Choose a photo instead.");
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: headset() ? { exact: "environment" } : { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
       if (stopped) return stop();
       const [track] = stream.getVideoTracks();
       if (track.getCapabilities?.().torch) setTorch(false);
@@ -64,7 +65,7 @@ export default function LiveCamera({ onText, close, status, strip = false, child
       if (stopped) return;
       stop();
       setError(problem.name === "NotAllowedError" ? "Allow the camera for IlmShelf in your phone’s settings, then try again."
-        : problem.name === "NotFoundError" ? "No camera was found. Choose a photo instead."
+        : ["NotFoundError", "OverconstrainedError"].includes(problem.name) ? "No camera was found. Choose a photo instead."
         : problem.message || "The camera could not be opened.");
     });
     const hidden = () => document.hidden && close();

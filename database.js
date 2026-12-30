@@ -1,6 +1,7 @@
 import initSqlJs from "sql.js";
 import wasm from "sql.js/dist/sql-wasm-browser.wasm?url";
 import { get, unzip } from "./packaged-file.js";
+import { correctedBook } from "./corrections.js";
 
 let engine;
 export { get };
@@ -14,5 +15,5 @@ export async function loadBook(path, signal) {
     get(path, signal).then(unzip),
   ]);
   if (signal?.aborted) return;
-  return new SQL.Database(body);
+  return correctedBook(path, new SQL.Database(body));
 }

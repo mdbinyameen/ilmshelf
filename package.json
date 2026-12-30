@@ -21,7 +21,10 @@
   },
   "keywords": [],
   "author": "",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "dependencies": {
     "@capacitor/android": "^8.7.1",

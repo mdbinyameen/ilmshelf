@@ -8,6 +8,10 @@
   <string>Find local prayer times, Qibla and nearby mosques when requested.</string>
   <key>NSCameraUsageDescription</key>
   <string>Read Arabic text from the live camera or a photo to find the Quran verse on this device.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Follow a recitation and show its translation, only while you listen in Quran Lens or practise.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Find the ayah that is being recited. Apple may process the sound on its servers.</string>
   <key>NSMotionUsageDescription</key>
   <string>Turn the Qibla arrow as you turn the phone.</string>
   <key>CAPACITOR_DEBUG</key>
@@ -57,7 +61,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

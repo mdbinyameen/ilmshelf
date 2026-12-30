@@ -1,3 +1,4 @@
+import Unreviewed from "./Unreviewed.jsx";
 import excludedEditions from "./excluded-editions.json";
 import AppMenu, { pages as menuPages } from "./AppMenu.jsx";
 import { useSpreadWidth } from "./page-turn.js";
@@ -15,18 +16,22 @@ import { watchOpenRequests } from "./open-request.js";
 import { paintSystemBars } from "./system-bars.js";
 import { duaBooks, duaFeed } from "./duas.js";
 import { unpack, quran } from "./library-data";
+import { Meaning, readTranslations, SecondMeaning, Translated, useTranslationsKey } from "./QuranTranslation.jsx";
+import { credit, mainTranslation, secondTranslation } from "./translations.js";
+import { openSelected, selectedCards } from "./selected-hadith.js";
 import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 import { scene, deckScenes } from "./scenes.js";
 import { scoped, profiles, active, initializeActiveProfile } from "./profiles.js";
 import { readProfilePreference, readPrayers } from "./preferences.js";
 import Profiles from "./Profiles.jsx";
-import { Urdu } from "./Urdu.jsx";
+import { Urdu, wordsToShare } from "./Urdu.jsx";
 import AppRecovery, { Recovery } from "./AppRecovery.jsx";
 import { CrashNotice } from "./ProblemReport.jsx";
 import { watchProblems } from "./problem-log.js";
 import { DamagedStorage, initializeStorage, isNewInstall, profileRecords, resetDamagedStorage, setStorage, writeStorage } from "./app-storage.js";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { checkCorrections } from "./corrections.js";
 import {
   Menu,
   House,
@@ -85,7 +90,9 @@ import "./learn.css";
 
 const Welcome = React.lazy(() => import("./Welcome.jsx"));
 const QuranFinder = React.lazy(() => import("./features/quran-ai/Panel.jsx"));
-import { initializeXR } from "./xr.js";
+import { headset, initializeXR } from "./xr.js";
+import Tasbeeh from "./Tasbeeh.jsx";
+import "./headset.css";
 
 import surahNames from "./tools/surah-names.json";
 const Books = React.lazy(() => import("./Books.jsx"));
@@ -147,7 +154,7 @@ function App() {
   const rail = useSpreadWidth() && document.documentElement.dataset.xr !== "true";
   const sections = !rail ? tabs : [
     [0, "Today", House], ...tabs,
-    ...menuPages(supportsWatch).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
+    ...menuPages(supportsWatch && !headset(), headset()).map(([name, destination, Icon, short]) => [destination, short, Icon, name]),
     ["profiles", "Profiles", CircleUserRound],
   ];
   const [mode, setMode] = useLocal("appearance", "System");
@@ -161,9 +168,11 @@ function App() {
   const [studyPool, setStudyPool] = useState(null);
   const [verses, loadVerses] = useState([]);
   const [hadith, loadHadith] = useState([]);
+  const [ownHadith, loadOwnHadith] = useState([]);
   const [hadithDuas, loadHadithDuas] = useState([]);
   const sheet = useRef();
   const [quranRows, setQuranRows] = useState(null);
+  const translationsKey = useTranslationsKey(), ownTranslation = !translationsKey.startsWith("english_rwwad/");
   const [sharingImage, setSharingImage] = useState(false);
   const [storedTopics, choose] = useLocal("feedTopics", []);
   const [mood, setMood] = useState(null);
@@ -240,8 +249,11 @@ function App() {
     return () => media.removeEventListener("change", update);
   }, [mode]);
   useEffect(() => {
+    let current = true;
+    setQuranRows(null); // the old words must not stand under the new translation's name
     quran()
       .then(async (rows) => {
+        if (!current) return;
         setQuranRows(rows);
         loadVerses(verseCards(rows));
         setStudyPool(studyCards(rows));
@@ -258,12 +270,16 @@ function App() {
         translate(map);
         extra([duaCards(rows), []]);
         loadHadith(hadithCards(await unpack("/research/eng-bukhari.bin")));
+        // Sahih al-Bukhari is in English here. Other languages have the selected hadith.
+        const { lang } = mainTranslation();
+        loadOwnHadith(lang === "en" && !saved.some((id) => id.startsWith("selected-")) ? [] : selectedCards(await openSelected(lang)));
         loadHadithDuas(duaFeed(await loadDuas(Object.keys(duaBooks))));
       })
       .catch(() =>
         toast("Extra verses unavailable. Showing saved library cards."),
       );
-  }, []);
+    return () => { current = false; };
+  }, [translationsKey]);
 
   const [shelfKey, resetShelf] = useState(0);
   const [verse, setVerse] = useState(null);
@@ -289,7 +305,7 @@ function App() {
   }, []);
   useEffect(() => {
     publishWidget(readPrayers(scoped));
-    if (!supportsWatch) return;
+    if (!supportsWatch || headset()) return;
     const send = () => {
       if (document.hidden) return;
       const today = new Date();
@@ -321,17 +337,18 @@ function App() {
     document.addEventListener("visibilitychange", send);
     return () => document.removeEventListener("visibilitychange", send);
   }, [now, translations, studyPool]);
+  const feedHadith = mainTranslation().lang !== "en" && ownHadith.length ? ownHadith : hadith;
   const selected = date || now,
     readCards = read.date === iso(selected) ? read.cards : [],
     moodCards = mood ? moodFeed(mood, { verses, hadith, duas: extras[0], hadithDuas }) : [],
     cards = open
       ? [open]
       : mood
-      ? [...moodCards, ...endless(selected, Math.max(0, limit - moodCards.length), { verses, hadith, study: studyPool, duas: extras[0], hadithDuas })]
+      ? [...moodCards, ...endless(selected, Math.max(0, limit - moodCards.length), { verses, hadith: feedHadith, study: studyPool, duas: extras[0], hadithDuas })]
       : [...readCards, ...[
           ...todayMix(feed(selected, 5, verses, studyPool), selected, extras[0])
             .filter((card) => !chosen.length || chosen.includes(card.type)),
-          ...endless(selected, limit, { verses, hadith, study: studyPool, duas: extras[0], hadithDuas }, chosen),
+          ...endless(selected, limit, { verses, hadith: feedHadith, study: studyPool, duas: extras[0], hadithDuas }, chosen),
         ].filter((card, i, all) => i < 5 || !all.slice(0, 5).some(({ id }) => id === card.id))
           .filter((card) => card.review || !readCards.some(({ id }) => id === card.id))];
   const feedKey = iso(selected) + open?.id + mood;
@@ -425,7 +442,7 @@ function App() {
         verses.find((c) => c.id === id) ||
         studyPool?.quizzes.find((c) => c.id === id) ||
         studyPool?.facts.find((c) => c.id === id) ||
-        [...hadith, ...hadithDuas, ...factCards, ...storyCards].find((c) => c.id === id),
+        [...hadith, ...ownHadith, ...hadithDuas, ...factCards, ...storyCards].find((c) => c.id === id),
     )
     .filter(Boolean)
     .filter(
@@ -593,8 +610,8 @@ function App() {
       const rows = quranRows ?? await quran().catch(() => null);
       if (!rows) return toast("Could not open this ayah");
       const [arabic, english] = rows[surah - 1][ayah - 1];
-      return sendCard({ id: "ayah-" + id, label, source: c.source, credit: "QuranEnc Rowwad, v1.0.22",
-        parts: [{ text: arabic, lang: "ar" }, { text: english, lang: "en" }] });
+      return sendCard({ id: "ayah-" + id, label, source: c.source, credit: credit(mainTranslation()),
+        parts: [{ text: arabic, lang: "ar" }, wordsToShare(english, mainTranslation())] });
     }
     const quiz = c.type === 4;
     return sendCard({
@@ -604,7 +621,7 @@ function App() {
         { text: c.ar, lang: "ar" },
         { text: c.year && eventDate(c), lang: "en" },
         { text: c.title, lang: "title" },
-        ...(quiz ? c.choices.map((text) => ({ text, lang: "en" })) : [{ text: c.text, lang: "en" }]),
+        ...(quiz ? c.choices.map((text) => ({ text, lang: "en" })) : [c.lang ? wordsToShare(c.text, { lang: c.lang }) : { text: c.text, lang: "en" }]),
       ].filter(({ text }) => text),
       // The source of a question can give the answer away.
       source: quiz ? "" : c.source,
@@ -763,6 +780,8 @@ function App() {
         <QuranLearning key={learning} start={learning} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} back={() => { setLearning("course"); navigate(learnFrom); }} />
       ) : page === 13 && !verse ? (
         <Stories key={stories} initial={stories} rows={quranRows || []} openVerse={(s, a) => setVerse("quran/" + s + ":" + a)} openHadith={openHadith} back={() => navigate(storiesFrom)} />
+      ) : page === 14 ? (
+        <Tasbeeh saved={readProfilePreference(scoped, "nur.tasbeeh", {})} save={(value) => setStorage(scoped("nur.tasbeeh"), JSON.stringify(value)).catch(() => toast("Could not save the count. Check device storage."))} />
       ) : page === 9 ? (
         <WatchPage send={sendReading} />
       ) : page === 6 ? (
@@ -915,7 +934,7 @@ function App() {
               <Heart mood={mood} rows={quranRows} openAyah={(ref) => setVerse("quran/" + ref)} close={() => showMood(null)} />
             )}
             {cards.map((card, i) => {
-              const c = card.type === 0 && !card.excerpt ? fullAyah(card, quranRows) : card;
+              const c = card.type === 0 && (!card.excerpt || ownTranslation) ? fullAyah(card, quranRows) : card;
               let Icon = icons[c.type],
                 kept = saved.includes(c.id),
                 answerKey = c.id + "-" + iso(selected),
@@ -994,8 +1013,8 @@ function App() {
                           ) : (
                             <div className="ornament" aria-hidden="true">✧</div>
                           )}
-                          <h2 className="meaning">{c.text}</h2>
-                          <small className="meaningCredit">{c.excerpt ? "Verse excerpt · English rendering" : c.translation || "English rendering"}</small>
+                          {c.translation ? <Meaning as="h2" className="meaning">{c.text}</Meaning> : <h2 className="meaning">{c.text}</h2>}
+                          <small className="meaningCredit">{c.excerpt && !c.translation ? "Verse excerpt · English rendering" : c.translation || "English rendering"}</small>
                         </>
                       ) : (
                         <>
@@ -1049,17 +1068,18 @@ function App() {
                               )}
                             </div>
                           ) : (
-                            <p>{c.text}</p>
+                            c.lang ? <Translated edition={{ lang: c.lang, rtl: c.rtl }}>{c.text}</Translated> : <p>{c.text}</p>
                           )}
                           {c.type === 1 && !c.exact && <small>Hadith summary</small>}
+                          {(c.type === 2 || c.type === 4) && (!quiz || picked) && !c.credit && <Unreviewed />}
                         </>
                       )}
-                      {(c.ur || translations[c.id]) && (
+                      {(c.type === 0 || c.ur ? secondTranslation() && (c.ur || translations[c.id]) : translations[c.id]) && (
                         <details className="parallel" open={wide}>
                           <summary>
-                            {c.type === 0 ? "Urdu · Full ayah" : "Urdu · اردو"}
+                            {c.type === 0 ? secondTranslation().language + " · Full ayah" : c.ur ? secondTranslation().language : "Urdu · اردو"}
                           </summary>
-                          <Urdu>{c.ur || translations[c.id]}</Urdu>
+                          {c.type === 0 || c.ur ? <SecondMeaning>{c.ur || translations[c.id]}</SecondMeaning> : <Urdu>{translations[c.id]}</Urdu>}
                         </details>
                       )}
                       {c.ref && (!quiz || picked) ? (
@@ -1113,7 +1133,7 @@ function App() {
                       )}
                     </div>
                     <footer>
-                      {supportsWatch && [0, 1, 5].includes(c.type) && (
+                      {supportsWatch && !headset() && [0, 1, 5].includes(c.type) && (
                         <button
                           aria-label="Send to watch"
                           onClick={() => sendReading(c)}
@@ -1151,7 +1171,8 @@ function App() {
       <AppMenu
         drawer={drawer}
         readerName={readerName}
-        hasWear={supportsWatch}
+        hasWear={supportsWatch && !headset()}
+        inHeadset={headset()}
         openDrawerPage={openDrawerPage}
       />
       <CalendarSheet
@@ -1187,9 +1208,15 @@ function App() {
   );
 }
 watchProblems();
-initializeXR().catch(() => {});
+// A failed check is tried again later. The packed texts always work.
+const keepCorrect = () => { if (document.visibilityState === "visible") checkCorrections().catch(() => {}); };
+document.addEventListener("visibilitychange", keepCorrect);
 const root = createRoot(document.getElementById("root"));
-initializeStorage().then(() => {
+// A device that does not answer must not hold the app back.
+const xrKnown = Promise.race([initializeXR().catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+Promise.all([initializeStorage(), xrKnown]).then(() => {
   initializeActiveProfile();
+  readTranslations();
   root.render(<AppRecovery><App /></AppRecovery>);
+  keepCorrect();
 }).catch((error) => root.render(<Recovery reset={error instanceof DamagedStorage ? resetDamagedStorage : undefined} />));

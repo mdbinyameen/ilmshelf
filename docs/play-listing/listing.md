@@ -12,13 +12,13 @@ Offline Quran, hadith, tafsir in Arabic, Urdu, English. No ads, no account.
 
 **Full description** (4,000 characters at most)
 
-IlmShelf is a free offline Islamic library. There are no ads, no purchases and no account.
+IlmShelf is a private, offline Islamic study library: the Quran, hadith and tafsir with their sources. It is free, with no ads, no purchases and no account.
 
 READ
 • The Quran in Arabic, one ayah at a time or a whole surah. Add English, Urdu, Tajweed colours, word-by-word grammar or tafsir.
 • Six hadith collections, and duas from the Quran and hadith.
 • A paper reader with an e-ink, cream or night look. An unfolded phone shows two pages that turn like a real book.
-• Bring your own books: add your PDFs, kept on your device. Smart search finds answers in them, with the page number.
+• Bring your own books: add your PDFs, kept on your device. Smart search finds passages in them, with the page number.
 
 LEARN
 • Qaida: 21 steps from single letters to reading Al-Fatihah.
@@ -26,11 +26,11 @@ LEARN
 • 24 short Quranic Arabic lessons for beginners, with common words and practice.
 • The 99 names of Allah, each with its ayah, tafsir and hadith.
 • Stories of the prophets, the seerah and the companions, with the passages they come from.
-• Memorisation listens while you recite and shows where a word does not match.
+• Memorisation listens while you recite and shows where a word does not match (experimental: it can mishear).
 
 EVERY DAY
 • Today brings an ayah, hadith, dua, fact or quiz, one card for each swipe.
-• Prayer times on a live sky with the sun and the moon, Sehri and Ishraq, Qibla, reminders and a private prayer log.
+• Calculated prayer times on a live sky with the sun and the moon, Sehri and Ishraq, Qibla, reminders and a private prayer log.
 
 ON YOUR WATCH, EARBUDS AND GLASSES
 • Wear OS watch: the prayer now or next, daily ayah, and a rakat and Tasbeeh counter (beta).
@@ -39,7 +39,7 @@ ON YOUR WATCH, EARBUDS AND GLASSES
 • Android XR: the whole library in a floating window.
 
 SMART AND PRIVATE
-• Smart search understands the meaning of your question and answers with short quotations and their sources. When it finds nothing, it says so. It runs on your phone, without the internet.
+• Smart search looks for passages close to the meaning of your question and quotes them with their sources. When it finds nothing, it says so. It runs on your phone, without the internet.
 • Quran Lens finds an ayah from the camera, a photo or a recitation and shows its translation.
 • Made to work with AI assistants: on phones that support it, your assistant can open an ayah, prayer times, today's reading or Quran Lens.
 
@@ -48,6 +48,7 @@ GOOD TO KNOW
 • Listening may use your phone's speech service, which can send audio to its provider.
 • The rakat and Tasbeeh counters and the glasses view are betas. Do not rely on the counter for your prayer. Check what Quran Lens finds against your mushaf.
 • The lessons, stories and chosen readings have not been reviewed by a scholar.
+• IlmShelf is for study and gives no fatwas. Ask a qualified scholar about your own situation.
 
 **Screenshots**
 
