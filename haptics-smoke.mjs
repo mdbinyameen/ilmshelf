@@ -10,7 +10,7 @@ const phone = () => {
   window.felt = [];
   const plugin = (name, ...methods) => ({ name, methods: methods.map((method) => ({ name: method, rtype: "promise" })) });
   window.Capacitor = {
-    PluginHeaders: [plugin("Preferences", "get", "set"), plugin("TouchFeedback", "feel"), plugin("ProblemReport", "read"),
+    PluginHeaders: [plugin("Preferences", "get", "set"), plugin("TouchFeedback", "feel", "blocked", "openSettings"), plugin("ProblemReport", "read"),
       ...["Geolocation", "LocalNotifications", "QuranVoice", "LensDevices"].map((name) => plugin(name, "checkPermissions", "addListener", "status", "support"))],
     nativeCallback: () => Promise.resolve("1"),
     nativePromise(name, method, options) {
@@ -18,7 +18,8 @@ const phone = () => {
         if (method === "set") sessionStorage.setItem("device", options.value);
         return Promise.resolve({ value: sessionStorage.getItem("device") ?? JSON.stringify({ "nur.setup": "1" }) });
       }
-      if (name === "TouchFeedback") window.felt.push(options.kind);
+      if (name === "TouchFeedback" && method === "blocked") return Promise.resolve({ why: window.quiet ?? "setting" });
+      if (name === "TouchFeedback" && method === "feel") window.felt.push(options.kind);
       return Promise.resolve({});
     },
   };
@@ -68,6 +69,11 @@ try {
   assert.match(await bar.innerText(), /Français/);
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/wheel-closed.png" });
   const choice = p.getByRole("group", { name: "Touch feedback" });
+  // The phone's own setting can stop every vibration, so the app says so.
+  await p.getByText(/Touch feedback is off in your phone/).waitFor();
+  await p.getByRole("button", { name: "Open phone settings" }).waitFor();
+  await p.evaluate(() => { window.quiet = ""; document.dispatchEvent(new Event("visibilitychange")); });
+  await p.getByText(/Touch feedback is off in your phone/).waitFor({ state: "detached" });
   await choice.getByRole("button", { name: "Off" }).click();
   await felt();
   await nav.getByRole("button", { name: "Quran" }).click();

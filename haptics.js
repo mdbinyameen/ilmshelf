@@ -8,6 +8,10 @@ export const canFeel = () => Capacitor.getPlatform() === "android" && Capacitor.
 export const feels = () => readStorage(key) !== "off";
 export const chooseFeel = (on) => setStorage(key, on ? "on" : "off");
 
+/** Why the phone itself keeps still: "setting", "battery" or "". */
+export const touchBlocked = () => Native.blocked().then(({ why }) => why ?? "", () => "");
+export const openTouchSettings = () => Native.openSettings();
+
 let last = -Infinity;
 /** "tick" for a step while moving, "tap" for a choice, "done" when something worked out. */
 export function feel(kind) {
