@@ -6,7 +6,7 @@ import "./wheel.css";
 const ROW = 48; // the same height as in wheel.css
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Rows({ options, start, done, height = Math.min(5, Math.max(3, options.length)) | 1 }) {
+function Rows({ options, start, done, floating, height = Math.min(5, Math.max(3, options.length)) | 1 }) {
   const list = useRef(null), at = useRef(start), finish = useRef(null);
   // Closing also removes the wheel, so the choice must be made only once.
   finish.current ??= (i) => { finish.current = () => {}; done(i); };
@@ -22,7 +22,7 @@ function Rows({ options, start, done, height = Math.min(5, Math.max(3, options.l
   };
   useLayoutEffect(() => { list.current.scrollTop = start * ROW; turn(); }, []);
   useEffect(() => {
-    list.current.parentElement.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+    if (!floating) list.current.parentElement.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
     // The choice is made when the wheel closes, so passing over a language changes nothing.
     const outside = (event) => { if (!list.current?.parentElement.contains(event.target)) finish.current(at.current); };
     document.addEventListener("pointerdown", outside, true);
@@ -58,7 +58,7 @@ export default function Wheel({ value, onChange, children, floating, ...rest }) 
       <select {...rest} className="wheelSelect" value={value} onChange={onChange}>
         {options.map(({ id, name, note }) => <option key={id} value={id}>{note ? `${name} · ${note}` : name}</option>)}
       </select>
-      {open ? <Rows options={options} start={index} done={done} /> : (
+      {open ? <Rows options={options} start={index} done={done} floating={floating} /> : (
         <button type="button" className="wheelBar" tabIndex={-1} aria-hidden="true" onClick={() => { feel("tap"); setOpen(true); }}>
           <span><Row {...options[index]} /></span><ChevronsUpDown size={18} />
         </button>

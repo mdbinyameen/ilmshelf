@@ -11,7 +11,7 @@ html[data-theme="Dark"] :is(.wheelBar, .wheelGlass) { box-shadow: inset 1px 1.5p
 .wheelBar svg { flex: none; color: var(--muted); }
 .wheelSelect:focus-visible ~ :is(.wheelBar, .wheel) { outline: 2px solid var(--green); outline-offset: 2px; }
 :is(.wheelBar, .wheelRows) :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#root :is(.wheelBar, .wheelRows) b { margin: 0; font-size: 17px; font-weight: 600; line-height: 24px; }
+#root :is(.wheelBar, .wheelRows) b { margin: 0; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 24px; }
 #root :is(.wheelBar, .wheelRows) small { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
 .wheel { --rows: 5; position: relative; height: calc(var(--rows) * 48px); }
 .wheelGlass { position: absolute; inset: calc((var(--rows) - 1) * 24px - 3px) 0 auto; height: 54px; }
@@ -21,4 +21,4 @@ html[data-theme="Dark"] :is(.wheelBar, .wheelGlass) { box-shadow: inset 1px 1.5p
 }
 .wheelRows > div { display: flex; flex-direction: column; justify-content: center; height: 48px; scroll-snap-align: center; cursor: pointer; }
 .wheelBox.floating { contain: none; margin: 0; }
-.wheelBox.floating .wheel { position: absolute; z-index: 9; inset: calc(100% + 4px) 0 auto auto; width: 210px; border-radius: 22px; background: var(--paper); box-shadow: 0 0 0 0.5px #4a3b1f40, 0 12px 34px #0005; }
+.wheelBox.floating .wheel { position: absolute; z-index: 9; top: calc(100% + 4px); inset-inline-end: 0; width: 210px; color: var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 0 0 0.5px #4a3b1f40, 0 12px 34px #0005; }

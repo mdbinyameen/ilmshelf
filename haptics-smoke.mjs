@@ -57,6 +57,7 @@ try {
   await felt();
   const rows = p.locator(".wheelRows");
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/wheel.png" });
+  await p.waitForTimeout(100); // ticks closer than 50 ms to the tap are left out
   await rows.evaluate((box) => { box.scrollTop = 48 * 5; });
   await p.waitForFunction(() => window.felt.includes("tick"));
   assert.equal(await language.inputValue(), before);
