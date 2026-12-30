@@ -908,6 +908,11 @@ export default function Prayer() {
             ))}
           </div>
         )}
+        <MyMosque key={config.mosque ? config.mosque.name + config.mosque.lat : ""} mosque={config.mosque} update={update} native={native} hasPlace={Boolean(coords)} />
+        {coords && <Nearby key={coords.join()} coords={coords} mosque={config.mosque}
+          save={({ title, km, ...rest }) => update({ mosque: { ...rest, name: title, events: "" } })} />}
+        <details className="prayerSettings">
+          <summary><span><b>Prayer settings</b><small>{[coords ? config.place || "Location saved" : "No location", supportsPrayerReminders && (config.reminders ? "reminders on" : "reminders off"), calculationMethods[config.method || "MuslimWorldLeague"]].filter(Boolean).join(", ")}</small></span><ChevronRight size={18} /></summary>
         <div className="panel">
           Calculation method
           <Wheel
@@ -948,9 +953,7 @@ export default function Prayer() {
           update={(change) => update(change, true)}
         />
         {coords && locationPanel}
-        {(coords || config.mosque) && <MyMosque key={config.mosque ? config.mosque.name + config.mosque.lat : ""} mosque={config.mosque} update={update} native={native} />}
-        {coords && <Nearby key={coords.join()} coords={coords} mosque={config.mosque}
-          save={({ title, km, ...rest }) => update({ mosque: { ...rest, name: title, events: "" } })} />}
+        </details>
       </div>
     </main>
     {qibla && <QiblaSheet close={() => showQibla(false)} />}

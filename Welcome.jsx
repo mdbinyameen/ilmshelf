@@ -3,6 +3,7 @@ import { currentPlace, placeProblem } from "./location.js";
 import { MapPin } from "lucide-react";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import { writeStorage } from "./app-storage.js";
+import { refreshPrayerReminders } from "./prayer-reminders.js";
 import { readPrayers } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { FirstLanguage, SecondLanguage, useTranslationsKey } from "./QuranTranslation.jsx";
@@ -46,6 +47,14 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
       setPlace(placeProblem(error) + " You can also set it later in Prayers.");
     }
   }
+  // The row says "Prayer reminders", so allowing it turns them on.
+  function remind(name) {
+    if (name === "Notifications") save({ prayers: { ...readPrayers(scoped), reminders: true } });
+  }
+  function start() {
+    refreshPrayerReminders(() => readPrayers(scoped)).catch(() => {}); // tried again each time the app opens
+    done();
+  }
   return (
     <main className="welcome">
       <header>
@@ -81,7 +90,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
         <button className="welcomePlace" onClick={locate}><MapPin size={19} /> Use my location</button>
         <p role="status">{place || "They are worked out on this device."}</p>
       </section>
-      <Suspense><Permissions without={["Location"]} /></Suspense>
+      <Suspense><Permissions without={["Location"]} onAllow={remind} /></Suspense>
       <section>
         <h2>Your offline library</h2>
         <p>The Quran, every book and Smart search are ready now. Full search arrives by itself, and you do not need to wait here.</p>
@@ -89,7 +98,7 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
         <p>Bookmarks, settings and your prayer log stay on this device.</p>
       </section>
       <UsageChoice />
-      <button className="welcomeStart" onClick={done}>Start reading</button>
+      <button className="welcomeStart" onClick={start}>Start reading</button>
     </main>
   );
 }

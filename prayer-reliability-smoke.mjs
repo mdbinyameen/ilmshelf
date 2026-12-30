@@ -44,6 +44,7 @@ try {
     2,
   );
   // A place gets its name from the reader. It shows on Today and stays out of backups.
+  await phone.getByText("Prayer settings", { exact: true }).click();
   await phone.getByLabel("Name of this place").fill("Test Town");
   await phone.getByLabel("Name of this place").press("Tab");
   await phone.waitForFunction(() => JSON.parse(localStorage.getItem("prayers")).place === "Test Town");

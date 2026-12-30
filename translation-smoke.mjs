@@ -75,6 +75,8 @@ try {
   await p.getByRole("button", { name: "Translate", exact: true }).click();
   await p.locator('p[lang="ta"]', { hasText: "அல்லாஹ்" }).first().waitFor();
   assert.doesNotMatch(await p.locator('p[lang="ta"]').first().innerText(), /^\s*255\./);
+  assert.equal(await p.getByLabel("Quran translation").isVisible(), false, "the reader is not asked again");
+  await p.getByText("Change languages", { exact: true }).click();
   await button("தமிழ்").waitFor();
   await button("বাংলা").waitFor();
   await p.locator('p[lang="bn"]').first().waitFor();

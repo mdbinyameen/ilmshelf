@@ -774,7 +774,7 @@ function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsi
             ))}
         </div>
       )}
-      {tab === "Translate" && <div className="translationSelects"><FirstLanguage /><SecondLanguage /></div>}
+      {tab === "Translate" && <details className="changeLanguages"><summary>Change languages</summary><div className="translationSelects"><FirstLanguage /><SecondLanguage /></div></details>}
       {tab === "Tafsir" && (
         <div className="translationSelects">
           <Wheel aria-label="Tafsir in another language" value={more?.id ?? "none"} onChange={(e) => setMoreTafsir(e.target.value)}>

@@ -105,7 +105,7 @@ try {
     .waitFor();
   await click("Prayers");
   await p.getByText("Location · Choose a place").waitFor();
-  assert.equal(await p.locator(".myMosque").count(), 0, "each profile has its own mosque");
+  assert.equal(await p.locator(".myMosque").getByText("Test Mosque").count(), 0, "each profile has its own mosque");
   await click("Open menu");
   await click("Profiles");
   await p.locator(".people button").filter({ hasText: "Me" }).click();
@@ -114,6 +114,8 @@ try {
     .filter({ hasText: "Me" })
     .waitFor();
   await click("Prayers");
+  assert.equal(await p.getByText("Location · 51.51, -0.12").isVisible(), false, "a saved location is not asked for again");
+  await p.getByText("Prayer settings", { exact: true }).click();
   await p.getByText("Location · 51.51, -0.12").waitFor();
   console.log(
     "Passed location, calendar, duas, mock mosques, profile isolation and switching",

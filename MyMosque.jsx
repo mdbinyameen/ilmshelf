@@ -56,7 +56,7 @@ function Edit({ mosque, save, close }) {
 }
 
 /** `update` changes the prayer settings of the open profile. `native` is false in a browser, which cannot read other sites. */
-export default function MyMosque({ mosque, update, native }) {
+export default function MyMosque({ mosque, update, native, hasPlace }) {
   const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const save = (next) => update({ mosque: next });
   async function check() {
@@ -75,7 +75,7 @@ export default function MyMosque({ mosque, update, native }) {
   if (!mosque) return (
     <div className="panel myMosque">
       <b>My mosque</b>
-      <p>Search below and save your mosque, to keep its pages and events here.</p>
+      <p>{hasPlace ? "Search below and save your mosque" : "Set your location above to search, or add your mosque by hand"}, to keep its pages and events here.</p>
       <button onClick={() => setEditing(true)}>Add it by hand</button>
     </div>
   );
