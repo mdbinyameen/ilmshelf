@@ -64,6 +64,10 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/welcome-two.png" });
   await second.selectOption("");
   await page.getByRole("button", { name: "Roman Urdu" }).click();
+  const sample = page.locator('.sizeSample [lang="ar"]'), height = () => sample.evaluate((line) => parseFloat(getComputedStyle(line).fontSize)), normal = await height();
+  await page.getByRole("button", { name: "Largest" }).click(); assert.ok(await height() > normal * 1.5); assert.ok(await page.evaluate(() => { const box = document.querySelector(".welcome"); return box.scrollWidth <= box.clientWidth; }));
+  if (process.env.SHOTS) { await sample.scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.SHOTS + "/welcome-size.png" }); }
+  await page.getByRole("button", { name: "Large", exact: true }).click();
   await page.getByRole("button", { name: "Dark" }).click();
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/welcome.png" });
   await page.getByRole("button", { name: "Start reading" }).click();
@@ -72,6 +76,7 @@ try {
   await page.getByRole("button", { name: "Open menu" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Start reading" }).count(), 0);
   const chosen = await page.evaluate(() => JSON.parse(localStorage.getItem("ilmshelf.state.v1")));
+  assert.match(JSON.stringify(chosen), /nur\.size[^,]*1\.3/);
   assert.equal(chosen["nur.urdu"], '"Roman"');
   assert.equal(chosen["nur.lessonLanguage"], '"Roman"');
   assert.deepEqual(JSON.parse(chosen["nur.quranOptions"]), ["ayah", "english"]);

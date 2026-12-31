@@ -4,10 +4,11 @@ import { MapPin } from "lucide-react";
 import LibraryDownloads from "./LibraryDownloads.jsx";
 import { writeStorage } from "./app-storage.js";
 import { refreshPrayerReminders } from "./prayer-reminders.js";
-import { readPrayers } from "./preferences.js";
+import { readPrayers, readProfilePreference } from "./preferences.js";
 import { scoped } from "./profiles.js";
 import { FirstLanguage, SecondLanguage, useTranslationsKey } from "./QuranTranslation.jsx";
 import { mainTranslation, secondTranslation } from "./translations.js";
+import { quranMarks } from "./quran-marks.js";
 import { mokhtasarIn } from "./mokhtasar.js";
 import { ScriptButtons, useUrdu } from "./Urdu.jsx";
 import { UsageChoice } from "./UsageChoice.jsx";
@@ -16,13 +17,15 @@ import "./welcome.css";
 
 const Permissions = lazy(() => import("./Permissions.jsx"));
 
+// The same setting and limits as A− and A+ in the reader.
+const sizes = [["Small", 0.85], ["Normal", 1], ["Large", 1.3], ["Largest", 1.6]];
 const save = (values) => writeStorage(Object.fromEntries(
   Object.entries(values).map(([key, value]) => [scoped(key), JSON.stringify(value)]),
 )).catch(() => {}); // app-storage.js reports a failed save
 
 /** Shown once after a new install. Every answer is optional and can be changed later. */
 export default function Welcome({ mode, setMode, done, onRestore }) {
-  const [place, setPlace] = useState("");
+  const [place, setPlace] = useState(""), [size, setSize] = useState(() => readProfilePreference(scoped, "nur.size", 1));
   const chosen = useTranslationsKey(), { script } = useUrdu(), first = useRef(chosen + script);
   const languages = [mainTranslation(), secondTranslation()].filter(Boolean).map(({ lang }) => lang);
   const urdu = languages.includes("ur"), english = languages.includes("en");
@@ -84,6 +87,19 @@ export default function Welcome({ mode, setMode, done, onRestore }) {
             <button key={name} aria-pressed={name === mode} onClick={() => setMode(name)}>{name}</button>
           ))}
         </div>
+      </section>
+      <section>
+        <h2 id="welcome-size">Reading text size</h2>
+        <div className="themes sizes" role="group" aria-labelledby="welcome-size">
+          {sizes.map(([name, value]) => (
+            <button key={name} aria-pressed={value === size} onClick={() => { setSize(value); save({ "nur.size": value }); }}>{name}</button>
+          ))}
+        </div>
+        <div className="sizeSample" style={{ "--scale": size }}>
+          <p lang="ar" dir="rtl">{quranMarks("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ")}</p>
+          <p lang="en">Books will open at this size.</p>
+        </div>
+        <p>You can also change it with A− and A+ while you read.</p>
       </section>
       <section>
         <h2>Prayer times and Qibla</h2>

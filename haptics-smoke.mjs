@@ -68,6 +68,11 @@ try {
   assert.equal(await rows.count(), 0);
   assert.match(await bar.innerText(), /Français/);
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/wheel-closed.png" });
+  // One tap on a name is enough.
+  await bar.click();
+  await rows.locator("> div").nth(4).click();
+  await rows.waitFor({ state: "detached" });
+  assert.notEqual(await language.inputValue(), "french_rashid");
   const choice = p.getByRole("group", { name: "Touch feedback" });
   // The phone's own setting can stop every vibration, so the app says so.
   await p.getByText(/Touch feedback is off in your phone/).waitFor();

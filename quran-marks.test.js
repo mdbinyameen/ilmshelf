@@ -30,3 +30,9 @@ test("Tajweed colours and words lie on the published text of every ayah", { skip
   // The two editions divide or spell these differently, so they keep the text of the study data.
   assert.deepEqual(left, { colours: ["2:72", "7:46"], words: ["2:72", "17:107", "56:23", "108:1"] });
 });
+
+test("the sample verse on the setup page is the app's own first verse", () => {
+  const [, sample] = readFileSync(new URL("./Welcome.jsx", import.meta.url), "utf8").match(/quranMarks\("([^"]+)"\)/);
+  const first = (value) => (typeof value === "string" ? value : first(Object.values(value)[0]));
+  assert.equal(sample, first(JSON.parse(readFileSync(new URL("./public/quran/verses.json", import.meta.url), "utf8"))));
+});
