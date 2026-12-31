@@ -46,6 +46,7 @@ SMART AND PRIVATE
 GOOD TO KNOW
 • Every book works offline straight after you install. Full search arrives in the background.
 • Listening may use your phone's speech service, which can send audio to its provider.
+• Anonymous usage counts go to Google Analytics unless you choose No in the setup or in Profiles. They never hold your searches, reading or prayers.
 • The rakat and Tasbeeh counters and the glasses view are betas. Do not rely on the counter for your prayer. Check what Quran Lens finds against your mushaf.
 • The lessons, stories and chosen readings have not been reviewed by a scholar.
 • IlmShelf is for study and gives no fatwas. Ask a qualified scholar about your own situation.

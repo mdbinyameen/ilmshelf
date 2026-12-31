@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bluetooth, Camera, Glasses as GlassesIcon, Headphones, ImageIcon, Mic, ScanSearch, Search, Square, Volume2 } from "lucide-react";
+import Wheel from "../../Wheel.jsx";
 import { Translated } from "../../QuranTranslation.jsx";
 import { buttonName, credit, secondTranslation, translationFor } from "../../translations.js";
 import { quran } from "../../library-data.js";
@@ -14,6 +15,7 @@ import DeviceCard, { AudioArt } from "../../DeviceArt.jsx";
 import GlassBar from "../../GlassBar.jsx";
 import LiveCamera from "./LiveCamera.jsx";
 import { headset } from "../../xr.js";
+import { feel } from "../../haptics.js";
 import { readLensSettings, saveLensSettings } from "./settings.js";
 import { looks } from "./picture.js";
 import { expectWords, canAddVoices, listen, openVoiceSettings, silence, speak, voiceChoices, voiceSupport } from "./voice.js";
@@ -41,10 +43,10 @@ function VoiceChoice({ settings, change, fail }) {
   return (
     <>
       <label>{languageName(language)} voice
-        <select value={list.some(({ id }) => id === settings[key]) ? settings[key] : ""} onChange={(e) => change({ [key]: e.target.value })}>
+        <Wheel value={list.some(({ id }) => id === settings[key]) ? settings[key] : ""} onChange={(e) => change({ [key]: e.target.value })}>
           <option value="">Automatic</option>
           {list.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-        </select>
+        </Wheel>
       </label>
       {canAddVoices() && <button className="lensButton" onClick={() => openVoiceSettings().catch(fail)}><Volume2 size={20} /> Add voices for your region</button>}
       <small>These voices work offline once installed. Choose one, then tap Play a test.</small>
@@ -218,6 +220,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       setPage(onPage.current = page.verses);
       setCandidates([]);
       setStatus("Verse found. Reading the rest of the page…");
+      feel("done");
       if (prefs.current.mayPlay && page.aimed) playNow(page.verse);
       return;
     }
@@ -232,6 +235,7 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       shown.current = first;
       setPage(page.verses);
       setStatus(page.verses.length > 1 ? `Found ${page.verses.length} ayahs in this photo. Tap one to read it.` : "Verse found");
+      feel("done");
       if (prefs.current.mayPlay) playNow(first);
       return;
     }
@@ -272,6 +276,8 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
       ? "This may be the verse. Tap it to confirm."
       : "More than one verse is possible. Choose the right one.");
     if (found.verse && source === "speech") follow.current?.from(found.verse);
+    // Not for speech: the microphone would hear it.
+    if (found.verse && (source === "photo" || source === "camera")) feel("done");
     if (found.verse && prefs.current.mayPlay) playNow(found.verse);
   };
   const acceptRef = useRef(accept), hearRef = useRef(hear);
@@ -460,9 +466,9 @@ export default function QuranAI({ request, back, openVerse, openStore }) {
           )}
           {support.listen && canSeeDevices() && <MicChoice {...{ settings, change }} />}
           <label>Voice speed
-            <select value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })}>
+            <Wheel value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })}>
               <option value={0.8}>Slow</option><option value={1}>Normal</option><option value={1.2}>Fast</option>
-            </select>
+            </Wheel>
           </label>
           {support.speak && <VoiceChoice {...{ settings, change }} fail={(error) => setStatus(error.message)} />}
           <label className="lensSwitch">Speak the translation when a verse is found

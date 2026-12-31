@@ -19,7 +19,7 @@ const stateOf = (answer, key) =>
   answer?.[key] === "granted" || (key === "location" && answer?.coarseLocation === "granted") ? "granted" : answer?.[key];
 
 /** What the app may use, each with its reason. Nothing is asked for until the reader taps Allow. */
-export default function Permissions({ without = [] }) {
+export default function Permissions({ without = [], onAllow }) {
   const [states, setStates] = useState({});
   const [note, setNote] = useState("");
   const rows = list().filter(([name]) => !without.includes(name));
@@ -43,6 +43,7 @@ export default function Permissions({ without = [] }) {
       if (states[name] === "off" && android()) return await Devices.openSettings({ screen: "location" });
       const state = stateOf(await plugin.requestPermissions(), key);
       put(name, state);
+      if (state === "granted") onAllow?.(name);
       if (state === "denied") setNote(name + " is not allowed. You can change this in your phone’s settings.");
     } catch {
       setNote(name === "Location" ? "Location is turned off on this phone. Turn it on, then try again." : "Open your phone’s settings to change this.");

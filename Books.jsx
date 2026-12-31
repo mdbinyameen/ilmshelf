@@ -1,3 +1,4 @@
+import Wheel from "./Wheel.jsx";
 import excludedEditions from "./excluded-editions.json";
 import ReportReading from "./ReportReading.jsx";
 import { setStorage } from "./app-storage.js";
@@ -629,7 +630,7 @@ function Index({ book, loc, move, open }) {
     <>
       <small>{book.desc}</small>
       {book.vols.length > 1 && (
-        <select
+        <Wheel
           aria-label="Volume"
           value={loc.vi}
           onChange={(e) => {
@@ -642,7 +643,7 @@ function Index({ book, loc, move, open }) {
               {b.name}
             </option>
           ))}
-        </select>
+        </Wheel>
       )}
       <Filter
         value={query}
@@ -773,13 +774,13 @@ function QuranView({ options, setOptions, wide, tafsirs, chosenTafsirs, setTafsi
             ))}
         </div>
       )}
-      {tab === "Translate" && <div className="translationSelects"><FirstLanguage /><SecondLanguage /></div>}
+      {tab === "Translate" && <details className="changeLanguages"><summary>Change languages</summary><div className="translationSelects"><FirstLanguage /><SecondLanguage /></div></details>}
       {tab === "Tafsir" && (
         <div className="translationSelects">
-          <select aria-label="Tafsir in another language" value={more?.id ?? "none"} onChange={(e) => setMoreTafsir(e.target.value)}>
+          <Wheel aria-label="Tafsir in another language" value={more?.id ?? "none"} onChange={(e) => setMoreTafsir(e.target.value)}>
             <option value="none">Another language</option>
-            {mokhtasars.map(({ id, name, language }) => <option key={id} value={id}>{name} · {language}</option>)}
-          </select>
+            {mokhtasars.map(({ id, name, language }) => <option key={id} value={id} data-note={language}>{name}</option>)}
+          </Wheel>
         </div>
       )}
     </>
@@ -1060,7 +1061,7 @@ function Reader({
           )}
           <div className="bookTools" hidden={(focused || isQ) && !showTools}>
             {focused && (
-              <select
+              <Wheel
                 aria-label="Page color"
                 value={pageColor}
                 onChange={(e) => setPageColor(e.target.value)}
@@ -1068,7 +1069,7 @@ function Reader({
                 {["Follow app", "Paper", "Sepia", "Night"].map((color) => (
                   <option key={color}>{color}</option>
                 ))}
-              </select>
+              </Wheel>
             )}
             <form
               onSubmit={async (e) => {

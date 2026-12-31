@@ -43,7 +43,7 @@ Pack delivery works only when the app is installed from a Play test track.
 
 ## Before public release
 
-- [ ] Add the privacy policy address to Play Console: <https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html>. It is served from the `codex/ilmshelf-privacy-page` branch. Copy [privacy.html](../public/privacy.html) there whenever it changes.
+- [ ] Add the privacy policy address to Play Console: <https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html>. It is served from the `codex/ilmshelf-privacy-page` branch. Copy [privacy.html](../public/privacy.html) there whenever it changes, without its script and with the GitHub link at the end. The line about usage counts in the [store text](play-listing/listing.md) goes live with version 2.3.0, not before.
 - [ ] Add the website <https://bmtechstudios.pages.dev> and its support page, `/support.html`.
 - [ ] Set the app to free, with no ads.
 - [ ] In App access, choose that no login is needed, and tell the reviewer that every book works at once while full book search downloads in the background.
@@ -63,7 +63,7 @@ Compare these with the final build before you submit.
 
 | Feature | What to declare |
 | --- | --- |
-| Location | Asked for when the user taps **Use current location**. A nearby-mosque search sends rounded coordinates to an OpenStreetMap service |
+| Location | Asked for when the user taps **Use current location**. A nearby-mosque search sends rounded coordinates to an OpenStreetMap service. **Check for events** opens the saved mosque's website, without the location |
 | Microphone | Asked for when the user starts listening in Quran Lens, or asks the phone's assistant to. The user can choose the microphone of connected glasses or earbuds. The phone's speech service may send audio to its provider |
 | Camera | Asked for when the user opens the live camera in Quran Lens, or asks the phone's assistant to. Pictures are read on the device and never kept |
 | Photos | Quran Lens reads them on the device and does not keep them |

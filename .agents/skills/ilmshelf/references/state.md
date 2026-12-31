@@ -35,6 +35,9 @@ Last updated 30 December 2026, at version 2.3.0. Check `android/app/build.gradle
 
 - Usage counts on Android (`usage.js`, `UsageChoice.jsx`) are on unless the reader says no. The owner chose this on 30 December 2026. Nothing is counted before the reader has seen the choice, and a saved no stays a no. The public privacy page and the Play Data safety form must say the same before a release.
 
+- `Wheel.jsx` takes the place of every `<select>`. The real select stays inside it, hidden, for screen readers, keyboards and tests. The choice is made when the wheel closes.
+- `haptics.js` sends touch feedback on Android. `watchTouch` covers every choice, tab, slider and snapping card in one place. It never vibrates while Quran Lens listens or in the middle of free scrolling. Not felt on a real phone yet, and iPhone has none.
+
 ## New in 2.2.0
 
 - Al-Mukhtasar tafsir in 12 languages (`mokhtasar.js`, `tools/mokhtasar.py`). It is not in Smart search or the Books shelf.

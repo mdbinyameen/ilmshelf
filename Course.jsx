@@ -1,7 +1,9 @@
+import Wheel from "./Wheel.jsx";
 import Unreviewed from "./Unreviewed.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronRight, RotateCcw } from "lucide-react";
 import { setStorage } from "./app-storage.js";
+import { feel } from "./haptics.js";
 import { lessons, planEnd, schedule, shows } from "./course.js";
 import { quran, unpack } from "./library-data.js";
 import { studyLikeVerse } from "./quran-marks.js";
@@ -40,7 +42,7 @@ function Question({ prompt, answer, options, onAnswer }) {
             key={option}
             disabled={picked !== null}
             className={picked === null ? "" : option === answer ? "right" : option === picked ? "wrong" : ""}
-            onClick={() => pick(option)}
+            onClick={() => { feel(option === answer ? "done" : "tap"); pick(option); }}
           >
             {arabic(option) ? <Arabic>{option}</Arabic> : option}
           </button>
@@ -195,9 +197,9 @@ export default function Course({ course, update, openVerse }) {
         <Unreviewed what="These lessons were written for IlmShelf." />
         <div className="courseBar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax={lessons.length} aria-valuenow={course.done.length}><i style={{ width: (100 * course.done.length) / lessons.length + "%" }} /></div>
         <label>Lessons each week{" "}
-          <select value={course.pace} onChange={(e) => update(() => ({ pace: Number(e.target.value) }))}>
+          <Wheel value={course.pace} onChange={(e) => update(() => ({ pace: Number(e.target.value) }))}>
             {[1, 2, 3, 5, 7].map((n) => <option key={n}>{n}</option>)}
-          </select>
+          </Wheel>
         </label>
         <p className="coursePace">{upNext ? `${course.done.length} of ${lessons.length} done. At this pace you finish around ${end.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.` : "You have finished every lesson. Keep reviewing."}</p>
         {upNext && <button className="start" onClick={() => choose(upNext)}>{course.done.length ? "Continue" : "Start"}: {upNext.title}</button>}

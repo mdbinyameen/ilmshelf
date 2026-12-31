@@ -15,6 +15,7 @@ const packaged = { english_rwwad: 1, urdu_junagarhi: 2 }; // their columns in ve
 export async function quran(signal) {
   let chosen = [mainTranslation(), secondTranslation()];
   const verses = packedQuran(signal);
+  verses.catch(() => {}); // awaited below, unless a translation stops first
   const others = await Promise.all(chosen.map((edition) => !edition || packaged[edition.key] ? null : unpack("/quran/translations/" + edition.key + ".bin", signal))).catch((error) => {
     if (signal?.aborted) throw error;
     console.warn("The chosen translation could not be opened", error);

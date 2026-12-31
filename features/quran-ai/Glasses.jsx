@@ -1,3 +1,4 @@
+import Wheel from "../../Wheel.jsx";
 import { Translated } from "../../QuranTranslation.jsx";
 import { translationFor } from "../../translations.js";
 import React, { useEffect, useState } from "react";
@@ -43,9 +44,9 @@ export function GlassesView({ verse, settings, status, listening, toggleListenin
 /** Which microphone hears the recitation. */
 export const MicChoice = ({ settings, change }) => (
   <label>Listen through
-    <select value={settings.mic} onChange={(e) => change({ mic: e.target.value })}>
+    <Wheel value={settings.mic} onChange={(e) => change({ mic: e.target.value })}>
       <option value="phone">Phone microphone</option><option value="worn">Glasses or earbuds microphone</option>
-    </select>
+    </Wheel>
     <small>To hear another person, the phone placed near them is best. Earbuds mostly pick up your own voice.</small>
   </label>
 );
@@ -68,14 +69,14 @@ export function GlassesSettings({ settings, change, devices, verse, openView, op
           </DeviceCard>
           {canSeeDevices() && <button className="lensButton" onClick={() => openDeviceSettings("display").catch((error) => setMessage(error.message))}>Open screen casting</button>}
           <label>Text size
-            <select value={settings.size} onChange={(e) => change({ size: Number(e.target.value) })}>
+            <Wheel value={settings.size} onChange={(e) => change({ size: Number(e.target.value) })}>
               <option value={0.8}>Small</option><option value={1}>Medium</option><option value={1.35}>Large</option><option value={1.75}>Very large</option>
-            </select>
+            </Wheel>
           </label>
           <label>Words at the
-            <select value={settings.place} onChange={(e) => change({ place: e.target.value })}>
+            <Wheel value={settings.place} onChange={(e) => change({ place: e.target.value })}>
               <option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option>
-            </select>
+            </Wheel>
           </label>
           <label className="lensSwitch">Show the Arabic too
             <input type="checkbox" checked={settings.arabic} onChange={(e) => change({ arabic: e.target.checked })} />
@@ -96,9 +97,9 @@ export function GlassesSettings({ settings, change, devices, verse, openView, op
           </DeviceCard>
           {!xr && canSeeDevices() && <button className="lensButton main" onClick={() => openStore().catch(() => setMessage("Couldn’t open Google Play."))}>Open Google Play</button>}
           <label>Window
-            <select value={settings.window} onChange={(e) => change({ window: e.target.value })}>
+            <Wheel value={settings.window} onChange={(e) => change({ window: e.target.value })}>
               <option value="glass">Clear glass</option><option value="solid">Solid, easier to read</option>
-            </select>
+            </Wheel>
           </label>
           <small>{xr ? "Saved on these glasses." : "This is saved on this device. Set it again in IlmShelf on the glasses."} The glasses view is a beta.</small>
         </>

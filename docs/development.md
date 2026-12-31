@@ -80,6 +80,7 @@ Browser checks use Playwright. Install it once with `npx playwright install chro
 | `hybrid-smoke.mjs` | Book search |
 | `prayer-smoke.mjs`, `prayer-reliability-smoke.mjs` | Prayer screens and counting |
 | `usage-smoke.mjs` | The anonymous usage choice, on unless the reader says no, with a simulated Android phone |
+| `haptics-smoke.mjs` | When the phone vibrates and that Off stops it, with a simulated Android phone |
 | `wear-smoke.mjs` | Phone side of watch sync, with a simulated watch |
 | `lens-smoke.mjs` | Quran Lens, live translation with simulated speech, duas, stories, Urdu and glass settings |
 | `backup-smoke.mjs` | Automatic backup, deleting a profile, damaged data and the Watch page, with a simulated Android phone |

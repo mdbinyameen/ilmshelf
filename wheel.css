@@ -1,0 +1,24 @@
+/* A long name must not make the page wider. */
+.wheelBox { position: relative; display: block; flex: 1; min-width: 0; contain: inline-size; margin-top: 4px; color: var(--ink); text-align: center; }
+#root .wheelBox .wheelSelect { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.wheelBar, .wheelGlass {
+  border: 0; border-radius: 18px; background: color-mix(in srgb, var(--soft) 62%, transparent);
+  box-shadow: inset 1px 1.5px 1.5px -0.5px #fff, inset -1px -1.5px 1.5px -1px #ffffffd9, 0 0 0 0.5px #4a3b1f40, 0 4px 14px #2b22121f;
+}
+html[data-theme="Dark"] :is(.wheelBar, .wheelGlass) { box-shadow: inset 1px 1.5px 1.5px -0.5px #ffffff66, inset -1px -1.5px 1.5px -1px #ffffff33, 0 0 0 0.5px #0009, 0 4px 14px #0006; }
+#root .wheelBar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; padding: 3px 14px; font: inherit; color: var(--ink); text-align: center; }
+.wheelBar span { flex: 1; min-width: 0; padding-inline-start: 26px; }
+.wheelBar svg { flex: none; color: var(--muted); }
+.wheelSelect:focus-visible ~ :is(.wheelBar, .wheel) { outline: 2px solid var(--green); outline-offset: 2px; }
+:is(.wheelBar, .wheelRows) :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root :is(.wheelBar, .wheelRows) b { margin: 0; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 24px; }
+#root :is(.wheelBar, .wheelRows) small { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.wheel { --rows: 5; position: relative; height: calc(var(--rows) * 48px); }
+.wheelGlass { position: absolute; inset: calc((var(--rows) - 1) * 24px - 3px) 0 auto; height: 54px; }
+.wheelRows {
+  position: relative; box-sizing: border-box; height: 100%; padding: calc((var(--rows) - 1) * 24px) 12px; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; text-align: center;
+  -webkit-mask-image: linear-gradient(transparent, #000 30% 70%, transparent); mask-image: linear-gradient(transparent, #000 30% 70%, transparent);
+}
+.wheelRows > div { display: flex; flex-direction: column; justify-content: center; height: 48px; scroll-snap-align: center; cursor: pointer; }
+.wheelBox.floating { contain: none; margin: 0; }
+.wheelBox.floating .wheel { position: absolute; z-index: 9; top: calc(100% + 4px); inset-inline-end: 0; width: 210px; color: var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 0 0 0 0.5px #4a3b1f40, 0 12px 34px #0005; }

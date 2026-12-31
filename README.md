@@ -67,7 +67,21 @@ AI assistants can use it through MCP, or as a Claude Code plugin. It is read-onl
 - Automatic backup has been tested with a file on an Android emulator, not with Google Drive.
 - Quran Lens can pick the wrong verse in poor light or noise, so check it against your mushaf. Total darkness needs the phone’s light. Earbud microphones mostly hear the wearer, so put the phone near a reciter.
 - Listening in Quran Lens works only in the Android app.
-- Some actions need internet: nearby mosques, finding a book and source links. The [privacy policy](https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html) explains what is sent.
+- Some actions need internet: nearby mosques, a mosque's events, text corrections, finding a book and source links.
+
+## Privacy
+
+There is no account, and your reading, searches, prayer log and PDFs stay on your device. These things do use the internet:
+
+| What | What is sent | Your choice |
+| --- | --- | --- |
+| Usage counts, Android, from 2.3.0 | Sections opened, chosen translations, random IDs, phone details and a rough location, to Google Analytics | On unless you choose No in the setup or in Profiles |
+| Text corrections, from 2.2.0 | A daily request to GitHub for a list that is the same for everyone | On. Turn it off in Profiles |
+| Nearby mosques | Your place, rounded to two decimals, to an OpenStreetMap service | Only when you search |
+| A saved mosque's events, from 2.3.0 | A normal visit to the mosque's website and its calendar | Only when you tap |
+| Listening | Sound, to your phone's speech service, which may send it to its provider | Only when you start it |
+
+Every website you reach sees your IP address. The [privacy policy](public/privacy.html) has the details, and the [public copy](https://mdbinyameen.github.io/ilmshelf/ilmshelf-privacy.html) is on the web.
 
 ## Run from source
 

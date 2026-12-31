@@ -16,8 +16,15 @@ Read only what the task needs:
 
 The user guides are in `README.md`, `watch/README.md` and `docs/`. Do not repeat them here.
 
+## The family
+
+IlmShelf, IlmMaktab (children and teachers) and IlmFiqh (finds hadith and fatwas) are three repositories of one maker, BM Tech Studios. They share one look, and `Wheel.jsx` is the same in all three. Pull requests may be stacked: check `gh pr list` before you branch.
+
 ## Rules
 
+- **Authenticity first.** One wrong religious text costs all three apps their credibility. Never rewrite a translation or guess a translator's name. Hide doubtful text and say so.
+- When what the app keeps or sends changes, change `public/privacy.html`, `README.md` and `SECURITY.md` together.
+- Use `Wheel.jsx` for a list of choices, never a plain `<select>`, and `haptics.js` for touch feedback.
 - Publish, push to `main`, or upload to Google Play only when the user asks for that release. An earlier request does not cover a later one.
 - Never create, change or print credentials.
 - Add only digital editions that may be republished, and record the source in `docs/content-sources.md`.

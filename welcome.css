@@ -17,3 +17,8 @@
 .welcomeStart { z-index: 1; position: fixed; inset: auto 0 calc(var(--bottom) + 16px); width: min(100% - 44px, 516px); min-height: 56px; margin-inline: auto; border-radius: 999px; font-size: 17px; font-weight: 600; color: var(--paper); background: var(--green); box-shadow: 0 8px 26px #0004; }
 .welcomeRestore { padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); }
 .welcomeRestore > summary { min-height: 52px; padding-block: 15px; font-size: 16px; color: var(--ink); }
+.welcome .sizes button { padding-inline: 4px; }
+.sizeSample { margin-top: 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--field); overflow-wrap: anywhere; }
+#root .welcome .sizeSample p { margin: 0; color: var(--ink); }
+#root .welcome .sizeSample [lang="ar"] { font: calc(28px * var(--scale))/1.9 Amiri, serif; text-align: right; }
+#root .welcome .sizeSample [lang="en"] { font: calc(17px * var(--scale))/1.6 "Literata Variable", serif; }
