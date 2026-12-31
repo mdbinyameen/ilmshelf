@@ -1,3 +1,4 @@
+import { mosqueLinks } from "./mosque.js";
 import {
   CalculationMethod,
   PrayerTimes,
@@ -102,6 +103,7 @@ export function nearest(coords, items) {
             .join(", "),
           lat,
           lon,
+          ...mosqueLinks(i.tags),
           km: distance(coords, [lat, lon]),
         },
       ];

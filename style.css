@@ -910,3 +910,4 @@ html[data-theme="Dark"] {
 .unreviewed { display: block; }
 #root .heart .unreviewed { color: inherit; }
 .hadithGrade { font-size: .9rem; }
+.changeLanguages > summary { min-height: 44px; display: flex; align-items: center; color: var(--green); font-weight: 600; cursor: pointer; }

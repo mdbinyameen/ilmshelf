@@ -28,12 +28,12 @@ function Rows({ options, start, done, floating, height = Math.min(5, Math.max(3,
     document.addEventListener("pointerdown", outside, true);
     return () => { document.removeEventListener("pointerdown", outside, true); finish.current(at.current); };
   }, []);
-  const tap = (i) => i === at.current ? finish.current(i) : list.current.scrollTo({ top: i * ROW, behavior: still() ? "auto" : "smooth" });
+  // One tap on a name chooses it. Rolling chooses when the wheel closes.
   return (
     <div className="wheel" aria-hidden="true" style={{ "--rows": height }}>
       <i className="wheelGlass" />
       <div ref={list} className="wheelRows" onScroll={turn}>
-        {options.map((option, i) => <div key={option.id} onClick={() => tap(i)}><Row {...option} /></div>)}
+        {options.map((option, i) => <div key={option.id} onClick={() => { feel("tap"); finish.current(i); }}><Row {...option} /></div>)}
       </div>
     </div>
   );
